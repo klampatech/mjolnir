@@ -28,6 +28,18 @@ memory of how the last iteration got here.*
   `npm install` to start is a game that does not start.
 - **The gate is the authority.** `./scripts/gate.sh`. Hosted CI never goes
   green on this account; a red hosted run is not a regression.
+- **The tables are read, never copied into `shared/`.** `shared/data.js` reads
+  `docs/thors-hammer-1to1/tables/{mobiles,items,weather}.json` at load time and
+  validates every row; `loadTables(dir)` loads a fixture directory without
+  editing the canonical tables, so a test can prove a regenerated table changes
+  the numbers with no change to `shared/`. The tables keep `ourName: null`;
+  display names come from `legal-stance.md` §4 in `shared/data.js`, keyed on
+  `typeId` for mobiles and `recordIndex` (which skips 3) for items.
+- **Two index spaces, joined only in `shared/protocol.js`.** `typeId` is the
+  data-file record index and the join key; `protocolTankIndex` is the wire
+  ordering (typeId 13→14 Wyrm, 14→15 Vanguard, 15→13 Backdraft, the rest equal).
+  Use `protocolIndexToTypeId` / `typeIdToProtocolIndex` at the wire boundary and
+  `typeId` everywhere else.
 
 ---
 

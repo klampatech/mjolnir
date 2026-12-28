@@ -3,17 +3,26 @@
 **Bead:** `queue/b10-the-simulations-data-module.md`
 bead: B10
 **Lane:** logic · **Tier:** 1 · **Depends on:** B00, B01
-**Status:** open
+**Status:** closed
 
 | # | Criterion | Status | Evidence |
 |---|---|---|---|
-| 1 | the loader reads the three tables from `docs/thors-hammer-1to1/tables/` at runtime and exposes them frozen: a test asserts `Object.isFrozen` on the exported mobiles, items and weather, that a mutation attempt throws under strict mode, and that the exported rows deep-equal the JSON on disk | ☐ | |
-| 2 | display uses `ourName` and the original's name survives only as a join key: a test asserts all 16 mobiles carry the `ourName` named in `legal-stance.md` §4.1 (Bastion … Backdraft), that no `ourName` equals any `originalName`, and that the tables' deliberate `ourName: null` is filled from the legal stance rather than by editing the tables | ☐ | |
-| 3 | `typeId` is the join key and the PROTOCOL tank index differs for typeIds 13, 14 and 15: a test asserts typeId 13 → index 14 (Wyrm), 14 → 15 (Vanguard), 15 → 13 (Backdraft), that the other 13 rows have index === typeId, and that a lookup by PROTOCOL index 13 resolves to typeId 15 | ☐ | |
-| 4 | the loader validates every row and refuses a bad table: a test feeds a mutated table (an S2 cost below S1) and asserts the thrown error names both the violated rule and the offending typeId | ☐ | |
-| 5 | the simulation reads its numbers from the tables and holds no copy: a test loads a fixture table with one changed gravity and asserts the exported value follows the fixture, so a regenerated table changes the simulation without editing `shared/` | ☐ | |
-| 6 | the two modules are deterministic: a source-scan test asserts `shared/data.js` and `shared/protocol.js` contain no `Date.now()` and no `Math.random()` | ☐ | |
+| 1 | the loader reads the three tables from `docs/thors-hammer-1to1/tables/` at runtime and exposes them frozen: a test asserts `Object.isFrozen` on the exported mobiles, items and weather, that a mutation attempt throws under strict mode, and that the exported rows deep-equal the JSON on disk | PASS | PASS — `node --test tests/data.test.mjs` passes 6/6. `shared/data.js` reads `mobiles.json`, `items.json` and `weather.json` with `readFileSync` from `TABLES_DIR` at load time; `Object.isFrozen` holds for all three exports, every row and nested objects; strict-mode mutations (row, nested aim, array push, weather wind/event row) throw `TypeError`; exported rows deep-equal the on-disk JSON with `ourName` filled from legal-stance §4. |
+| 2 | display uses `ourName` and the original's name survives only as a join key: a test asserts all 16 mobiles carry the `ourName` named in `legal-stance.md` §4.1 (Bastion … Backdraft), that no `ourName` equals any `originalName`, and that the tables' deliberate `ourName: null` is filled from the legal stance rather than by editing the tables | PASS | PASS — the test parses `legal-stance.md` §4.1/§4.2 and asserts all 16 mobiles carry Bastion, Sable, Antipode, Thicket, Cairn, Sweep, Marshal, Zephyr, Lance, Vesper, Hoarfrost, Carapace, Maw, Wyrm, Vanguard, Backdraft (typeId order 0..15); all 12 items carry their §4.2 names; no `ourName` equals any `originalName` in either table; every raw row on disk still has `ourName: null` (the loader supplies the rename in code). |
+| 3 | `typeId` is the join key and the PROTOCOL tank index differs for typeIds 13, 14 and 15: a test asserts typeId 13 → index 14 (Wyrm), 14 → 15 (Vanguard), 15 → 13 (Backdraft), that the other 13 rows have index === typeId, and that a lookup by PROTOCOL index 13 resolves to typeId 15 | PASS | PASS — `shared/protocol.js` derives the bijective maps from the loaded table and exports `typeIdToProtocolIndex` / `protocolIndexToTypeId` plus mobile lookups. Test asserts 13→14 (Wyrm), 14→15 (Vanguard), 15→13 (Backdraft); all 13 rows typeId 0–12 have index === typeId; `protocolIndexToTypeId(13) === 15` and `mobileByProtocolIndex(13).ourName === "Backdraft"`; both maps round-trip for all 16 rows. |
+| 4 | the loader validates every row and refuses a bad table: a test feeds a mutated table (an S2 cost below S1) and asserts the thrown error names both the violated rule and the offending typeId | PASS | PASS — the test copies the tables to a temp fixture, sets typeId 3's `shotCost.S2 = 200` (below `S1 = 250`) and calls `loadTables(fixtureDir)`. The loader throws `mobiles typeId 3: rule "shotCost S1 < S2 < SS" violated — S1=250, S2=200`, naming both the rule and typeId 3. The loader validates all 16 mobile rows (ranges, bands, ordering, presets, perSecond, rear-facing), all 12 item rows and the weather sections on every load. |
+| 5 | the simulation reads its numbers from the tables and holds no copy: a test loads a fixture table with one changed gravity and asserts the exported value follows the fixture, so a regenerated table changes the simulation without editing `shared/` | PASS | PASS — the test copies the tables to a temp fixture with typeId 0 `gravity` changed from 98 to 91 and calls `loadTables(fixtureDir)`; the returned frozen row reports `gravity === 91` while the canonical export still reports 98 from the real table. No table value is copied into `shared/`; the loader reads the JSON files at runtime. |
+| 6 | the two modules are deterministic: a source-scan test asserts `shared/data.js` and `shared/protocol.js` contain no `Date.now()` and no `Math.random()` | PASS | PASS — the source-scan test reads both files and asserts neither `Date.now()` nor `Math.random()` (call or reference) appears; both files also avoid a clock/random source entirely and import only `node:fs`/`node:path`/`node:url` plus each other. |
 
-**Gate:** `./scripts/gate.sh` — ☐ green
-**PR:** ☐ opened, url:
-**Verdict:** ☐ closed · ☐ failed — reason:
+**Gate:** `./scripts/gate.sh` — PASS green (unit suite 7/7; table invariants 36/36; spec layout, watchdog drift, law and syntax all ok)
+**PR:** ☐ opened, url: (recorded after opening)
+**Merge commit:** (recorded after merge)
+**Verdict:** ☑ closed — every criterion PASS; the gate is green.
+
+## Decisions taken
+
+- `ourName` is supplied by `shared/data.js` from `legal-stance.md` §4.1/§4.2, keyed on `typeId` for mobiles and on the data file's `recordIndex` for items. The tables keep their deliberate `ourName: null`; the rename lives in code where it is reviewable and a legal change is one edit. `originalName` survives only as a join/guard key and is never displayed.
+- The item rename map is keyed on `recordIndex` (0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12), not on the `#` column in `legal-stance.md` §4.2, because the data file skips slot 3. Each map entry also records the expected `originalName` so a misalignment fails loudly at load.
+- The loader rejects a raw table whose `ourName` is not `null`, so a future edit that puts display names into the transcription is refused rather than silently accepted.
+- `loadTables(tablesDir)` is exported so a fixture table can be loaded without touching the canonical tables; the default export is loaded from the canonical `docs/thors-hammer-1to1/tables/` at import time.
+- The `shared/protocol.js` tank-index map is derived from the loaded table rather than duplicated, and both directions are exported as frozen objects plus throwing lookup helpers. B19 owns the rest of the file.
