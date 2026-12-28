@@ -235,6 +235,94 @@ check("every item carries an effect and a provenance note", () => {
   }
 });
 
+// ---------------------------------------------------------------- weather
+const weatherDoc = JSON.parse(readFileSync(join(TABLES, "weather.json"), "utf8"));
+const W = weatherDoc;
+
+check("weather: the three stage hazard types each carry 8 spawn slots", () => {
+  assert.equal(W.stageHazards.hazardTypes.length, 3);
+  for (const h of W.stageHazards.hazardTypes) {
+    assert.equal(h.spawnSlots, 8, `${h.id}: ${h.spawnSlots} spawn slots, expected 8`);
+  }
+});
+
+check("weather: the eight stage feature toggles are unique", () => {
+  const t = W.stageHazards.featureToggles;
+  assert.equal(t.length, 8, `expected 8 feature toggles, got ${t.length}`);
+  const ids = t.map((x) => x.id);
+  assert.equal(new Set(ids).size, ids.length, "duplicate feature toggle id");
+});
+
+check("weather: the client's hazard render keys are unique and ordered", () => {
+  const keys = W.clientHazardRenderTypes.types.map((t) => t.layerKey);
+  assert.equal(new Set(keys).size, keys.length, "duplicate hazard layer key");
+  const sorted = [...keys].sort((a, b) => a - b);
+  assert.deepEqual(keys, sorted, "hazard layer keys are not in ascending order");
+});
+
+check("weather: event type ids are unique", () => {
+  const ids = W.weatherEvents.types.map((t) => t.id);
+  assert.equal(new Set(ids).size, ids.length, "duplicate weather event id");
+});
+
+check("weather: a random event can only resolve into a randomizable type", () => {
+  const ids = new Set(W.weatherEvents.types.map((t) => t.id));
+  const randomizable = W.weatherEvents.types.filter((t) => t.randomizable).map((t) => t.id);
+  assert.ok(randomizable.length > 0, "no randomizable weather types");
+  for (const id of randomizable) {
+    assert.ok(ids.has(id), `randomizable type "${id}" is not in the event list`);
+  }
+  // 'random' itself resolves into the randomizable set, so it is not one of them.
+  assert.ok(!randomizable.includes("random"), "'random' must not be randomizable");
+});
+
+check("weather: the wind oscillation is a cycle of -1/0/+1", () => {
+  const c = W.wind.perTurnOscillation.cycle;
+  assert.equal(c.length, 8, `oscillation cycle is ${c.length} long, expected 8`);
+  for (const v of c) {
+    assert.ok(v === -1 || v === 0 || v === 1, `oscillation step ${v} is not -1/0/+1`);
+  }
+});
+
+check("weather: the wind force ranges are ordered", () => {
+  const w = W.wind;
+  assert.ok(w.initialForce.min <= w.initialForce.max);
+  assert.ok(w.eventForceRange.min <= w.eventForceRange.max);
+  assert.ok(w.wireForceRange.min <= w.wireForceRange.max);
+  assert.ok(w.initialForce.max <= w.eventForceRange.max,
+    "initial force exceeds the event force range");
+  assert.ok(w.eventForceRange.max <= w.wireForceRange.max,
+    "event force exceeds the wire force range");
+});
+
+check("weather: the ballistics match the original's fixed point", () => {
+  const b = W.ballistics;
+  assert.equal(b.stepSeconds, 0.05, "the simulation step is not 1/20 s");
+  assert.equal(b.ticksPerSecond, 20);
+  assert.equal(b.fixedPointFractionalBits, 8);
+  assert.equal(b.sineLutEntries, 360);
+  assert.ok(b.power.includes("10 * forceMax"), "the power scale is not 10 * forceMax");
+});
+
+check("weather: every section carries a provenance class", () => {
+  const allowed = new Set(["fact", "adaptation", "oracle-measured", "rewrite", "period/modern"]);
+  for (const key of ["stageHazards", "clientHazardRenderTypes", "wind", "weatherEvents", "ballistics"]) {
+    const p = W[key].provenance;
+    assert.ok(p, `${key}: no provenance`);
+    assert.ok(allowed.has(p), `${key}: unknown provenance class "${p}"`);
+  }
+});
+
+check("weather: nothing in the event table is silently unlabelled", () => {
+  for (const t of W.weatherEvents.types) {
+    assert.ok(t.label && t.label.length > 2, `weather type ${t.id}: no label`);
+  }
+  for (const k of Object.keys(W.weatherEvents.numbers)) {
+    assert.ok(W.weatherEvents.numbers[k].provenance,
+      `weather number group ${k}: no provenance`);
+  }
+});
+
 // ---------------------------------------------------------------- report
 const failed = checks.filter((c) => !c.ok);
 for (const c of checks) {

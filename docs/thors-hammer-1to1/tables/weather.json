@@ -1,0 +1,164 @@
+{
+  "schema": "mjolnir/thors-hammer-1to1/weather/1",
+  "provenance": {
+    "note": "Weather and wind are NOT backed by the original's data file the way mobiles and items are. This table separates what the original actually proves from what a third-party remake supplies. Read reference/weather-and-wind.md before using any row.",
+    "evidenceClasses": {
+      "fact": "read out of the original client (decompilation, the shipped data files, or the client's own asset editor)",
+      "adaptation": "inherited from a third-party remake (OpenBound, a C# MonoGame Season-2 project) because the original's rule was not recovered",
+      "oracle-measured": "measured by playing the original client"
+    },
+    "sourceHierarchy": [
+      "1. the original client (GunBound.gme and the XFS/DAT files) - prevails where behaviour is proven",
+      "2. the jglim projects (the launcher/TestClient and the server emulator) - target and reference; the server does not prove the client's render",
+      "3. declared adaptation - used while proof is missing, and always labelled as such"
+    ],
+    "sourceHierarchySource": "guichafy/gunbound-recomp docs/PORTE.md, and its ADR-132"
+  },
+  "stageHazards": {
+    "provenance": "fact",
+    "source": "stage.dat record layout, recovered from the Shinji.exe stage-editor dialog (the decompilation's FILEFORMATS.md)",
+    "note": "These are PER-STAGE environmental features, configured on the map. They are distinct from the turn-by-turn weather events below.",
+    "hazardTypes": [
+      {
+        "id": "tornado",
+        "label": "tornado / whirlwind",
+        "spawnSlots": 8,
+        "originalLabel": "whirlwind spawn location"
+      },
+      {
+        "id": "amplification",
+        "label": "amplification (damage-boost zone)",
+        "spawnSlots": 8,
+        "originalLabel": "amplification spawn location"
+      },
+      {
+        "id": "electricity",
+        "label": "electricity (shock zone)",
+        "spawnSlots": 8,
+        "originalLabel": "electricity spawn location"
+      }
+    ],
+    "spawnLayout": "the record carries SIX parallel 8-element arrays (roughly +0xa4..+0x164, 32 bytes apart) - most likely X/Y coordinate pairs for the three hazard types' 8 spawn points each",
+    "featureToggles": [
+      { "id": "force", "label": "Force", "provenance": "fact" },
+      { "id": "gust", "label": "Gust", "provenance": "fact" },
+      { "id": "electric", "label": "Electric", "provenance": "fact" },
+      { "id": "wind", "label": "Wind", "provenance": "fact" },
+      { "id": "return", "label": "Return", "provenance": "fact",
+        "note": "independently confirmed client-side: the client plays a 'teleport1' sound at BOTH endpoints when two players' positions are swapped - step on a return pad, swap places with whoever is on the matching pad" },
+      { "id": "heal", "label": "Heal", "provenance": "fact" },
+      { "id": "fog", "label": "Fog", "provenance": "fact" },
+      { "id": "version", "label": "Version", "provenance": "fact",
+        "note": "not a hazard - a version field" }
+    ],
+    "caveat": "the decompilation established that stage.dat, like characterdata.dat, is checksum-only on the client: every field it reads is fed straight into the checksum accumulator and no client-side consumer was found. The toggle block's exact byte offset is NOT pinned down, and the decompilation explicitly recorded that a clean 1:1 case-number-to-gimmick mapping probably does not exist client-side because the case values behave like combinable status-effect bits."
+  },
+  "clientHazardRenderTypes": {
+    "provenance": "fact",
+    "source": "the decompilation's src/rendering/RenderWeatherHazards.c",
+    "note": "the object types the original client actually knows how to draw. This is the client's hazard vocabulary, and it is shorter than the weather-event vocabulary below.",
+    "types": [
+      { "layerKey": 100, "id": "water", "label": "water / terrain effect" },
+      { "layerKey": 500, "id": "tornado", "label": "tornado", "texture": "s_TornadoTexture" },
+      { "layerKey": 501, "id": "firewall", "label": "fire wall", "texture": "s_FirewallTexture" },
+      { "layerKey": 502, "id": "lightning", "label": "lightning", "texture": "s_LightningTexture" },
+      { "layerKey": 503, "id": "projectileLightning", "label": "projectile lightning" }
+    ],
+    "stopAbove": 1000,
+    "objectFields": "world-X position, width, lifetime in ticks, animation frame counter"
+  },
+  "wind": {
+    "provenance": "adaptation",
+    "source": "guichafy/gunbound-recomp scripts/weather.gd, which is itself inherited from OpenBound's MatchMetadata.cs / WeatherHandler.cs",
+    "inheritedByDecision": "the faithful rewrite's ADR-045 (2D wind: force/angle, per-round perturbation, Wind weather) and ADR-132 (OpenBound is out of scope as a rule source; inherited rules remain active AS ADAPTATION until replaced)",
+    "units": "integer force units, 0 = no wind",
+    "initialForce": { "min": 0, "max": 25, "provenance": "adaptation" },
+    "initialAngleDegrees": { "min": 0, "max": 359, "provenance": "adaptation" },
+    "eventForceRange": { "min": 0, "max": 26, "provenance": "adaptation",
+      "note": "a weather event re-rolls the force across 0..26" },
+    "wireForceRange": { "min": 0, "max": 34, "provenance": "adaptation",
+      "note": "the network parameter range is wider than the gameplay range" },
+    "perTurnOscillation": {
+      "cycle": [-1, 0, 1, 0, 1, 0, -1, 0],
+      "applies": "once per turn",
+      "clamp": [0, 26],
+      "provenance": "adaptation",
+      "note": "the port's comment marks this as the ORIGINAL force oscillation, but the port's ADR-132 classifies inherited rules as adaptation until a proof replaces them. Treat as the best current answer, not a fact."
+    },
+    "perTurnDisturbance": {
+      "forceDelta": { "min": -2, "max": 1 },
+      "angleDeltaDegrees": { "min": -3, "max": 2 },
+      "skipChance": 0.5,
+      "provenance": "adaptation",
+      "note": "a SECOND, independent perturbation on top of the oscillation: the force/angle jitter is rolled once per round and skipped half the time. Easy to miss - it is not in the oscillation cycle."
+    },
+    "angleConvention": "wind angle 90 degrees means straight up on screen",
+    "application": "ax = q(windForce * sin(angle + 90) << 8, 100); ay = q((gravity - windForce * sin(angle)) << 8, 100) - the wind enters the same 8.8 fixed-point acceleration as gravity"
+  },
+  "weatherEvents": {
+    "provenance": "adaptation",
+    "source": "guichafy/gunbound-recomp scripts/weather.gd, whose header names its own sources (OpenBound's Map.cs WeatherPreset, WeatherDisplay.cs, WeatherHandler.cs, WeatherEffect/*.cs, ThorSatellite.cs)",
+    "types": [
+      { "id": "force",     "label": "Force (a beam that amplifies shots passing through it)", "columnHalfWidth": 20.0, "randomizable": true },
+      { "id": "tornado",   "label": "Tornado / hurricane",                                  "columnHalfWidth": 35.0, "randomizable": true },
+      { "id": "electricity","label": "Lightning / electricity",                              "columnHalfWidth": 20.0, "randomizable": true },
+      { "id": "wind",      "label": "Wind change",                                          "columnHalfWidth": null,  "randomizable": false },
+      { "id": "weakness",  "label": "Weakness (a damage multiplier field)",                 "columnHalfWidth": 20.0, "randomizable": true },
+      { "id": "protection","label": "Protection / healing",                                  "columnHalfWidth": null,  "randomizable": false },
+      { "id": "ignorance", "label": "Ignorance",                                            "columnHalfWidth": null,  "randomizable": false },
+      { "id": "thor",      "label": "Thor (a satellite that damages over time)",            "columnHalfWidth": null,  "randomizable": false },
+      { "id": "mirror",    "label": "Mirror",                                              "columnHalfWidth": 20.0, "randomizable": true },
+      { "id": "random",    "label": "Random - resolves to one of the five randomizable types", "columnHalfWidth": 40.0, "randomizable": false }
+    ],
+    "outerMargin": 10.0,
+    "roundLengthTurns": 2,
+    "forecastLength": 4,
+    "forecastNote": "the display keeps four entries: the first is active, the rest are the forecast",
+    "weightsArePerMap": true,
+    "weightsNote": "each map carries its own weather preset. The classic Miramo A preset gives weight 0 to Thor / Mirror / Weakness / Ignorance, so those never appear on it; a UI toggle exposes 'all effects' with equal weights across the 10 types.",
+    "interactionRules": [
+      "a new weather type wipes the others; Thor deactivates when a different type becomes active",
+      "overlapping same-type columns merge at the mean position with their scales summed",
+      "a Random column never merges"
+    ],
+    "numbers": {
+      "thor": { "radius": 25.0, "baseDamage": 40, "damagePerLevel": 20, "xpTable": [800, 1400, 2000, 2400, 3000], "spawnXFraction": [0.1, 0.9], "spawnYFraction": [0.3, 0.9], "provenance": "adaptation" },
+      "lightning": { "craterRadius": 10.0, "craterDamage": 0, "shockRadius": 30.0, "shockDamage": 30, "provenance": "adaptation" },
+      "tornado": { "minSpeed": 25.0, "provenance": "adaptation" },
+      "protection": { "heal": 35, "provenance": "adaptation" }
+    }
+  },
+  "classicEventNames": {
+    "provenance": "period/modern",
+    "note": "the period documentation and the community wikis name the classic weather set. These names are CONTEXT, never authority, and they do not map one-to-one onto the table above.",
+    "names": [
+      { "name": "Force",       "note": "a sunbeam that amplifies shots passing through it" },
+      { "name": "Moon",        "note": "heals all players", "heal": "8% of max HP", "healProvenance": "fact - the original client's Lua heals 8% of max HP, guard flag +0x8bb4 == 1" },
+      { "name": "Lightning",   "note": "electrical" },
+      { "name": "Item Lock",   "note": "the item bar is disabled for the turn" },
+      { "name": "Wind Change", "note": "the wind's force or direction changes" },
+      { "name": "Thor",        "note": "a persistent satellite" },
+      { "name": "Hurricane",   "note": "the tornado event" }
+    ]
+  },
+  "ballistics": {
+    "provenance": "rewrite",
+    "status": "confirmed against the faithful port's scripts/classic_ballistics.gd, line for line",
+    "stepSeconds": 0.05,
+    "ticksPerSecond": 20,
+    "fixedPointFractionalBits": 8,
+    "sineLutEntries": 360,
+    "angleLut": "int16, 65536 entries",
+    "launchVelocity": "vx = q(sin(theta + 90) * P << 8, 10); vy = -q(sin(theta) * P << 8, 10)",
+    "acceleration": "ax = q(windForce * sin(windAngle + 90) << 8, 100); ay = q((gravity - windForce * sin(windAngle)) << 8, 100)",
+    "power": "P = clamp(int(clamp(percent, 0, 100) * forceMax / 10), 1, 10 * forceMax)",
+    "angleQuantisation": "the native int16 angle LUT resolves a velocity angle to a multiple of 3 degrees (3 * int((raw + 1) / 3))",
+    "angleQuantisationProvenance": "rewrite"
+  },
+  "openQuestions": [
+    "How much damage does a false-angle shot lose? The band's boundary is known (mobiles.json trueAngle); the multiplier is a server-side rule the client does not carry.",
+    "The turn-weather EVENT set and its weights: the original's server owns them. The table above is a remake's model, so it needs either the oracle or an explicit decision to adopt it as our own.",
+    "The stage.dat feature-toggle block's byte offset is not pinned, so the per-map hazard configuration is documented but not yet decoded per map.",
+    "Whether the weather round is 2 turns in the ORIGINAL or only in the remake - the port states 2 total turns (ADR-046), inherited from OpenBound."
+  ]
+}

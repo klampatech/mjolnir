@@ -54,8 +54,11 @@ been merged.
       *(Cross-check DONE against the original's data file; four disagreements
       recorded in `reference/original-data-decode.md`. Still to be carried
       into `spec.md`, which does not exist yet.)*
-- [ ] `tables/items.json` and `tables/weather.json` exist, with delay + effect
-      per item and effect per weather. *(items.json done; weather.json not.)*
+- [x] `tables/items.json` and `tables/weather.json` exist, with delay + effect
+      per item and effect per weather. *(Both done. `weather.json` carries a
+      provenance class per section, because weather is NOT backed by the
+      original's data file the way mobiles and items are — see
+      `reference/weather-and-wind.md`.)*
 - [ ] `unknowns.md` names a concrete measurement method for **each** of the nine
       open items, and marks the 2001 closed beta **out of scope, no artefact**.
       *(Unknown #4 — the true-angle bands — is now CLOSED by the data file:
