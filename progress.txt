@@ -51,6 +51,16 @@ memory of how the last iteration got here.*
 - **Never commit account state:** runtime accounts live in `data/` (ignored);
   tests pass a temp path, and scan `server/` for payment-shaped tokens so a
   future change cannot quietly add a commercial surface.
+- **Meta columns live beside the B21 account row, and stats key only on our
+  names.** `server/db.js` adds `avatarCosmetic` (a structured selection of
+  one `banner`/`palette`/`silhouetteFrame`), `stats` (initialized with all
+  16 `ourName` keys zeroed from `shared/data.js` mobiles) and `gold` (integer,
+  earned only through `applyMatchResult`). Validate before writing so a
+  rejected cosmetic leaves the stored avatar unchanged.
+- **Server payloads stay allow-listed.** B22's meta payload is a separate
+  `getMeta(store, accountId)` shape `{ avatar, ownedCosmetics, stats, gold }`
+  rendered via `renderAccount(root, account, { meta })`; B21's public account
+  object stays exactly its five allow-listed fields.
 - **Palette tokens are category-qualified, because `mid` collides.**
   `sky.mid` (#A63D5B) and `fill.mid` (#331F38) are different colours; a flat
   token namespace cannot name both. `art/src/palette.js` is the one loader:

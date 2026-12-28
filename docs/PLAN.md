@@ -131,11 +131,27 @@ around them without renaming them:
 | `account-name` | B21 | the player's own display name, shown as-is |
 | `account-avatar` | B21 | avatar element; `data-cosmetic` holds `avatarCosmetic` |
 | `account-sign-in` | B21 | sign-in control rendered when there is no session |
+| `account-cosmetics` | B22 | owned cosmetic selections container |
+| `account-cosmetic-banner` | B22 | the owned banner name (id in `data-cosmetic-id`) |
+| `account-cosmetic-palette` | B22 | the owned palette name (id in `data-cosmetic-id`) |
+| `account-cosmetic-silhouette-frame` | B22 | the owned silhouette frame name (id in `data-cosmetic-id`) |
+| `account-stats` | B22 | per-mobile stats list; one row per our mobile name |
+| `account-stat-<mobile>` | B22 | a stat row (`data-mobile`, `data-shots-fired`, `data-damage-dealt`, `data-wins`) |
+| `account-gold` | B22 | the earned gold balance as a plain integer (no currency symbol) |
 
 Account endpoints: `GET /api/auth/:provider/start`,
 `GET /api/auth/:provider/callback`, `GET /api/me`, `POST /api/logout`.
 The browser only ever receives the allow-listed fields `id`, `provider`,
 `ourName`, `avatarCosmetic`, `createdAt`.
+
+**Meta layer (B22).** `server/meta.js` owns the cosmetic catalogue
+(categories `banner`, `palette`, `silhouetteFrame`, our ids and names), the
+per-mobile stats keyed by our 16 mobile names, and the gold award rule —
+**ours, not reconstructed**: a win earns 25, a loss earns 8, a draw earns 0
+(`unknowns.md` U2 leaves open whether the original had gold at all).
+`getMeta(store, accountId)` returns the server payload the account screen
+renders: `{ avatar, ownedCosmetics, stats, gold }`. The meta layer is
+cuttable (PLAN.md §10): `shared/` never imports it.
 
 ---
 
