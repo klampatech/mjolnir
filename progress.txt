@@ -429,3 +429,41 @@ memory of how the last iteration got here.*
   contents — the port is not the original.
 - Never `pkill -f` a pattern that appears in your own command line. It kills
   your own shell. Use `pgrep -a` and kill by PID.
+
+2026-12-28 — The model route, end to end.
+  The MiniMax pool has TWO keys, so "hit quota limits" means BOTH exhausted.
+  The gate reads "every key locked" as EXHAUSTED (fall back to the Mac mini),
+  which is a different answer from UNREADABLE (fail closed, park). Reading them
+  as the same thing parks the lane while the Mac mini sits idle beside it.
+  The fallback is an ENDPOINT change, not a harness change: LM Studio on the
+  Mac mini serves the Anthropic wire, the wire Claude Code speaks, so the same
+  agent and the same session mechanics keep working. Measured before wiring it:
+  a real completion in 0.35 s, a tools request comes back stop_reason=tool_use,
+  three concurrent requests in 0.8 s each, and 5 538 visible characters out of
+  a 32k thinking budget - no dead turn.
+  The model id is read LIVE from the router's /active: a stale id 404s, which
+  a watchdog reads as "the model is away" and parks the lane forever.
+  The Mac mini is NOT always ours - its GPU is Tone's fork bot 08:00-12:00 CST
+  on WEEKDAYS. Inside that window the fallback refuses and the lane parks. A
+  park is honest; a turn that cannot finish is not.
+  The swap happens at a ROTATION POINT, never mid-turn: the endpoint cannot
+  change under a live client, so the gate waits for the agent to leave
+  "working", rewrites the lane's .claude/settings.local.json, records the route
+  in the lane's state dir, and rotates the agent. The work is in git and the
+  scorecards, not in the transcript.
+  PROVEN as a round trip: 12:25 pool exhausted (A locked at 0%, B at 1%) ->
+  12:29 the lanes moved to the Mac mini -> 14:04 the pool back at 100% ->
+  14:05 logic and art back on DeepSeek-Flash -> 14:13 infra back too, once its
+  turn ended. All three agents verified running DeepSeek-Flash.
+  TWO BUGS found on the way, both worth keeping:
+    - The route gate sat AFTER the bead pick, so a lane with no runnable bead
+      never looked at the model. The logic lane sat on the Mac mini with the
+      pool back at 100% until it found work. The gate now runs first.
+    - The reorder that fixed that was done with a line-slice that re-inserted
+      the originals: the file held the rotate helper and the route block
+      TWICE. Bash parsed it - the second definition won - so it behaved right
+      and looked right. The gate's DRIFT stage caught the stale deployed copy.
+      Rebuild from a known-good base and COUNT the blocks; "it parses" is not
+      "it is right".
+  The lanes finished all 29 beads in about two and a half hours: 228 tests,
+  GATE GREEN, ~7 000 lines of game code. The queue is now empty.
