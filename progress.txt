@@ -70,6 +70,15 @@ memory of how the last iteration got here.*
   every tick. A consumed turn writes `CONSUMED_DELAY = 0xffffffff` into the
   delay cell and the sort treats it as last. `itemTerm` is an explicit
   argument (U3/U5 seam); the pending-shot preview is B20's room, not the sort.
+- **Aim has two bands per mobile × shot, both from the table.** The aim clamp is
+  what the player may pick (validated 0–180 integer); the true-angle band is
+  the slice that hits true and always lies inside the clamp. Where they are
+  equal there is NO false-angle penalty; the multiplier hook is labelled
+  `ours` and left to B15 (U1). Antipode (typeId 2) S1/S2 and Backdraft
+  (typeId 15) are rear-facing; the 130–170 band is their aim clamp, while
+  Antipode's true band is narrower (135–165) on S1/S2. The 3° quantiser
+  `3 * trunc((angle + 1) / 3)` is a velocity-angle adaptation, not a UI
+  constraint.
 
 ---
 
