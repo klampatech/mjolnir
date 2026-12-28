@@ -16,8 +16,8 @@ bead: B20
 | 7 | the turn order is re-sorted by delay every tick, and equal delays keep the existing order: a test asserts that after one player's delay changes mid-turn the order array is permuted at the next tick, that the delay values themselves are untouched by the sort, and that two players with equal delays keep their existing relative order | PASS | PASS — `Room.tick()` calls `sortTurnOrderWithPreview()` every tick (B11's order-entry swap, strict `<`). Test 7 sets delays 500/100/300 on slots 0/1/2, ticks → order `[1,2,0]` with delays deep-equal; changes slot 0's delay to 50 mid-turn, next tick permutes to `[0,1,2]` with delays untouched; a tie fixture (300/100/100) sorts to `[1,2,0]` keeping equal slots 1 before 2. An extra test verifies the U8 pending-shot preview applies only when the room exists and both guarded flags are set, and removes the pending delay afterwards. |
 
 **Gate:** `./scripts/gate.sh` — PASS green (unit suite 150/150; table invariants 36/36; spec layout 92 rows, watchdog drift, law and syntax ok)
-**PR:** ☐ opened, url: (recorded after opening)
-**Merge sha:** ☐ pending
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/45
+**Merge sha:** `3fe9401bff75bd864fe500b6dcdf342c8f0e3a7f`
 **Verdict:** ☑ closed — every criterion PASS; the gate is green.
 
 ## Decisions taken
