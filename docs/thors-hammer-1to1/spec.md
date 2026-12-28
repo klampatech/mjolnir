@@ -223,6 +223,7 @@ Full table, with every row's provenance: `tables/weather.json`.
 | Shots carve terrain | — | asm | fact |
 | Craters are carved on impact | — | asm | fact |
 | The exact carving algorithm | **unknown** | — | — |
+| Our carving algorithm (a clean deterministic circular crater in `shared/terrain.js`) | adaptation until **unknowns.md U1** replaces it with the measured carve | ours | adaptation |
 | Maps are per-match configurations with named spawn slots | — | proto | fact |
 | The server carries 11 maps with English and Korean names | — | proto | fact |
 | Each side has 8 spawn slots, each with `x_min`, `x_max`, `y` | — | proto | fact |

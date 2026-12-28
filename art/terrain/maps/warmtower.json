@@ -1,0 +1,17 @@
+{
+  "header": "Original map layout parameters drawn for the art lane; the terrain is generated from this seed and parameters, not copied from any external data.",
+  "source": "original",
+  "id": "warmtower",
+  "name": "Warmtower",
+  "mapIndex": 7,
+  "width": 1280,
+  "height": 720,
+  "seed": 282407,
+  "params": {
+    "baseY": 540,
+    "amplitude": 70,
+    "frequency": 3,
+    "roughness": 24,
+    "points": 33
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "header": "Original map layout parameters drawn for the art lane; the terrain is generated from this seed and parameters, not copied from any external data.",
+  "source": "original",
+  "id": "heros-shore",
+  "name": "Hero's Shore",
+  "mapIndex": 4,
+  "width": 1280,
+  "height": 720,
+  "seed": 206369,
+  "params": {
+    "baseY": 600,
+    "amplitude": 35,
+    "frequency": 1,
+    "roughness": 14,
+    "points": 33
+  }
+}

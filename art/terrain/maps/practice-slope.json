@@ -1,0 +1,17 @@
+{
+  "header": "Original map layout parameters drawn for the art lane; the terrain is generated from this seed and parameters, not copied from any external data.",
+  "source": "original",
+  "id": "practice-slope",
+  "name": "Practice Slope",
+  "mapIndex": 8,
+  "width": 1280,
+  "height": 720,
+  "seed": 307759,
+  "params": {
+    "baseY": 440,
+    "amplitude": 25,
+    "frequency": 1,
+    "roughness": 6,
+    "points": 33
+  }
+}

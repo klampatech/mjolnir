@@ -1,0 +1,17 @@
+{
+  "header": "Original map layout parameters drawn for the art lane; the terrain is generated from this seed and parameters, not copied from any external data.",
+  "source": "original",
+  "id": "skyline",
+  "name": "Skyline",
+  "mapIndex": 3,
+  "width": 1280,
+  "height": 720,
+  "seed": 181081,
+  "params": {
+    "baseY": 580,
+    "amplitude": 45,
+    "frequency": 4,
+    "roughness": 12,
+    "points": 33
+  }
+}
