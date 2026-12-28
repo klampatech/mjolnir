@@ -3,7 +3,7 @@
 **Bead:** `queue/b21-accounts-and-oauth.md`
 bead: B21
 **Lane:** infra · **Tier:** 2 · **Depends on:** B01
-**Status:** PASS — branch work complete, awaiting merge
+**Status:** closed
 
 | # | Criterion | Status | Evidence |
 |---|---|---|---|
@@ -18,9 +18,10 @@ bead: B21
 | 9 | no payment surface exists — a scan of `server/` finds no payment, purchase, checkout, subscription, stripe or paypal token, and no endpoint mints currency for money | PASS | `B21.9`: recursively scans every file under `server/` against a case-insensitive payment-shaped token list (payment, purchase, checkout, subscription, stripe, paypal, billing, invoice, donation, wallet, pricing, price, buy, sell, sale, advert, sponsor, merch, refund, shop, cart, monetise/monetize, venmo, coinbase) and asserts zero hits. The only routes are the four account/auth endpoints, none of which mint currency. |
 | 10 | `client/ui/account.js` renders the signed-in name and avatar from the account payload and a sign-in control when there is no session — DOM-shape assertion machine-checkable; anything needing a real browser render is MANUAL | PASS (DOM contract; visual render MANUAL) | `B21.10`: uses a minimal fake DOM (no browser) to assert the module's DOM contract: signed out renders `#account-sign-in` (BUTTON, "Sign in", click invokes `onSignIn`) and no `#account-signed-in`; signed in renders `#account-signed-in` with `#account-name` carrying `ourName` as-is and `#account-avatar` carrying `data-cosmetic` = `avatarCosmetic`, and no sign-in control. **Visual render is MANUAL and was NOT verified** — this box has no GPU/browser; B27 owns the screen's look. DOM ids noted in `docs/PLAN.md` §2. |
 
-**Gate:** `./scripts/gate.sh` — PASS green
-**PR:** ☑ opened, url: https://github.com/klampatech/mjolnir/pull/7
-**Verdict:** ☐ closed · ☐ failed — reason:
+**Gate:** `./scripts/gate.sh` — PASS green (at PR head `7082372a18b109f7c56fa4e2c77a909bd8043f1d`; local-ci marker written)
+**PR:** ☑ opened and merged, url: https://github.com/klampatech/mjolnir/pull/7
+**Merge sha:** `6069de8973821350eadb3aede773683c713be651`
+**Verdict:** ☑ closed — every machine-checkable criterion PASS (11/11 tests, gate green); criterion 10's visual render is MANUAL and not claimed.
 
 ## Decisions taken
 
