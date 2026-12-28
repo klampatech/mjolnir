@@ -30,9 +30,9 @@
       "fillRule": "nonzero"
     },
     {
-      "tag": "diamond",
+      "tag": "epaulette",
       "role": "accent",
-      "path": "M28 12 L32 8 L36 12 L32 16 Z",
+      "path": "M36 12 L42 5 L50 2 L49 7 L56 4 L56 11 L49 14 L44 20 L40 16 L34 17 Z",
       "fill": "accent.playerA",
       "fillRule": "nonzero"
     }

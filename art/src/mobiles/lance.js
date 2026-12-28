@@ -30,7 +30,7 @@ export const mobile = Object.freeze({
     Object.freeze({
       tag: "streamer",
       role: "accent",
-      path: "M20 10 L30 8 L24 18 Z",
+      path: "M20 20 L22 14 L20 9 L25 12 L27 8 L29 8 L30 13 L31 17 L28 19 L24 17 Z",
       fill: "accent.playerA",
       fillRule: "nonzero",
     }),

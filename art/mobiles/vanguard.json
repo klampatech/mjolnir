@@ -30,9 +30,9 @@
       "fillRule": "nonzero"
     },
     {
-      "tag": "visor",
+      "tag": "crest",
       "role": "accent",
-      "path": "M28 12 L32 8 L36 12 L32 16 Z",
+      "path": "M26 10 L28 3 L31 5 L34 0 L37 4 L43 1 L41 8 L50 10 L42 13 L36 12 L30 13 Z",
       "fill": "accent.playerA",
       "fillRule": "nonzero"
     }

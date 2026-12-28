@@ -28,9 +28,9 @@ export const mobile = Object.freeze({
       fillRule: "nonzero",
     }),
     Object.freeze({
-      tag: "banner",
+      tag: "pauldron",
       role: "accent",
-      path: "M22 4 L34 4 L28 14 Z",
+      path: "M30 10 L34 3 L40 6 L45 2 L49 8 L52 15 L44 12 L38 11 Z",
       fill: "accent.playerA",
       fillRule: "nonzero",
     }),

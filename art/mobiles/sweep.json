@@ -30,9 +30,9 @@
       "fillRule": "nonzero"
     },
     {
-      "tag": "fin",
+      "tag": "sail",
       "role": "accent",
-      "path": "M30 4 L42 6 L34 16 Z",
+      "path": "M26 13 L29 5 L35 1 L39 6 L46 0 L44 8 L48 14 L38 12 L33 16 Z",
       "fill": "accent.playerA",
       "fillRule": "nonzero"
     }
