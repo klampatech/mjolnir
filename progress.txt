@@ -144,6 +144,14 @@ memory of how the last iteration got here.*
   Bars render a flat fill + 1 px separator with `backgroundImage: "none"` and
   `boxShadow: "none"`. `createAccentBudget()` caps saturated accents at 3 and
   demotes a fourth request to `accent.neutral` with `granted: false`.
+- **Item icons carry BOTH item index spaces.** `itemIndex` is legal-stance §4.2
+  slot order 0–11 (the icon name order); `recordIndex` is the join key into
+  `docs/thors-hammer-1to1/tables/items.json`, whose records skip 3 (so slot 3
+  Toll is recordIndex 4). Icons live as JSON vector sources in `art/icons/`
+  with `source: "original"` + `header`, built to `art/src/icons/` by
+  `build.mjs`; `glyph` is one of duplicate/move/energy/damage/wind/reload,
+  with `unknown` only for slot 11 Cipher (no recovered effect). The icon tree
+  is scanned for the original item names and contains none.
 
 ---
 
