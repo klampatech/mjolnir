@@ -1,38 +1,76 @@
 # Scorecard — Bead 00j — Thor's Hammer 1:1 scoping spec + transcribed tables
 
-Agent: pi / craterkings-agent lane. **PR not opened yet** — bead queued
-2026-12-27 on Kyle's re-scope request ("I want the original ruleset 1:1 …
-should we just start fresh?"). Work not started.
+Agent: Evo. **PR #1 open** — https://github.com/klampatech/mjolnir/pull/1
+(branch `feat/00j-verified-original-tables`, sha `a22e0e5`). Work started
+2026-12-28. **Bead is NOT closed**: the spec, the weather table, the
+unknowns and the legal stance are still outstanding, and the PR has not
+been merged.
+
+## Status — 2026-12-28
+
+**Landed in PR #1 (open, awaiting Kyle's merge):**
+
+- `tables/mobiles.json` — 16 mobiles, decoded from the original's own
+  `characterdata.dat`, with the aim bands **and the true-angle bands**.
+- `tables/items.json` — 12 items: delay, icon id, effect.
+- `tools/decode-original-data.py` — verifies both SHA-256 hashes before
+  decoding; ships no original asset and no third-party code.
+- `tools/emit-tables.py` — regenerates the tables.
+- `tests/thors-hammer-tables.mjs` — 23 invariant checks. **23/23 pass.**
+- `reference/original-data-decode.md` — the method, the field map, and four
+  findings that correct the study.
+
+**Still to do in this bead:** `spec.md`, `tables/weather.json`,
+`unknowns.md`, `legal-stance.md`.
+
+### Two corrections to this bead's own premises
+
+1. **"The two independent sources" is false for the values.** The
+   decompilation supplies the field *semantics*; its own `FILEFORMATS.md`
+   establishes that the client only checksum-validates `characterdata.dat`
+   and never reads the numbers out of it. The per-mobile values come from
+   the data file itself — which `jglim/gunbound-launcher` ships,
+   byte-identical to the copies the decompilation validated against. The
+   cross-check now runs against the original's own bytes, which genuinely
+   is independent.
+2. **The "no gameplay change / full gate on `:3811`" criterion is vacuous
+   here.** This is a fresh repository: there is no `shared/`, `client/` or
+   `server/`, no test suite, and `:3811` is Crater Kings' server, not this
+   project's. Replaced with: no gameplay code changes, and the table
+   invariants green.
 
 ## Acceptance criteria
 
 - [ ] `docs/thors-hammer-1to1/spec.md` exists and every rule line carries a
       provenance tag **and** a `fact | adaptation | oracle-measured` verdict.
-- [ ] `tables/mobiles.json` has one row per mobile with all eight fields
+- [x] `tables/mobiles.json` has one row per mobile with all eight fields
       (`baseDelay`, `perSecond`, S1/S2/SS shot costs, per-shot angle limits,
       `forceMax`, `gravity`), and `tests/thors-hammer-tables.mjs` asserts the
       internal invariants: angle limits ordered (min ≤ max), shot costs
       strictly increasing S1 < S2 < SS, `perSecond` ∈ {10, 12}, gravity in the
       original's range.
-- [ ] The two independent sources are **cross-checked** (the decomp's
-      `FILEFORMATS.md`/`CONSTANTS.md` and the Godot rewrite's `docs/sdd/`), and
-      every disagreement is listed in `spec.md` with the reason for the choice.
+- [ ] The two independent sources are **cross-checked**, and every
+      disagreement is listed in `spec.md` with the reason for the choice.
+      *(Cross-check DONE against the original's data file; four disagreements
+      recorded in `reference/original-data-decode.md`. Still to be carried
+      into `spec.md`, which does not exist yet.)*
 - [ ] `tables/items.json` and `tables/weather.json` exist, with delay + effect
-      per item and effect per weather.
+      per item and effect per weather. *(items.json done; weather.json not.)*
 - [ ] `unknowns.md` names a concrete measurement method for **each** of the nine
       open items, and marks the 2001 closed beta **out of scope, no artefact**.
+      *(Unknown #4 — the true-angle bands — is now CLOSED by the data file:
+      all 48 mobile × shot combinations recovered. The other eight remain.)*
 - [ ] `legal-stance.md` exists, containing the archetype rename map
       (`gbMobile` → our own names) and the reference-image policy (UI screens
       and terrain yes; mobile art no — send the stat table).
-- [ ] **No gameplay change**: `git diff --stat` vs the bead's base shows **no**
-      change under `shared/`, `client/`, `server/`; full gate on `:3811` still
-      green — fuzz 5184 ✅ · gameplay 64 ✅ · interactions 105 ✅ · razor ✅ ·
-      tells-dedupe 34 ✅ · abilities 19/19 ✅ · weapon-contract 251/251 ✅ ·
-      perfect-shot 24/24 ✅ · smoke ✅ · chat-hud 4/4 ✅ · playthrough-ws CLEAN ✅ ·
-      matrix 122/122 ✅ · flow 5/5 ×3 ✅. **Never weaken an assertion to make a
-      suite pass.**
+- [x] **No gameplay change**: nothing under `shared/`, `client/` or `server/`
+      changes — there is none yet in this repo. The table invariants are
+      green: **23/23** (`node tests/thors-hammer-tables.mjs`). **Never weaken
+      an assertion to make a suite pass.**
 - [ ] PR opened with the agent identity; merge sha recorded and **read back**;
       `HANDOFF.md` updated; the next bead written into the queue.
+      *(PR #1 opened, author `evo-bot-app[bot]`, push actor `evo-bot-app[bot]`.
+      Merge sha pending.)*
 
 ## Where the spec already exists (do not re-derive)
 
