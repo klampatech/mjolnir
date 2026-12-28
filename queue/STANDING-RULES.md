@@ -44,6 +44,7 @@
 - **Every row is a claim.** Tick a row only when it is true *and* verified.
 - **A merged PR is not a closed bead.** A bead is closed when every acceptance criterion is ticked **and** the merge sha is recorded in the scorecard. Tick the rows and record the sha in the SAME commit as the merge, or the next lane will point at a bead that is already landed.
 - If you cannot meet a row, mark it **FAIL with the reason**. Do not quietly skip it, and do not tick it hoping.
+- **A MANUAL row counts as closed** — it marks a criterion THIS HOST CANNOT CHECK (no GPU, no eye, no human), and the bead is as closed as this box allows. But it is not an escape hatch: **never use MANUAL for a criterion you could have checked.** The machine-checkable part of that criterion must still be an automated gate, and the report must say plainly that the render was not verified here.
 - **Never end a turn with a question.** Every question is a decision you should have made: decide it, write the reason into the scorecard under *Decisions taken*, and carry on.
 
 ## Weak gates
