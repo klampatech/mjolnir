@@ -486,7 +486,9 @@ fi
 
 PROMPT="Next bead ($LANE lane): $NEXT_BRIEF
 
-Read that brief ONCE, then read queue/STANDING-RULES.md once, then read the '## Codebase Patterns' section of $REPO/progress.txt. Then do exactly that bead — one bead, one branch (feat/<bead-id>-<slug>), one PR, and the scorecard $NEXT_SC updated in the same commit as the code. The gate is ./scripts/gate.sh and it must be green. You own the $LANE lane only: do not touch another lane's files. Never push to main, never merge, never ask a question: if an acceptance criterion cannot be met, stop and report exactly what blocked you. If your context was compacted and you no longer have the brief, read $NEXT_BRIEF ONCE before starting."
+Read that brief ONCE, then read queue/STANDING-RULES.md once, then read the '## Codebase Patterns' section of $REPO/progress.txt. Then do exactly that bead — one bead, one branch (feat/<bead-id>-<slug>), one PR, and the scorecard $NEXT_SC updated in the same commit as the code. The gate is ./scripts/gate.sh and it must be green. You own the $LANE lane only: do not touch another lane's files.
+
+You have MERGE AUTHORITY for this repo (Kyle's delegation, 2026-12-28). When the gate is green at your PR's head sha, merge your OWN PR — and only your own — with a merge commit, record the merge sha in the scorecard, and start the NEXT bead yourself. Do not stop and wait for a prompt. Never merge anyone else's PR, never merge with admin, never force-push, never approve your own PR to clear a review gate, and never ask a question: if an acceptance criterion cannot be met, decide it, write the reason into the scorecard, and carry on. If your context was compacted and you no longer have the brief, read $NEXT_BRIEF ONCE before starting."
 
 if [ "$DRYRUN" = "1" ]; then
   log "dryrun: would prompt $PANE with the pointer to $(basename "$NEXT_BRIEF")"; exit 0
