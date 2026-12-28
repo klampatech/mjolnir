@@ -21,9 +21,9 @@ bead: B24
 | 12 | **the renderer never writes back into the simulation**: a test asserts the render modules import no mutator from `shared/` and that a render call leaves the simulation state deep-equal to what it was before (style-bible §8: the art never feeds back into the rules). | PASS | PASS — `buildFrame(state)` leaves `state` deep-equal (JSON-identical before/after); none of the four render modules import from `shared/` at all (no mutator can leak in). A bonus test exercises `init().render` on an injected 2D context without mutating state. Test 12 (+ bonus 13). |
 | 13 | MANUAL — the frame reads as the style bible describes: flat value planes, near-black foreground against a warm layered sky, the depth bands reading as depth, and the sky visibly progressing over a long match. **This box has no GPU; the render was not seen here and is not claimed.** | MANUAL | MANUAL — this box has no GPU/browser; the render was **not** produced or seen and is **not** claimed. Only the structural command-stream checks above were verified. |
 
-**Gate:** `./scripts/gate.sh` — PASS green (unit suite 170/170; table invariants 36/36; spec layout 92 rows, watchdog drift, law and syntax ok)
-**PR:** ☐ opened, url: (recorded after opening)
-**Merge sha:** ☐ pending
-**Verdict:** ☐ pending — recorded with the merge sha.
+**Gate:** `./scripts/gate.sh` — PASS green (unit suite 177/177; table invariants 36/36; spec layout 92 rows, watchdog drift, law and syntax ok)
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/52
+**Merge sha:** `6d3ac94174f09cb3d69418c76e3b88342f0372de`
+**Verdict:** ☑ closed — criteria 1–12 PASS (verified by `node --test tests/` 177/177 and `./scripts/gate.sh` green); criterion 13 is MANUAL and not claimed. Merged with a merge commit.
 
 **MANUAL:** criterion 13 is the visual frame (flat value planes, near-black foreground against a warm layered sky, depth bands reading as depth, sky progressing over a long match). This box has no GPU; the render was not seen and is not claimed — the automated gate covers the structural surface (layers, fade, haze, drift, determinism, no-write-back) only.
