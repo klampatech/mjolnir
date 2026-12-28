@@ -3,7 +3,7 @@
 **Bead:** `queue/b32-the-browser-build-loads.md`
 bead: B32
 **Lane:** infra · **Tier:** 1 · **Depends on:** B23
-**Status:** open
+**Status:** closed
 
 | # | Criterion | Status | Evidence |
 |---|---|---|---|
@@ -14,9 +14,9 @@ bead: B32
 | 5 | the change is not a hole: a test asserts that with the server running, `GET /GOAL.md`, `GET /queue/` and `GET /package.json` are **404** — the repository's documents and its server source are not served | PASS | PASS — `B32.5` with the server running: raw `GET /GOAL.md`, `/queue/`, `/package.json` and `/scripts/serve.mjs` all → **404**; `/__tables/../legal-stance.md` → **404** (the tables mount cannot escape). The server root is still `client/`; `shared/`, `art/` and the table directory are explicit named mounts, never a widened repository root. |
 
 **Gate:** `./scripts/gate.sh` — PASS green (unit suite 233/233 incl. `tests/browser-load.test.mjs` 5/5; table invariants 36/36; spec layout; watchdog drift; law; syntax; ~9 s)
-**PR:** ☐ opened, url: (recorded after opening)
-**Merge sha:** ☐ pending
-**Verdict:** ☐ pending — recorded with the merge sha.
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/66
+**Merge sha:** `50a2560cfa0df5c801409963c4c6e44d27682192`
+**Verdict:** ☑ closed — every criterion PASS; the gate is green at PR head `86ed315`; merged with a merge commit.
 
 ## Decisions taken
 
