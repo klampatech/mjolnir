@@ -3,7 +3,7 @@
 **Bead:** `queue/b36-the-lighting-separates-the-shapes.md`
 bead: B36
 **Lane:** art · **Tier:** 1 · **Depends on:** B34, B35
-**Status:** open
+**Status:** closed
 
 | # | Criterion | Status | Evidence |
 |---|---|---|---|
@@ -16,9 +16,9 @@ bead: B36
 | 7 | the existing renderer tests still pass and the gate is green | PASS | PASS — `tests/b24-renderer.test.mjs` 13/13 pass unchanged; `tests/b34-pixel-render.test.mjs` 5/5 pass (its terrain-rim predicate updated for the B36 rule change: the rim is now key-light warm, not the Spring-green seat colour); full `./scripts/gate.sh` green with 260 tests pass / 0 fail, table invariants 36/36, spec layout, watchdog drift, law, syntax (~15.7 s). |
 
 **Gate:** `./scripts/gate.sh` — PASS green (unit suite 260 pass / 0 fail incl. `tests/b36-mobile-rim.test.mjs` 7/7, `tests/b24-renderer.test.mjs` 13/13 and `tests/b34-pixel-render.test.mjs` 5/5; table invariants 36/36; spec layout; watchdog drift; law; syntax; ~15.7 s)
-**PR:** ☐ opened, url: (recorded after opening)
-**Merge sha:** ☐ pending
-**Verdict:** ☐ pending — recorded with the merge sha.
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/77
+**Merge sha:** `b6327b9efd589101dde1c800d82a63e6de7d5029`
+**Verdict:** ☑ closed — criteria 1–5 and 7 PASS, criterion 6 MANUAL (not claimed as a human judgment); `./scripts/gate.sh` green at PR head `96ccc4991d745e94b39050a50a739d1a2f150d82`; merged with a merge commit.
 
 **Decisions taken:**
 - **The key light's colour lives in `client/render/lighting.js`.** `createLighting()` now carries `key.color` and `side` derived from the existing key vector; `keyColorFor(weather)` returns `#FFD166` in clear weather and `#5A4A6A` when any weather is active (the app passes the protocol `weatherMask`; 0 = clear, any active mask = overcast/storm/eclipse re-light; string names are accepted for callers/tests). `terrainRender(heights, lighting)` drops the `seatColor` argument entirely and returns `rim.color` from the lighting.
