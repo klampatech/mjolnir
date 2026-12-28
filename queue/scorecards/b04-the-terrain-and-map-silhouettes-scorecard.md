@@ -19,6 +19,6 @@ bead: B04
 | 10 | MANUAL — a ridge reads as solid ground rather than a hole in the sky, the crater rim matches the terrain rim, and the four parallax layers read as distinct depth planes behind the playfield. **This box has no GPU; the render was not seen here and is not claimed.** | MANUAL | MANUAL — this box has no GPU; no render was produced or seen, and no visual fidelity is claimed. Only the structural material/generator/parallax checks were verified. |
 
 **Gate:** `./scripts/gate.sh` — PASS green
-**PR:** ☐ opened, url:
-**Merge sha:** ☐ pending
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/21
+**Merge sha:** `cf3e4f96f19bf0ad9f25917f25a9c190c2de416f`
 **Verdict:** ☑ closed — criteria 1–9 PASS, verified by `node --test tests/` (62/62) and `./scripts/gate.sh` green; criterion 10 is MANUAL and not claimed.
