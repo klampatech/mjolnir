@@ -16,8 +16,8 @@ bead: B39
 | 7 | the gate is green | PASS | PASS — `./scripts/gate.sh` green: unit suite 264/264 (incl. B37's 4), table invariants 36/36, spec layout, watchdog drift, law, syntax. |
 
 **Gate:** `./scripts/gate.sh` — PASS green (264/264; ~14 s)
-**PR:** ☐ opened — url: (recorded in the follow-up docs commit)
-**Merge sha:** — (recorded in the follow-up docs commit)
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/85
+**Merge sha:** `f3cb723bc915d70297b6449baf0097d72c007088`
 **Verdict:** ☑ failed — reason: the original server binaries (`GunBoundServer2.exe` 2003-12-01, `GunBoundServ3.exe`) are not obtainable on this machine — absent from the refs tree and from the whole home tree, no established download source, no decompiler installed — and the two emulator fallbacks do not implement the game rules, so no values could be extracted, cross-checked or landed. Criteria 6–7 PASS; criteria 1–5 FAIL with reason. U2 stays open. The lane carries on: the honest terminal state is recorded, not ticked and hoped.
 
 **Decisions taken:**
