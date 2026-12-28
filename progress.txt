@@ -28,6 +28,19 @@ memory of how the last iteration got here.*
   `npm install` to start is a game that does not start.
 - **The gate is the authority.** `./scripts/gate.sh`. Hosted CI never goes
   green on this account; a red hosted run is not a regression.
+- **Palette tokens are category-qualified, because `mid` collides.**
+  `sky.mid` (#A63D5B) and `fill.mid` (#331F38) are different colours; a flat
+  token namespace cannot name both. `art/src/palette.js` is the one loader:
+  `TOKENS` maps `sky.*`/`fill.*`/`accent.*` to hex (frozen), `resolve()`
+  accepts a short alias only when unambiguous (`playerA` works; `mid` throws).
+- **The art build is dev-time, its output is committed.** Vector source is
+  `art/src/vectors/<id>.json`; `node art/tools/build.mjs` writes deterministic
+  ES modules to `art/src/generated/`; the renderer imports those modules and
+  resolves fill tokens at draw time, so there is no runtime build step. The
+  build and `art/tools/validate.mjs` both accept `--src/--palette/--out` for
+  temp-dir tests. The validator checks fill tokens/fillRules, unreferenced
+  palette tokens, missing/stale outputs and hex literals; it is the back
+  pressure that keeps rasters and hard-coded colours out of `art/`.
 
 ---
 
