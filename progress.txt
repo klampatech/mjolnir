@@ -279,6 +279,18 @@ memory of how the last iteration got here.*
   stay consistent. Because B31 redefined the status vocabulary, B30's own
   status-regex test had to be updated in the same commit — a bead that changes a
   vocabulary must update the tests that encode the old one, or the gate stays red.
+- **The particle engine is an explicit effect frame, never a state read.**
+  B25's `client/render/particles.js` takes the wind force+vector, the
+  active weather effect, the shot's damage and blast radius, and the
+  seeded PRNG — and nothing else. Emitters own fixed pools clamped to
+  their style-bible §5 bands ([40,120] ambient, [0,60] wind, [12,24]
+  muzzle, [16,48] impact, [8,16] crater); lifetimes are integer ticks
+  (muzzle 8, crater 40) so "dead by 0.4 s" is exact arithmetic; screen
+  shake is a pure function of damage (`shakeFor(damage)`, radius never
+  an input); the weather registry is keyed by our seven names; and a
+  flood spawn clamps to the band, so the budget is a hard cap. The
+  engine writes nothing back: inputs are copied, `shared/` is never
+  imported, and the same seed reproduces the whole pool stream.
 
 ---
 
