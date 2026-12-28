@@ -237,11 +237,12 @@ Full table, with every row's provenance: `tables/weather.json`.
 |---|---|---|---|
 | Every mobile has HP | 700–1200 | data | fact |
 | Every mobile has a shield and a shield regeneration rate | — | data | fact |
-| The damage formula | **unknown** | — | — |
-| The false-angle damage multiplier | **unknown** | — | — |
-| The fall-damage rule | **unknown** | — | — |
-| Sudden death | **unknown** | — | — |
-| Victory condition | **unknown** | — | — |
+| The damage formula | ours: two components (`componentA + componentB × (1 − distance/radius)`) summed per slot; zero beyond the blast radius (`DAMAGE_CONSTANTS.blast`) | ours | ours |
+| The death condition | HP ≤ 0 is dead and out of the match (`DAMAGE_CONSTANTS.deathThreshold`) | ours | ours |
+| The false-angle damage multiplier | 0.6× on a shot outside the true-angle band (`DAMAGE_CONSTANTS.falseAngleMultiplier`, ours) | ours | ours |
+| The fall-damage rule | `(fallDistance − safeDistance) × damagePerUnit` beyond the safe drop, shield-bypassing (`DAMAGE_CONSTANTS.fall`) | ours | ours |
+| Sudden death | begins at turn 28 with both sides alive; 45 HP per turn to every living mobile (`DAMAGE_CONSTANTS.suddenDeath`) | ours | ours |
+| Victory condition | last mobile standing wins (`last-standing`) | ours | ours |
 
 This is the weakest half of the spec. See `unknowns.md` §U1, §U2.
 

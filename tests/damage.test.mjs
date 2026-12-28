@@ -1,0 +1,312 @@
+// tests/damage.test.mjs
+//
+// B15 — damage, death and victory.
+//
+// Asserts the table's HP/shield/regen facts, blast distance falloff, the
+// ours false-angle multiplier applied via shared/aim.js, the fall rule and
+// removal at HP <= 0, death/victory/sudden death, the `ours` spec rows, and
+// the single swappable constants block.
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import {
+  DAMAGE_CONSTANTS,
+  MOBILE_DEFENSES,
+  applyDamage,
+  applyFallDamage,
+  applySuddenDeath,
+  blastDamageAt,
+  blastDamageComponents,
+  createCombatant,
+  defenseFor,
+  fallDamage,
+  isAlive,
+  isDead,
+  isSuddenDeathDue,
+  livingCombatants,
+  regenerateShield,
+  shotDamage,
+  suddenDeathTick,
+  winnerOf,
+} from "../shared/damage.js";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = join(HERE, "..");
+const TABLES = join(ROOT, "docs", "thors-hammer-1to1", "tables");
+const diskMobiles = JSON.parse(
+  readFileSync(join(TABLES, "mobiles.json"), "utf8"),
+).mobiles;
+const SPEC = join(ROOT, "docs", "thors-hammer-1to1", "spec.md");
+
+// ---------------------------------------------------------------- 1. data facts
+test("HP, shield and shield regen come from the data module, not constants", () => {
+  assert.equal(MOBILE_DEFENSES.length, 16);
+  let zeroShieldSeen = 0;
+  for (const mobile of diskMobiles) {
+    const row = MOBILE_DEFENSES.find((d) => d.typeId === mobile.typeId);
+    assert.ok(row, `MOBILE_DEFENSES missing typeId ${mobile.typeId}`);
+    const tableStats = defenseFor(mobile.typeId);
+    assert.equal(tableStats.hp, mobile.hp, `typeId ${mobile.typeId} hp`);
+    assert.equal(tableStats.shield, mobile.shield, `typeId ${mobile.typeId} shield`);
+    assert.equal(
+      tableStats.shieldRegen,
+      mobile.shieldRegen,
+      `typeId ${mobile.typeId} shieldRegen`,
+    );
+    assert.equal(row.hp, mobile.hp);
+    assert.equal(row.shield, mobile.shield);
+    assert.equal(row.shieldRegen, mobile.shieldRegen);
+    assert.ok(mobile.hp >= 700 && mobile.hp <= 1200);
+
+    const combatant = createCombatant(mobile.typeId);
+    assert.equal(combatant.hp, mobile.hp);
+    assert.equal(combatant.shield, mobile.shield);
+    assert.equal(combatant.shieldRegen, mobile.shieldRegen);
+
+    if (mobile.shield === 0) {
+      zeroShieldSeen += 1;
+      const before = combatant.shield;
+      assert.equal(regenerateShield(combatant), 0);
+      assert.equal(combatant.shield, before);
+    }
+  }
+  assert.ok(zeroShieldSeen > 0, "expected at least one mobile with shield 0 in the table");
+});
+
+// ---------------------------------------------------------------- 2. falloff
+test("damage falls off with distance from the blast and is zero beyond the radius", () => {
+  const radius = DAMAGE_CONSTANTS.blast.radius;
+  const centre = blastDamageAt(0);
+  const at20 = blastDamageAt(20);
+  const at40 = blastDamageAt(40);
+  const edge = blastDamageAt(radius);
+  const beyond = blastDamageAt(radius + 1);
+
+  // A blast closer does more than the same blast at twice the distance.
+  assert.ok(at20 > at40, `damage at 20 (${at20}) must exceed damage at 40 (${at40})`);
+  assert.ok(centre > at40, "centre must do more than distance 40");
+
+  // The edge is no greater than the centre.
+  assert.ok(edge <= centre, `edge ${edge} must be <= centre ${centre}`);
+
+  // Beyond the blast radius is exactly zero (and so are both components).
+  assert.equal(beyond, 0);
+  assert.equal(blastDamageAt(radius + 100), 0);
+  const compsBeyond = blastDamageComponents(radius + 1);
+  assert.equal(compsBeyond.componentA, 0);
+  assert.equal(compsBeyond.componentB, 0);
+  assert.equal(compsBeyond.total, 0);
+
+  // Two components are summed per slot (the U1 drop-in shape).
+  const comps = blastDamageComponents(20);
+  assert.equal(comps.total, comps.componentA + comps.componentB);
+});
+
+// ---------------------------------------------------------------- 3. false-angle ours
+test("the false-angle multiplier is applied from shared/aim.js and is labelled ours", () => {
+  const mult = DAMAGE_CONSTANTS.falseAngleMultiplier;
+  assert.equal(typeof mult, "number");
+  assert.ok(mult > 0 && mult < 1, "false-angle multiplier should reduce damage");
+
+  // typeId 0, S1: clamp 10..55, true band 25..40. Same distance, angle in vs out.
+  const inTrue = shotDamage(0, "S1", 30, 20);
+  const outTrue = shotDamage(0, "S1", 10, 20);
+  const full = blastDamageAt(20);
+  assert.equal(inTrue, full, "a true-angle shot does full damage");
+  assert.ok(outTrue < inTrue, "a false-angle shot does less damage");
+  assert.equal(outTrue, full * mult);
+  assert.equal(shotDamage(0, "S1", 30, 20), shotDamage(0, "S1", 30, 20));
+
+  // The multiplier constant lives in the single constants block.
+  assert.ok(Object.prototype.hasOwnProperty.call(DAMAGE_CONSTANTS, "falseAngleMultiplier"));
+
+  // spec.md §10 marks the false-angle row ours.
+  const spec = readFileSync(SPEC, "utf8");
+  const section = spec.split(/^## 10\. /m)[1].split(/^## 11\. /m)[0];
+  const rows = section
+    .split("\n")
+    .filter((line) => line.startsWith("|"))
+    .map((line) => line.split("|").slice(1, -1).map((c) => c.trim()));
+  const falseAngleRow = rows.find((cells) => /false-angle/i.test(cells[0]));
+  assert.ok(falseAngleRow, "spec.md §10 has no false-angle row");
+  assert.equal(falseAngleRow[3], "ours");
+});
+
+// ---------------------------------------------------------------- 4. fall rule
+test("the fall rule damages by fall distance and removes a mobile at HP <= 0", () => {
+  const { safeDistance, damagePerUnit } = DAMAGE_CONSTANTS.fall;
+  assert.equal(fallDamage(safeDistance), 0);
+  assert.ok(fallDamage(safeDistance + 100) > 0);
+  assert.ok(
+    fallDamage(safeDistance + 400) > fallDamage(safeDistance + 100),
+    "fall damage scales with fall distance",
+  );
+  assert.equal(fallDamage(safeDistance + 100), 100 * damagePerUnit);
+
+  // Armor (typeId 0) has shield 0, so the fall reaches HP directly.
+  const combatant = createCombatant(0, { id: "armor", side: "left" });
+  assert.equal(combatant.shield, 0);
+  const hpBefore = combatant.hp;
+  const light = applyFallDamage(combatant, safeDistance + 100);
+  assert.equal(light, 100 * damagePerUnit);
+  assert.equal(combatant.hp, hpBefore - light);
+  assert.equal(isAlive(combatant), true);
+
+  // A long fall (below the terrain floor) takes the HP to 0 and removes it.
+  const lethal = applyFallDamage(combatant, safeDistance + combatant.hp / damagePerUnit + 50);
+  assert.ok(lethal > 0);
+  assert.equal(combatant.hp, 0);
+  assert.equal(isDead(combatant), true);
+  assert.equal(combatant.alive, false);
+  assert.deepEqual(livingCombatants([combatant]), []);
+});
+
+// ---------------------------------------------------------------- 5. death + victory
+test("death and victory are implemented and spec.md §10 labels the rows ours", () => {
+  const a = createCombatant(0, { id: "a", side: "left" });
+  const b = createCombatant(1, { id: "b", side: "right" });
+
+  assert.equal(isDead(a), false);
+  assert.equal(winnerOf([a, b]), null, "two alive is not a decided victory");
+
+  // HP <= 0 is dead and out of the match.
+  applyDamage(b, b.hp + b.shield + 10, { bypassShield: true });
+  assert.ok(b.hp <= 0);
+  assert.equal(isDead(b), true);
+  assert.equal(isAlive(b), false);
+  assert.deepEqual(livingCombatants([a, b]).map((c) => c.id), ["a"]);
+  assert.equal(winnerOf([a, b]), a, "the last mobile standing is the winner");
+
+  // Manually setting HP to 0 is already death.
+  const c = createCombatant(0, { id: "c" });
+  c.hp = 0;
+  assert.equal(isDead(c), true);
+
+  // spec.md §10 rows for damage formula, fall rule, death condition, sudden
+  // death and victory condition all carry Verdict "ours".
+  const spec = readFileSync(SPEC, "utf8");
+  const section = spec.split(/^## 10\. /m)[1].split(/^## 11\. /m)[0];
+  const rows = section
+    .split("\n")
+    .filter((line) => line.startsWith("|"))
+    .map((line) => line.split("|").slice(1, -1).map((c) => c.trim()));
+  const expectOurs = [
+    ["damage formula", /damage formula/i],
+    ["false-angle multiplier", /false-angle/i],
+    ["fall rule", /fall/i],
+    ["death condition", /death condition/i],
+    ["sudden death", /sudden death/i],
+    ["victory condition", /victory condition/i],
+  ];
+  for (const [name, pattern] of expectOurs) {
+    const row = rows.find((cells) => pattern.test(cells[0]));
+    assert.ok(row, `spec.md §10 has no ${name} row`);
+    assert.equal(row[3], "ours", `spec.md §10 ${name} row must be verdict ours`);
+  }
+  // The two facts stay facts.
+  assert.equal(rows.find((cells) => /has HP/i.test(cells[0]))[3], "fact");
+  assert.equal(
+    rows.find((cells) => /has a shield/i.test(cells[0]))[3],
+    "fact",
+  );
+});
+
+// ---------------------------------------------------------------- 6. sudden death
+test("sudden death begins at the turn limit with both sides alive and applies its stated effect", () => {
+  const { turnLimit, damagePerTurn } = DAMAGE_CONSTANTS.suddenDeath;
+  const left = createCombatant(0, { id: "left", side: "left" });
+  const right = createCombatant(1, { id: "right", side: "right" });
+
+  assert.equal(isSuddenDeathDue(turnLimit - 1, [left, right]), false);
+  const before = suddenDeathTick(turnLimit - 1, [left, right]);
+  assert.equal(before.active, false);
+  assert.equal(left.hp, left.maxHp);
+
+  assert.equal(isSuddenDeathDue(turnLimit, [left, right]), true);
+  const hpLeftBefore = left.hp;
+  const hpRightBefore = right.hp;
+  const tick = suddenDeathTick(turnLimit, [left, right]);
+  assert.equal(tick.active, true);
+  assert.equal(tick.damagePerCombatant, damagePerTurn);
+  assert.equal(left.hp, hpLeftBefore - damagePerTurn);
+  assert.equal(right.hp, hpRightBefore - damagePerTurn);
+  assert.ok(tick.totalDamage >= damagePerTurn * 2);
+
+  // Only one side alive at the limit: no sudden death.
+  const solo = createCombatant(0, { id: "solo", side: "left" });
+  assert.equal(isSuddenDeathDue(turnLimit, [solo]), false);
+  const soloResult = suddenDeathTick(turnLimit, [solo]);
+  assert.equal(soloResult.active, false);
+
+  // spec.md §10 sudden-death row is ours.
+  const spec = readFileSync(SPEC, "utf8");
+  const section = spec.split(/^## 10\. /m)[1].split(/^## 11\. /m)[0];
+  const row = section
+    .split("\n")
+    .filter((line) => line.startsWith("|"))
+    .map((line) => line.split("|").slice(1, -1).map((c) => c.trim()))
+    .find((cells) => /sudden death/i.test(cells[0]));
+  assert.equal(row[3], "ours");
+});
+
+// ---------------------------------------------------------------- 7. one constants block
+test("one constants object holds every tunable and no module-level literal duplicates them", () => {
+  assert.ok(Object.isFrozen(DAMAGE_CONSTANTS));
+  assert.ok(Object.isFrozen(DAMAGE_CONSTANTS.blast));
+  assert.ok(Object.isFrozen(DAMAGE_CONSTANTS.fall));
+  assert.ok(Object.isFrozen(DAMAGE_CONSTANTS.suddenDeath));
+
+  for (const key of [
+    "blast",
+    "falseAngleMultiplier",
+    "fall",
+    "deathThreshold",
+    "victoryRule",
+    "suddenDeath",
+  ]) {
+    assert.ok(
+      Object.prototype.hasOwnProperty.call(DAMAGE_CONSTANTS, key),
+      `DAMAGE_CONSTANTS missing ${key}`,
+    );
+  }
+  assert.equal(typeof DAMAGE_CONSTANTS.blast.radius, "number");
+  assert.equal(typeof DAMAGE_CONSTANTS.blast.componentA, "number");
+  assert.equal(typeof DAMAGE_CONSTANTS.blast.componentB, "number");
+  assert.equal(typeof DAMAGE_CONSTANTS.fall.safeDistance, "number");
+  assert.equal(typeof DAMAGE_CONSTANTS.fall.damagePerUnit, "number");
+  assert.equal(typeof DAMAGE_CONSTANTS.suddenDeath.turnLimit, "number");
+  assert.equal(typeof DAMAGE_CONSTANTS.suddenDeath.damagePerTurn, "number");
+  assert.equal(DAMAGE_CONSTANTS.deathThreshold, 0);
+  assert.equal(DAMAGE_CONSTANTS.victoryRule, "last-standing");
+
+  // No other module-level literal duplicates the tunables: strip the
+  // DAMAGE_CONSTANTS declaration and confirm each distinctive value is gone
+  // from the rest of the source.
+  const src = readFileSync(join(ROOT, "shared", "damage.js"), "utf8");
+  const constantsBlock = /export const DAMAGE_CONSTANTS = Object\.freeze\(\{[\s\S]*?\n\}\);/.exec(src);
+  assert.ok(constantsBlock, "DAMAGE_CONSTANTS declaration not found");
+  const rest = src.replace(constantsBlock[0], "");
+  const distinctive = [
+    String(DAMAGE_CONSTANTS.blast.radius),
+    String(DAMAGE_CONSTANTS.blast.componentA),
+    String(DAMAGE_CONSTANTS.blast.componentB),
+    String(DAMAGE_CONSTANTS.falseAngleMultiplier),
+    String(DAMAGE_CONSTANTS.fall.safeDistance),
+    String(DAMAGE_CONSTANTS.fall.damagePerUnit),
+    String(DAMAGE_CONSTANTS.suddenDeath.turnLimit),
+    String(DAMAGE_CONSTANTS.suddenDeath.damagePerTurn),
+    DAMAGE_CONSTANTS.victoryRule,
+  ];
+  for (const value of distinctive) {
+    const escaped = value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const regex = new RegExp(`(?<![\\d.])${escaped}(?![\\d.])`);
+    assert.ok(
+      !regex.test(rest),
+      `value ${value} is duplicated outside DAMAGE_CONSTANTS`,
+    );
+  }
+});
