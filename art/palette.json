@@ -1,0 +1,52 @@
+{
+  "sky": {
+    "zenith": { "hex": "#1B1B3A" },
+    "upper": { "hex": "#4A2C5C" },
+    "mid": { "hex": "#A63D5B" },
+    "lower": { "hex": "#E86A3C" },
+    "horizon": { "hex": "#FFC24B" },
+    "sunCore": { "hex": "#FFF1C9" }
+  },
+  "fill": {
+    "far": {
+      "hex": "#5A3A5E",
+      "role": "far",
+      "valueRange": [25, 40]
+    },
+    "mid": {
+      "hex": "#331F38",
+      "role": "mid",
+      "valueRange": [55, 70]
+    },
+    "near": {
+      "hex": "#120C16",
+      "role": "near",
+      "valueRange": [85, 100]
+    },
+    "haze": {
+      "hex": "#FFC24B",
+      "alpha": { "min": 0.12, "max": 0.2 }
+    }
+  },
+  "accent": {
+    "playerA": { "hex": "#FF4D4D" },
+    "playerB": { "hex": "#4DA6FF" },
+    "neutral": { "hex": "#FFD166" },
+    "danger": { "hex": "#FF2E63" },
+    "heal": { "hex": "#7CE38B" }
+  },
+  "rules": {
+    "terrain": {
+      "fill": "fill.near",
+      "rim": {
+        "side": "lit",
+        "tokens": ["accent.playerA", "accent.playerB"],
+        "widthPx": { "min": 1, "max": 2 }
+      },
+      "topEdgeBounce": { "token": "fill.haze" }
+    },
+    "scarceAccent": {
+      "maxFullySaturatedInFrame": 3
+    }
+  }
+}
