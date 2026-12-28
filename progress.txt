@@ -165,6 +165,14 @@ memory of how the last iteration got here.*
   Bars render a flat fill + 1 px separator with `backgroundImage: "none"` and
   `boxShadow: "none"`. `createAccentBudget()` caps saturated accents at 3 and
   demotes a fourth request to `accent.neutral` with `granted: false`.
+- **Damage numbers live in ONE frozen `DAMAGE_CONSTANTS` block, labelled
+  `ours` in spec.md §10.** HP/shield/shieldRegen come from the B10 table;
+  the two-component blast (`componentA + componentB × (1 − dist/radius)`,
+  zero beyond radius), false-angle 0.6× via `isFalseAngle`, fall
+  `(dist − safe) × perUnit` shield-bypassing, HP ≤ 0 death, last-standing
+  victory and sudden death at turn 28 (45/turn, both sides alive) are all
+  ours until U1/U2 close. Source-scan the constants block to keep tunables
+  from being duplicated elsewhere in the module.
 - **Item icons carry BOTH item index spaces.** `itemIndex` is legal-stance §4.2
   slot order 0–11 (the icon name order); `recordIndex` is the join key into
   `docs/thors-hammer-1to1/tables/items.json`, whose records skip 3 (so slot 3
