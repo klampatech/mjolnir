@@ -20,6 +20,14 @@ terrain and the HUD are all written and all tested — 228 assertions — and
 none of them has ever run a **browser** against a **server**. The parts
 are proven; the whole is not.
 
+> **Correction (2026-12-28).** This bead was first closed against a test
+> that used **no browser at all**: the modules were imported in node, the
+> canvas was a stub, and the criteria that named "a headless browser" were
+> marked PASS anyway. A real browser then failed to load the page at all,
+> because `shared/data.js` imports `node:fs`. Criteria 7 and 8 exist so
+> that cannot happen twice, and the scorecard's rows 1 and 5 are marked
+> FAIL until a real browser has run them.
+
 ## Files (the ownership boundary)
 
 - `tests/browser-match.test.mjs`
@@ -91,6 +99,15 @@ are proven; the whole is not.
 6. it is repeatable: the test runs the whole scenario **twice** and
    asserts the two runs are identical — the simulation is deterministic,
    and a test that passes only once is not a test
+7. **the client module graph has no node built-ins**: a test walks the
+   import graph from `client/index.html` — through `shared/` as well as
+   `client/` — and asserts that **no** specifier is a bare `node:` module
+   or an npm package. A browser cannot load `node:fs`; the graph is not
+   loadable in a browser until it cannot name one
+8. **the test is a browser or it FAILS**: if the browser cannot be
+   launched, the test **fails**. It does not skip, and it does not fall
+   back to node. A test that quietly checks something else is worse than
+   no test, because it reports a green that nobody earned
 
 **Gate:** `./scripts/gate.sh` — and the new test file must be part of the
 suite the gate runs.
