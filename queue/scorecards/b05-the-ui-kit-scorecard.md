@@ -19,6 +19,6 @@ bead: B05
 | 10 | MANUAL — the kit reads as one coherent UI: flat value planes, hairline separations, one accent used sparingly, and legible at 1080p. **This box has no GPU; the render was not seen here and is not claimed.** | MANUAL | MANUAL — this box has no GPU; no render was produced or seen, and no visual fidelity is claimed. Only the structural DOM/palette checks were verified. |
 
 **Gate:** `./scripts/gate.sh` — PASS green
-**PR:** ☐ opened, url:
-**Merge sha:** ☐ pending
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/25
+**Merge sha:** `c5722a850b82329a316f6245962df88930541956`
 **Verdict:** ☑ closed — criteria 1–9 PASS, verified by `node --test tests/` (77/77) and `./scripts/gate.sh` green; criterion 10 is MANUAL and not claimed.
