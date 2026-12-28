@@ -16,8 +16,8 @@ bead: B31
 | 7 | the tables stay regenerable and their invariants still hold: a test asserts `node tests/thors-hammer-tables.mjs` reports **36/36 checks passed**, and that any table changed in this bead still regenerates from `tools/emit-tables.py` | PASS | PASS — test 7 runs `tests/thors-hammer-tables.mjs` (exit 0, "36/36 checks passed") and asserts `tools/emit-tables.py` exists; no table under `docs/thors-hammer-1to1/tables/` is changed by this bead (`git diff --name-only origin/main...HEAD -- docs/thors-hammer-1to1/tables` is empty), so regenerability is untouched. |
 
 **Gate:** `./scripts/gate.sh` — PASS green (unit suite 164/164; table invariants 36/36; spec layout 94 rows across 12 tables, watchdog drift, law and syntax ok)
-**PR:** ☐ opened, url: (recorded after opening)
-**Merge sha:** ☐ pending
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/50
+**Merge sha:** `edaa3e02eb3e974f698003d101c7baf5d3c53949`
 **Verdict:** ☑ closed — every criterion PASS; the gate is green.
 
 **MANUAL:** none — every criterion in this bead is machine-checkable; the visual criteria of other beads are not in scope here.
