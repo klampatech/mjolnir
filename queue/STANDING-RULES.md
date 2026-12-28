@@ -4,8 +4,12 @@
 
 ## Git and the PR
 
-- **NEVER push to `main`.** Branch (`feat/<bead-id>-<slug>`), commit, PR, stop. **Never merge.** Kyle merges, after he approves in Discord.
-- **Git identity first.** `set -a; . ~/.hermes/git-identity.env; set +a` before committing. Without it the PR is authored by Kyle and cannot be approved by the only approver.
+- **NEVER push to `main`.** Branch (`feat/<bead-id>-<slug>`), commit, PR.
+- **You merge your OWN PR.** Kyle delegated merge authority for this repo on 2026-12-28: *"add mjolnir to the merge gate approval so the agents can merge their own PRs going forward."* The bar is this repo's own gate: when `./scripts/gate.sh` is green **at your PR's head sha**, merge your PR with a **merge commit** (`--merge`, not squash), record the merge sha in the scorecard, and start the next bead yourself.
+  - **Only your own PR.** Never merge someone else's, never merge with admin, never force-push, never close another lane's PR.
+  - **Never approve your own PR** to clear a review gate. The delegation replaced the *human review* with the *local suite*; no review is forged.
+  - **Never stop and wait for a prompt.** Do the bead, merge it, record the sha, start the next one. A lane that ends its turn asking something is a lane that waits for a human who may not be there.
+- **Git identity first.** `set -a; . ~/.hermes/git-identity.env; set +a` before committing. Without it the PR is authored by Kyle and cannot be approved by the only approver. **SOURCE it — never `cat` it.** The file holds the app token; a `cat` puts the token in the transcript. To see what it sets, use `sed 's/=.*/=<redacted>/'`.
 - **Commit message:** `feat: <bead id> - <title>`. One bead per commit.
 - **Open the PR with the app token over REST**, so the author is `evo-bot-app[bot]`:
 
@@ -16,7 +20,16 @@
     -f head=feat/<bead-id>-<slug> -f base=main -F body=@<file>
   ```
 
-- **The repo is private** and `mjolnir` is **not yet in the merge-gate allowlist** (`MERGE_AFTER_CI_REPOS` in `~/.local/bin/gh`). If the lane needs the wrapper, add it there properly — do not work around it.
+  **Merge it the same way** — the app token, over REST, so the merge is recorded on klampatech's account and needs a merge commit:
+
+  ```bash
+  GH_TOKEN=$(GH_APP_NAME=evo-bot-app REPO=klampatech/mjolnir node ~/.local/bin/mint-app-token.mjs) \
+    gh api -X PUT repos/klampatech/mjolnir/pulls/<N>/merge \
+    -F merge_method=merge -F commit_title="<title> (#<N>)" \
+    --jq '"merged=\(.merged) sha=\(.sha)"'
+  ```
+
+- **The repo is private**, and `mjolnir` **IS** in the merge-gate allowlist (`MERGE_AFTER_CI_REPOS` and `MERGE_AFTER_LOCAL_CI_REPOS` in `~/.local/bin/gh`). The green marker comes from `ops/local-ci/mjolnir-local-ci.sh`, which runs `./scripts/gate.sh` at the PR's head sha and writes `~/.hermes/state/mjolnir/local-ci/green/<sha>.green` — keyed by the **sha**, so a moved head invalidates it. Fail closed: no marker, no merge.
 
 ## The gate
 
@@ -28,9 +41,10 @@
 ## The scorecard is the contract
 
 - Every bead has a scorecard at `queue/scorecards/<bead-id>-<slug>-scorecard.md`.
-- **Every row is a claim.** Tick a row only when it is true *and verified*.
-- **A merged PR is not a closed bead.** A bead is closed when every acceptance criterion is ticked.
+- **Every row is a claim.** Tick a row only when it is true *and* verified.
+- **A merged PR is not a closed bead.** A bead is closed when every acceptance criterion is ticked **and** the merge sha is recorded in the scorecard. Tick the rows and record the sha in the SAME commit as the merge, or the next lane will point at a bead that is already landed.
 - If you cannot meet a row, mark it **FAIL with the reason**. Do not quietly skip it, and do not tick it hoping.
+- **Never end a turn with a question.** Every question is a decision you should have made: decide it, write the reason into the scorecard under *Decisions taken*, and carry on.
 
 ## Weak gates
 
