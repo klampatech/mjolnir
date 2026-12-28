@@ -1,0 +1,874 @@
+{
+  "schema": "mjolnir/thors-hammer-1to1/mobiles/1",
+  "provenance": {
+    "source": "original client data file, decoded",
+    "artefact": "characterdata.dat (sha256 b7278385d6ea60af3cdcbccbf6df15a74e857f196adbb87e5e99bea6a0feecaf)",
+    "record": "16 records x 332 bytes x 83 little-endian u32; record index = mobile type id",
+    "verdict": "fact",
+    "reproduce": "python3 tools/decode-original-data.py --dat-dir <dir-with-the-.dat-files>"
+  },
+  "notes": [
+    "Record index is the mobile TYPE ID, not the character-select order. The two differ for the first five records.",
+    "trueAngle is the inner slice of the aim band: full damage inside it, reduced damage in the outer part of the clamp range. Where trueAngle equals aim, that shot type has no false-angle penalty.",
+    "presets[S1|S2|SS] = baseDelay + shotCost; the original's total delay after firing that shot.",
+    "ourName is null on purpose: display names are ours and follow the art-direction decision. originalName is a TECHNICAL join key only."
+  ],
+  "mobiles": [
+    {
+      "typeId": 0,
+      "originalName": "Armor",
+      "ourName": null,
+      "protocolTankIndex": 0,
+      "hp": 1000,
+      "shield": 0,
+      "shieldRegen": 0,
+      "baseDelay": 520,
+      "perSecond": 10,
+      "shotCost": {
+        "S1": 250,
+        "S2": 440,
+        "SS": 800
+      },
+      "aim": {
+        "S1": {
+          "min": 10,
+          "max": 55
+        },
+        "S2": {
+          "min": 10,
+          "max": 50
+        },
+        "SS": {
+          "min": 10,
+          "max": 50
+        }
+      },
+      "trueAngle": {
+        "S1": {
+          "min": 25,
+          "max": 40
+        },
+        "S2": {
+          "min": 25,
+          "max": 40
+        },
+        "SS": {
+          "min": 10,
+          "max": 50
+        }
+      },
+      "forceMax": 46,
+      "gravity": 98,
+      "rearFacing": false,
+      "presets": {
+        "S1": 770,
+        "S2": 960,
+        "SS": 1320
+      },
+      "provenance": "fact",
+      "notes": "S2 shot cost 440: the only mobile above 400."
+    },
+    {
+      "typeId": 1,
+      "originalName": "Mage",
+      "ourName": null,
+      "protocolTankIndex": 1,
+      "hp": 730,
+      "shield": 220,
+      "shieldRegen": 30,
+      "baseDelay": 500,
+      "perSecond": 10,
+      "shotCost": {
+        "S1": 250,
+        "S2": 400,
+        "SS": 800
+      },
+      "aim": {
+        "S1": {
+          "min": 15,
+          "max": 50
+        },
+        "S2": {
+          "min": 15,
+          "max": 50
+        },
+        "SS": {
+          "min": 15,
+          "max": 50
+        }
+      },
+      "trueAngle": {
+        "S1": {
+          "min": 15,
+          "max": 50
+        },
+        "S2": {
+          "min": 15,
+          "max": 50
+        },
+        "SS": {
+          "min": 15,
+          "max": 50
+        }
+      },
+      "forceMax": 45,
+      "gravity": 90,
+      "rearFacing": false,
+      "presets": {
+        "S1": 750,
+        "S2": 900,
+        "SS": 1300
+      },
+      "provenance": "fact"
+    },
+    {
+      "typeId": 2,
+      "originalName": "Nak",
+      "ourName": null,
+      "protocolTankIndex": 2,
+      "hp": 1100,
+      "shield": 0,
+      "shieldRegen": 0,
+      "baseDelay": 520,
+      "perSecond": 10,
+      "shotCost": {
+        "S1": 250,
+        "S2": 400,
+        "SS": 800
+      },
+      "aim": {
+        "S1": {
+          "min": 130,
+          "max": 170
+        },
+        "S2": {
+          "min": 130,
+          "max": 170
+        },
+        "SS": {
+          "min": 130,
+          "max": 170
+        }
+      },
+      "trueAngle": {
+        "S1": {
+          "min": 135,
+          "max": 165
+        },
+        "S2": {
+          "min": 135,
+          "max": 165
+        },
+        "SS": {
+          "min": 130,
+          "max": 170
+        }
+      },
+      "forceMax": 41,
+      "gravity": 98,
+      "rearFacing": true,
+      "presets": {
+        "S1": 770,
+        "S2": 920,
+        "SS": 1320
+      },
+      "provenance": "fact (corrects both secondary sources)",
+      "notes": "Rear-facing: the native aim band is 130-170 degrees. Both the study and the Godot rewrite record 10-50 for this mobile; the original data file says 130-170. See reference/original-data-decode.md."
+    },
+    {
+      "typeId": 3,
+      "originalName": "Trico",
+      "ourName": null,
+      "protocolTankIndex": 3,
+      "hp": 1050,
+      "shield": 0,
+      "shieldRegen": 0,
+      "baseDelay": 490,
+      "perSecond": 10,
+      "shotCost": {
+        "S1": 250,
+        "S2": 400,
+        "SS": 800
+      },
+      "aim": {
+        "S1": {
+          "min": 10,
+          "max": 50
+        },
+        "S2": {
+          "min": 10,
+          "max": 50
+        },
+        "SS": {
+          "min": 20,
+          "max": 40
+        }
+      },
+      "trueAngle": {
+        "S1": {
+          "min": 20,
+          "max": 40
+        },
+        "S2": {
+          "min": 20,
+          "max": 40
+        },
+        "SS": {
+          "min": 20,
+          "max": 40
+        }
+      },
+      "forceMax": 43,
+      "gravity": 98,
+      "rearFacing": false,
+      "presets": {
+        "S1": 740,
+        "S2": 890,
+        "SS": 1290
+      },
+      "provenance": "fact"
+    },
+    {
+      "typeId": 4,
+      "originalName": "Bigfoot",
+      "ourName": null,
+      "protocolTankIndex": 4,
+      "hp": 1100,
+      "shield": 0,
+      "shieldRegen": 0,
+      "baseDelay": 520,
+      "perSecond": 10,
+      "shotCost": {
+        "S1": 250,
+        "S2": 400,
+        "SS": 800
+      },
+      "aim": {
+        "S1": {
+          "min": 18,
+          "max": 40
+        },
+        "S2": {
+          "min": 18,
+          "max": 40
+        },
+        "SS": {
+          "min": 23,
+          "max": 35
+        }
+      },
+      "trueAngle": {
+        "S1": {
+          "min": 23,
+          "max": 35
+        },
+        "S2": {
+          "min": 23,
+          "max": 35
+        },
+        "SS": {
+          "min": 23,
+          "max": 35
+        }
+      },
+      "forceMax": 42,
+      "gravity": 98,
+      "rearFacing": false,
+      "presets": {
+        "S1": 770,
+        "S2": 920,
+        "SS": 1320
+      },
+      "provenance": "fact"
+    },
+    {
+      "typeId": 5,
+      "originalName": "Boomer",
+      "ourName": null,
+      "protocolTankIndex": 5,
+      "hp": 1000,
+      "shield": 0,
+      "shieldRegen": 0,
+      "baseDelay": 480,
+      "perSecond": 10,
+      "shotCost": {
+        "S1": 250,
+        "S2": 400,
+        "SS": 800
+      },
+      "aim": {
+        "S1": {
+          "min": 10,
+          "max": 90
+        },
+        "S2": {
+          "min": 10,
+          "max": 90
+        },
+        "SS": {
+          "min": 10,
+          "max": 90
+        }
+      },
+      "trueAngle": {
+        "S1": {
+          "min": 35,
+          "max": 65
+        },
+        "S2": {
+          "min": 35,
+          "max": 65
+        },
+        "SS": {
+          "min": 35,
+          "max": 65
+        }
+      },
+      "forceMax": 35,
+      "gravity": 98,
+      "rearFacing": false,
+      "presets": {
+        "S1": 730,
+        "S2": 880,
+        "SS": 1280
+      },
+      "provenance": "fact"
+    },
+    {
+      "typeId": 6,
+      "originalName": "Raon",
+      "ourName": null,
+      "protocolTankIndex": 6,
+      "hp": 1050,
+      "shield": 0,
+      "shieldRegen": 0,
+      "baseDelay": 500,
+      "perSecond": 10,
+      "shotCost": {
+        "S1": 250,
+        "S2": 400,
+        "SS": 800
+      },
+      "aim": {
+        "S1": {
+          "min": 10,
+          "max": 50
+        },
+        "S2": {
+          "min": 10,
+          "max": 50
+        },
+        "SS": {
+          "min": 10,
+          "max": 50
+        }
+      },
+      "trueAngle": {
+        "S1": {
+          "min": 10,
+          "max": 50
+        },
+        "S2": {
+          "min": 10,
+          "max": 50
+        },
+        "SS": {
+          "min": 10,
+          "max": 50
+        }
+      },
+      "forceMax": 44,
+      "gravity": 98,
+      "rearFacing": false,
+      "presets": {
+        "S1": 750,
+        "S2": 900,
+        "SS": 1300
+      },
+      "provenance": "fact"
+    },
+    {
+      "typeId": 7,
+      "originalName": "Lightning",
+      "ourName": null,
+      "protocolTankIndex": 7,
+      "hp": 750,
+      "shield": 300,
+      "shieldRegen": 20,
+      "baseDelay": 500,
+      "perSecond": 10,
+      "shotCost": {
+        "S1": 250,
+        "S2": 300,
+        "SS": 800
+      },
+      "aim": {
+        "S1": {
+          "min": 18,
+          "max": 40
+        },
+        "S2": {
+          "min": 18,
+          "max": 40
+        },
+        "SS": {
+          "min": 23,
+          "max": 35
+        }
+      },
+      "trueAngle": {
+        "S1": {
+          "min": 23,
+          "max": 35
+        },
+        "S2": {
+          "min": 23,
+          "max": 35
+        },
+        "SS": {
+          "min": 23,
+          "max": 35
+        }
+      },
+      "forceMax": 47,
+      "gravity": 90,
+      "rearFacing": false,
+      "presets": {
+        "S1": 750,
+        "S2": 800,
+        "SS": 1300
+      },
+      "provenance": "fact",
+      "notes": "S2 shot cost 300: the only mobile below 400."
+    },
+    {
+      "typeId": 8,
+      "originalName": "JD",
+      "ourName": null,
+      "protocolTankIndex": 8,
+      "hp": 700,
+      "shield": 250,
+      "shieldRegen": 30,
+      "baseDelay": 490,
+      "perSecond": 10,
+      "shotCost": {
+        "S1": 250,
+        "S2": 340,
+        "SS": 800
+      },
+      "aim": {
+        "S1": {
+          "min": 15,
+          "max": 55
+        },
+        "S2": {
+          "min": 15,
+          "max": 55
+        },
+        "SS": {
+          "min": 15,
+          "max": 55
+        }
+      },
+      "trueAngle": {
+        "S1": {
+          "min": 15,
+          "max": 55
+        },
+        "S2": {
+          "min": 15,
+          "max": 55
+        },
+        "SS": {
+          "min": 15,
+          "max": 55
+        }
+      },
+      "forceMax": 50,
+      "gravity": 98,
+      "rearFacing": false,
+      "presets": {
+        "S1": 740,
+        "S2": 830,
+        "SS": 1290
+      },
+      "provenance": "fact",
+      "notes": "S2 shot cost 340."
+    },
+    {
+      "typeId": 9,
+      "originalName": "ASate",
+      "ourName": null,
+      "protocolTankIndex": 9,
+      "hp": 750,
+      "shield": 200,
+      "shieldRegen": 30,
+      "baseDelay": 480,
+      "perSecond": 10,
+      "shotCost": {
+        "S1": 250,
+        "S2": 400,
+        "SS": 800
+      },
+      "aim": {
+        "S1": {
+          "min": 20,
+          "max": 60
+        },
+        "S2": {
+          "min": 20,
+          "max": 60
+        },
+        "SS": {
+          "min": 25,
+          "max": 55
+        }
+      },
+      "trueAngle": {
+        "S1": {
+          "min": 20,
+          "max": 60
+        },
+        "S2": {
+          "min": 20,
+          "max": 60
+        },
+        "SS": {
+          "min": 25,
+          "max": 55
+        }
+      },
+      "forceMax": 45,
+      "gravity": 98,
+      "rearFacing": false,
+      "presets": {
+        "S1": 730,
+        "S2": 880,
+        "SS": 1280
+      },
+      "provenance": "fact"
+    },
+    {
+      "typeId": 10,
+      "originalName": "Ice",
+      "ourName": null,
+      "protocolTankIndex": 10,
+      "hp": 1200,
+      "shield": 0,
+      "shieldRegen": 0,
+      "baseDelay": 490,
+      "perSecond": 10,
+      "shotCost": {
+        "S1": 250,
+        "S2": 400,
+        "SS": 800
+      },
+      "aim": {
+        "S1": {
+          "min": 20,
+          "max": 70
+        },
+        "S2": {
+          "min": 20,
+          "max": 70
+        },
+        "SS": {
+          "min": 30,
+          "max": 60
+        }
+      },
+      "trueAngle": {
+        "S1": {
+          "min": 30,
+          "max": 60
+        },
+        "S2": {
+          "min": 30,
+          "max": 60
+        },
+        "SS": {
+          "min": 30,
+          "max": 60
+        }
+      },
+      "forceMax": 50,
+      "gravity": 98,
+      "rearFacing": false,
+      "presets": {
+        "S1": 740,
+        "S2": 890,
+        "SS": 1290
+      },
+      "provenance": "fact"
+    },
+    {
+      "typeId": 11,
+      "originalName": "Turtle",
+      "ourName": null,
+      "protocolTankIndex": 11,
+      "hp": 960,
+      "shield": 0,
+      "shieldRegen": 0,
+      "baseDelay": 490,
+      "perSecond": 12,
+      "shotCost": {
+        "S1": 250,
+        "S2": 400,
+        "SS": 800
+      },
+      "aim": {
+        "S1": {
+          "min": 25,
+          "max": 50
+        },
+        "S2": {
+          "min": 25,
+          "max": 50
+        },
+        "SS": {
+          "min": 25,
+          "max": 50
+        }
+      },
+      "trueAngle": {
+        "S1": {
+          "min": 25,
+          "max": 50
+        },
+        "S2": {
+          "min": 25,
+          "max": 50
+        },
+        "SS": {
+          "min": 25,
+          "max": 50
+        }
+      },
+      "forceMax": 46,
+      "gravity": 98,
+      "rearFacing": false,
+      "presets": {
+        "S1": 740,
+        "S2": 890,
+        "SS": 1290
+      },
+      "provenance": "fact",
+      "notes": "perSecond = 12: the only mobile whose time-spent penalty is 12, not 10."
+    },
+    {
+      "typeId": 12,
+      "originalName": "Grub",
+      "ourName": null,
+      "protocolTankIndex": 12,
+      "hp": 1000,
+      "shield": 0,
+      "shieldRegen": 0,
+      "baseDelay": 490,
+      "perSecond": 10,
+      "shotCost": {
+        "S1": 250,
+        "S2": 400,
+        "SS": 800
+      },
+      "aim": {
+        "S1": {
+          "min": 30,
+          "max": 60
+        },
+        "S2": {
+          "min": 30,
+          "max": 60
+        },
+        "SS": {
+          "min": 30,
+          "max": 60
+        }
+      },
+      "trueAngle": {
+        "S1": {
+          "min": 35,
+          "max": 55
+        },
+        "S2": {
+          "min": 35,
+          "max": 55
+        },
+        "SS": {
+          "min": 30,
+          "max": 60
+        }
+      },
+      "forceMax": 50,
+      "gravity": 98,
+      "rearFacing": false,
+      "presets": {
+        "S1": 740,
+        "S2": 890,
+        "SS": 1290
+      },
+      "provenance": "fact"
+    },
+    {
+      "typeId": 13,
+      "originalName": "Dragon",
+      "ourName": null,
+      "protocolTankIndex": 14,
+      "hp": 1000,
+      "shield": 0,
+      "shieldRegen": 0,
+      "baseDelay": 550,
+      "perSecond": 10,
+      "shotCost": {
+        "S1": 250,
+        "S2": 400,
+        "SS": 840
+      },
+      "aim": {
+        "S1": {
+          "min": 30,
+          "max": 60
+        },
+        "S2": {
+          "min": 30,
+          "max": 60
+        },
+        "SS": {
+          "min": 30,
+          "max": 60
+        }
+      },
+      "trueAngle": {
+        "S1": {
+          "min": 30,
+          "max": 60
+        },
+        "S2": {
+          "min": 30,
+          "max": 60
+        },
+        "SS": {
+          "min": 30,
+          "max": 60
+        }
+      },
+      "forceMax": 50,
+      "gravity": 90,
+      "rearFacing": false,
+      "presets": {
+        "S1": 800,
+        "S2": 950,
+        "SS": 1390
+      },
+      "provenance": "fact",
+      "notes": "SS shot cost 840: only these two."
+    },
+    {
+      "typeId": 14,
+      "originalName": "Knight",
+      "ourName": null,
+      "protocolTankIndex": 15,
+      "hp": 1000,
+      "shield": 0,
+      "shieldRegen": 0,
+      "baseDelay": 550,
+      "perSecond": 10,
+      "shotCost": {
+        "S1": 250,
+        "S2": 400,
+        "SS": 840
+      },
+      "aim": {
+        "S1": {
+          "min": 10,
+          "max": 80
+        },
+        "S2": {
+          "min": 10,
+          "max": 80
+        },
+        "SS": {
+          "min": 10,
+          "max": 80
+        }
+      },
+      "trueAngle": {
+        "S1": {
+          "min": 10,
+          "max": 80
+        },
+        "S2": {
+          "min": 10,
+          "max": 80
+        },
+        "SS": {
+          "min": 10,
+          "max": 80
+        }
+      },
+      "forceMax": 48,
+      "gravity": 98,
+      "rearFacing": false,
+      "presets": {
+        "S1": 800,
+        "S2": 950,
+        "SS": 1390
+      },
+      "provenance": "fact",
+      "notes": "SS shot cost 840: only these two."
+    },
+    {
+      "typeId": 15,
+      "originalName": "Aduka",
+      "ourName": null,
+      "protocolTankIndex": 13,
+      "hp": 1000,
+      "shield": 0,
+      "shieldRegen": 0,
+      "baseDelay": 510,
+      "perSecond": 10,
+      "shotCost": {
+        "S1": 250,
+        "S2": 400,
+        "SS": 800
+      },
+      "aim": {
+        "S1": {
+          "min": 130,
+          "max": 170
+        },
+        "S2": {
+          "min": 130,
+          "max": 170
+        },
+        "SS": {
+          "min": 130,
+          "max": 170
+        }
+      },
+      "trueAngle": {
+        "S1": {
+          "min": 130,
+          "max": 170
+        },
+        "S2": {
+          "min": 130,
+          "max": 170
+        },
+        "SS": {
+          "min": 130,
+          "max": 170
+        }
+      },
+      "forceMax": 48,
+      "gravity": 94,
+      "rearFacing": true,
+      "presets": {
+        "S1": 760,
+        "S2": 910,
+        "SS": 1310
+      },
+      "provenance": "fact (corrects both secondary sources)",
+      "notes": "Rear-facing: the native aim band is 130-170 degrees. Both the study and the Godot rewrite record 10-50 for this mobile; the original data file says 130-170. See reference/original-data-decode.md."
+    }
+  ]
+}

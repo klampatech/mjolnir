@@ -4,3 +4,20 @@ node_modules/
 __pycache__/
 test/tmp/
 .env
+
+# ── The law ────────────────────────────────────────────────────────────────
+# Reference material — the original client's data files, the decompilation,
+# the faithful rewrite, the server emulator — lives OUTSIDE this repository,
+# at ~/Development/mjolnir-refs/. Nothing under a refs/ path may ever be
+# committed, at any depth. This is belt-and-braces against someone copying
+# it in; the rule itself is absolute (legal-stance.md §6.1).
+#
+# Check it, do not trust it:
+#   git check-ignore -v refs/x.bin a/refs/y.bin refs/nested/deep/z.bin
+refs/
+**/refs/
+
+# Original data and client binaries, by name, wherever they land.
+*.dat
+*.gme
+*.xfs

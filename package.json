@@ -1,0 +1,19 @@
+{
+  "name": "mjolnir",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Mjölnir — Thor's Hammer's rules, faithfully reconstructed, as an original browser game.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test tests/",
+    "tables": "python3 tools/emit-tables.py",
+    "gate": "./scripts/gate.sh",
+    "serve": "node scripts/serve.mjs"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

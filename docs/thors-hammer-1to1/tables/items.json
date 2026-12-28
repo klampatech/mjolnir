@@ -1,0 +1,138 @@
+{
+  "schema": "mjolnir/thors-hammer-1to1/items/1",
+  "provenance": {
+    "source": "original client data file, decoded",
+    "artefact": "itemdata.dat (sha256 de6f4d3c424df046d344c4f952542255a1eeb2898457eac74ff6379051b48523)",
+    "record": "100 records x 308 bytes; 13 populated in this asset set",
+    "verdict": "fact (delay, icon id) | adaptation (effect wording)",
+    "reproduce": "python3 tools/decode-original-data.py --dat-dir <dir-with-the-.dat-files>"
+  },
+  "notes": [
+    "delay is the item's contribution to the carrier's turn delay. An item can push you behind an opponent who has not fired at all - Dual (600) costs more than an S1 shot (250).",
+    "iconId is the item's id in the client's icon table; the delay formula's item term is keyed on it.",
+    "The original's prose is paraphrased here, not copied. The numeric facts (25%, 33%, 8%, 5%) are the original's.",
+    "The 12 populated records include one with no name in this asset set (record 12, delay 280, icon 99)."
+  ],
+  "items": [
+    {
+      "recordIndex": 0,
+      "originalName": "Dual",
+      "ourName": null,
+      "delay": 600,
+      "iconId": 1,
+      "effect": "Fires the selected shot twice; the second starts ~1 s after the first. Costs more delay than a normal shot.",
+      "provenance": "fact (delay, from itemdata.dat) | adaptation (effect wording)",
+      "notes": "The original text says dual firing of any weapon, longer delay, double damage."
+    },
+    {
+      "recordIndex": 1,
+      "originalName": "Teleport",
+      "ourName": null,
+      "delay": 100,
+      "iconId": 10,
+      "effect": "The shot becomes a marker; the mobile teleports to where the marker lands.",
+      "provenance": "fact (delay, from itemdata.dat) | adaptation (effect wording)",
+      "notes": "Original text: teleport to the point where the teleport object fell."
+    },
+    {
+      "recordIndex": 2,
+      "originalName": "Dual+",
+      "ourName": null,
+      "delay": 250,
+      "iconId": 2,
+      "effect": "Fires S1 then S2 (or S1 again) - two DIFFERENT weapons in one turn, at a lower delay than Dual.",
+      "provenance": "fact (delay, from itemdata.dat) | adaptation (effect wording)",
+      "notes": "Original text: same as Dual but can fire two different weapons, and the delay is shorter than Dual."
+    },
+    {
+      "recordIndex": 4,
+      "originalName": "Blood",
+      "ourName": null,
+      "delay": 0,
+      "iconId": 3,
+      "effect": "Spends 8% of the user's energy for +33% additional damage.",
+      "provenance": "fact (delay, from itemdata.dat) | adaptation (effect wording)",
+      "notes": "Original text: use 8% of user's energy, 33% additional damage. NOTE: the study records this as '-8% max HP'."
+    },
+    {
+      "recordIndex": 5,
+      "originalName": "Energy up 1",
+      "ourName": null,
+      "delay": 100,
+      "iconId": 7,
+      "effect": "Adds energy (the original text gives no number) and grants life forms a 5% bonus healing effect.",
+      "provenance": "fact (delay, from itemdata.dat) | adaptation (effect wording)",
+      "notes": "Original text: 'add little energy' (no number) and a 5% bonus healing effect. NOTE: the study records 'heals 12% max HP', which the original text does not state."
+    },
+    {
+      "recordIndex": 6,
+      "originalName": "Energy up 2",
+      "ourName": null,
+      "delay": 300,
+      "iconId": 7,
+      "effect": "Adds 25% of maximum energy and grants life forms a 5% bonus healing effect.",
+      "provenance": "fact (delay, from itemdata.dat) | adaptation (effect wording)",
+      "notes": "Original text: add 25% of maximum energy, 5% bonus healing. NOTE: the study records 'heals 30% max HP; Bionic +3%', which the original text does not state."
+    },
+    {
+      "recordIndex": 7,
+      "originalName": "Team Teleport",
+      "ourName": null,
+      "delay": 50,
+      "iconId": 11,
+      "effect": "Swaps position with the team member who has the least power; you lose the turn but the delay is very short.",
+      "provenance": "fact (delay, from itemdata.dat) | adaptation (effect wording)",
+      "notes": "Original text: change position with the team member who has the least power; makes you lose the turn but the delay is very short."
+    },
+    {
+      "recordIndex": 8,
+      "originalName": "Change Wind",
+      "ourName": null,
+      "delay": 150,
+      "iconId": 15,
+      "effect": "Reverses the wind's direction (same force).",
+      "provenance": "fact (delay, from itemdata.dat) | adaptation (effect wording)",
+      "notes": "Original text: make wind's direction backward; heavy delay, so judge and shoot fast."
+    },
+    {
+      "recordIndex": 9,
+      "originalName": "Power up",
+      "ourName": null,
+      "delay": 150,
+      "iconId": 2,
+      "effect": "Adds 33% cannonball power for the turn.",
+      "provenance": "fact (delay, from itemdata.dat) | adaptation (effect wording)",
+      "notes": "Original text: adding 33% cannonball power, shorter delay than Dual. NOTE: the study records '+30% attack', not 33%."
+    },
+    {
+      "recordIndex": 10,
+      "originalName": "Thunder",
+      "ourName": null,
+      "delay": 200,
+      "iconId": 6,
+      "effect": "Every projectile this turn becomes a lightning strike where it lands.",
+      "provenance": "fact (delay, from itemdata.dat) | adaptation (effect wording)",
+      "notes": "Original text: makes lightning occur in the area where the cannonball fell."
+    },
+    {
+      "recordIndex": 11,
+      "originalName": "Bunge shot",
+      "ourName": null,
+      "delay": 50,
+      "iconId": 1,
+      "effect": "Deals 25% more damage to buried enemies.",
+      "provenance": "fact (delay, from itemdata.dat) | adaptation (effect wording)",
+      "notes": "Original text: give 25% more damage to buried enemy; very powerful if timed, but the delay must be controlled."
+    },
+    {
+      "recordIndex": 12,
+      "originalName": "1",
+      "ourName": null,
+      "delay": 280,
+      "iconId": 99,
+      "effect": "(no effect recorded in this asset set)",
+      "provenance": "fact (delay, from itemdata.dat) | adaptation (effect wording)",
+      "notes": ""
+    }
+  ]
+}
