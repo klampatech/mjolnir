@@ -16,8 +16,8 @@ bead: B23
 | 7 | the shell is deterministic and side-effect free at load: a test asserts that loading the shell modules performs no network call and no `Date.now()`-dependent branch, and that the shell's state module is importable and testable without a DOM | PASS | PASS — `client/app.js` is pure state/renderer selection with no DOM at import; `client/net.js` only defines `NetClient`; `client/boot.js` auto-boots only when `window` and `document` exist (not in node). Test 7 installs a WebSocket spy, dynamically imports fresh `boot.js`/`net.js`/`app.js`, asserts zero WebSocket constructions, scans sources for `Date.now`/`new Date`/`Math.random` (none), confirms no `document` in node, and exercises `createShell()` + `applyServerMessage` headlessly. |
 
 **Gate:** `./scripts/gate.sh` — PASS green (unit suite 157/157; table invariants 36/36; spec layout 92 rows, watchdog drift, law and syntax ok)
-**PR:** ☐ opened, url: (recorded after opening)
-**Merge sha:** ☐ pending
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/47
+**Merge sha:** `86601727c68aed6fddcfb5fd42856217e2602fb9`
 **Verdict:** ☑ closed — every criterion PASS; the gate is green.
 
 **MANUAL:** the room screen *looks* right (player list, teams, ready flags, turn order legible, layout matching the UI kit). This box has no GPU/browser; the render was **not** seen and is not claimed. Only the state/DOM-contract assertions above were verified.
