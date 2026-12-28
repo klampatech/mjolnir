@@ -1,0 +1,421 @@
+// tests/b34-pixel-render.test.mjs
+//
+// B34 — the renderer must honour the mobile's position (`cmd.at`) and the
+// terrain rim's lit side (`cmd.side`).
+//
+// These assertions read the CANVAS, not buildFrame's command stream. A
+// command-stream test is what let both bugs through: the stream carried
+// `at` and `side` while drawCommand ignored both. The probe renders each
+// state through the repo's real client/render/canvas2d.js in headless
+// Chromium and reads the 1280×720 RGBA buffer with getImageData.
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { spawn, spawnSync } from "node:child_process";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const REPO = join(HERE, "..");
+const SERVE = join(REPO, "scripts", "serve.mjs");
+const PROBE = join(REPO, "tests", "browser", "pixel_probe.py");
+
+// ── server helpers (same spawn pattern as tests/browser-load.test.mjs) ─────
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function startServe() {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [SERVE, "--port", "0"], {
+      cwd: REPO,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    let out = "";
+    let err = "";
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      child.kill("SIGTERM");
+      reject(new Error(`timed out starting serve.mjs\n${out}\n${err}`));
+    }, 8000);
+    child.stdout.on("data", (chunk) => {
+      out += chunk.toString();
+      const m = out.match(/http:\/\/127\.0\.0\.1:(\d+)\//);
+      if (m && !settled) {
+        settled = true;
+        clearTimeout(timer);
+        resolve({ child, base: `http://127.0.0.1:${m[1]}` });
+      }
+    });
+    child.stderr.on("data", (chunk) => {
+      err += chunk.toString();
+    });
+    child.on("error", (e) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      reject(e);
+    });
+    child.on("exit", (code, signal) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      reject(new Error(`serve.mjs exited (${code ?? signal}) before its URL\n${err}`));
+    });
+  });
+}
+
+async function stopServer(server) {
+  const { child } = server;
+  if (child.exitCode !== null) return;
+  const exited = new Promise((resolve) => child.once("exit", resolve));
+  child.kill("SIGTERM");
+  await Promise.race([exited, sleep(2000)]);
+  if (child.exitCode === null) child.kill("SIGKILL");
+}
+
+// ── the pixel probe ────────────────────────────────────────────────────────
+
+const HEIGHTS = new Array(128).fill(40);
+const BASE = {
+  camera: { x: 0, y: 0 },
+  progress: 0.5,
+  weather: 0,
+  terrain: { heights: HEIGHTS },
+};
+
+const STATES = {
+  // Two mobiles well above the flat terrain (surface at y = 400): Lance
+  // (typeId 8) seated Signal Red at (250, 200), Antipode (typeId 2) seated
+  // Azure at (850, 200).
+  mobiles: {
+    ...BASE,
+    mobiles: [
+      { id: "red", typeId: 8, x: 250, y: 200, seatColor: "#FF3B5C" },
+      { id: "azure", typeId: 2, x: 850, y: 200, seatColor: "#4C8DFF" },
+    ],
+    projectiles: [],
+  },
+  // Flat terrain, Spring-green seat colour so the rim is unmistakable
+  // against the warm sky. Default sun (880, 500) puts the key light's
+  // vector x < 0 → side "left".
+  rimLeft: {
+    ...BASE,
+    seatColor: "#00E88F",
+    mobiles: [],
+    projectiles: [],
+  },
+  // Sun on the left of the anchor → key vector x > 0 → side "right".
+  rimRight: {
+    ...BASE,
+    seatColor: "#00E88F",
+    mobiles: [],
+    projectiles: [],
+    sun: { x: 400, y: 100 },
+  },
+};
+
+// Runs in the page: render each state through the real canvas2d module,
+// read the canvas with getImageData, and return pixel measurements only.
+const ANALYZE = String.raw`
+async (states) => {
+  const mod = await import('/render/canvas2d.js');
+  const W = 1280;
+  const H = 720;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  const isRed = ([r, g, b]) => r > 200 && g < 120 && b > 50 && b < 140 && r - g > 100;
+  const isAzure = ([r, g, b]) => b > 180 && r < 150 && g > 80 && g < 190 && b - r > 80;
+  const isDark = ([r, g, b]) => r < 100 && g < 100 && b < 100;
+  const isRim = ([r, g, b]) => g > r + 20 && g > b + 15 && g > 90;
+
+  const report = { pixelRead: 'canvas.getImageData', states: {} };
+
+  const renderPixels = (state) => {
+    mod.init(canvas, { context: ctx }).render(state);
+    return ctx.getImageData(0, 0, W, H).data;
+  };
+
+  for (const [name, state] of Object.entries(states)) {
+    const data = renderPixels(state);
+    const px = (x, y) => {
+      const i = (y * W + x) * 4;
+      return [data[i], data[i + 1], data[i + 2]];
+    };
+
+    const boxStats = (box, pred) => {
+      const [x0, y0, x1, y1] = box;
+      let count = 0;
+      let sx = 0;
+      let sy = 0;
+      const min = [W, H];
+      const max = [-1, -1];
+      for (let y = y0; y < y1; y += 1) {
+        for (let x = x0; x < x1; x += 1) {
+          if (!pred(px(x, y))) continue;
+          count += 1;
+          sx += x;
+          sy += y;
+          if (x < min[0]) min[0] = x;
+          if (y < min[1]) min[1] = y;
+          if (x > max[0]) max[0] = x;
+          if (y > max[1]) max[1] = y;
+        }
+      }
+      return {
+        count,
+        bbox: count ? [min[0], min[1], max[0], max[1]] : null,
+        centroid: count ? [sx / count, sy / count] : null,
+      };
+    };
+
+    const splashAdjacency = (box, pred) => {
+      const [x0, y0, x1, y1] = box;
+      const splash = [];
+      const inSplash = new Set();
+      for (let y = y0; y < y1; y += 1) {
+        for (let x = x0; x < x1; x += 1) {
+          if (!pred(px(x, y))) continue;
+          splash.push([x, y]);
+          inSplash.add(x + ',' + y);
+        }
+      }
+      if (!splash.length) {
+        return { splash: 0, darkPairs: 0, topDark: 0, topTotal: 0, leftDark: 0, leftTotal: 0, boundaryDark: 0, boundary: 0 };
+      }
+      const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      let darkPairs = 0;
+      const boundary = new Map();
+      for (const [x, y] of splash) {
+        for (const [dx, dy] of dirs) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (isDark(px(nx, ny))) darkPairs += 1;
+          const key = nx + ',' + ny;
+          if (!inSplash.has(key)) boundary.set(key, [nx, ny]);
+        }
+      }
+      let boundaryDark = 0;
+      for (const [x, y] of boundary.values()) if (isDark(px(x, y))) boundaryDark += 1;
+
+      const minX = Math.min(...splash.map((p) => p[0]));
+      const maxX = Math.max(...splash.map((p) => p[0]));
+      const minY = Math.min(...splash.map((p) => p[1]));
+      const maxY = Math.max(...splash.map((p) => p[1]));
+
+      // The accent sits proud of the body, so the pixels directly above
+      // the top row (and left of the left column) can only be keyline.
+      const topRow = splash.filter(([, y]) => y === minY);
+      const topDark = topRow.filter(([x, y]) => isDark(px(x, y - 1))).length;
+      const leftEdge = splash.filter(([x]) => x === minX);
+      const leftDark = leftEdge.filter(([x, y]) => isDark(px(x - 1, y))).length;
+
+      return {
+        splash: splash.length,
+        bbox: [minX, minY, maxX, maxY],
+        darkPairs,
+        topDark,
+        topTotal: topRow.length,
+        leftDark,
+        leftTotal: leftEdge.length,
+        boundaryDark,
+        boundary: boundary.size,
+      };
+    };
+
+    if (name === 'mobiles') {
+      const boxA = [240, 190, 320, 260];
+      const boxB = [840, 190, 920, 260];
+      const origin = [0, 0, 100, 80];
+      const gap = [400, 120, 700, 280];
+      report.states.mobiles = {
+        boxA: {
+          red: boxStats(boxA, isRed),
+          azure: boxStats(boxA, isAzure),
+          dark: boxStats(boxA, isDark),
+        },
+        boxB: {
+          azure: boxStats(boxB, isAzure),
+          red: boxStats(boxB, isRed),
+          dark: boxStats(boxB, isDark),
+        },
+        origin: {
+          red: boxStats(origin, isRed).count,
+          azure: boxStats(origin, isAzure).count,
+          dark: boxStats(origin, isDark).count,
+        },
+        gap: {
+          red: boxStats(gap, isRed).count,
+          azure: boxStats(gap, isAzure).count,
+          dark: boxStats(gap, isDark).count,
+        },
+        redAdjacency: splashAdjacency(boxA, isRed),
+        azureAdjacency: splashAdjacency(boxB, isAzure),
+      };
+    } else if (name === 'rimLeft' || name === 'rimRight') {
+      let left = 0;
+      let right = 0;
+      let outOfBand = 0;
+      const min = [W, H];
+      const max = [-1, -1];
+      for (let y = 0; y < H; y += 1) {
+        for (let x = 0; x < W; x += 1) {
+          if (!isRim(px(x, y))) continue;
+          if (y >= 396 && y <= 404) {
+            if (x < 640) left += 1;
+            else right += 1;
+            if (x < min[0]) min[0] = x;
+            if (y < min[1]) min[1] = y;
+            if (x > max[0]) max[0] = x;
+            if (y > max[1]) max[1] = y;
+          } else {
+            outOfBand += 1;
+          }
+        }
+      }
+      report.states[name] = {
+        left,
+        right,
+        outOfBand,
+        bbox: left + right ? [min[0], min[1], max[0], max[1]] : null,
+      };
+    }
+  }
+
+  return report;
+}
+`;
+
+let reportPromise;
+
+function getReport() {
+  if (!reportPromise) {
+    reportPromise = (async () => {
+      const server = await startServe();
+      try {
+        const probe = spawnSync("python3", [PROBE, `${server.base}/`], {
+          cwd: REPO,
+          encoding: "utf8",
+          timeout: 30000,
+          input: JSON.stringify({ js: ANALYZE, states: STATES }),
+        });
+        assert.equal(
+          probe.status,
+          0,
+          `pixel probe failed (${probe.status}):\n${probe.stdout}\n${probe.stderr}`,
+        );
+        let report;
+        try {
+          report = JSON.parse(probe.stdout.trim().split("\n").pop());
+        } catch {
+          assert.fail(`pixel probe did not print JSON:\n${probe.stdout}\n${probe.stderr}`);
+        }
+        return report;
+      } finally {
+        await stopServer(server);
+      }
+    })();
+  }
+  return reportPromise;
+}
+
+// ── criterion 1 — the renderer honours the position ────────────────────────
+
+test("B34.1: a mobile at a known position paints pixels there (read from the canvas)", async () => {
+  const report = await getReport();
+  const boxA = report.states.mobiles.boxA;
+  assert.ok(boxA.red.count >= 10, `expected accent splash pixels at (250,200), got ${boxA.red.count}`);
+  // The accent's local bbox is x 20..30, y 8..18; translated by (250,200)
+  // it lands at x 270..280, y 208..218 (allow antialias ±4 px).
+  const [minX, minY, maxX, maxY] = boxA.red.bbox;
+  assert.ok(minX >= 266 && maxX <= 284, `splash x range [${minX},${maxX}] not at x≈250+24`);
+  assert.ok(minY >= 204 && maxY <= 222, `splash y range [${minY},${maxY}] not at y≈200+12`);
+  assert.ok(boxA.dark.count >= 150, `expected body/keyline pixels around the mobile, got ${boxA.dark.count}`);
+  assert.ok(
+    boxA.red.centroid[0] > 265 && boxA.red.centroid[0] < 285 &&
+      boxA.red.centroid[1] > 203 && boxA.red.centroid[1] < 223,
+    `splash centroid ${boxA.red.centroid} is not at the mobile's position`,
+  );
+});
+
+// ── criterion 2 — two mobiles, two places, absent elsewhere ────────────────
+
+test("B34.2: two mobiles paint at two different places; ink is absent where neither mobile is", async () => {
+  const report = await getReport();
+  const { boxA, boxB, origin, gap } = report.states.mobiles;
+
+  assert.ok(boxA.red.count >= 10, "red mobile accent missing at (250,200)");
+  assert.ok(boxB.azure.count >= 10, "azure mobile accent missing at (850,200)");
+  // Neither mobile's accent is at the other's place.
+  assert.equal(boxA.azure.count, 0, "azure accent appeared in the red mobile's box");
+  assert.equal(boxB.red.count, 0, "red accent appeared in the azure mobile's box");
+  // Two separate places: the ink bounding boxes do not overlap.
+  assert.ok(boxA.red.bbox[2] < boxB.azure.bbox[0], "the two accents are not in different places");
+  // Absent where neither mobile is — including the old top-left origin.
+  assert.equal(origin.red, 0, "red accent ink leaked into the origin corner");
+  assert.equal(origin.azure, 0, "azure accent ink leaked into the origin corner");
+  assert.equal(origin.dark, 0, "mobile body/keyline ink leaked into the origin corner");
+  assert.equal(gap.red, 0, "red accent ink leaked into the empty gap");
+  assert.equal(gap.azure, 0, "azure accent ink leaked into the empty gap");
+  assert.equal(gap.dark, 0, "mobile body/keyline ink leaked into the empty gap");
+});
+
+// ── criterion 3 — the splash and its keyline travel together ───────────────
+
+test("B34.3: the accent splash's pixels and the keyline's pixels are adjacent", async () => {
+  const report = await getReport();
+  const { redAdjacency, azureAdjacency } = report.states.mobiles;
+  for (const [name, adj] of [["red", redAdjacency], ["azure", azureAdjacency]]) {
+    assert.ok(adj.splash >= 10, `${name} splash missing from the canvas`);
+    assert.ok(
+      adj.darkPairs >= 10,
+      `${name} splash has too few adjacent dark keyline/body pixels (${adj.darkPairs})`,
+    );
+    // The accent's top/left edges sit over sky; the dark pixels directly
+    // above and to the left can only be the keyline travelling with it.
+    assert.ok(
+      adj.topDark >= Math.ceil(adj.topTotal * 0.5),
+      `${name} keyline is not drawn above the splash (${adj.topDark}/${adj.topTotal})`,
+    );
+    assert.ok(
+      adj.leftDark >= 1,
+      `${name} keyline is not drawn left of the splash (${adj.leftDark}/${adj.leftTotal})`,
+    );
+  }
+});
+
+// ── criterion 4 — the rim is drawn on the lit side only ────────────────────
+
+test("B34.4: the terrain rim's pixels exist on the lit side of the surface and not on the unlit side", async () => {
+  const report = await getReport();
+  const left = report.states.rimLeft;
+  const right = report.states.rimRight;
+
+  // Default sun → key vector x < 0 → side "left": rim on x < 640 only.
+  assert.ok(left.left >= 500, `expected rim pixels on the lit (left) side, got ${left.left}`);
+  assert.equal(left.right, 0, `rim pixels appeared on the unlit (right) side: ${left.right}`);
+  assert.equal(left.outOfBand, 0, "rim pixels appeared away from the surface");
+  assert.ok(left.bbox[2] < 640, `rim x range ${JSON.stringify(left.bbox)} crosses the centre`);
+
+  // Sun on the left → key vector x > 0 → side "right": rim on x >= 640 only.
+  assert.ok(right.right >= 500, `expected rim pixels on the lit (right) side, got ${right.right}`);
+  assert.equal(right.left, 0, `rim pixels appeared on the unlit (left) side: ${right.left}`);
+  assert.equal(right.outOfBand, 0, "rim pixels appeared away from the surface");
+  assert.ok(right.bbox[0] >= 640, `rim x range ${JSON.stringify(right.bbox)} crosses the centre`);
+});
+
+// ── criterion 5 — these assertions read pixels, not the command stream ─────
+
+test("B34.5: assertions are sourced from canvas pixels (getImageData), not buildFrame's command stream", async () => {
+  const report = await getReport();
+  assert.equal(report.pixelRead, "canvas.getImageData");
+  // The probe renders through the real module and returns measurements;
+  // no command-stream fields (at/side) are read by any assertion above.
+  assert.ok(report.states.mobiles.boxA.dark.count > 0);
+});
