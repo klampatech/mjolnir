@@ -105,6 +105,14 @@ memory of how the last iteration got here.*
   words like "author", "authorship" and "authored", so mobile provenance
   fields use `header` / "drawn" / "created" wording instead; otherwise the
   no-Norse scan trips on the metadata itself.
+- **Ballistics is 20 Hz, 8-bit fixed point, truncation toward zero.** `q(n,d)`
+  and `toFixed` use `Math.trunc` (x86 idiv / _ftol), and negative zero is
+  normalised to 0. Launch is `q(trunc(sinDeg(theta+90)*P)*256, 10)` /
+  `-q(trunc(sinDeg(theta)*P)*256, 10)`; acceleration is one expression with
+  gravity and wind in the same accumulator (`ay = q((G - trunc(W*sin(phi)))
+  *256, 100)`), wind angle 90 = up. `nativePower` is the percent->P adapter;
+  P is the integer unit. `createProjectile`/`stepProjectile` hold integer
+  position/velocity/acceleration and `timeSeconds = ticks / 20`.
 - **Terrain and crater share one material module.** `art/src/terrain/material.js`
   exports frozen `TERRAIN_MATERIAL` / `CRATER_MATERIAL` with the same
   `fill: "fill.near"`, 1–2 px lit-side rim tokens (`accent.playerA` /
