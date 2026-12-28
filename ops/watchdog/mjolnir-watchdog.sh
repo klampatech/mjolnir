@@ -1,0 +1,526 @@
+#!/usr/bin/env bash
+# mjolnir watchdog — keeps ONE bead lane alive.
+#
+#   MJOLNIR_LANE=logic|art|infra ./mjolnir-watchdog.sh
+#
+# Adapted from the sibling pool-game lane's watchdog. The session resolution,
+# the quota gate, the rotation ladder, the stall detection and the delivery
+# proof are that script's, kept because they are hard-won. What is mjolnir's:
+# the LANE FILTER (a bead declares `**Lane:**`) and the DEPENDENCY GATE (a
+# bead waits until every dependency's scorecard is all-PASS on ANY branch,
+# including a branch belonging to another lane).
+#
+#   cron (no_agent, every 1m)
+#     └─ this script
+#          ├─ find the workspace by LABEL (never a hardcoded pane id)
+#          ├─ read the agent's status + its session file (the ground truth)
+#          ├─ pick the FIRST bead whose scorecard is not all-PASS
+#          ├─ prompt the agent with a POINTER to that bead's brief
+#          ├─ PROVE the prompt landed (the session file must grow)
+#          └─ stdout: EMPTY unless something needs a human
+#
+# The queue is a DIRECTORY of numbered briefs, each with its own scorecard
+# (queue/NN-*.md + queue/scorecards/NN-*-scorecard.md). The watchdog picks the
+# first entry whose scorecard is not all-PASS on main (or on the bead's own
+# branch), so the lane advances itself — no human in the loop, and the
+# completion signal IS the acceptance criteria, so the two cannot drift apart.
+set -uo pipefail
+
+export PATH="/home/kyle/.local/bin:/home/kyle/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
+
+# MJOLNIR LANE. One script, three lanes: logic, art, infra. Each lane has
+# its own worktree, its own state dir, its own herdr agent and its own cron.
+#
+# The lane is what makes the parallelism safe: a bead declares `**Lane:**`, and
+# this lane only ever picks up its own beads, so the three lanes never fight
+# over a file.
+LANE="${MJOLNIR_LANE:-${1:-}}"
+case "$LANE" in
+  logic|art|infra) ;;
+  *) echo "usage: MJOLNIR_LANE=logic|art|infra $0" >&2; exit 64 ;;
+esac
+REPO="/home/kyle/Development/mjolnir-lane-$LANE"   # the LANE's worktree, not the operator's
+STATE_DIR="$HOME/.hermes/state/mjolnir-$LANE"
+LOG="$STATE_DIR/watchdog.log"
+WS_LABEL="mjolnir-$LANE"
+AGENT_NAME="mjolnir-$LANE"
+AGENT_KIND="claude"
+DM_TARGET="discord:klampa0247"
+DRYRUN="${WW_DRYRUN:-0}"   # 1 = decide and log, but touch nothing
+
+SETTLE_SEC=45          # the session file must be quiet this long before a re-prompt
+STALL_SEC=1500        # status=working but no growth for 25 min => wedged
+BUSY_MAX_SEC=3600     # a child younger than this counts as an in-flight tool call
+MIN_GAP_SEC=60         # minimum gap between two prompts
+DELIVER_WAIT=90        # how long to wait for the session file to grow (a slow
+                       # prefill on the local model can take a minute before the
+                       # first token, and the session file only grows when the
+                       # first call COMPLETES)
+ESC_COOLDOWN=1800      # escalation cooldown
+PREFILL_CEILING=250000  # prompt tokens above which the session is rotated
+MAX_OUTPUT_TOKENS=65536 # the harness's own max_tokens for the lane (M3 thinks
+                        # for tens of thousands of tokens; the Claude Code
+                        # default of 32000 truncates the ANSWER away)
+QUOTA_URL="http://127.0.0.1:8789/v1/keys"   # the lane's model pool (MiniMax)
+QUOTA_FLOOR=5          # percent of the window left below which we do NOT start a turn
+
+mkdir -p "$STATE_DIR"
+
+log() { printf '%s [%s] %s\n' "$(date -Is)" "$(basename "$0" .sh)" "$*" >>"$LOG"; }
+now() { date +%s; }
+esc() {
+  local key="$1"; local cd="$STATE_DIR/escalate_$key"
+  # A DRY RUN MUST TOUCH NOTHING. The flag means "decide and log", and it
+  # used to deliver Discord messages anyway - which is how a test run
+  # escalated to a human. The guard comes AFTER the local declarations:
+  # under `set -u`, naming $key before it is declared is an unbound-variable
+  # error, which kills the script instead of quieting it.
+  if [ "$DRYRUN" = "1" ]; then log "DRYRUN escalation[$key] $2"; return 0; fi
+  local last=0; [ -f "$cd" ] && last=$(cat "$cd" 2>/dev/null || echo 0)
+  local t; t=$(now)
+  if [ $((t - last)) -ge "$ESC_COOLDOWN" ]; then
+    printf '%s' "$t" >"$cd"
+    hermes send --to "$DM_TARGET" --quiet "mjolnir $LANE lane watchdog — $2" >/dev/null 2>&1 || true
+    log "ESCALATE[$key] $2"
+  fi
+  return 0
+}
+
+# --- tools -------------------------------------------------------------------
+for t in herdr jq git; do
+  command -v "$t" >/dev/null 2>&1 || { echo "watchdog: missing $t" >&2; exit 3; }
+done
+[ -d "$REPO" ] || { echo "watchdog: repo missing" >&2; exit 3; }
+cd "$REPO" || exit 3
+
+# --- stand-down / park -------------------------------------------------------
+if [ -f "$STATE_DIR/COMPLETE" ]; then
+  log "decision: stand-down (COMPLETE marker)"; exit 0
+fi
+if [ -f "$STATE_DIR/paused_until" ]; then
+  until_ts=$(cat "$STATE_DIR/paused_until" 2>/dev/null || echo 0)
+  case "$until_ts" in (*[!0-9]*|"") until_ts=0 ;; esac
+  if [ "$until_ts" -gt "$(now)" ]; then
+    log "decision: paused until $(date -d "@$until_ts" '+%F %T') — not prompting"; exit 0
+  fi
+  rm -f "$STATE_DIR/paused_until"; log "pause expired — resuming"
+fi
+
+# --- locate the workspace ----------------------------------------------------
+# By the LANE's cwd first: herdr labels a workspace from its directory, so a
+# fixed label breaks the moment the worktree is renamed. The label is only a
+# fallback.
+AGENTS_JSON=$(herdr agent list 2>/dev/null)
+PANES_JSON=$(herdr pane list 2>/dev/null)
+WS_ID=$(printf '%s' "$PANES_JSON" | jq -r --arg r "$REPO" \
+  '.result.panes[]? | select(.cwd==$r or .foreground_cwd==$r) | .workspace_id' | head -1)
+if [ -z "$WS_ID" ] || [ "$WS_ID" = "null" ]; then
+  WS_ID=$(herdr workspace list 2>/dev/null | jq -r --arg l "$WS_LABEL" \
+    '.result.workspaces[]? | select(.label==$l) | .workspace_id' | head -1)
+fi
+if [ -z "$WS_ID" ] || [ "$WS_ID" = "null" ]; then
+  # "There is no pane" is a SETUP condition, not a transient one. Tell the
+  # human ONCE, then stay quiet until a workspace appears. A 30-minute
+  # cooldown would still repeat it forever while the lane is simply not
+  # configured yet — which is the state the lane is in before Kyle starts it.
+  if [ -f "$STATE_DIR/workspace_missing_notified" ]; then
+    log "held: no workspace holds the lane worktree ($REPO) — already reported, staying quiet"
+    exit 0
+  fi
+  log "decision: no workspace holds the lane worktree ($REPO) — escalating ONCE"
+  # The marker is written ONLY on a live run. A dry run must not silence the
+  # real escalation: if the marker existed after a dry run, the first live
+  # run would stay quiet and the human would never be told.
+  if [ "$DRYRUN" != "1" ]; then
+    printf '%s' "$(now)" >"$STATE_DIR/workspace_missing_notified"
+  fi
+  esc "workspace" "no herdr workspace holds the mjolnir $LANE lane worktree ($REPO) — the lane has no pane. This is reported ONCE; create a herdr workspace with that worktree as its cwd and the lane will start on its own."
+  exit 0
+fi
+# A workspace exists now — clear the once-ever marker, so a future
+# regression is reported again rather than staying silent forever.
+rm -f "$STATE_DIR/workspace_missing_notified"
+PANE=$(printf '%s' "$AGENTS_JSON" | jq -r --arg w "$WS_ID" \
+  '.result.agents[]? | select(.workspace_id==$w) | .pane_id' | head -1)
+STATUS=$(printf '%s' "$AGENTS_JSON" | jq -r --arg w "$WS_ID" \
+  '.result.agents[]? | select(.workspace_id==$w) | .agent_status' | head -1)
+SESSION=$(printf '%s' "$AGENTS_JSON" | jq -r --arg w "$WS_ID" \
+  '.result.agents[]? | select(.workspace_id==$w) | (.agent_session.value // .agent_session_id // "")' | head -1)
+# No agent row means the pane may still hold a plain shell — look the pane up.
+if [ -z "$PANE" ]; then
+  PANE=$(herdr pane list 2>/dev/null | jq -r --arg w "$WS_ID" \
+    '.result.panes[]? | select(.workspace_id==$w) | .pane_id' | head -1)
+  STATUS="unknown"
+fi
+
+# --- the ground truth: the agent's session file ------------------------------
+# Claude Code's session identity is a UUID, NOT a path: stat()ing it reads a
+# file that does not exist, so every size check reads 0 and every prompt looks
+# undelivered. Resolve the id to its file first.
+resolve_session_file() {
+  local id="$1" f
+  [ -n "$id" ] || return 1
+  if [ -f "$id" ]; then echo "$id"; return 0; fi
+  f=$(ls -1 "$HOME"/.claude/projects/*/"$id".jsonl 2>/dev/null | head -1)
+  [ -n "$f" ] && { echo "$f"; return 0; }
+  return 1
+}
+SESS_FILE=$(resolve_session_file "${SESSION:-}") || SESS_FILE=""
+SESS_SIZE=0; SESS_MTIME=0
+if [ -n "$SESS_FILE" ]; then
+  SESS_SIZE=$(stat -c %s "$SESS_FILE" 2>/dev/null || echo 0)
+  SESS_MTIME=$(stat -c %Y "$SESS_FILE" 2>/dev/null || echo 0)
+fi
+AGE=$(( $(now) - ${SESS_MTIME:-0} ))
+[ "$AGE" -lt 0 ] && AGE=0
+# No session file at all (the agent has never been prompted): the settle window
+# must not swallow the very first prompt.
+if [ "${SESS_MTIME:-0}" = "0" ]; then AGE=$(( ${SETTLE_SEC} + 1 )); fi
+
+# --- what the LAST call looked like -------------------------------------------
+# A turn that ended with stop_reason=max_tokens produced no visible output: the
+# model's thinking ate the whole output budget. That is a FAILED turn, not a
+# finished bead — and the harness is the only place that knows. Read it here.
+LAST_STOP=""; LAST_TEXT=0; PROMPT_TOKENS=0
+if [ -n "$SESS_FILE" ] && [ -f "$SESS_FILE" ]; then
+  read -r LAST_STOP LAST_TEXT PROMPT_TOKENS <<<"$(python3 - "$SESS_FILE" <<'PY'
+import json, sys
+path = sys.argv[1]
+stop, text, ptok = "", 0, 0
+try:
+    with open(path, errors="replace") as fh:
+        for line in fh:
+            try: d = json.loads(line)
+            except Exception: continue
+            if d.get("type") != "assistant": continue
+            m = d.get("message") or {}
+            u = m.get("usage") or {}
+            # Claude Code writes a SYNTHETIC end-of-turn row (model
+            # <synthetic>) after the last real call. Looking at that row hides
+            # the truncated call underneath it, which is exactly the one that
+            # matters. Only consider rows from a real model.
+            if (m.get("model") or "") == "<synthetic>": continue
+            if not u: continue
+            stop = m.get("stop_reason") or stop
+            text = sum(len(b.get("text", "")) for b in (m.get("content") or [])
+                       if isinstance(b, dict) and b.get("type") == "text")
+            ptok = (u.get("input_tokens") or 0) + (u.get("cache_read_input_tokens") or 0)
+except Exception:
+    pass
+print(stop or "none", text, ptok)
+PY
+)"
+fi
+
+# --- the busy signal: young child processes = a tool call in flight ---------
+PANE_PID=$(herdr pane process-info --pane "$PANE" 2>/dev/null \
+  | jq -r '.result.process_info.foreground_processes[0].pid // empty')
+BUSY=0
+if [ -n "$PANE_PID" ]; then
+  YOUNG=$(ps --ppid "$PANE_PID" -o etimes= 2>/dev/null | awk -v max="$BUSY_MAX_SEC" '$1 < max' | wc -l)
+  BUSY="$YOUNG"
+fi
+
+# --- the quota gate: the lane's model pool ----------------------------------
+# The lane's Claude Code runs on the local MiniMax pool (8789). The pool
+# round-robins across the healthy keys and fails over on a quota error, so the
+# gate asks whether the pool can still serve (its best unlocked key) rather
+# than whether every key is healthy. An unreadable quota MUST fail closed —
+# escalate once, never prompt blind.
+quota_ok() {
+  local body pct
+  body=$(curl -s --max-time 10 "$QUOTA_URL" 2>/dev/null) || return 2
+  [ -n "$body" ] || return 2
+  pct=$(printf '%s' "$body" | python3 -c "
+import sys, json
+try:
+    d = json.load(sys.stdin)
+except Exception:
+    print(''); raise SystemExit(0)
+keys = [k for k in d.get('keys', []) if not k.get('locked_for_seconds')]
+pcts = [k.get('quota_interval_remaining_pct') for k in keys]
+pcts = [p for p in pcts if isinstance(p, (int, float))]
+# The pool ROUND-ROBINS across the healthy keys and fails over on a quota
+# error, so the question is not whether the worst key is empty but whether the
+# pool can still serve: one key above the floor is enough. Gating on the worst
+# key parks the lane while a healthy key sits idle.
+print(max(pcts) if pcts else '')
+")
+  [ -n "$pct" ] || return 2
+  [ "$pct" -ge "$QUOTA_FLOOR" ] || return 1
+  return 0
+}
+quota_rc=0; quota_ok || quota_rc=$?
+if [ "$quota_rc" = "1" ]; then
+  log "decision: quota below the floor — not prompting"
+  esc "quota" "the pool behind the mjolnir $LANE lane is nearly exhausted — the lane is parked, not dead"
+  exit 0
+elif [ "$quota_rc" = "2" ]; then
+  log "decision: quota UNREADABLE — not prompting (fail closed)"
+  esc "quota-unreadable" "the pool quota behind the mjolnir $LANE lane could not be read — the lane is parked"
+  exit 0
+fi
+
+# --- pick the next bead ------------------------------------------------------
+# A bead is done when its scorecard is all-PASS on main or on its own branch.
+#
+# FETCH EVERY BRANCH, NOT JUST main. The bead's OWN BRANCH is one of the refs
+# read below (origin/$branch), and the lane's standing push path is
+# `git push git@github.com:... HEAD:refs/heads/<branch>` — HTTPS cannot
+# authenticate a push, so the push goes out by URL, and a push by URL does NOT
+# create the local refs/remotes/origin/<branch>. Fetching main alone left that
+# ref unknown, so the scorecard read as unfinished and the bead was
+# RE-DISPATCHED FOREVER (B29 was handed back three times, each time burning a
+# whole context). One word here (no `main`) makes every branch visible.
+# HTTPS FETCH works on this box; only PUSH is blocked.
+git fetch -q origin 2>/dev/null || true
+
+scorecard_all_pass() {
+  local ref="$1" path="$2"
+  local content
+  content=$(git show "$ref:$path" 2>/dev/null) || return 1
+  [ -n "$content" ] || return 1
+  local rows total pass
+  rows=$(printf '%s\n' "$content" | grep -cE '^\| [0-9]+ \|' || true)
+  total="$rows"
+  pass=$(printf '%s\n' "$content" | grep -cE '^\| [0-9]+ \|.*\| *PASS *\|' || true)
+  [ "$rows" -gt 0 ] && [ "$rows" -eq "$pass" ]
+}
+
+# A bead's scorecard is FOUND BY ITS BEAD ID, NOT BY ITS PATH. The scorecard's
+# file name carries its queue INDEX, so reordering the queue renames every
+# scorecard after it - and a path-keyed lookup then finds nothing on a ref
+# whose numbering differs (main, the branch, the agent's own branch), reads
+# the finished bead as unfinished, and re-dispatches it. The ID is the bead's
+# identity; the index is where it happens to sit this week.
+scorecard_all_pass_by_id() {
+  local ref="$1" bead="$2"
+  # find the scorecard in this ref that carries THIS bead's id
+  local candidate
+  # core.quotePath=false: a path with a non-ASCII character (the B09 brief's
+  # "massé") is quoted by git ls-tree, and the QUOTED name is not a path
+  # git show can open - so the lookup silently found nothing and the bead
+  # read as unfinished.
+  candidate=$(git -c core.quotePath=false ls-tree -r --name-only "$ref" queue/scorecards/ 2>/dev/null \
+    | while read -r f; do
+        if git show "$ref:$f" 2>/dev/null | grep -qE "^bead:[[:space:]]*$bead[[:space:]]*$"; then
+          echo "$f"; break
+        fi
+      done)
+  [ -n "$candidate" ] || return 1
+  scorecard_all_pass "$ref" "$candidate"
+}
+
+# A bead is DONE when its scorecard is all-PASS on ANY branch. Checking every
+# branch matters: a lane's own branch is pushed by URL (HTTPS cannot
+# authenticate a push, and a push by URL does NOT create
+# refs/remotes/origin/<branch>), so a scorecard read only from main and
+# lane/stack reads a FINISHED bead as unfinished and re-dispatches it
+# forever.
+all_refs() {
+  printf '%s\n' origin/main origin/lane/stack
+  git for-each-ref --format='%(refname:short)' refs/remotes/origin/ 2>/dev/null
+}
+
+bead_done() {
+  local bead="$1" ref
+  for ref in $(all_refs); do
+    scorecard_all_pass_by_id "$ref" "$bead" && return 0
+  done
+  return 1
+}
+
+# The bead's own branch: feat/<lowercase id>-<slug>
+bead_branch() {
+  local bead="$1" bname="$2"
+  printf 'feat/%s-%s' "$(printf '%s' "$bead" | tr '[:upper:]' '[:lower:]')" "${bname#*-}"
+}
+
+# `**Lane:** logic` - only the lane's own beads.
+bead_lane() {
+  head -8 "$1" | grep -oE '\*\*Lane:\*\*[[:space:]]*[a-z]+' | head -1 | grep -oE '[a-z]+$'
+}
+
+# `**Depends on:** B10, B11` - the list of bead ids this bead waits on.
+bead_deps() {
+  head -8 "$1" | grep -oE '\*\*Depends on:\*\*.*' | head -1 \
+    | sed 's/.*\*\*Depends on:\*\*//' | tr ',' ' '
+}
+
+NEXT_BRIEF=""; NEXT_SC=""; NEXT_BEAD=""
+for brief in $(ls queue/b*.md 2>/dev/null | sort); do
+  bname=$(basename "$brief" .md)
+  sc="queue/scorecards/${bname}-scorecard.md"
+  bead=$(head -1 "$brief" | awk '{print $2}')
+  branch=$(bead_branch "$bead" "$bname")
+  [ "$(bead_lane "$brief")" = "$LANE" ] || continue
+  if bead_done "$bead"; then continue; fi
+  # Dependencies may live in ANOTHER lane, so they are checked across every
+  # branch, not just this lane's.
+  unmet=""
+  for dep in $(bead_deps "$brief" | tr ' ' '\n' | grep -E '^B[0-9]+$' | sort -u); do
+    bead_done "$dep" || unmet="$unmet $dep"
+  done
+  if [ -n "$unmet" ]; then
+    log "held: bead $bead is waiting on$unmet"
+    continue
+  fi
+  NEXT_BRIEF="$brief"; NEXT_SC="$sc"; NEXT_BEAD="$bead"; break
+done
+
+if [ -z "$NEXT_BRIEF" ]; then
+  log "decision: status=${STATUS:-none} age=${AGE}s busy=${BUSY} action=queue-empty pane=$PANE"
+  printf '%s' "$(now)" >"$STATE_DIR/queue_empty_since"
+  # 3 consecutive empty ticks (3 minutes) => report once, then stay quiet
+  if [ -f "$STATE_DIR/reported_queue_empty" ]; then exit 0; fi
+  printf '%s' "$(now)" >"$STATE_DIR/reported_queue_empty"
+  log "queue empty for the $LANE lane — every $LANE bead's scorecard is all-PASS"
+  exit 0
+fi
+rm -f "$STATE_DIR/reported_queue_empty"
+
+log "decision: status=${STATUS:-none} age=${AGE}s busy=${BUSY} next=$(basename "$NEXT_BRIEF") pane=$PANE"
+
+# --- rotate the session -------------------------------------------------------
+# A FRESH context per bead. The lane's context grows to half a million tokens
+# over a few beads, and MiniMax-M3's thinking grows with it — the turn then
+# burns the whole output budget in thinking and returns nothing. Rotation is
+# the cure for bloat; the ladder below is for an over-thinking model.
+rotate_agent() {
+  local reason="$1" pid
+  log "action=rotating the lane's session (${reason})"
+  pid=$(for d in /proc/[0-9]*; do
+           [ "$(readlink "$d/cwd" 2>/dev/null)" = "$REPO" ] || continue
+           tr '\0' ' ' <"$d/cmdline" 2>/dev/null | grep -q claude && echo "${d#/proc/}"
+         done | head -1)
+  [ -n "$pid" ] && { kill "$pid" 2>/dev/null; sleep 4; }
+  export CLAUDE_CODE_MAX_OUTPUT_TOKENS="$MAX_OUTPUT_TOKENS"
+  for attempt in 1 2 3; do
+    if herdr agent start "$AGENT_NAME" --kind "$AGENT_KIND" --pane "$PANE" --timeout 60000 \
+         -- --permission-mode bypassPermissions >/dev/null 2>&1; then
+      log "rotated: a fresh agent session in $PANE (attempt $attempt, max_output_tokens=$MAX_OUTPUT_TOKENS)"
+      return 0
+    fi
+    sleep 6
+  done
+  log "ESCALATE[rotate] could not restart the lane's agent after a rotation"
+  esc "rotate" "the mjolnir $LANE lane could not restart its agent after a session rotation"
+  return 1
+}
+
+# --- act ---------------------------------------------------------------------
+case "$STATUS" in
+  working)
+    if [ "$AGE" -gt "$STALL_SEC" ]; then
+      log "ESCALATE[stall] status=working but the session file has not grown for ${AGE}s"
+      esc "stall" "the mjolnir $LANE agent looks wedged (no session growth for ${AGE}s) — it needs a look"
+    fi
+    exit 0
+    ;;
+
+  blocked)
+    esc "blocked" "the mjolnir $LANE agent is BLOCKED on a prompt it cannot answer — it needs a human"
+    exit 0
+    ;;
+
+  unknown|"")
+    # No live agent in the pane. Start one (claude reads CLAUDE.md, which is the
+    # agent contract) and let the next tick prompt it.
+    log "action: no live agent in $PANE — starting one"
+    if [ "$DRYRUN" = "1" ]; then
+      log "dryrun: would start the agent in $PANE"; exit 0
+    fi
+    export CLAUDE_CODE_MAX_OUTPUT_TOKENS="$MAX_OUTPUT_TOKENS"
+    for attempt in 1 2 3; do
+      if herdr agent start "$AGENT_NAME" --kind "$AGENT_KIND" --pane "$PANE" --timeout 60000 -- --permission-mode bypassPermissions >/dev/null 2>&1; then
+        log "started the agent in $PANE (attempt $attempt)"
+        break
+      fi
+      sleep 6
+    done
+    exit 0
+    ;;
+esac
+
+# idle / done: re-prompt, but only after the settle window and the min-gap
+if [ "$AGE" -lt "$SETTLE_SEC" ]; then
+  log "held: age=${AGE}s < settle ${SETTLE_SEC}s"
+  exit 0
+fi
+LAST=$(cat "$STATE_DIR/last_prompt_at" 2>/dev/null || echo 0)
+if [ $(( $(now) - LAST )) -lt "$MIN_GAP_SEC" ]; then
+  log "held: min-gap not reached"
+  exit 0
+fi
+
+# Gate 1: a truncated turn is a FAILED turn. Rotate and re-prompt the SAME bead
+# (the queue pick above already resolves to the first not-all-PASS bead).
+if [ "$LAST_STOP" = "max_tokens" ] && [ "$LAST_TEXT" -eq 0 ]; then
+  log "decision: the last turn was TRUNCATED (stop_reason=max_tokens, no visible output) — rotating, not advancing"
+  if [ "$DRYRUN" != "1" ]; then rotate_agent "truncated turn"; fi
+  printf '%s' "$(now)" >"$STATE_DIR/last_prompt_at"
+  exit 0
+fi
+
+# Gate 2: a new bead means a new context. The lane's contract is one bead per
+# session, so the institutional memory (progress.txt) carries across.
+LAST_BEAD=$(cat "$STATE_DIR/last_bead" 2>/dev/null || echo "")
+if [ -n "$LAST_BEAD" ] && [ "$LAST_BEAD" != "$NEXT_BRIEF" ]; then
+  log "decision: the bead changed ($LAST_BEAD -> $(basename "$NEXT_BRIEF")) — rotating to a fresh context"
+  if [ "$DRYRUN" != "1" ]; then rotate_agent "bead boundary"; fi
+  # Record the boundary as CROSSED. Without this the next tick sees the same
+  # mismatch and rotates again, forever, and the lane never gets prompted.
+  printf '%s' "$NEXT_BRIEF" >"$STATE_DIR/last_bead"
+  printf '%s' "$(now)" >"$STATE_DIR/last_prompt_at"
+  exit 0
+fi
+
+# Gate 3: a context that has grown past the prefill ceiling is worth rotating
+# even mid-bead — it is the thing that makes M3's thinking run away.
+if [ "$PROMPT_TOKENS" -gt "$PREFILL_CEILING" ]; then
+  log "decision: the prompt is ${PROMPT_TOKENS} tokens (ceiling ${PREFILL_CEILING}) — rotating"
+  if [ "$DRYRUN" != "1" ]; then rotate_agent "prompt bloat (${PROMPT_TOKENS} tokens)"; fi
+  printf '%s' "$(now)" >"$STATE_DIR/last_prompt_at"
+  exit 0
+fi
+
+PROMPT="Next bead ($LANE lane): $NEXT_BRIEF
+
+Read that brief ONCE, then read queue/STANDING-RULES.md once, then read the '## Codebase Patterns' section of $REPO/progress.txt. Then do exactly that bead — one bead, one branch (feat/<bead-id>-<slug>), one PR, and the scorecard $NEXT_SC updated in the same commit as the code. The gate is ./scripts/gate.sh and it must be green. You own the $LANE lane only: do not touch another lane's files. Never push to main, never merge, never ask a question: if an acceptance criterion cannot be met, stop and report exactly what blocked you. If your context was compacted and you no longer have the brief, read $NEXT_BRIEF ONCE before starting."
+
+if [ "$DRYRUN" = "1" ]; then
+  log "dryrun: would prompt $PANE with the pointer to $(basename "$NEXT_BRIEF")"; exit 0
+fi
+
+PRE_SIZE=$SESS_SIZE
+OUT=$(herdr agent prompt "$PANE" "$PROMPT" 2>&1)
+if printf '%s' "$OUT" | grep -qE 'agent_not_ready|agent_blocked|agent_prompt_stalled'; then
+  log "prompt rejected: $OUT"
+  esc "prompt-rejected" "the mjolnir $LANE agent rejected the prompt ($OUT)"
+  exit 0
+fi
+printf '%s' "$(now)" >"$STATE_DIR/last_prompt_at"
+printf '%s' "$NEXT_BRIEF" >"$STATE_DIR/last_bead"
+
+# PROVE delivery: the session file must GROW (herdr says "prompted" when the
+# text is only TYPED into the composer).
+GROWN=0
+NOW_STATUS="$STATUS"
+for _ in $(seq 1 "$DELIVER_WAIT"); do
+  sleep 1
+  NEW=$(stat -c %s "$SESS_FILE" 2>/dev/null || echo 0)
+  if [ "$NEW" -gt "$PRE_SIZE" ]; then GROWN=1; break; fi
+  # A turn in flight is delivery evidence too: the session file only grows
+  # when the first call COMPLETES, so on a slow prefill the status flips
+  # first. Waiting for the file alone reports a healthy turn as undelivered.
+  NOW_STATUS=$(herdr agent list 2>/dev/null | jq -r --arg w "$WS_ID" \
+    '.result.agents[]? | select(.workspace_id==$w) | .agent_status' | head -1)
+  if [ "$NOW_STATUS" = "working" ]; then GROWN=2; break; fi
+done
+if [ "$GROWN" != "0" ]; then
+  log "action=prompt delivered (session $PRE_SIZE -> $(stat -c %s "$SESS_FILE" 2>/dev/null || echo 0) bytes, status=$NOW_STATUS) bead=$(basename "$NEXT_BRIEF")"
+else
+  log "action=prompt NOT delivered (session did not grow in ${DELIVER_WAIT}s, status still $NOW_STATUS)"
+  esc "not-delivered" "the prompt to the mjolnir $LANE agent did not land within ${DELIVER_WAIT}s — the composer may be wedged"
+fi
+exit 0
