@@ -228,6 +228,33 @@ in which case they become **ours**.
 
 ---
 
+**Sources found 2026-12-28 (B39).** The original **server binaries** are
+known and publicly catalogued — `GunBoundServer2.exe` (built 2003-12-01,
+the Thor's Hammer game server itself), `GunBoundServ3.exe` (2006-01-02
+"Season 1", 2007-02-05 "Season 2"), `GunBoundCenter2.exe`,
+`BuddyServ2.exe`, `brokerserver.exe`, `HiddenServer.exe` — and some
+leaks shipped a **PDB**, which means a decompilation of those would carry
+the original function names. There is no published decompilation of the
+server, but there is the server itself.
+
+**The fallback, and it is stronger than it was.** Two **independent**
+emulator implementations exist: jglim's Python (Serv2 protocol, crypto
+implemented in Python) and kyll3r's Java/Netty `GunBound-Java`
+(BrokerServer, BuddyServer, GameServer) — two reconstructions, written by
+different people from different evidence. The era's own guides describe
+the rules in the players' words (GameFAQs FAQ v1.2, Aug 2004; Neoseeker
+Strategy Guide v0.92, 2003-04: "*Sudden Death Turn: this setting is the
+amount of turns needed to pass before Sudden Death Activates*",
+"*Item Lock: items cannot be used*"). And the **original client** ships
+`sudden.mp3`, `b_ready_ssdeath.img`, `b_ready_nodeath.img`,
+`b_ready_doubledeath.img`, `b_ready_death{24,40,56,72}.img`, `gold.xes`
+and `turn.xes` — it demonstrably renders these states.
+
+An emulator's behaviour is still not a fact about the original. But two
+emulators agreeing, the era's guides agreeing, and the client's assets
+agreeing is a real cross-check — and the binary, if it can be obtained,
+settles it outright.
+
 ## U3 — The exact `itemTerm` arithmetic
 
 **Status:** STILL-OPEN · **Route:** R2
