@@ -5,6 +5,8 @@ __pycache__/
 .claude/settings.local.json
 test/tmp/
 .env
+# Runtime account persistence (server/db.js default path).
+data/
 
 # ── The law ────────────────────────────────────────────────────────────────
 # Reference material — the original client's data files, the decompilation,

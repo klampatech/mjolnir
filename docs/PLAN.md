@@ -54,6 +54,10 @@ mjolnir/
 │   ├── server.js              the authoritative game server
 │   ├── room.js                rooms, teams, ready, item lock
 │   ├── accounts.js            OAuth, accounts, cosmetics, stats, gold
+│   ├── auth/                  OAuth adapters (B21)
+│   │   ├── github.js
+│   │   ├── google.js
+│   │   └── index.js
 │   ├── meta.js                cosmetics, stats and gold (B22)
 │   └── db.js                  persistence
 ├── client/
@@ -114,6 +118,24 @@ Three lanes. The watchdog loop runs one agent per lane.
 
 **One owner per module and per DOM id.** Cross-module dependencies use a
 namespace import plus feature detection, or a guarded dynamic import.
+
+### Account DOM contract (B21 → B27)
+
+`client/ui/account.js` owns these DOM ids; B27 styles the account screen
+around them without renaming them:
+
+| Id | Module | Meaning |
+|---|---|---|
+| `account` | B27 host | the root element passed to `renderAccount(root, ...)` |
+| `account-signed-in` | B21 | section rendered when a session exists |
+| `account-name` | B21 | the player's own display name, shown as-is |
+| `account-avatar` | B21 | avatar element; `data-cosmetic` holds `avatarCosmetic` |
+| `account-sign-in` | B21 | sign-in control rendered when there is no session |
+
+Account endpoints: `GET /api/auth/:provider/start`,
+`GET /api/auth/:provider/callback`, `GET /api/me`, `POST /api/logout`.
+The browser only ever receives the allow-listed fields `id`, `provider`,
+`ourName`, `avatarCosmetic`, `createdAt`.
 
 ---
 
