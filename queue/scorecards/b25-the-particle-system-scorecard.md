@@ -21,9 +21,9 @@ bead: B25
 | 12 | MANUAL — the effects look right: the muzzle reads as a short cone of sparks and a puff, the impact as debris and a dust ring, the crater as a slow long-lived plume, the wind streaks read as wind, and the ambient motes drift rather than flicker. **This box has no GPU; the render was not seen here and is not claimed.** | MANUAL | MANUAL — this box has no GPU/browser; the render was **not** produced or seen and is **not** claimed. The automated gate covers the structural surface (bands, lifetimes, alignment, the damage-shake rule, the registry, determinism, no-write-back, the hard cap) only. |
 
 **Gate:** `./scripts/gate.sh` — PASS green (unit suite 188/188; table invariants 36/36; spec layout 94 rows / 12 tables, watchdog drift, law and syntax ok)
-**PR:** ☐ opened, url: (recorded after opening)
-**Merge sha:** ☐ pending
-**Verdict:** ☐ pending — recorded with the merge sha.
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/54
+**Merge sha:** `8dd34a816a33f65a5fdbcd327e38dfff991d837e`
+**Verdict:** ☑ closed — criteria 1–11 PASS (verified by `node --test tests/` 188/188 and `./scripts/gate.sh` green at the PR head); criterion 12 is MANUAL and not claimed. Merged with a merge commit.
 
 **MANUAL:** criterion 12 is the visual read (muzzle as a short cone of sparks and a puff, impact as debris and a dust ring, crater as a slow long-lived plume, wind streaks reading as wind, ambient motes drifting rather than flicker). This box has no GPU; the render was not seen and is not claimed — the automated gate covers the structural surface only.
 
