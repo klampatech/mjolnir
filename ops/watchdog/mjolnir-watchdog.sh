@@ -280,11 +280,20 @@ scorecard_all_pass() {
   local content
   content=$(git show "$ref:$path" 2>/dev/null) || return 1
   [ -n "$content" ] || return 1
-  local rows total pass
+  local rows pass manual
   rows=$(printf '%s\n' "$content" | grep -cE '^\| [0-9]+ \|' || true)
-  total="$rows"
-  pass=$(printf '%s\n' "$content" | grep -cE '^\| [0-9]+ \|.*\| *PASS *\|' || true)
-  [ "$rows" -gt 0 ] && [ "$rows" -eq "$pass" ]
+  # A PASS cell may carry a parenthetical - "PASS (DOM contract; visual render
+  # MANUAL)" is a PASS, and the inherited pattern `\| *PASS *\|` read it as
+  # anything else. That made a FINISHED bead read as unfinished, and the lane
+  # pointed at a bead it had already done. `PASS\b` needs a word boundary, so
+  # "PASSED" still does not match.
+  pass=$(printf '%s\n' "$content" | grep -cE '^\| [0-9]+ \|.*\| *PASS\b[^|]*\|' || true)
+  # A MANUAL row is a criterion THIS HOST CANNOT CHECK - no GPU, no eye, no
+  # human. It is not a failure, and it must not keep a finished bead open
+  # forever, or the watchdog points at a bead the lane has already passed.
+  # A FAIL row is a failure and keeps the bead open.
+  manual=$(printf '%s\n' "$content" | grep -cE '^\| [0-9]+ \|.*\| *MANUAL\b[^|]*\|' || true)
+  [ "$rows" -gt 0 ] && [ "$rows" -eq $((pass + manual)) ]
 }
 
 # A bead's scorecard is FOUND BY ITS BEAD ID, NOT BY ITS PATH. The scorecard's
