@@ -1,0 +1,17 @@
+{
+  "header": "Original map layout parameters drawn for the art lane; the terrain is generated from this seed and parameters, not copied from any external data.",
+  "source": "original",
+  "id": "hollow",
+  "name": "Hollow",
+  "mapIndex": 0,
+  "width": 1280,
+  "height": 720,
+  "seed": 104729,
+  "params": {
+    "baseY": 560,
+    "amplitude": 80,
+    "frequency": 2,
+    "roughness": 18,
+    "points": 33
+  }
+}

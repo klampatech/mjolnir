@@ -1,0 +1,17 @@
+{
+  "header": "Original map layout parameters drawn for the art lane; the terrain is generated from this seed and parameters, not copied from any external data.",
+  "source": "original",
+  "id": "serenity",
+  "name": "Serenity",
+  "mapIndex": 2,
+  "width": 1280,
+  "height": 720,
+  "seed": 155921,
+  "params": {
+    "baseY": 500,
+    "amplitude": 110,
+    "frequency": 2,
+    "roughness": 30,
+    "points": 33
+  }
+}

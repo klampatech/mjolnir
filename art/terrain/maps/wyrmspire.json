@@ -1,0 +1,17 @@
+{
+  "header": "Original map layout parameters drawn for the art lane; the terrain is generated from this seed and parameters, not copied from any external data.",
+  "source": "original",
+  "id": "wyrmspire",
+  "name": "Wyrmspire",
+  "mapIndex": 6,
+  "width": 1280,
+  "height": 720,
+  "seed": 257053,
+  "params": {
+    "baseY": 480,
+    "amplitude": 150,
+    "frequency": 5,
+    "roughness": 20,
+    "points": 33
+  }
+}

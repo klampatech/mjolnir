@@ -105,6 +105,24 @@ memory of how the last iteration got here.*
   words like "author", "authorship" and "authored", so mobile provenance
   fields use `header` / "drawn" / "created" wording instead; otherwise the
   no-Norse scan trips on the metadata itself.
+- **Terrain and crater share one material module.** `art/src/terrain/material.js`
+  exports frozen `TERRAIN_MATERIAL` / `CRATER_MATERIAL` with the same
+  `fill: "fill.near"`, 1–2 px lit-side rim tokens (`accent.playerA` /
+  `accent.playerB`), `fill.haze` top-edge bounce and 12–20 % alpha;
+  `terrainRimFor` / `craterRimFor` resolve to `#FF4D4D` / `#4DA6FF`.
+- **Map layouts are generated from our own seeds, never copied blobs.**
+  `art/terrain/maps/*.json` hold seed + generator params; the pure
+  `art/src/terrain/generator.js` (seeded mulberry32, no clock/random) returns
+  ridge samples + closed terrain path; `profileString()` is the stored
+  byte-for-byte profile. `art/src/terrain/build.mjs` generates the 11 map
+  modules (frozen) and spawn tables: 16 slots (8 left/8 right) with
+  `x_min`/`x_max`/`y`, four modes including `random`, and `smallMode`
+  (`compact`, below 4 players).
+- **Parallax art is layers 0/1/2/4 only, no layer 3.** `art/src/parallax/layer{0,1,2,4}.js`
+  declare roles `sky`/`far`/`mid`/`near`, scroll `0.00`/`0.15`/`0.40`/`1.60`,
+  and palette-token vector elements; layer 4 is split into separate
+  `occludable: true` elements with `projectileFadeAlpha: 0.25` so the
+  renderer can fade foreground elements while a projectile is in flight.
 
 ---
 
