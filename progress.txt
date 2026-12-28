@@ -211,6 +211,14 @@ memory of how the last iteration got here.*
   (active first + 3), per-map frozen weights and wipe-on-new-effect are
   labelled adaptation in spec §8.4. All RNG is passed in (`rng` callback),
   with `createSeededRng` as a deterministic mulberry32 helper only.
+- **Items affect delay, never shot power.** `shared/items.js` builds the 12-item
+  frozen catalogue from the B10 data rows (delay/iconId facts) and declares
+  our `effectKind` + frozen `params` (original item vocabulary unrecovered).
+  Delay enters only via `delay(..., itemTerm)`; `nativePower` is untouched
+  (Empower is a `powerForTurn` state modifier). Original numbers win: Surge
+  25%/5%, Empower 33%, Toll 8%/33%, Undertow 25%; Windfall energy null.
+  Cipher is a no-op flagged in `UNKNOWN_EFFECT_ITEMS` with a TODO naming
+  unknowns.md; `applyItem` returns a new state and Cipher changes nothing.
 
 ---
 
