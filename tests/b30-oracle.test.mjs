@@ -71,6 +71,20 @@ test("B30.1 the measurement routes table records R4 attempted, blocked with tool
     text.includes("tools/oracle/captures/r4-wine-attempt-2026-12-28.json"),
     "the capture is referenced from unknowns.md",
   );
+  // The credential blocker was solved on 2026-12-28 and the route is still
+  // blocked on something else. Both halves must be recorded, or one of them
+  // will quietly go stale.
+  assert.match(row, /credential blocker is RESOLVED/i, "the row records the solved blocker");
+  assert.match(
+    text,
+    /GunBoundLoginParameters|AES-128-ECB/,
+    "the credential algorithm is written down",
+  );
+  assert.match(
+    text,
+    /wine32:i386|wine 10/,
+    "the doc no longer claims there is no Wine on this box",
+  );
 });
 
 // ── 2. tools/oracle README + runnable script + help/dry-run ──────────────

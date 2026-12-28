@@ -38,7 +38,7 @@ second source was missing is not open. It is **mined**.
 | **R1 — data file** | Decode the original's own `.dat` files. SHA-256 verified first. | anything the client ships | ✅ available |
 | **R2 — static** | Read the decompiled client. | anything the client *computes* — and it computes more than expected | ✅ available |
 | **R3 — protocol** | The server emulator's wire format. | what the server sends | ✅ available |
-| **R4 — dynamic client** | Run the original Windows client and play it. | anything, by observation | ⚠️ **attempted; the credential blocker is RESOLVED** — wine 10 + `wine32` are installed and the 96-char credential is computable from the launcher's source (see the R4 attempt below). Still to do: DirectX 7 and the emulator's own setup. |
+| **R4 — dynamic client** | Run the original Windows client and play it. | anything, by observation | ⚠️ **attempted, blocked** — `tools/oracle/oracle.sh attempt-r4` (wine 10 + xvfb; capture `tools/oracle/captures/r4-wine-attempt-2026-12-28.json`); the **credential blocker is RESOLVED** — wine 10 and `wine32:i386` are installed and the 96-char credential is computable from the launcher's source (see the R4 attempt below). Still to do: DirectX 7 and the emulator's own setup. |
 | **R5 — emulation** | Run the client's functions under an x86 emulator, as the faithful rewrite does. | a client's function, in isolation | ⛔ needs a tool |
 
 **R4 is the gap, and it is a smaller gap than it was.** There is no
@@ -95,7 +95,7 @@ throwaway 32-bit wine prefix outside the repo, seeds
 96-hex-char AES-128-ECB credential argument, and launches `GunBound.gme`
 under Xvfb.
 
-**Original blocking reason (now solved above).** `GunBound.gme` exits
+**Blocking reason.** `GunBound.gme` exits
 immediately: it expects an exact 0x60-char credential string as the only
 command line, which the .NET 4.0 `Launcher.exe` passes via
 `CreateProcess(lpCommandLine = credentials only)`. Plain
