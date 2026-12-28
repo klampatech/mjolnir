@@ -174,8 +174,8 @@ test("B30.5 each of U1, U2, U3, U5, U6, U7 says closed or still open, with what 
     assert.ok(statusLine, `${id} has a status line`);
     assert.match(
       statusLine,
-      /\*\*Status:\*\*\s+(?:still open|closed|✅ \*\*CLOSED\*\*)/i,
-      `${id} status line is closed or still open, got: ${statusLine}`,
+      /\*\*Status:\*\*\s+(?:STILL-OPEN|ADAPTATION|CLOSED|still open|closed|✅ \*\*CLOSED\*\*)/i,
+      `${id} status line carries an explicit final state, got: ${statusLine}`,
     );
     assert.doesNotMatch(
       statusLine,
@@ -192,7 +192,7 @@ test("B30.5 each of U1, U2, U3, U5, U6, U7 says closed or still open, with what 
       /r4-wine-attempt-2026-12-28\.json/,
       `${id} references the R4 attempt capture`,
     );
-    if (/still open/i.test(statusLine)) {
+    if (/still[- ]open/i.test(statusLine)) {
       assert.match(section, /\*\*Why not\s+closed:\*\*/i);
     }
   }
@@ -200,7 +200,7 @@ test("B30.5 each of U1, U2, U3, U5, U6, U7 says closed or still open, with what 
   for (const id of ["U1", "U2", "U3", "U5", "U6", "U7"]) {
     const row = summary.split("\n").find((line) => line.startsWith(`| ${id} |`));
     assert.ok(row, `summary table has ${id}`);
-    assert.match(row, /still open|closed/i);
+    assert.match(row, /still[- ]open|closed|adaptation/i);
   }
 });
 

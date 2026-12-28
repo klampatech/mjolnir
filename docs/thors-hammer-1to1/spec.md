@@ -56,6 +56,7 @@ Every rule is one row. Four columns:
 | A time warning fires at 400 ticks | — | asm | fact |
 | The turn counter comes from the packet, not the client | — | asm | fact |
 | The client raises a notice 10 turns before the limit | — | asm | fact |
+| The timeout-pass effect after the turn window expires | **unknown** — see unknowns.md U6 | — | — |
 | Two per-turn shot parameters are seeded from the packet, not the client | — | asm | fact |
 | One context counter advances by 3 every 292 000 turns | — | asm | fact |
 
@@ -79,6 +80,7 @@ Every rule is one row. Four columns:
 | The client's delay sum also folds in `quantity − 3 × attribute` | not fully understood | asm | fact |
 | The delay ordering is re-sorted continuously, not once per turn | — | asm | fact |
 | A consumed turn writes `0xffffffff` into the player's delay cell | — | asm | fact |
+| Our itemTerm implementation (B11/B18) | itemTerm is the carried item's table delay; the quantity/attribute folding is not implemented (unknowns.md U3, U5) | ours | ours |
 
 **Where the arithmetic is still open:** the exact `itemTerm` and `quantity − 3 × attribute` folding. See `unknowns.md` §U3.
 
@@ -139,7 +141,7 @@ Three per mobile. Each has its own cost, its own aim clamp, and its own true-ang
 |---|---|---|---|
 | Three shot types: normal, alternate, super | — | data | fact |
 | The super shot costs the most on every mobile | S1 < S2 < SS | data | fact |
-| The super shot has a lock after use | **unknown** | — | — |
+| The super shot has a lock after use | the shooter's next 4 own turns (faithful rewrite; unknowns.md U7) | port | adaptation |
 | The client renders many super-shot bullet variants, super crystal shots, super mines, bombs, drop bombs and item projectiles | — | asm | fact |
 | A shot that hits terrain destroys it | — | asm | fact |
 
