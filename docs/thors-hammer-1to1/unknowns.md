@@ -59,7 +59,7 @@ what looked "server-side" is in fact readable from the decompilation.
 
 ## U1 — Death, fall, damage and sudden-death rules
 
-**Status:** still open · **Route:** R2 first, R4 to confirm
+**Status:** STILL-OPEN · **Route:** R2 first, R4 to confirm
 
 **Tried (B30, 2026-12-28).** R4 attempted and blocked (see the R4 attempt
 above; capture `tools/oracle/captures/r4-wine-attempt-2026-12-28.json`).
@@ -70,6 +70,12 @@ or victory condition; no R4 health-delta observation exists to agree with
 it. **Why not closed:** the evidence rule requires a value, the artefact and
 an agreeing second source or observation, and only one static artefact is in
 hand.
+
+**Next step:** resolve the Wine Mono / Launcher credential blocker so
+`GunBound.gme` boots under R4 against the jglim server emulator, fire a known
+shot at a known range and record the HP delta to agree with the R2 reading of
+`ApplyBlastDamage` / `ApplyImpactToMobile`; if R4 remains blocked, read
+`ApplyBlastDamage` to the instruction level for a second static source.
 
 **Known.** Every mobile has HP (700–1200), a shield and a shield-regen rate
 (`data`). The client owns the damage application:
@@ -100,7 +106,7 @@ R4 observation matching it.
 
 ## U2 — Sudden-death, gold and item-lock event rules
 
-**Status:** still open · **Route:** R2 + R3 → R4
+**Status:** STILL-OPEN · **Route:** R2 + R3 → R4
 
 **Tried (B30, 2026-12-28).** R4 attempted and blocked (capture
 `tools/oracle/captures/r4-wine-attempt-2026-12-28.json`). R3 read of the
@@ -111,6 +117,11 @@ and does not establish whether the original client's economy had gold.
 Recorded in `tools/oracle/captures/r2-static-observations-2026-12-28.json`.
 **Why not closed:** no R4 long match watched the event bits change, and the
 four unnamed slots still have no measured meaning or original name.
+
+**Next step:** with R4, play a long match and watch `FunctionRestrict`'s
+event bits change (including the four unnamed slots); if R4 stays blocked,
+read the emulator's login/room packet paths under R2/R3 for gold and event
+behaviour.
 
 **Known.** The original's server sends a **function-restrict bitmask** on
 login — seven named effects (Force, Tornado, Lightning, Wind, Thor, Moon,
@@ -127,11 +138,31 @@ handler. Then R4: play a long match and watch which bits change.
 state explicitly that the original's own protocol leaves them unnamed —
 in which case they become **ours**.
 
+### Recorded disagreements (B31, 2026-12-28)
+
+- **Moon/Eclipse versus the third-party remake.** Position A — the original's
+  protocol (R3, the server emulator's `FunctionRestrict`): the weather
+  vocabulary names seven effects including **Moon** and **Eclipse**, plus four
+  unnamed event slots. Position B — OpenBound, the third-party Season-2 remake
+  inherited by the sibling rewrite: ten weather types with **no Moon or
+  Eclipse**, replacing them with **weakness**, **protection**, **ignorance**
+  and **mirror**. **Winner: the original protocol.** Reason: the protocol is
+  the original's own vocabulary, and the source hierarchy puts the original
+  client/protocol above a third-party remake; `spec.md` §8.1 and
+  `tables/weather.json` record the same ruling.
+- **Item Lock: weather versus room feature.** Position A — the study listed
+  Item Lock as a weather effect. Position B — the original protocol emulator
+  (R3): Item Lock is a ROOM configuration feature alongside tank select, team
+  change and ready. **Winner: the protocol emulator (a room feature).** Reason:
+  the protocol is the original's own vocabulary, so the room-feature reading
+  wins; `spec.md` §1/§8.1 and B20 implement it as a room toggle with no
+  weather bit.
+
 ---
 
 ## U3 — The exact `itemTerm` arithmetic
 
-**Status:** still open · **Route:** R2
+**Status:** STILL-OPEN · **Route:** R2
 
 **Tried (B30, 2026-12-28).** R2 read of `ComputeTurnDelay`,
 `CommitTurnDelay`, `FUN_0041c360` and `GetItemQuantityByIcon` recovered the
@@ -145,6 +176,11 @@ attempted and blocked (capture
 the evidence rule needs a value plus an agreeing second source or
 observation; the remaining semantic link between the cells and the item's
 own `itemdata.dat` delay value is unconfirmed without an R4 observation.
+
+**Next step:** with R4, measure the turn delay for carried items of known
+quantity and attribute against `ComputeTurnDelay`; alternatively complete an
+instruction-level R2 read of `CommitTurnDelay` / `FUN_0041c360` to resolve the
+cell semantics as a second static source.
 
 **Known.** `delay = base + seconds × perSecond + shotCost + itemTerm`
 (`asm`). The item's delay value is in the data file (`data`). The client's
@@ -168,10 +204,19 @@ exactly for every combination we can construct.
 
 **Status:** ✅ **CLOSED** · **Route:** R1
 
-**Resolved.** All 48 mobile × shot true-angle bands are in
-`tables/mobiles.json`, recovered from `characterdata.dat`. Each lies inside
-its aim clamp; where band == clamp, that shot type has no false-angle
-penalty — which is exactly the study's "not every mobile has one".
+**Final state:** CLOSED.
+
+**Value:** all 48 mobile × shot true-angle bands (min/max integer degrees),
+and the rule that band == clamp means no false-angle penalty.
+
+**Artefact:** `characterdata.dat` decoded via R1 into
+`docs/thors-hammer-1to1/tables/mobiles.json` (SHA-256 verified by
+`tools/decode-original-data.py`; regenerable by `tools/emit-tables.py`).
+
+**Second agreeing source:** `tests/thors-hammer-tables.mjs` asserts the
+internal invariants against the original's ranges — 36/36 checks including
+the true band inside the clamp on all 48 — and agrees with the decoded table;
+`tests/data.test.mjs` and `tests/aim.test.mjs` exercise the same 48 rows.
 
 **Still open, and it is a different question:** the **damage multiplier**
 for a false-angle hit. That is U1's territory.
@@ -180,7 +225,7 @@ for a false-angle hit. That is U1's territory.
 
 ## U5 — Whether an item's quantity modulates its own delay
 
-**Status:** still open · **Route:** R2 (shares U3's code path)
+**Status:** STILL-OPEN · **Route:** R2 (shares U3's code path)
 
 **Tried (B30, 2026-12-28).** Same R2 read as U3: the quantity term appears
 as `max(0, quantity − 3 × attribute)` in the non-fired arithmetic and as the
@@ -190,6 +235,10 @@ R4 attempted and blocked (capture
 `tools/oracle/captures/r4-wine-attempt-2026-12-28.json`). **Why not closed:**
 which path applies to a given shot and the exact attribute cell mapping are
 not confirmed by a second source or an R4 observation.
+
+**Next step:** the same measured R4 fixture as U3 — vary the carried item's
+quantity and read the delay change — to confirm whether quantity enters the
+item's own delay term.
 
 **Known.** The client's delay sum folds in `quantity − 3 × attribute`, which
 strongly implies quantity matters.
@@ -205,8 +254,7 @@ item's own delay value or to a separate term.
 
 ## U6 — The turn countdown length and the timeout-pass cost
 
-**Status:** still open (turn window 400 ticks = 20 s is closed; the
-timeout-pass effect is still open) · **Route:** R2
+**Status:** STILL-OPEN · **Route:** R2
 
 **Tried (B30, 2026-12-28).** R2 read of `State11_InBattle_OnTick` shows the
 per-turn countdown being decremented while no projectile is active and
@@ -220,8 +268,13 @@ the server-side timeout packet path and the resulting pass cost need an R4
 observation; the client branch alone is not enough to state the timeout's
 effect on the delay economy.
 
-**Closed.** The turn window is **400 ticks = 20 s** at 20 Hz (`asm`,
+**Closed part:** the turn window is **400 ticks = 20 s** at 20 Hz (`asm`,
 `AdvanceTurnQueue`), and the time warning fires at 400.
+
+**Next step:** with R4, let a turn expire and observe the delay/queue effect
+(the client's `AdvanceTurnQueue` path is known, but the server timeout packet
+and pass cost require an observation); if R4 stays blocked, read the timeout
+packet path under R2.
 
 **Open.** What happens when it expires: does the turn pass, at what cost,
 and is the delayed player penalised?
@@ -235,28 +288,40 @@ let a turn time out and watch.
 
 ## U7 — The SS lock duration
 
-**Status:** still open · **Route:** R2 + R4
+**Status:** ADAPTATION · **Route:** R2 + R4
+
+**Final state (B31, 2026-12-28): ADAPTATION.** No original value was recovered:
+the available R2 decompilation does not contain the SS-lock timer/reset path,
+and R4 was attempted and blocked (capture
+`tools/oracle/captures/r4-wine-attempt-2026-12-28.json`; static notes in
+`tools/oracle/captures/r2-static-observations-2026-12-28.json`). The sibling
+faithful rewrite (`guichafy/gunbound-recomp`) supplies a coherent rule: the
+super shot locks for **four of the shooter's own turns**. We adopt that rule
+**as an adaptation**, labelled in `spec.md` §6 with `Prov: port` (the
+faithful rewrite) and `Verdict: adaptation`; it will be replaced by the
+measured value when R4/R2 closes the question.
 
 **Tried (B30, 2026-12-28).** Searched the available R2 decompilation for the
 SS-lock timer/reset path; it is not located in the captured files, and R4
-was attempted and blocked (capture
-`tools/oracle/captures/r4-wine-attempt-2026-12-28.json`; static notes in
-`tools/oracle/captures/r2-static-observations-2026-12-28.json`). **Why not
-closed:** no measured lock length or reset condition exists yet; R4 could
-fire an SS and watch, but the client does not launch on this box.
+was attempted and blocked. **Why not closed:** no measured lock length or
+reset condition exists yet; the rewrite's four-own-turn rule is a labelled
+adaptation, not the original's recovered fact.
 
 **Known.** The super shot exists, costs the most on every mobile, and the
 client renders a family of super-shot bullet variants, super crystal shots
 and super mines (`asm`).
 
-**Missing.** How long the super shot is unavailable after use, and what
-re-enables it.
+**Missing.** The original's exact SS lock duration and reset condition.
 
 **How we measure.** R2: find where the client disables the SS control and
 what clears it. R4: fire an SS, wait, and watch.
 
-**Resolved when.** We can state the lock's length in ticks and its reset
-condition.
+**Next step:** with R4, fire an SS and record how many own turns until the
+control is re-enabled; if R4 stays blocked, continue the R2 read of the SS
+control enable/disable path.
+
+**Resolved when.** We can state the original's lock length in ticks/turns and
+its reset condition with an agreeing second source or observation.
 
 ---
 
@@ -264,17 +329,21 @@ condition.
 
 **Status:** ✅ **CLOSED** · **Route:** R2
 
-**Resolved.** The turn order is sorted by a **selection sort** that swaps
-**order entries** (never delays) using a **strictly less-than** comparison
-(`asm`, `SortTurnOrderByDelay`). Equal delays therefore **do not swap**: the
-sort is stable with respect to the order array, so a tie keeps the order the
-players already had.
+**Final state:** CLOSED.
 
-One more thing the sort does, and it is easy to miss: it **adds the local
-player's pending-shot delay before sorting and subtracts it after**. That is
-not a fairness bias — it is a *preview* of where the player would land if
-they fired right now. It applies only when the room object exists and two
+**Value:** the turn order is sorted by a selection/exchange sort that swaps
+**order entries only** (never delays) with a **strictly less-than**
+comparison, so equal delays do not swap and a tie keeps the existing order.
+The sort also adds the local player's pending-shot delay before sorting and
+removes it after as a preview, only when the room object exists and two
 guarded flags are set.
+
+**Artefact:** the decompiled `SortTurnOrderByDelay` (`asm`, R2).
+
+**Second agreeing observation:** B11's unit test `tests/delay.test.mjs`
+exercises strict-less-than tie fixtures, order-only swaps and the
+`0xffffffff` consumed sentinel, and agrees with the decompilation; B20's
+`tests/turn.test.mjs` exercises the guarded preview.
 
 ---
 
@@ -299,12 +368,12 @@ open beta (28 May 2002). Any claim about the 2001 build would be invention.
 | U3 | the `itemTerm` arithmetic | R2 | still open |
 | U4 | true-angle band boundaries | R1 | ✅ **closed** |
 | U5 | item-quantity delay modulation | R2 | still open |
-| U6 | turn countdown + timeout-pass cost | R2 | still open (window closed; timeout effect open) |
-| U7 | the SS lock duration | R2 → R4 | still open |
+| U6 | turn countdown + timeout-pass cost | R2 | still open (turn window 400 ticks = 20 s is CLOSED; timeout-pass effect still open) |
+| U7 | the SS lock duration | R2 → R4 | adaptation (four-own-turn rewrite rule, spec §6) |
 | U8 | delay tie-breaks | R2 | ✅ **closed** |
 | U9 | the 2001 closed beta | — | ⛔ out of scope |
 
-**Six still open, two closed, one excluded.**
+**Five STILL-OPEN (U1, U2, U3, U5, U6), one ADAPTATION (U7), two CLOSED (U4, U8), one excluded (U9).**
 
 **The single highest-value next measurement is R4** — a running original
 client. It converts every remaining open item from "read the decompilation"

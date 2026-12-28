@@ -268,6 +268,17 @@ memory of how the last iteration got here.*
   monotonic dawn→night lerp (deterministic, cannot leak into the sim).
   `init(canvas, { context })` executes the stream on a 2D context and
   never mutates state; render modules import no `shared/` mutator.
+- **A final state is an explicit token, and a vocabulary change ripples into
+  older tests.** `tests/unknowns.test.mjs` (B31) asserts each open unknown
+  states exactly one of CLOSED / ADAPTATION / STILL-OPEN on its `**Status:**`
+  line (U9 stays excluded as "out of scope"), that a CLOSED item carries
+  value + artefact + a second agreeing source and never a wiki-only one, that
+  an ADAPTATION item's spec.md row is `adaptation` with its source named, that
+  a STILL-OPEN item carries the reason and next step, that disagreements record
+  both positions + winner + reason, and that the spec's four provenance columns
+  stay consistent. Because B31 redefined the status vocabulary, B30's own
+  status-regex test had to be updated in the same commit — a bead that changes a
+  vocabulary must update the tests that encode the old one, or the gate stays red.
 
 ---
 
