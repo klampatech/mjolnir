@@ -19,6 +19,6 @@ bead: B06
 | 10 | MANUAL — each of the 12 icons reads at 24 px in an item slot, reads differently from the other 11, and none of them resembles the original's icons. **This box has no GPU; the render was not seen here and is not claimed.** | MANUAL | MANUAL — this box has no GPU; no render was produced or seen, and no visual fidelity is claimed. Only the structural vector/hash/bbox/glyph checks were verified. |
 
 **Gate:** `./scripts/gate.sh` — PASS green
-**PR:** ☐ opened, url:
-**Merge sha:** ☐ pending
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/29
+**Merge sha:** `d04047946aab5447c46e64bf44965566f3f2db55`
 **Verdict:** ☑ closed — criteria 1–9 PASS, verified by `node --test tests/` (94/94) and `./scripts/gate.sh` green; criterion 10 is MANUAL and not claimed.
