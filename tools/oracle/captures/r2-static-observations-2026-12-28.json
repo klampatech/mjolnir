@@ -1,0 +1,101 @@
+{
+  "schema": "mjolnir/oracle/capture/1",
+  "id": "r2-static-observations-2026-12-28",
+  "item": [
+    "U1",
+    "U2",
+    "U3",
+    "U5",
+    "U6",
+    "U7"
+  ],
+  "route": "R2",
+  "date": "2026-12-28",
+  "value": {
+    "status": "partial static observations; no item closed by R2 alone without an agreeing second source or R4 observation",
+    "observations": [
+      "ComputeTurnDelay (0x45d150) computes ((400 - elapsedTicks) / 20) * perSecond + selectedShotCost, then (when guard +0x8bb4 is set) adds itemCell(+0x989c) + max(0, quantity - 3 * attribute); the result is scaled by the +0xe9ba40 factor (seeded 10).",
+      "CommitTurnDelay (0x45d360) repeats ComputeTurnDelay's arithmetic; on the fired path (param_1 != 0) the item term charges the full quantity (no -3*attribute floor) and adds the +0x9ac0 cell (characterdata field 34 = 200 on all 16 mobiles), while the non-fired path applies max(0, quantity - 3*attribute).",
+      "GetItemQuantityByIcon walks 100 records (stride 0x9bc) by icon id; quantity cell is +0x58b48c, icon id cell +0x58b8e0.",
+      "FUN_0041c360 copies characterdata fields 28..34 into mobile guarded cells 0x8de8..0x9ac0 (field 33 -> +0x989c; field 34 -> +0x9ac0).",
+      "State11_InBattle_OnTick decrements the per-turn countdown [0x42d] only while the active projectile cell == -1; when it reaches 0 it calls AdvanceTurnQueue().",
+      "AdvanceTurnQueue retires the queue head and writes 0xffffffff into that player's delay cell (g_clientContext+0xebef4+slot*0x224); no additional delay value is added inside AdvanceTurnQueue itself.",
+      "The server emulator's FunctionRestrict exposes named bits EFFECT_FORCE 1<<13, EFFECT_TORNADO 1<<14, EFFECT_LIGHTNING 1<<15, EFFECT_WIND 1<<16, EFFECT_THOR 1<<17, EFFECT_MOON 1<<18, EFFECT_ECLIPSE 1<<19; the four unnamed slots have no names in the emulator.",
+      "The server emulator stores a gold field per user and sends it in the login packet; it does not establish whether the original client's economy had gold (unknowns U2 stays open)."
+    ],
+    "not_closed_because": "the evidence rule requires a stated value, artefact and an agreeing second source or observation; R2 static reading alone is one artefact and R4 did not produce an observation (see r4-wine-attempt-2026-12-28.json)."
+  },
+  "artifact": [
+    {
+      "path": "/home/kyle/Development/mjolnir-refs/GunBound-Decomp/src/battle/ComputeTurnDelay.c",
+      "relative_to_refs": "GunBound-Decomp/src/battle/ComputeTurnDelay.c",
+      "sha256": "1f64ebaf82ccf07067e52b032fc3fe279ce4fc278a2858724cf7870cb36c8973",
+      "bytes": 6494
+    },
+    {
+      "path": "/home/kyle/Development/mjolnir-refs/GunBound-Decomp/src/battle/CommitTurnDelay.c",
+      "relative_to_refs": "GunBound-Decomp/src/battle/CommitTurnDelay.c",
+      "sha256": "2a6591ff7496da1a84236c7488aaf1342d2338f9b26a94bb5df7549ebd0dbf39",
+      "bytes": 9130
+    },
+    {
+      "path": "/home/kyle/Development/mjolnir-refs/GunBound-Decomp/src/battle/AdvanceTurnQueue.c",
+      "relative_to_refs": "GunBound-Decomp/src/battle/AdvanceTurnQueue.c",
+      "sha256": "011a2460b95bb11a7f2ce42e5a40bd5a085bb52c808e6346009a0df315a8f3f0",
+      "bytes": 13505
+    },
+    {
+      "path": "/home/kyle/Development/mjolnir-refs/GunBound-Decomp/src/battle/ApplyAvatarStatBonuses.c",
+      "relative_to_refs": "GunBound-Decomp/src/battle/ApplyAvatarStatBonuses.c",
+      "sha256": "7d32fa03c5626bc80fb648fb2564807de1548c0d0d4bbb8c92844a1d8d555eb5",
+      "bytes": 20749
+    },
+    {
+      "path": "/home/kyle/Development/mjolnir-refs/GunBound-Decomp/src/state_machine/State11_InBattle_OnTick.c",
+      "relative_to_refs": "GunBound-Decomp/src/state_machine/State11_InBattle_OnTick.c",
+      "sha256": "6828130c59401726cecfb43247f0ec3cfed1f85ad28ae2c8910d8ebc48c0bcd4",
+      "bytes": 98533
+    },
+    {
+      "path": "/home/kyle/Development/mjolnir-refs/GunBound-Decomp/src/state_machine/State11_InBattle_ProcessBattleAction.c",
+      "relative_to_refs": "GunBound-Decomp/src/state_machine/State11_InBattle_ProcessBattleAction.c",
+      "sha256": "18e78b2e3fb2a1981fae07b12ffbca438c04ce0d8a50b679fd756656e392f938",
+      "bytes": 60552
+    },
+    {
+      "path": "/home/kyle/Development/mjolnir-refs/GunBound-Decomp/src/battle/InitMobile.c",
+      "relative_to_refs": "GunBound-Decomp/src/battle/InitMobile.c",
+      "sha256": "a38a156b659218924999ead0d447b17426db7b20a463b3b7afba75646c10d402",
+      "bytes": 35369
+    },
+    {
+      "path": "/home/kyle/Development/mjolnir-refs/GunBound-Decomp/src/battle/ChangePlayerMobile.c",
+      "relative_to_refs": "GunBound-Decomp/src/battle/ChangePlayerMobile.c",
+      "sha256": "60e29116fd1bc4782072b435c11634d5ee1a83708dc6d6866d8a4d8218bea6d5",
+      "bytes": 10188
+    },
+    {
+      "path": "/home/kyle/Development/mjolnir-refs/GunBound-Decomp/src/entry/WinMain.c",
+      "relative_to_refs": "GunBound-Decomp/src/entry/WinMain.c",
+      "sha256": "6be838ad7d2e1f002943095a1e9d89630d8facb167c51438519c25a40056b856",
+      "bytes": 23662
+    },
+    {
+      "path": "/home/kyle/Development/mjolnir-refs/GunBound-Decomp/src/network/HandleTurnTimeoutSlot.c",
+      "relative_to_refs": "GunBound-Decomp/src/network/HandleTurnTimeoutSlot.c",
+      "sha256": "a7bc8628478231d8f28788ea7c4ee610cc8dd4c5850c79aa9fe44599de576ef1",
+      "bytes": 8777
+    },
+    {
+      "path": "/home/kyle/Development/mjolnir-refs/gunbound-server/GunBoundServer/gameserver.py",
+      "relative_to_refs": "gunbound-server/GunBoundServer/gameserver.py",
+      "sha256": "173ad4255b7d378fd1d1369c38a5b40be2ff2251bcbe5915767ff3b09529f1ad",
+      "bytes": 82340
+    }
+  ],
+  "method": {
+    "tool": "static read of the GunBound-Decomp reconstructed C and the jglim server emulator (outside the repo)",
+    "command": "grep/sed/read of the files listed in artifact; no original binary was copied into the repo",
+    "route_table": "docs/thors-hammer-1to1/unknowns.md"
+  }
+}
