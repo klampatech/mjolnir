@@ -228,6 +228,15 @@ memory of how the last iteration got here.*
   chat is both. Item lock is `room:itemLock`, not weather; `WEATHER_MASK`
   has no item-lock bit. Unknown type/version/truncated/invalid payload
   throw named `ProtocolError` with a code.
+- **Room owns setup; `shared/turn.js` owns the pure clock.** `TURN_WINDOW_TICKS=400`
+  at 20 Hz (20 s), warning exactly tick 400, `TURN_NOTICE_TURNS=10` before
+  `MATCH_TURN_LIMIT=28`; `Room.tick()` re-sorts via B11 every tick and fires
+  the warning; the U8 pending-shot preview applies only with roomExists and
+  both room flags, restoring the delay cell in `finally`. Timeout cost is
+  still U6 (no penalty invented). `Room` holds 8 players, teams/tank/ready/
+  itemLock (item lock never consults weather), and the server-owned `turn`
+  counter changes only via `advanceTurn()`; `GameServer.receive` strips
+  extra fields so a client turn number is ignored.
 
 ---
 
