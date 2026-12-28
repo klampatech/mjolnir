@@ -18,7 +18,7 @@ bead: B22
 | 9 | the meta layer is cuttable — `shared/` contains no import of `server/meta.js`, so the cut is a deletion of one module and one screen | PASS | `B22.9`: walks every file under `shared/` and asserts no file matches an import/reference to `server/meta` or `meta.js`; confirms `server/meta.js` is importable and usable standalone (`getMeta`, `applyMatchResult` are functions). `server/meta.js` is the one meta module; deleting it and the account screen does not touch the simulation. |
 
 **Gate:** `./scripts/gate.sh` — PASS green
-**PR:** ☐ opened, url:
+**PR:** ☑ opened, url: https://github.com/klampatech/mjolnir/pull/16
 **Verdict:** ☐ closed · ☐ failed — reason:
 
 ## Decisions taken
