@@ -23,8 +23,9 @@ bead: B27
 | 14 | MANUAL — the room screen reads as one screen a player can scan in two seconds (who is here, which team, who is ready, which map), and the account screens read as our own UI with the silhouette kit. **This box has no GPU; the render was not seen here and is not claimed.** | MANUAL | MANUAL — this box has no GPU/browser; the render was **not** produced or seen and is **not** claimed. The machine-checkable surfaces (registry, roster cap, team binding, tank select by typeId, item-lock-vs-weather, ready gating, map names, id namespaces, accessible names) are automated in tests 1–13. |
 
 **Gate:** `./scripts/gate.sh` — PASS green (unit suite 217/217; table invariants 36/36; spec layout 94 rows / 12 tables, watchdog drift, law and syntax ok)
-**PR:** ☐ opened, url: (recorded after opening)
-**Verdict:** ☐ pending — recorded with the merge sha.
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/58
+**Merge sha:** `63195964f5267aed6c7cf2ed495d8b1a20b9343a`
+**Verdict:** ☑ closed — criteria 1–13 PASS (verified by `node --test tests/` 217/217 and `./scripts/gate.sh` green at the PR head b440277); criterion 14 is MANUAL and not claimed. Merged with a merge commit.
 
 **MANUAL:** criterion 14 is the visual read (room scans in two seconds; account screens read as our own UI). This box has no GPU; the render was not seen and is not claimed — the automated gate covers the structural surface only.
 
