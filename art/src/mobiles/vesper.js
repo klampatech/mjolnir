@@ -28,9 +28,9 @@ export const mobile = Object.freeze({
       fillRule: "nonzero",
     }),
     Object.freeze({
-      tag: "gem",
+      tag: "visor",
       role: "accent",
-      path: "M32 4 L36 10 L32 16 L28 10 Z",
+      path: "M22 14 L24 8 L30 5 L38 5 L44 9 L46 14 L42 12 L37 9 L31 10 L27 14 L24 17 Z",
       fill: "accent.playerA",
       fillRule: "nonzero",
     }),

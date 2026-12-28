@@ -428,6 +428,26 @@ memory of how the last iteration got here.*
   half of the 1280 world (`x < 640` for left, `x >= 640` for right), and a
   command's `alpha` no longer leaks — the terrain bounce's 0.16 alpha used
   to bleed into the following mobile commands in the same playfield pass.
+- **Accents are model details, and geometry is the gate.** B35 redraws each
+  mobile's one accent as a single closed M/L/Z polygon that grows out of its
+  silhouette: attached (polygons actually intersect), non-primitive (raster
+  IoU against fitted rectangle/diamond/ellipse/eight triangle templates ≤ 0.8;
+  synthetic primitives score >0.95 as a detector sanity check), distinct
+  path, union bounding box larger than silhouette alone, and 16 distinct
+  bounding-box proportions (min pairwise aspect gap 0.04; current min 0.0536).
+  Keep the viewBox 64×48 and the B03 40 px fit (all shapes width/height ≤ 1.6)
+  while designing — an accent extending left/top changes the overall box.
+- **The contact sheet tool renders through the repo's own modules.**
+  `tools/art-contact-sheet.mjs` starts `scripts/serve.mjs` on an ephemeral
+  port and drives `tools/art-contact-sheet.py` (house Python Playwright, no
+  node deps); the page imports `/art/src/mobiles/index.js`,
+  `/art/src/icons/index.js`, `/art/src/palette.js` and `/render/canvas2d.js`,
+  draws canvases, checks non-blank ink and returns PNG data URLs. Default
+  output is under the OS temp dir so generated rasters never enter `art/`
+  (the pipeline test scans `art/` as text-only).
+- **Freshness without mutating the builder:** copy `art/mobiles/*.json` plus
+  `art/src/mobiles/build.mjs` into a temp mirror of the relative path and
+  byte-compare the regenerated modules with the committed ones.
 
 ## 2026-12-28 — bead 00j — the 1:1 spec, the tables, the unknowns, the law
 

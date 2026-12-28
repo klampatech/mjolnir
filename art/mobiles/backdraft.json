@@ -32,7 +32,7 @@
     {
       "tag": "scarf",
       "role": "accent",
-      "path": "M34 4 L24 6 L30 16 Z",
+      "path": "M22 12 L30 8 L36 10 L44 4 L52 2 L48 8 L55 8 L46 14 L38 13 L32 16 L26 17 L24 14 Z",
       "fill": "accent.playerA",
       "fillRule": "nonzero"
     }
