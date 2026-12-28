@@ -73,6 +73,19 @@ memory of how the last iteration got here.*
   `lpCommandLine` (via `CreateProcess`), and the .NET `Launcher.exe` needs
   Wine Mono (not installed). Record that as attempted, blocked — don't claim
   a run you never saw.
+- **The credential was a source-file lookup, not a mystery (B37).**
+  `tools/oracle/credential.mjs` computes the 96-char credential from the
+  launcher's own `GunBoundLoginParameters` (AES-128-ECB, no padding, key
+  `FAEE85F24073D9161390197F6E562A67`; username zero-padded to 16, password
+  zero-padded to 16, sixteen zero bytes; concatenated, hex-uppercased) —
+  Mono is never needed. `tools/oracle/r4-harness.mjs` passes it as the sole
+  command line through a tiny i386 `CreateProcessA` launcher built outside
+  the repo, starts the world emulator + Xvfb, and derives the failure kind
+  from before/after behaviour plus the emulator log. B37 measured: stage
+  `process_launched`, `failed_before_window` — wine's Direct3D init fails
+  before any window and the login never arrives, so the credential was not
+  rejected. The next rung is a 32-bit GL / software D3D7 stack
+  (`libgl1:i386` + `libglx-mesa0:i386`) to reach `logged_in`.
 - **Palette tokens are category-qualified, because `mid` collides.**
   `sky.mid` (#A63D5B) and `fill.mid` (#331F38) are different colours; a flat
   token namespace cannot name both. `art/src/palette.js` is the one loader:
