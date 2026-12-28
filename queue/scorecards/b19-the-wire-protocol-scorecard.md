@@ -15,8 +15,8 @@ bead: B19
 | 6 | the protocol is ours and says so: a test asserts the module's header names `legal-stance.md` §2 as the authority for the protocol being ours, and that no exported message name or field reuses an original's protocol identifier | PASS | PASS — the module header states `AUTHORITY: legal-stance.md §2 — "The wire protocol | **ours** — a new protocol, not the original's"`. Test 6 matches `legal-stance.md §2` in the source and scans every exported message type/field against known original identifiers (`login_packet`, `FunctionRestrict`, `AVATAR_ENABLED`, `EFFECT_FORCE`..`EFFECT_ECLIPSE`, `EVENT1_ENABLE`..`EVENT4_ENABLE`) — no reuse. |
 
 **Gate:** `./scripts/gate.sh` — PASS green (unit suite 142/142; table invariants 36/36; spec layout 92 rows, watchdog drift, law and syntax all ok)
-**PR:** ☐ opened, url: (recorded after opening)
-**Merge sha:** ☐ pending
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/43
+**Merge sha:** `6d545bfe59cd9788a9271c8bd2a6580717b1418b`
 **Verdict:** ☑ closed — every criterion PASS; the gate is green.
 
 ## Decisions taken
