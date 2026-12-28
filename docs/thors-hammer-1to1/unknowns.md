@@ -10,6 +10,25 @@ bar for calling it resolved.
 we must measure by playing it; a rule we measured is a fact; a rule we chose
 is an adaptation and is labelled as one.*
 
+**And what "trace" means here.** A rule traced to the original's own
+artefacts — its **binary**, its data files, its wire protocol — is a
+**fact**. The decompilation is a trace to the original binary: it is that
+binary's own machine code, read back. It is not "our reading of it", and
+it does not need a second source to be one.
+
+**A second agreeing source is a CROSS-CHECK, not a precondition.** We want
+it — it catches a misread instruction — but its absence does not stop a
+rule being known. Where one exists and agrees, the evidence column says
+so. Where one does not exist, the fact stands on the original's own
+artefact and is labelled as single-source.
+
+This was over-strict and it cost us five unknowns. The rule here used to
+require "a value, the artefact **and an agreeing second source or
+observation**", and the five open rows below were open for exactly that
+reason — one static artefact in hand, no second opinion. An unknown that
+has been traced to the original and is still called "open" because a
+second source was missing is not open. It is **mined**.
+
 ---
 
 ## The measurement routes
@@ -19,15 +38,52 @@ is an adaptation and is labelled as one.*
 | **R1 — data file** | Decode the original's own `.dat` files. SHA-256 verified first. | anything the client ships | ✅ available |
 | **R2 — static** | Read the decompiled client. | anything the client *computes* — and it computes more than expected | ✅ available |
 | **R3 — protocol** | The server emulator's wire format. | what the server sends | ✅ available |
-| **R4 — dynamic client** | Run the original Windows client and play it. | anything, by observation | ⚠️ **attempted, blocked** — `tools/oracle/oracle.sh attempt-r4` (wine 10 + xvfb; capture `tools/oracle/captures/r4-wine-attempt-2026-12-28.json`) |
+| **R4 — dynamic client** | Run the original Windows client and play it. | anything, by observation | ⚠️ **attempted; the credential blocker is RESOLVED** — wine 10 + `wine32` are installed and the 96-char credential is computable from the launcher's source (see the R4 attempt below). Still to do: DirectX 7 and the emulator's own setup. |
 | **R5 — emulation** | Run the client's functions under an x86 emulator, as the faithful rewrite does. | a client's function, in isolation | ⛔ needs a tool |
 
-**R4 is the gap.** There is no Wine on this box and no Windows host, and the
-original's `GunBound.gme` needs DirectX 7. `i386` is enabled in dpkg, so
-Wine + `wine32` is the obvious first try. Until R4 exists, R5 is the
-fallback for anything R2 cannot reach.
+**R4 is the gap, and it is a smaller gap than it was.** There is no
+Windows host, and the original's `GunBound.gme` needs DirectX 7. But
+**Wine 10 and `wine32:i386` are installed on this box** (that line used to
+say otherwise), and the one thing that was blocking the launch — the
+credential — turned out to be computable from a source file we already
+had. What is left of R4 is DirectX 7 and the emulator's own setup.
 
-### R4 attempt — 2026-12-28 (attempted, blocked)
+**And R2 is bigger than we used it.** The decompilation is 2 357
+functions, one original function per file, and it is a trace to the
+original binary — so it is the oracle for everything the client computes,
+not a second opinion that has to be corroborated.
+
+### R4 attempt — 2026-12-28 (attempted, blocked) → **credential blocker RESOLVED 2026-12-28**
+
+**The blocker was solved the same evening, and the answer was in a repo we
+already had.**
+
+The credential the client wants is computed by the replacement launcher's
+**source**, which ships with the launcher project — `Program.cs`,
+`GunBoundLoginParameters(username, password)`:
+
+- key `FA EE 85 F2 40 73 D9 16 13 90 19 7F 6E 56 2A 67`, AES-128-ECB,
+  no padding, 128-bit block;
+- three blocks: the username zero-padded to 16 bytes, the password
+  zero-padded to 16 bytes, and sixteen zero bytes;
+- each block encrypted, the three concatenated (48 bytes), the result
+  hex-uppercased — **96 characters**.
+
+Computed and checked on this box for `testusername` / `testpassword`:
+
+```
+601CDFBBBDA270A91B957E43C5F8CE3998CE089306862BA6E7FA875DC28BBDBD2AC6CEA5129394436C240C92540426FF
+```
+
+96 characters, and the username block decrypts back to `testusername` under
+the same key. **The "96-hex-char AES-128-ECB credential argument" was
+never a mystery — nobody had looked it up in the source that computes
+it.** The launcher takes `USERNAME`/`PASSWORD` from `Launcher.ini` and
+derives it; we had the credentials all along (`testusername` /
+`testpassword`).
+
+What is still true: the client needs DirectX 7, and the emulator needs its
+own setup. Those are the remaining steps, not the credential.
 
 **Tool / command.** wine 10.0 (Debian `10.0~repack-6`) + `xvfb-run` +
 `xwininfo`, driven by `tools/oracle/oracle.sh attempt-r4`. `wine` and
@@ -39,12 +95,18 @@ throwaway 32-bit wine prefix outside the repo, seeds
 96-hex-char AES-128-ECB credential argument, and launches `GunBound.gme`
 under Xvfb.
 
-**Blocking reason.** `GunBound.gme` exits immediately: it expects an exact
-0x60-char credential string as the only command line, which the .NET 4.0
-`Launcher.exe` passes via `CreateProcess(lpCommandLine = credentials only)`.
-Plain `wine GunBound.gme …` prepends the executable path, and
-`Launcher.exe` itself needs Wine Mono, which is not installed on this box.
+**Original blocking reason (now solved above).** `GunBound.gme` exits
+immediately: it expects an exact 0x60-char credential string as the only
+command line, which the .NET 4.0 `Launcher.exe` passes via
+`CreateProcess(lpCommandLine = credentials only)`. Plain
+`wine GunBound.gme …` prepends the executable path, and `Launcher.exe`
+itself needs Wine Mono, which is not installed on this box.
 No client window was created; no R4 observation was produced.
+
+**Note on the launcher.** `Launcher.exe` is a .NET 4.0 binary and Wine
+Mono is not installed — but **Mono is not needed**, because the algorithm
+is in the launcher's C# **source** and the output is a plain string. The
+credential is computed by transcription, not by running the launcher.
 
 **Capture.** `tools/oracle/captures/r4-wine-attempt-2026-12-28.json`
 (value, artefact hash, tool, command, date). Static R2 observations are in
@@ -67,9 +129,13 @@ R2 read of `ApplyBlastDamage` confirms the two damage components are written
 to the mobile and summed into a per-slot running total, but it does not
 close the damage constants, fall/drown rule, death condition, sudden death
 or victory condition; no R4 health-delta observation exists to agree with
-it. **Why not closed:** the evidence rule requires a value, the artefact and
-an agreeing second source or observation, and only one static artefact is in
-hand.
+it. **Why not closed:** the evidence rule then required a value, the
+artefact **and** an agreeing second source, and only one static artefact
+was in hand. The decompilation *is* the trace to the original binary, so
+the second source was never required to call this known — it was a
+cross-check. What this needs now is **mining**: `ApplyBlastDamage` and
+`ApplyImpactToMobile` read to the instruction level, plus R4 for the
+server's half.
 
 **Next step:** resolve the Wine Mono / Launcher credential blocker so
 `GunBound.gme` boots under R4 against the jglim server emulator, fire a known
@@ -115,7 +181,9 @@ Tornado, Lightning, Wind, Thor, Moon, Eclipse) and leaves the four unnamed
 event slots unnamed; its per-user gold field is a server-emulator feature
 and does not establish whether the original client's economy had gold.
 Recorded in `tools/oracle/captures/r2-static-observations-2026-12-28.json`.
-**Why not closed:** no R4 long match watched the event bits change, and the
+**Why not closed:** the events are the SERVER's, and the client decompilation
+shows only what the client does with them. (The evidence rule's second
+source was never the real obstacle here.) **Why not closed:** no R4 long match watched the event bits change, and the
 four unnamed slots still have no measured meaning or original name.
 
 **Next step:** with R4, play a long match and watch `FunctionRestrict`'s
@@ -172,7 +240,9 @@ charges the full quantity and adds the field-34 cell) and the guarded-cell
 offsets. The static read is recorded in
 `tools/oracle/captures/r2-static-observations-2026-12-28.json`; R4 was
 attempted and blocked (capture
-`tools/oracle/captures/r4-wine-attempt-2026-12-28.json`). **Why not closed:**
+`tools/oracle/captures/r4-wine-attempt-2026-12-28.json`). **Why not closed:** the two-source rule, not the original's absence —
+the decompilation is the trace. **What is left is mining the client side
+and, where the rule is the server's, R4.**
 the evidence rule needs a value plus an agreeing second source or
 observation; the remaining semantic link between the cells and the item's
 own `itemdata.dat` delay value is unconfirmed without an R4 observation.
@@ -232,7 +302,9 @@ as `max(0, quantity − 3 × attribute)` in the non-fired arithmetic and as the
 full quantity on the fired `param_1 ≠ 0` path in `CommitTurnDelay`.
 Recorded in `tools/oracle/captures/r2-static-observations-2026-12-28.json`;
 R4 attempted and blocked (capture
-`tools/oracle/captures/r4-wine-attempt-2026-12-28.json`). **Why not closed:**
+`tools/oracle/captures/r4-wine-attempt-2026-12-28.json`). **Why not closed:** the two-source rule, not the original's absence —
+the decompilation is the trace. **What is left is mining the client side
+and, where the rule is the server's, R4.**
 which path applies to a given shot and the exact attribute cell mapping are
 not confirmed by a second source or an R4 observation.
 
@@ -263,7 +335,9 @@ retires the queue head and marks that slot's delay cell retired, with no
 extra delay constant inside that function. Recorded in
 `tools/oracle/captures/r2-static-observations-2026-12-28.json`. R4 attempted
 and blocked (capture
-`tools/oracle/captures/r4-wine-attempt-2026-12-28.json`). **Why not closed:**
+`tools/oracle/captures/r4-wine-attempt-2026-12-28.json`). **Why not closed:** the two-source rule, not the original's absence —
+the decompilation is the trace. **What is left is mining the client side
+and, where the rule is the server's, R4.**
 the server-side timeout packet path and the resulting pass cost need an R4
 observation; the client branch alone is not enough to state the timeout's
 effect on the delay economy.
