@@ -3,7 +3,7 @@
 **Bead:** `queue/b33-a-match-plays-in-a-browser.md`
 bead: B33
 **Lane:** logic · **Tier:** 1 · **Depends on:** B32, B20
-**Status:** open
+**Status:** closed
 
 | # | Criterion | Status | Evidence |
 |---|---|---|---|
@@ -15,9 +15,9 @@ bead: B33
 | 6 | it is repeatable: the test runs the whole scenario **twice** and asserts the two runs are identical — the simulation is deterministic, and a test that passes only once is not a test | PASS | PASS — `B33.6`: the probe runs the complete scenario twice (two fresh game servers, two fresh contexts, same static server) and the node test asserts `assert.deepEqual(runs[0], runs[1])` over the full report (connection, errors, turn order, shot intent/outcome, crater, rendered terrain, canvas non-background count and pixel hash, `?renderer=three` check) plus `deepEqual` of both servers' `terrain.heights`, `lastShot` and `room.snapshot()`. |
 
 **Gate:** `./scripts/gate.sh` — PASS green (unit suite 240/240 incl. `tests/browser-match.test.mjs` 7/7; table invariants 36/36; spec layout; watchdog drift; law; syntax; ~7–11 s)
-**PR:** ☐ opened, url: (recorded after opening)
-**Merge sha:** ☐ pending
-**Verdict:** ☐ pending — recorded with the merge sha.
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/69
+**Merge sha:** `d58a38072b7cde898f282e2240a6e72da92729ae`
+**Verdict:** ☑ closed — every criterion PASS; the gate is green at PR head `64e8ab3`; merged with a merge commit.
 
 ## Decisions taken
 
