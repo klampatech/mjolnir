@@ -388,6 +388,32 @@ memory of how the last iteration got here.*
   renderer module selection, because `NetClient` is only constructed after
   `selectRenderer` succeeds. Traversal tests use raw `http.request` paths
   — `fetch()` normalises `..` and would hide the escape.
+- **A zero-dependency RFC 6455 server is small enough to keep in
+  `server/server.js`.** `createHostServer()` owns the `upgrade` handler on
+  `/ws` (SHA-1 accept key, masked client-frame parser, text/close/ping/pong,
+  unmasked server frames) and `GameServer.handleIntent()` turns one inbound
+  intent into the s2c messages to broadcast. `GameServer.receive()` stays
+  the single c2s router (existing tests unchanged); `resolveShot()` runs
+  B13's fixed-point projectile from the B04 spawn placement, lands on the
+  B14 heightmap, carves a crater, consumes the shooter's turn and advances
+  the server turn counter. `turn:shot` is c2s-only, so the server's answer is
+  `battle:damage` + `turn:order` + `turn:state`; terrain/grid sync and crater
+  ops ride as typed entries in `battle:damage.events` because the protocol
+  table is fixed at ten messages.
+- **A browser test that hosts its game server in-process must spawn the
+  Playwright probe asynchronously.** `spawnSync` blocks the node event loop,
+  so the server stops accepting the WebSocket upgrade and `boot()` hangs at
+  `await net.connect()` with no error. Use `spawn` + await exit while the
+  in-process server keeps serving; expose `window.__mjolnir` from
+  `boot()` (shell, renderer, net, messages, last rendered frame) so the
+  probe can read the connection state, shell state and canvas pixels.
+- **The client boot must actually call `renderer.render()`.** `boot()` only
+  selected/initialised the 2D renderer before B33, so the canvas stayed
+  blank; `buildRenderState(shellState)` in `client/app.js` builds the plain
+  frame input (terrain heights from the server, mobiles from the B04 spawn
+  placements, fixed seat colours), and `boot()` draws on every server
+  message. A `?ws=` query override in `websocketUrl()` lets the page come
+  from `scripts/serve.mjs` while the match comes from `server/server.js`.
 
 ## 2026-12-28 — bead 00j — the 1:1 spec, the tables, the unknowns, the law
 

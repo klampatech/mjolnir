@@ -9,13 +9,178 @@
 // decoder and ignored here; only advanceTurn() (server state) changes it.
 
 import { createServer as createHttpServer } from "node:http";
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { MESSAGES, ProtocolError, decodeMessage, encodeMessage } from "../shared/protocol.js";
+import {
+  MESSAGES,
+  ProtocolError,
+  createMessage,
+  decodeMessage,
+  encodeMessage,
+  mobileByTypeId,
+} from "../shared/protocol.js";
 import { Room } from "./room.js";
 import { MATCH_TURN_LIMIT } from "../shared/turn.js";
 import { defaultDbPath } from "./db.js";
+import { validateAim } from "../shared/aim.js";
+import { createProjectile, stepProjectile } from "../shared/ballistics.js";
+import {
+  DEFAULT_MAP,
+  assignSpawnPositions,
+  carveCrater,
+  createTerrain,
+} from "../shared/terrain.js";
+
+// ─────────────────────────────────────────────────────────────────────────
+// B33 — the WebSocket transport (RFC 6455, zero dependencies) and the live
+// match loop. B20's GameServer.receive() stays the single inbound router;
+// handleIntent() adds the server-owned match transitions and returns the
+// s2c messages to broadcast. The client sends INTENT only; the projectile's
+// launch, flight, landing, crater and turn/terrain state are decided here.
+// ─────────────────────────────────────────────────────────────────────────
+
+const WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
+const CRATER_RADIUS = 4; // cells — our adaptation (spec.md §9)
+
+function wsAccept(key) {
+  return createHash("sha1").update(key + WS_GUID).digest("base64");
+}
+
+function encodeWsFrame(payload, opcode = 0x1) {
+  const data = Buffer.isBuffer(payload) ? payload : Buffer.from(String(payload), "utf8");
+  const len = data.length;
+  let header;
+  if (len < 126) {
+    header = Buffer.alloc(2);
+    header[1] = len;
+  } else if (len < 65536) {
+    header = Buffer.alloc(4);
+    header[1] = 126;
+    header.writeUInt16BE(len, 2);
+  } else {
+    header = Buffer.alloc(10);
+    header[1] = 127;
+    header.writeBigUInt64BE(BigInt(len), 2);
+  }
+  header[0] = 0x80 | opcode;
+  return Buffer.concat([header, data]);
+}
+
+function attachGameSocket(httpServer, game) {
+  const sockets = new Map();
+  let seq = 0;
+
+  httpServer.on("upgrade", (req, socket) => {
+    const path = (req.url || "/").split("?")[0];
+    const key = req.headers["sec-websocket-key"];
+    if (path !== "/ws" || !key) {
+      socket.destroy();
+      return;
+    }
+    socket.write(
+      "HTTP/1.1 101 Switching Protocols\r\n" +
+        "Upgrade: websocket\r\n" +
+        "Connection: Upgrade\r\n" +
+        `Sec-WebSocket-Accept: ${wsAccept(key)}\r\n\r\n`,
+    );
+    socket.setNoDelay?.(true);
+
+    const clientId = `c${++seq}`;
+    sockets.set(clientId, socket);
+    let buffer = Buffer.alloc(0);
+    let fragments = [];
+    let fragmentOpcode = 0;
+
+    const sendFrame = (payload, opcode = 0x1) => {
+      if (!socket.destroyed && socket.writable) socket.write(encodeWsFrame(payload, opcode));
+    };
+    const broadcast = (messages) => {
+      for (const message of messages) {
+        const frame = encodeWsFrame(encodeMessage(message));
+        for (const peer of sockets.values()) {
+          if (!peer.destroyed && peer.writable) peer.write(frame);
+        }
+      }
+    };
+    const deliver = (text) => {
+      try {
+        broadcast(game.handleIntent(clientId, text));
+      } catch (err) {
+        // A malformed frame or a rejected intent closes this client only.
+        socket.write(encodeWsFrame(Buffer.alloc(0), 0x8));
+        socket.end();
+      }
+    };
+
+    socket.on("data", (chunk) => {
+      buffer = Buffer.concat([buffer, chunk]);
+      while (buffer.length >= 2) {
+        const b0 = buffer[0];
+        const b1 = buffer[1];
+        const fin = (b0 & 0x80) !== 0;
+        const opcode = b0 & 0x0f;
+        const masked = (b1 & 0x80) !== 0;
+        let len = b1 & 0x7f;
+        let offset = 2;
+        if (len === 126) {
+          if (buffer.length < 4) return;
+          len = buffer.readUInt16BE(2);
+          offset = 4;
+        } else if (len === 127) {
+          if (buffer.length < 10) return;
+          len = Number(buffer.readBigUInt64BE(2));
+          offset = 10;
+        }
+        let maskKey = null;
+        if (masked) {
+          if (buffer.length < offset + 4) return;
+          maskKey = buffer.subarray(offset, offset + 4);
+          offset += 4;
+        }
+        if (buffer.length < offset + len) return;
+        const payload = Buffer.from(buffer.subarray(offset, offset + len));
+        if (masked) {
+          for (let i = 0; i < payload.length; i += 1) payload[i] ^= maskKey[i & 3];
+        }
+        buffer = buffer.subarray(offset + len);
+
+        if (opcode === 0x8) {
+          sendFrame(Buffer.alloc(0), 0x8);
+          socket.end();
+          return;
+        }
+        if (opcode === 0x9) {
+          sendFrame(payload, 0xa);
+          continue;
+        }
+        if (opcode === 0xa) continue;
+        if (opcode === 0x0) {
+          fragments.push(payload);
+          if (fin) {
+            const full = Buffer.concat(fragments);
+            fragments = [];
+            if (fragmentOpcode === 0x1) deliver(full.toString("utf8"));
+          }
+          continue;
+        }
+        if (opcode === 0x1 || opcode === 0x2) {
+          if (fin) {
+            deliver(payload.toString("utf8"));
+          } else {
+            fragmentOpcode = opcode;
+            fragments = [payload];
+          }
+        }
+      }
+    });
+
+    const cleanup = () => sockets.delete(clientId);
+    socket.on("close", cleanup);
+    socket.on("error", cleanup);
+  });
+}
 
 // ─────────────────────────────────────────────────────────────────────────
 // B28 — the bind/config surface (host, port, env reads, /health).
@@ -137,6 +302,10 @@ export function createHostServer(options = {}) {
 
   server.host = host;
   server.port = port;
+  // B33: the same host carries the live match over `/ws`.
+  const game = options.game ?? new GameServer();
+  server.game = game;
+  attachGameSocket(server, game);
   return server;
 }
 
@@ -146,7 +315,17 @@ const invokedDirectly =
   process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
 if (invokedDirectly) {
-  const server = createHostServer();
+  const argv = process.argv.slice(2);
+  const argOf = (name) => {
+    const i = argv.indexOf(name);
+    return i >= 0 && argv[i + 1] ? argv[i + 1] : undefined;
+  };
+  const host = argOf("--host");
+  const port = argOf("--port");
+  const server = createHostServer({
+    ...(host !== undefined ? { host } : {}),
+    ...(port !== undefined ? { port: Number(port) } : {}),
+  });
   server.listen(server.port, server.host, () => {
     const addr = server.address();
     console.log(`mjolnir listening on http://${addr.address}:${addr.port}`);
@@ -161,6 +340,10 @@ export class GameServer {
     this.room = room ?? new Room({ turnLimit: MATCH_TURN_LIMIT });
     this.clients = new Map();
     this.outbox = [];
+    // B33: the server owns the terrain and the shot outcome.
+    this.terrain = createTerrain();
+    this.matchStarted = false;
+    this.lastShot = null;
   }
 
   _normalizeFrame(frame) {
@@ -250,6 +433,203 @@ export class GameServer {
 
   snapshot() {
     return this.room.snapshot();
+  }
+
+  // ── B33: the live match over the wire ─────────────────────────────────
+
+  activeSlot() {
+    return this.room.order.length > 0 ? this.room.order[0] : 0;
+  }
+
+  /** The authoritative room state as a valid s2c `turn:state` message. */
+  stateMessage() {
+    const players = this.room.players.map((player) => ({
+      ...player,
+      delay: this.room.delays[player.slot] ?? 0,
+    }));
+    return createMessage("turn:state", {
+      turn: this.room.turn,
+      activeSlot: this.activeSlot(),
+      order: [...this.room.order],
+      players,
+      weatherMask: 0,
+    });
+  }
+
+  orderMessage() {
+    return createMessage("turn:order", {
+      order: [...this.room.order],
+      activeSlot: this.activeSlot(),
+    });
+  }
+
+  terrainMessage() {
+    return createMessage("battle:damage", {
+      events: [
+        {
+          type: "terrain",
+          cols: this.terrain.cols,
+          rows: this.terrain.rows,
+          cellSize: this.terrain.cellSize,
+          heights: [...this.terrain.heights],
+        },
+      ],
+    });
+  }
+
+  /** Start the match when every player is ready: seed each delay cell from
+   * its mobile's baseDelay and re-sort the turn order by delay. */
+  startMatch() {
+    this.matchStarted = true;
+    for (const player of this.room.players) {
+      const mobile = mobileByTypeId(player.typeId);
+      this.room.setDelay(player.id, mobile.baseDelay);
+    }
+    this.room.tick();
+    return this.orderMessage();
+  }
+
+  /** Resolve a turn:shot intent on the server: launch, fly, land, carve,
+   * consume the shooter's turn and advance the server-owned turn counter. */
+  resolveShot(clientId, message) {
+    const player = this.room.player(clientId);
+    validateAim(message.typeId, message.shot, message.angle);
+
+    const cell = this.terrain.cellSize;
+    const placements = assignSpawnPositions(
+      DEFAULT_MAP.id,
+      Math.max(1, this.room.players.length),
+      "ordered",
+      0,
+    ).placements;
+    const placement =
+      placements.find((p) => p.playerIndex === player.slot) ?? placements[0];
+    const launchX = placement.x;
+    const launchCol = Math.max(
+      0,
+      Math.min(this.terrain.cols - 1, Math.floor(launchX / cell)),
+    );
+    const launchY = Math.max(
+      0,
+      this.terrain.heights[launchCol] * cell - 12,
+    );
+
+    const projectile = createProjectile({
+      typeId: message.typeId,
+      theta: message.angle,
+      power: message.power,
+      position: { x: launchX, y: launchY },
+      wind: { force: 0, angle: 90 },
+    });
+
+    let landing = null;
+    const maxTicks = 4000;
+    for (let i = 0; i < maxTicks; i += 1) {
+      stepProjectile(projectile);
+      const px = projectile.position.x / 256;
+      const py = projectile.position.y / 256;
+      const c = Math.floor(px / cell);
+      const r = Math.floor(py / cell);
+      if (c < 0 || c >= this.terrain.cols) {
+        landing = {
+          x: px,
+          y: py,
+          col: Math.max(0, Math.min(this.terrain.cols - 1, c)),
+          row: Math.max(0, Math.min(this.terrain.rows - 1, r)),
+        };
+        break;
+      }
+      if (r >= this.terrain.rows) {
+        landing = { x: px, y: py, col: c, row: this.terrain.rows - 1 };
+        break;
+      }
+      if (r >= this.terrain.heights[c]) {
+        landing = { x: px, y: py, col: c, row: r };
+        break;
+      }
+    }
+    if (!landing) {
+      const px = projectile.position.x / 256;
+      const py = projectile.position.y / 256;
+      landing = {
+        x: px,
+        y: py,
+        col: Math.max(0, Math.min(this.terrain.cols - 1, Math.floor(px / cell))),
+        row: Math.max(0, Math.min(this.terrain.rows - 1, Math.floor(py / cell))),
+      };
+    }
+
+    const seed = this.room.turn;
+    const crater = {
+      col: landing.col,
+      row: landing.row,
+      radius: CRATER_RADIUS,
+      seed,
+    };
+    carveCrater(this.terrain, { col: crater.col, row: crater.row }, crater.radius, seed);
+
+    const outcome = {
+      typeId: message.typeId,
+      shot: message.shot,
+      angle: message.angle,
+      power: message.power,
+      launch: { x: launchX, y: launchY },
+      landing: {
+        x: landing.x,
+        y: landing.y,
+        col: landing.col,
+        row: landing.row,
+      },
+      ticks: projectile.ticks,
+      timeSeconds: projectile.timeSeconds,
+      crater,
+    };
+    this.lastShot = { clientId, ...outcome };
+
+    this.room.consumePlayerTurn(clientId);
+    this.advanceTurn();
+    this.room.tick();
+
+    return [
+      createMessage("battle:damage", {
+        events: [{ type: "shot", ...outcome }, { type: "crater", ...crater }],
+      }),
+      this.orderMessage(),
+      this.stateMessage(),
+    ];
+  }
+
+  /**
+   * The transport-facing intent path: run B20's receive() and return the
+   * server-owned s2c messages to broadcast after the transition.
+   */
+  handleIntent(clientId, frame) {
+    const message = this._normalizeFrame(frame);
+    this.receive(clientId, message);
+    const out = [];
+    switch (message.type) {
+      case "room:join":
+        out.push(this.stateMessage(), this.terrainMessage());
+        break;
+      case "room:ready":
+        if (this.room.ready && !this.matchStarted) {
+          out.push(this.startMatch(), this.stateMessage());
+        } else {
+          out.push(this.stateMessage());
+        }
+        break;
+      case "room:team":
+      case "room:tankSelect":
+      case "room:itemLock":
+        out.push(this.stateMessage());
+        break;
+      case "turn:shot":
+        out.push(...this.resolveShot(clientId, message));
+        break;
+      default:
+        break;
+    }
+    return out;
   }
 }
 
