@@ -43,20 +43,20 @@ Every rule is one row. Four columns:
 | Rule | Value | Prov | Verdict |
 |---|---|---|---|
 | A match is played by up to 8 players | 8 | asm | fact |
-| Teams are chosen in the room before the match | room feature | proto | fact |
-| Tank select, team change, item lock and ready are room features | room features | proto | fact |
-| Item lock is a **match setup toggle**, not a weather event | — | proto | fact |
+| Teams are chosen in the room before the match | room feature (third-party emulator jglim/gunbound-server; adaptation, not fact) | proto | adaptation |
+| Tank select, team change, item lock and ready are room features | room features (third-party emulator jglim/gunbound-server; adaptation, not fact) | proto | adaptation |
+| Item lock is a **match setup toggle**, not a weather event | emulator adaptation (third-party server emulator jglim/gunbound-server; original server binary not located) — a room toggle, not a weather bit; adaptation, not fact | proto | adaptation |
 | The turn order is re-sorted by accumulated delay, ascending, every tick | — | asm | fact |
 | The sort swaps **order entries**, never delays | — | asm | fact |
 | Equal delays do **not** swap — the comparison is strictly `<` | stable | asm | fact |
 | So a tie keeps the order the players already had | — | asm | fact |
 | The sort adds the local player's pending-shot delay before sorting and removes it after — a *preview* of where the shot would place them | — | asm | fact |
 | That preview applies only when the room object exists and two guarded flags are set | — | asm | fact |
-| The turn window is 400 ticks = **20 s** at 20 Hz | 20 s | asm | fact |
+| The turn window is 400 ticks = **20 s** at 20 Hz | `400` ticks = 20 s at 20 Hz (R2: `FinishTurnAndSelectNext.c:351` writes `400`; `GameTick.c:96-97` divides elapsed ms by `0x32` = 50 ms; single-source decompilation; `captures/r2-mined-decompilation-2026-12-28.json`) | asm | measured |
 | A time warning fires at 400 ticks | — | asm | fact |
 | The turn counter comes from the packet, not the client | — | asm | fact |
 | The client raises a notice 10 turns before the limit | — | asm | fact |
-| The timeout-pass effect after the turn window expires | **unknown** — see unknowns.md U6 | — | — |
+| When the turn window expires the queue head is popped and its delay cell is set to `0xffffffff` (no additive delay penalty) | R2: `State11_InBattle_OnTick.c:1679-1690` calls `AdvanceTurnQueue()` at 0; `AdvanceTurnQueue.c:206-208` writes `0xffffffff` into the slot delay cell at `ctx+0xebef4+slot*0x224`; `lines 244-247` set `battle+0x10b4` to `10`; single-source decompilation; `captures/r2-mined-decompilation-2026-12-28.json` | asm | measured |
 | Two per-turn shot parameters are seeded from the packet, not the client | — | asm | fact |
 | One context counter advances by 3 every 292 000 turns | — | asm | fact |
 
@@ -68,21 +68,21 @@ Every rule is one row. Four columns:
 
 | Rule | Value | Prov | Verdict |
 |---|---|---|---|
-| Delay = `base + seconds × perSecond + shotCost + itemTerm` | — | asm | fact |
+| Delay = `base + seconds × perSecond + shotCost + itemTerm` | R2: `10 × (base + ((400 − timer)/20) × perSecond + shotCost + itemTerm)` — `ComputeTurnDelay.c:110,135`, `CommitTurnDelay.c:103`, `DAT_00e9ba40 = 10`, `DAT_00e55ab8 = 20`; single-source decompilation; `captures/r2-mined-decompilation-2026-12-28.json` | asm | measured |
 | `base` is per mobile | 480–550 | data | fact |
 | `perSecond` is 10 for every mobile except one | 10 or 12 | data | fact |
 | The exception is Turtle | 12 | data | fact |
 | `shotCost` for shot type 1 is a flat 250 on every mobile | 250 | data | fact |
 | `shotCost` for shot type 2 is 300, 340, 400 or 440 | — | data | fact |
 | `shotCost` for the super shot is 800, or 840 on two mobiles | — | data | fact |
-| `itemTerm` comes from the carried item's delay value | — | asm | fact |
+| `itemTerm` comes from the carried item's delay value | R2 exact arithmetic: `itemTerm = Peek(mobile+0x989c) + max(0, quantity − 3 × attribute)` (`ComputeTurnDelay.c:111-130`, `CommitTurnDelay.c:131-153`); fired `CommitTurnDelay(1)`: `Peek(mobile+0x989c) + quantity + Peek(mobile+0x9ac0) − 3 × attribute` (`lines 137-166`); `quantity` = `GetItemQuantityByIcon` (100 records, stride `0x9bc`, value cell `+0x58b48c`); single-source decompilation; `captures/r2-mined-decompilation-2026-12-28.json` | asm | measured |
 | Items affect **delay, not shot power** | — | asm | fact |
-| The client's delay sum also folds in `quantity − 3 × attribute` | not fully understood | asm | fact |
+| The client's delay sum also folds in `quantity − 3 × attribute` | R2: quantity does **not** multiply the item's own delay — it is a separate additive term, floored at 0: `max(0, quantity − 3 × attribute)` (non-fired); fired path adds the full `quantity` plus `Peek(mobile+0x9ac0) − 3 × attribute`; single-source decompilation; `captures/r2-mined-decompilation-2026-12-28.json` | asm | measured |
 | The delay ordering is re-sorted continuously, not once per turn | — | asm | fact |
 | A consumed turn writes `0xffffffff` into the player's delay cell | — | asm | fact |
-| Our itemTerm implementation (B11/B18) | itemTerm is the carried item's table delay; the quantity/attribute folding is not implemented (unknowns.md U3, U5) | ours | ours |
+| Our itemTerm implementation (B11/B18) | itemTerm is the carried item's table delay; the mined quantity/attribute folding is recorded but not yet wired into `shared/delay.js` (unknowns.md U3, U5 — CLOSED) | ours | ours |
 
-**Where the arithmetic is still open:** the exact `itemTerm` and `quantity − 3 × attribute` folding. See `unknowns.md` §U3.
+**The `itemTerm` arithmetic is mined (B38, 2026-12-28):** see `unknowns.md` §U3 and §U5, and `tools/oracle/captures/r2-mined-decompilation-2026-12-28.json`.
 
 ---
 
@@ -166,21 +166,21 @@ Three per mobile. Each has its own cost, its own aim clamp, and its own true-ang
 
 ### 8.1 What the original's protocol says
 
-The server tells the client which effects are enabled by sending a 4-byte bitmask on login. **This is the original's own vocabulary.**
+The server tells the client which effects are enabled by sending a 4-byte bitmask on login. **The only source for this vocabulary is the third-party server emulator `jglim/gunbound-server`, a reimplementation — no original server binary was located; these rows are `adaptation`, not `fact`.**
 
 | Bit | Effect | Prov | Verdict |
 |---|---|---|---|
-| 1<<4 | Avatar enabled | proto | fact |
-| 1<<13 | Force | proto | fact |
-| 1<<14 | Tornado | proto | fact |
-| 1<<15 | Lightning | proto | fact |
-| 1<<16 | Wind | proto | fact |
-| 1<<17 | Thor | proto | fact |
-| 1<<18 | Moon | proto | fact |
-| 1<<19 | Eclipse | proto | fact |
-| 1<<20–23 | Four unnamed event slots | proto | fact |
+| 1<<4 | Avatar enabled — emulator adaptation (jglim/gunbound-server; adaptation, not fact) | proto | adaptation |
+| 1<<13 | Force — emulator adaptation (jglim/gunbound-server; adaptation, not fact) | proto | adaptation |
+| 1<<14 | Tornado — emulator adaptation (jglim/gunbound-server; adaptation, not fact) | proto | adaptation |
+| 1<<15 | Lightning — emulator adaptation (jglim/gunbound-server; adaptation, not fact) | proto | adaptation |
+| 1<<16 | Wind — emulator adaptation (jglim/gunbound-server; adaptation, not fact) | proto | adaptation |
+| 1<<17 | Thor — emulator adaptation (jglim/gunbound-server; adaptation, not fact) | proto | adaptation |
+| 1<<18 | Moon — emulator adaptation (jglim/gunbound-server; adaptation, not fact) | proto | adaptation |
+| 1<<19 | Eclipse — emulator adaptation (jglim/gunbound-server; adaptation, not fact) | proto | adaptation |
+| 1<<20–23 | Four unnamed event slots (emulator `jglim/gunbound-server`: `EVENT1_ENABLE..EVENT4_ENABLE`; adaptation, not fact) | proto | adaptation |
 
-**Two corrections to the study fall out of this:** the original's protocol names **Moon** and **Eclipse**, which the remake's ten do not contain; and **Item Lock is a room feature, not weather**.
+**Two corrections to the study fall out of this:** the emulator's protocol vocabulary names **Moon** and **Eclipse**, which the remake's ten do not contain; and **Item Lock is a room feature, not weather**. The source is the third-party emulator `jglim/gunbound-server`; it is a reimplementation, so these are adaptations, not facts (U2, `captures/r3-emulator-u2-2026-12-28.json`).
 
 ### 8.2 Stage hazards
 
@@ -239,14 +239,16 @@ Full table, with every row's provenance: `tables/weather.json`.
 |---|---|---|---|
 | Every mobile has HP | 700–1200 | data | fact |
 | Every mobile has a shield and a shield regeneration rate | — | data | fact |
-| The damage formula | ours: two components (`componentA + componentB × (1 − distance/radius)`) summed per slot; zero beyond the blast radius (`DAMAGE_CONSTANTS.blast`) | ours | ours |
-| The death condition | HP ≤ 0 is dead and out of the match (`DAMAGE_CONSTANTS.deathThreshold`) | ours | ours |
+| The damage formula | R2: blast radius `25`, components `20` and `20 / max(1, projectile+0xfe5)`, flag scale `(radius × 7) / 10`, radius bump `radius / 5 + radius`, hit test `dx² + dy² < radius²`; `ApplyBlastDamage.c` writes `+0xb0bc`, `+0xb2e0`, `+0xb504` and sums `param_5 + param_6` per slot; `DetonateProjectile.c:333-349`; single-source decompilation; `captures/r2-mined-decompilation-2026-12-28.json` | asm | measured |
+| The death condition | R2: after `EncodeChecksumDeltaSub(param_2 + 0x1bf5, ..., iVar7)`, if the HP cell is `< 1` the client queues outgoing field `0` (death), else the remaining HP; `ApplyImpactToMobile.c:458-470`, `FUN_0045ea40.c:72-79`, `FUN_0048f300.c:214-222`; single-source decompilation; `captures/r2-mined-decompilation-2026-12-28.json` | asm | measured |
 | The false-angle damage multiplier | 0.6× on a shot outside the true-angle band (`DAMAGE_CONSTANTS.falseAngleMultiplier`, ours) | ours | ours |
-| The fall-damage rule | `(fallDistance − safeDistance) × damagePerUnit` beyond the safe drop, shield-bypassing (`DAMAGE_CONSTANTS.fall`) | ours | ours |
-| Sudden death | begins at turn 28 with both sides alive; 45 HP per turn to every living mobile (`DAMAGE_CONSTANTS.suddenDeath`) | ours | ours |
+| The fall/drown rule | R2: when mobile Y (`+0x2cc`) `>= g_nCameraBoundY`, guard `+0xbff4 == 1` and battle mode `+0x45354` is `1` or `3`, the client resolves `"dead"`, queues outgoing field `5`, and sets `+0x2b85 = 1` — an instant dead state, no fall-damage number; `SimulateMobileFrame.c:321-336`; single-source decompilation; `captures/r2-mined-decompilation-2026-12-28.json` | asm | measured |
+| Sudden death | **adaptation** — the third-party server emulator `jglim/gunbound-server` is the source (sudden death is a server decision); our turn-28 / 45-HP-per-turn rule is an adaptation, not a fact (`DAMAGE_CONSTANTS.suddenDeath`; `captures/r3-emulator-u2-2026-12-28.json`) | proto | adaptation |
 | Victory condition | last mobile standing wins (`last-standing`) | ours | ours |
+| Gold in the original's server protocol | **adaptation** — the third-party server emulator `jglim/gunbound-server` is the source: a 4-byte `gold` field in the login packet, default `999999`; original server binary not located — adaptation, not fact (`captures/r3-emulator-u2-2026-12-28.json`) | proto | adaptation |
+| Sudden-death, gold and item-lock event rules (U2) | **adaptation** — the third-party server emulator `jglim/gunbound-server` is a reimplementation and is the source; these rows are adaptation, not fact; no original server binary was located (`captures/r3-emulator-u2-2026-12-28.json`) | proto | adaptation |
 
-This is the weakest half of the spec. See `unknowns.md` §U1, §U2.
+The client half is mined from the decompilation (B38, `unknowns.md` §U1: blast constants, fall/drown rule, death condition are `measured`); the server's sudden-death, gold and item-lock rules are `adaptation` with the third-party emulator `jglim/gunbound-server` named as the source (`unknowns.md` §U2, `captures/r3-emulator-u2-2026-12-28.json`).
 
 ---
 

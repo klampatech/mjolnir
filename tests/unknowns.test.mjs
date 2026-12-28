@@ -79,11 +79,13 @@ test("every open unknown carries one explicit final state: CLOSED, ADAPTATION or
     const state = finalState(sectionsMap[id]);
     assert.ok(["CLOSED", "ADAPTATION", "STILL-OPEN"].includes(state));
   }
-  assert.equal(finalState(sectionsMap.U1), "STILL-OPEN");
-  assert.equal(finalState(sectionsMap.U2), "STILL-OPEN");
-  assert.equal(finalState(sectionsMap.U3), "STILL-OPEN");
-  assert.equal(finalState(sectionsMap.U5), "STILL-OPEN");
-  assert.equal(finalState(sectionsMap.U6), "STILL-OPEN");
+  // B38 mined U1, U3, U5 and U6 from the decompilation; U2 is the
+  // third-party emulator's rule and is an adaptation; U7 stays adaptation.
+  assert.equal(finalState(sectionsMap.U1), "CLOSED");
+  assert.equal(finalState(sectionsMap.U2), "ADAPTATION");
+  assert.equal(finalState(sectionsMap.U3), "CLOSED");
+  assert.equal(finalState(sectionsMap.U5), "CLOSED");
+  assert.equal(finalState(sectionsMap.U6), "CLOSED");
   assert.equal(finalState(sectionsMap.U7), "ADAPTATION");
   // The already-closed items stay closed.
   assert.equal(finalState(sectionsMap.U4), "CLOSED");
@@ -91,8 +93,8 @@ test("every open unknown carries one explicit final state: CLOSED, ADAPTATION or
 });
 
 // ---------------------------------------------------------------- 2. CLOSED bar
-test("each CLOSED item carries a value, an artefact and an agreeing second source (never wiki-only)", () => {
-  for (const id of ["U4", "U8"]) {
+test("each CLOSED item carries a value, an artefact and a single-source/second-source statement (never wiki-only)", () => {
+  for (const id of ["U1", "U3", "U4", "U5", "U6", "U8"]) {
     const body = sectionsMap[id];
     assert.equal(finalState(body), "CLOSED");
     for (const marker of ["**Value:**", "**Artefact:**", "**Second agreeing"]) {
@@ -116,6 +118,15 @@ test("each CLOSED item carries a value, an artefact and an agreeing second sourc
   assert.match(sectionsMap.U8, /SortTurnOrderByDelay/);
   assert.match(sectionsMap.U8, /strictly\s+less-than|strictly less-than/i);
   assert.match(sectionsMap.U8, /tests\/delay\.test\.mjs/);
+  // B38's mined items are single-source: the artefact is a decompiled file
+  // with its sha256 and the R2 capture; a second source is recorded as
+  // absent without reopening them.
+  for (const id of ["U1", "U3", "U5", "U6"]) {
+    const body = sectionsMap[id];
+    assert.match(body, /single-source/i, `${id} must say single-source`);
+    assert.match(body, /r2-mined-decompilation-2026-12-28\.json/, `${id} must name the R2 capture`);
+    assert.match(body, /sha256/i, `${id} must record the artefact hash`);
+  }
 });
 
 // ---------------------------------------------------------------- 3. ADAPTATION labelled
@@ -124,26 +135,54 @@ test("every ADAPTATION item is labelled in spec.md with Verdict adaptation and i
   const adaptationItems = SIX.filter(
     (id) => finalState(sectionsMap[id]) === "ADAPTATION",
   );
-  assert.ok(adaptationItems.length > 0, "expected at least one ADAPTATION item");
+  assert.deepEqual(adaptationItems.sort(), ["U2", "U7"]);
   const rows = parseSpecTableRows().map((r) => r.cells);
-  for (const id of adaptationItems) {
-    const body = sectionsMap[id];
-    const row = rows.find((cells) => /super shot has a lock after use/i.test(cells[0]));
-    assert.ok(row, `${id}: no corresponding spec.md row for the SS lock`);
-    assert.equal(row[3], "adaptation", `${id}: spec row must be adaptation`);
-    assert.equal(row[2], "port", `${id}: spec Prov must name the faithful rewrite (port)`);
-    assert.match(body, /spec\.md`?\s*§6/);
-    assert.match(body, /faithful rewrite/i);
-    assert.match(body, /guichafy\/gunbound-recomp/);
-    assert.match(row[1], /faithful rewrite/i);
+
+  // U7 — the SS lock, from the faithful rewrite (port).
+  const u7 = sectionsMap.U7;
+  const ssLock = rows.find((cells) => /super shot has a lock after use/i.test(cells[0]));
+  assert.ok(ssLock, "U7: no corresponding spec.md row for the SS lock");
+  assert.equal(ssLock[3], "adaptation");
+  assert.equal(ssLock[2], "port");
+  assert.match(u7, /spec\.md`?\s*§6/);
+  assert.match(u7, /faithful rewrite/i);
+  assert.match(u7, /guichafy\/gunbound-recomp/);
+  assert.match(ssLock[1], /faithful rewrite/i);
+
+  // U2 — every U2 row in spec.md is adaptation and names the emulator.
+  const u2 = sectionsMap.U2;
+  assert.match(u2, /adaptation/i);
+  assert.match(u2, /jglim\/gunbound-server/);
+  assert.match(u2, /reimplementation/i);
+  assert.match(u2, /original server binary/i);
+  const u2Rows = rows.filter((cells) =>
+    /sudden death|gold in the original|sudden-death, gold and item-lock|item lock/i.test(cells[0]),
+  );
+  assert.ok(u2Rows.length >= 3, "expected U2's spec rows");
+  for (const row of u2Rows) {
+    assert.equal(row[3], "adaptation", `U2 row must be adaptation: ${row[0]}`);
+    assert.match(row[1], /jglim\/gunbound-server/, `U2 row must name the emulator: ${row[0]}`);
+    assert.match(row[1], /adaptation/i, `U2 row must say adaptation: ${row[0]}`);
+  }
+  // §8.1's protocol bitmask comes only from the emulator: adaptation, not fact.
+  const bitLines = spec
+    .split("\n")
+    .filter((line) => /^\|\s*1<<\d+/.test(line));
+  assert.ok(bitLines.length >= 8, `expected §8.1 bit rows, got ${bitLines.length}`);
+  for (const line of bitLines) {
+    const cells = line.split("|").slice(1, -1).map((c) => c.trim());
+    assert.equal(cells[3], "adaptation", `emulator-sourced bit row must be adaptation: ${line}`);
+    assert.match(cells[1], /jglim\/gunbound-server/);
   }
 });
 
 // ---------------------------------------------------------------- 4. STILL-OPEN bar
 test("each STILL-OPEN item carries why it could not be closed and its next step", () => {
+  let openCount = 0;
   for (const id of SIX) {
     const body = sectionsMap[id];
     if (finalState(body) !== "STILL-OPEN") continue;
+    openCount += 1;
     const why = body.indexOf("**Why not closed:**");
     assert.ok(why >= 0, `${id}: missing **Why not closed:**`);
     const next = body.indexOf("**Next step:**");
@@ -154,6 +193,9 @@ test("each STILL-OPEN item carries why it could not be closed and its next step"
     assert.ok(whyText.length > 60, `${id}: why-not-closed text is too thin`);
     assert.ok(nextText.length > 60, `${id}: next-step text is too thin`);
   }
+  // B38 mined all five previously open items (U1/U3/U5/U6 CLOSED; U2
+  // ADAPTATION named as adaptation), so none of the six stays STILL-OPEN.
+  assert.equal(openCount, 0, "no U1/U2/U3/U5/U6/U7 item is STILL-OPEN after B38");
 });
 
 // ---------------------------------------------------------------- 5. disagreements recorded
@@ -204,35 +246,56 @@ test("spec.md keeps four columns, legal verdicts, and no contradiction with the 
   const ssLock = rows.find((r) => /super shot has a lock after use/i.test(r.cells[0]));
   assert.equal(ssLock.cells[3], "adaptation");
 
-  // U1 STILL-OPEN -> the §10 rows are our interim implementation (ours), not
-  // measured/fact claims of a recovered formula.
-  for (const pattern of [
-    /damage formula/i,
-    /fall-damage rule/i,
-    /death condition/i,
-    /sudden death/i,
-    /victory condition/i,
-  ]) {
+  // U1 CLOSED (client half mined) -> the damage, fall/drown and death rows
+  // are measured from R2; the false-angle multiplier and victory stay ours;
+  // sudden death is the emulator adaptation.
+  for (const pattern of [/damage formula/i, /fall\/drown rule/i, /death condition/i]) {
     const row = rows.find((r) => pattern.test(r.cells[0]));
     assert.ok(row, `missing §10 row ${pattern}`);
-    assert.equal(row.cells[3], "ours", `U1 still-open row ${pattern} must stay ours`);
+    assert.equal(row.cells[3], "measured", `U1 mined row ${pattern} must be measured`);
+    assert.equal(row.cells[2], "asm");
+    assert.match(row.cells[1], /captures\/r2-mined-decompilation-2026-12-28\.json/);
+    assert.match(row.cells[1], /single-source/i);
   }
+  const falseAngleRow = rows.find((r) => /false-angle damage multiplier/i.test(r.cells[0]));
+  assert.equal(falseAngleRow.cells[3], "ours");
+  const suddenRow = rows.find((r) => /^Sudden death$/i.test(r.cells[0]));
+  assert.equal(suddenRow.cells[3], "adaptation");
+  assert.match(suddenRow.cells[1], /jglim\/gunbound-server/);
 
-  // U3/U5 STILL-OPEN -> the implementation row is ours and names U3, U5.
+  // U3/U5 CLOSED -> the itemTerm rows are measured from R2; our
+  // implementation row stays ours and names U3, U5.
+  const itemTermRule = rows.find((r) => /^`itemTerm` comes from/i.test(r.cells[0]));
+  assert.ok(itemTermRule);
+  assert.equal(itemTermRule.cells[3], "measured");
+  assert.match(itemTermRule.cells[1], /Peek\(mobile\+0x989c\)/);
+  assert.match(itemTermRule.cells[1], /captures\/r2-mined-decompilation-2026-12-28\.json/);
+  const quantityRow = rows.find((r) => /quantity − 3 × attribute/i.test(r.cells[0]));
+  assert.ok(quantityRow);
+  assert.equal(quantityRow.cells[3], "measured");
+  assert.match(quantityRow.cells[1], /does \*\*not\*\* multiply|does not multiply/i);
   const itemTermRow = rows.find((r) => /Our itemTerm implementation/i.test(r.cells[0]));
   assert.ok(itemTermRow);
   assert.equal(itemTermRow.cells[3], "ours");
   assert.match(itemTermRow.cells[1], /unknowns\.md\s*U3,\s*U5/);
 
-  // U6 STILL-OPEN -> timeout effect is explicitly open, turn window is fact.
-  const timeoutRow = rows.find((r) => /timeout-pass effect/i.test(r.cells[0]));
+  // U6 CLOSED -> the timeout pass is measured, the turn window is measured.
+  const timeoutRow = rows.find((r) => /When the turn window expires/i.test(r.cells[0]));
   assert.ok(timeoutRow);
-  assert.match(timeoutRow.cells[1], /\*\*unknown\*\*/);
+  assert.equal(timeoutRow.cells[3], "measured");
+  assert.match(timeoutRow.cells[1], /0xffffffff/);
+  assert.match(timeoutRow.cells[1], /captures\/r2-mined-decompilation-2026-12-28\.json/);
   const windowRow = rows.find((r) => /turn window is 400 ticks/i.test(r.cells[0]));
-  assert.equal(windowRow.cells[3], "fact");
+  assert.equal(windowRow.cells[3], "measured");
+  assert.match(windowRow.cells[1], /\b20\b/);
+  assert.match(windowRow.cells[1], /0x32/);
 
-  // No `measured` row may exist while no item is CLOSED by measurement.
-  assert.equal(rows.filter((r) => r.cells[3] === "measured").length, 0);
+  // B38's mined rows carry `measured`; every measured row names its capture.
+  const measured = rows.filter((r) => r.cells[3] === "measured");
+  assert.ok(measured.length >= 4, "expected B38's measured rows");
+  for (const r of measured) {
+    assert.match(r.cells[1], /captures\/[A-Za-z0-9._-]+\.json/, `measured row must name a capture: ${r.cells[0]}`);
+  }
 });
 
 // ---------------------------------------------------------------- 7. tables

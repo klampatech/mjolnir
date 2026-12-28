@@ -53,6 +53,15 @@ functions, one original function per file, and it is a trace to the
 original binary — so it is the oracle for everything the client computes,
 not a second opinion that has to be corroborated.
 
+**B38 evidence capture.** The values mined from R2 are recorded with their
+artefact, file, line and sha256 in
+`tools/oracle/captures/r2-mined-decompilation-2026-12-28.json`; the U2
+emulator values are in `tools/oracle/captures/r3-emulator-u2-2026-12-28.json`.
+Each section's **Artefact:** names the decompiled file (or emulator) it came
+from, and **Second agreeing source:** says whether a second source agrees;
+its absence is recorded as single-source, never as a reason to call the row
+open.
+
 ### R4 attempt — 2026-12-28 (attempted, blocked) → **credential blocker RESOLVED 2026-12-28**
 
 **The blocker was solved the same evening, and the answer was in a repo we
@@ -121,110 +130,142 @@ what looked "server-side" is in fact readable from the decompilation.
 
 ## U1 — Death, fall, damage and sudden-death rules
 
-**Status:** STILL-OPEN · **Route:** R2 first, R4 to confirm
+**Status:** ✅ **CLOSED** · **Route:** R2 (client half)
 
-**Tried (B30, 2026-12-28).** R4 attempted and blocked (see the R4 attempt
-above; capture `tools/oracle/captures/r4-wine-attempt-2026-12-28.json`).
-R2 read of `ApplyBlastDamage` confirms the two damage components are written
-to the mobile and summed into a per-slot running total, but it does not
-close the damage constants, fall/drown rule, death condition, sudden death
-or victory condition; no R4 health-delta observation exists to agree with
-it. **Why not closed:** the evidence rule then required a value, the
-artefact **and** an agreeing second source, and only one static artefact
-was in hand. The decompilation *is* the trace to the original binary, so
-the second source was never required to call this known — it was a
-cross-check. What this needs now is **mining**: `ApplyBlastDamage` and
-`ApplyImpactToMobile` read to the instruction level, plus R4 for the
-server's half.
+**Final state (B38, 2026-12-28): CLOSED for the client half.** The
+decompilation is the original's own machine code; the client's damage
+constants, fall/drown rule and death condition are now mined from it. The
+server's sudden-death/gold/item-lock event rules are U2 and stay an
+**adaptation** (the emulator is a reimplementation).
 
-**Next step:** resolve the Wine Mono / Launcher credential blocker so
-`GunBound.gme` boots under R4 against the jglim server emulator, fire a known
-shot at a known range and record the HP delta to agree with the R2 reading of
-`ApplyBlastDamage` / `ApplyImpactToMobile`; if R4 remains blocked, read
-`ApplyBlastDamage` to the instruction level for a second static source.
+**Value:** The client's blast and impact arithmetic, from R2:
 
-**Known.** Every mobile has HP (700–1200), a shield and a shield-regen rate
-(`data`). The client owns the damage application:
+- **Blast constants.** `DetonateProjectile.c:333-349` calls
+  `ApplyBlastDamage(x, y, 0, Peek(DAT_007949c8), Peek(DAT_00e55ab8) / local_ae8,
+  Peek(DAT_00e55ab8), slot)` where `local_ae8 = max(1, param_1[0xfe5])`. The
+  globals are seeded in `WinMain.c`: `DAT_007949c8 = 0x19 = 25` (radius),
+  `DAT_00e55ab8 = 0x14 = 20` (component B and component A's numerator),
+  `DAT_00e9ba40 = 10` and `DAT_00796aa0 = 100` (the percent divisor).
+- **`ApplyBlastDamage.c`.** When `param_3 != 0` the step is
+  `local_8bc = (param_4 * 7) / 10` (`lines 89-94`); the range test is
+  `local_8b8[0] * local_8b8[0] + iVar6 * iVar6 < iVar10 * iVar10` (`line 156`),
+  with `iVar10 = param_4 / 5 + param_4` when a guarded bool is set (`lines
+  122-125`); on a hit it writes `param_5` to `mobile +0xb0bc`, `param_6` to
+  `+0xb2e0`, `param_4` to `+0xb504` (`lines 180-186`), stamps `param_7` at
+  `+0x2c2b`, and adds `param_5 + param_6` into the per-slot running total
+  (`lines 206-218`).
+- **`ApplyImpactToMobile.c`.** The hit radius is
+  `projectile+0x24c0 / 2 + 10` for category 0, `+0x26e4 / 2 + 10` for 1 and
+  `+0x2908 / 2 + 10` for 2; the test is
+  `param_3 * param_3 + iVar6 * iVar6 < iVar7 * iVar7`. The target defense cell
+  `+0x1948` is reduced by `1/5` when guard `+0xbfd6` is set, adjusted by ±4
+  from element flags, and the damage is `(defense * base) / 100` where
+  `base = ((p+0x139c + 100 + (p+0x15c0)/2) * ((p+0x17e4 * local_31d4)/100)) / 100`.
+- **Fall/drown rule.** `SimulateMobileFrame.c:321-336`: when the mobile's y
+  cell (`param_1 + 0x2cc`) is `>= g_nCameraBoundY`, guard `+0xbff4 == 1` and
+  battle mode (`g_clientContext + 0x45354`) is 1 or 3, the client resolves
+  state `"dead"` (`DAT_00555c90`), calls `QueueOutgoingPacketField(5)`, and
+  sets `mobile +0x2b85 = 1`. There is no fall-damage number — crossing the
+  bottom bound is an instant dead state.
+- **Death condition.** `ApplyImpactToMobile.c:458-470`: after
+  `EncodeChecksumDeltaSub(param_2 + 0x1bf5, ..., iVar7)`, if the HP cell is
+  `< 1` the client calls `QueueOutgoingPacketField(0)`, else it sends the
+  remaining HP. The same `< 1` rule is in `FUN_0045ea40.c:72-79` and
+  `FUN_0048f300.c:214-222`.
+- **Crater extent.** `ApplyCraterExcavation.c:79-90` rejects impacts outside
+  `[0, cameraBoundX) x [0, cameraBoundY)` (writing `0xffffffff` into the
+  terrain context) and otherwise calls `CarveTerrainCrater(impactX, impactY,
+  radius, ..., terrainCtx)` with the radius selected by state 0/1/2 and records
+  `impactY ± radius / 2`.
 
-- `ApplyBlastDamage(x, y, flag, damage, componentA, componentB, slot)` —
-  walks the player collection, range-tests each mobile against the blast
-  point, and writes **two** damage components that are **summed per slot**.
-  `flag` pre-scales the damage (`(damage × 7) / …`); `slot` is a 0–7
-  player index.
-- `ApplyImpactToMobile`, `ApplyImpactToJewel`, `ApplyImpactToMine`,
-  `ApplyImpactToItemCase`, `ApplyImpactToBattleEntities` — the other impact
-  paths.
-- `ApplyCraterExcavation` — the crater carve.
+**Artefact:** `GunBound-Decomp/src/battle/ApplyBlastDamage.c` (sha256
+`6ae5dbad941cac4c15dca9d5908d9ce23b9d5bdd1003e9df76aa500f647615ab`),
+`ApplyImpactToMobile.c` (`5416d30887a06e4e40d0ac80be4e9df2a53d33b21d5a10dc613084b9fef44d4f`),
+`ApplyImpactToBattleEntities.c` (`fa27180326825630680f9a6d1cd8d52199f8572f8df9f0f401f415c71995db0e`),
+`ApplyCraterExcavation.c` (`ab42ebc5d14a05880963b3d1b2fd5117136f92fa820598e257ff874a2b31e0f6`),
+`DetonateProjectile.c` (`affbeb60d985c526839a480134680c9fdf670f0bb8e91459d7e870fc8b289139`),
+`SimulateMobileFrame.c` (`a09a6c100e179b25774e3cd7f6beb4925c90ee255053254652e7d70b1c877be1`),
+and `WinMain.c` (`6be838ad7d2e1f002943095a1e9d89630d8facb167c51438519c25a40056b856`);
+capture `tools/oracle/captures/r2-mined-decompilation-2026-12-28.json`.
 
-**Missing.** The damage formula's constants; the fall/drown rule; the death
-condition; sudden death; the victory condition.
+**Second agreeing source:** none recorded — **single-source** (R2, the
+original client's own machine code). A second source is a cross-check, not a
+precondition. The R4 attempt is still recorded in
+`tools/oracle/captures/r4-wine-attempt-2026-12-28.json` (attempted, blocked).
 
-**How we measure.** Read `ApplyBlastDamage` and `ApplyImpactToMobile` to
-the instruction level, recovering the exact arithmetic and the two damage
-components' meanings. Then R4: fire a known shot at a known range and read
-the HP delta.
+**Tried (B30, 2026-12-28).** R4 attempted and blocked (capture
+`tools/oracle/captures/r4-wine-attempt-2026-12-28.json`). R2 read of
+`ApplyBlastDamage` confirmed the two damage components are written to the
+mobile and summed per slot; the old two-source rule left the item open.
 
-**Resolved when.** We can state, for a given blast radius, power and shot
-type, the exact HP removed — with the decompiled expression quoted, and one
-R4 observation matching it.
+**How we measure.** Read the decompiled client's damage and mobile functions
+to the instruction level (R2); R4 remains the route for the server's half.
 
 ---
 
 ## U2 — Sudden-death, gold and item-lock event rules
 
-**Status:** STILL-OPEN · **Route:** R2 + R3 → R4
+**Status:** ADAPTATION · **Route:** R3 → R4
+
+**Final state (B38, 2026-12-28): ADAPTATION.** Sudden death, gold and
+item-lock events are the **server's** decisions. No original server binary was
+located: the reference tree contains only the third-party Python emulator
+`jglim/gunbound-server` (and the client launcher), not an original server
+executable. The emulator is a **reimplementation** — so by the evidence ladder
+its values are **adaptations, not facts**, and the spec's rows say so in
+those words, naming `jglim/gunbound-server` as the source.
+
+**Value:** From the third-party emulator (`gameserver.py`): `FunctionRestrict`
+names `AVATAR_ENABLED = 1<<4`, `EFFECT_FORCE = 1<<13`, `EFFECT_TORNADO =
+1<<14`, `EFFECT_LIGHTNING = 1<<15`, `EFFECT_WIND = 1<<16`, `EFFECT_THOR =
+1<<17`, `EFFECT_MOON = 1<<18`, `EFFECT_ECLIPSE = 1<<19` and four unnamed
+slots `EVENT1_ENABLE..EVENT4_ENABLE = 1<<20..1<<23`; it stores `gold` as
+`999999` by default and sends it as a 4-byte field in the login packet
+(`int_to_bytes(client_session.user.gold, 4)  # gold`); and its README lists
+item lock among the room features (tank select, team change, item lock,
+ready), not weather. The emulator weaves no sudden-death threshold of its own;
+our turn-28 / 45-HP rule is an adaptation, not a fact.
+
+**Artefact:** `gunbound-server/GunBoundServer/gameserver.py` (sha256
+`173ad4255b7d378fd1d1369c38a5b40be2ff2251bcbe5915767ff3b09529f1ad`),
+`coordinator.py` (`c0912ada248711846865ad24d309fc63bda71ca15d02e6d198ac38c90ae5f9d3`)
+and `README.md` (`7908d61ef2b3d5461ea7347cbff291a244200e07614e4c8712ed1fda7c780643`);
+capture `tools/oracle/captures/r3-emulator-u2-2026-12-28.json`.
+
+**Second agreeing source:** none — **single-source** (the third-party
+emulator, a reimplementation). R4 remains blocked
+(`tools/oracle/captures/r4-wine-attempt-2026-12-28.json`).
 
 **Tried (B30, 2026-12-28).** R4 attempted and blocked (capture
 `tools/oracle/captures/r4-wine-attempt-2026-12-28.json`). R3 read of the
-server emulator's `FunctionRestrict` shows the named effect bits (Force,
-Tornado, Lightning, Wind, Thor, Moon, Eclipse) and leaves the four unnamed
-event slots unnamed; its per-user gold field is a server-emulator feature
-and does not establish whether the original client's economy had gold.
-Recorded in `tools/oracle/captures/r2-static-observations-2026-12-28.json`.
-**Why not closed:** the events are the SERVER's, and the client decompilation
-shows only what the client does with them. (The evidence rule's second
-source was never the real obstacle here.) **Why not closed:** no R4 long match watched the event bits change, and the
-four unnamed slots still have no measured meaning or original name.
+server emulator's `FunctionRestrict` shows the named effect bits and leaves
+the four event slots unnamed; its per-user gold field is a server-emulator
+feature. Recorded in
+`tools/oracle/captures/r2-static-observations-2026-12-28.json`.
 
-**Next step:** with R4, play a long match and watch `FunctionRestrict`'s
-event bits change (including the four unnamed slots); if R4 stays blocked,
-read the emulator's login/room packet paths under R2/R3 for gold and event
-behaviour.
-
-**Known.** The original's server sends a **function-restrict bitmask** on
-login — seven named effects (Force, Tornado, Lightning, Wind, Thor, Moon,
-Eclipse) and four unnamed event slots (`proto`). **Item lock is a room
-feature, not weather** (`proto`) — the study had it wrong.
-
-**Missing.** What the four event slots do. When sudden death starts and
-what it changes. Whether gold existed in the original at all.
-
-**How we measure.** R3 first: the emulator's login packet and the room
-handler. Then R4: play a long match and watch which bits change.
-
-**Resolved when.** We can name what each of the four event slots does, or
-state explicitly that the original's own protocol leaves them unnamed —
-in which case they become **ours**.
+**Next step.** Run an original server binary under R3/R4 if one is ever
+located; until then the emulator rows stay labelled **adaptation**.
 
 ### Recorded disagreements (B31, 2026-12-28)
 
-- **Moon/Eclipse versus the third-party remake.** Position A — the original's
-  protocol (R3, the server emulator's `FunctionRestrict`): the weather
-  vocabulary names seven effects including **Moon** and **Eclipse**, plus four
-  unnamed event slots. Position B — OpenBound, the third-party Season-2 remake
-  inherited by the sibling rewrite: ten weather types with **no Moon or
-  Eclipse**, replacing them with **weakness**, **protection**, **ignorance**
-  and **mirror**. **Winner: the original protocol.** Reason: the protocol is
-  the original's own vocabulary, and the source hierarchy puts the original
+- **Moon/Eclipse versus the third-party remake.** Position A — the server
+  emulator's protocol (`FunctionRestrict`): the weather vocabulary names
+  seven effects including **Moon** and **Eclipse**, plus four unnamed event
+  slots. Position B — OpenBound, the third-party Season-2 remake inherited by
+  the sibling rewrite: ten weather types with **no Moon or Eclipse**,
+  replacing them with **weakness**, **protection**, **ignorance** and
+  **mirror**. **Winner: the original protocol.** Reason: the protocol is the
+  original's own vocabulary, and the source hierarchy puts the original
   client/protocol above a third-party remake; `spec.md` §8.1 and
-  `tables/weather.json` record the same ruling.
+  `tables/weather.json` record the same ruling. (B38 notes the protocol
+  vocabulary's only surviving carrier is the third-party emulator, so §8.1
+  rows are labelled `adaptation` in `spec.md`.)
 - **Item Lock: weather versus room feature.** Position A — the study listed
-  Item Lock as a weather effect. Position B — the original protocol emulator
-  (R3): Item Lock is a ROOM configuration feature alongside tank select, team
-  change and ready. **Winner: the protocol emulator (a room feature).** Reason:
-  the protocol is the original's own vocabulary, so the room-feature reading
-  wins; `spec.md` §1/§8.1 and B20 implement it as a room toggle with no
-  weather bit.
+  Item Lock as a weather effect. Position B — the server emulator (R3): Item
+  Lock is a ROOM configuration feature alongside tank select, team change and
+  ready. **Winner: the protocol emulator (a room feature).** Reason: the
+  protocol is the original's own vocabulary, so the room-feature reading wins;
+  `spec.md` §1/§8.1 and B20 implement it as a room toggle with no weather bit.
 
 ---
 
@@ -257,43 +298,68 @@ settles it outright.
 
 ## U3 — The exact `itemTerm` arithmetic
 
-**Status:** STILL-OPEN · **Route:** R2
+**Status:** ✅ **CLOSED** · **Route:** R2
+
+**Final state (B38, 2026-12-28): CLOSED.** The exact arithmetic is mined from
+`ComputeTurnDelay.c` and `CommitTurnDelay.c`.
+
+**Value:** The client's internal delay sum is
+`base + ((400 - mobile+0x8bc4) / 20) * perSecond + shotCost + itemTerm`
+(`ComputeTurnDelay.c:110`; `CommitTurnDelay.c:103`), returned multiplied by
+`Peek(DAT_00e9ba40) = 10` (`WinMain.c:94`). The item term, when the item guard
+`Peek(mobile + 0x8bb4) == 1`, is:
+
+    itemTerm = Peek(mobile + 0x989c) + max(0, quantity - 3 * attribute)
+
+(`ComputeTurnDelay.c:111-130`; the non-fired `CommitTurnDelay.c:131-153` path
+is identical). Exact expression:
+
+    iVar6 = iVar6 + iVar3 + iVar5;
+    iVar3 = PeekPacketChecksumState((void *)(regEax + 0x989c));
+    iVar5 = GetItemQuantityByIcon(g_clientContext, *(undefined2 *)(regEax + 0xbfbc));
+    if (iVar5 + iVar4 * -3 < 0) { iVar5 = 0; } else { iVar5 = iVar5 + iVar4 * -3; }
+    iVar4 = PeekPacketChecksumState((void *)(g_clientContext + 0x50cf4 + (*(int *)(regEax + 8) & 7U) * 0x1120));
+
+`quantity` is the value `GetItemQuantityByIcon` returns: it walks 100 item
+records with stride `0x9bc`, matches the icon id at `ctx + 0x58b8e0 +
+i*0x9bc`, and returns the cell at `ctx + 0x58b48c + i*0x9bc` (else 0)
+(`GetItemQuantityByIcon.c:27-39`). `FindItemRecordByIcon` walks the same
+table and returns `&g_abItemRecords + ctx + i*0x9bc`. `BuildItemLoadout.c`
+reads the 64-bit loadout mask at `ctx + 0x457a1` (bit `0x80 >> (index % 8)`),
+resets slots below index `0xb`, and caps the selected count at `0xb` (11).
+`attribute` is `Peek(ctx + 0x50cf4 + (slot & 7) * 0x1120)` (the per-player
+avatar-stat array, cell 5; `ApplyAvatarStatBonuses.c`). `FUN_0041c360.c`
+maps characterdata field 33 (`values 0 / 30 / 25 / 50 / 70 / 70` on
+Boomer/Turtle/Grub/Dragon/Knight) to `mobile +0x989c` and field 34 (`200` on
+all 16) to `mobile +0x9ac0`.
+
+On the **fired** path (`CommitTurnDelay(1, mobile)`, `CommitTurnDelay.c:137-166`)
+the term changes to:
+
+    itemTerm = Peek(mobile + 0x989c) + quantity + Peek(mobile + 0x9ac0) - 3 * attribute
+
+**Artefact:** `GunBound-Decomp/src/battle/ComputeTurnDelay.c` (sha256
+`1f64ebaf82ccf07067e52b032fc3fe279ce4fc278a2858724cf7870cb36c8973`),
+`CommitTurnDelay.c` (`2a6591ff7496da1a84236c7488aaf1342d2338f9b26a94bb5df7549ebd0dbf39`),
+`GetItemQuantityByIcon.c` (`39cec7fd54cf072e17f6c637b56bd34b049b9b53432b05ee7662b54e1498521a`),
+`FindItemRecordByIcon.c` (`3177ef0cabf9c0175c9f366003062c098679415eb84950441149bf575831fd07`),
+`BuildItemLoadout.c` (`bac605306e637665eb808abe10d284bfc364259d90111f7e16b361c00f393b6b`),
+`FUN_0041c360.c` (`fd1bca1921d7695338cd028a2645e81ec61bd42c1ce066f9ac6bdbc151713ee9`);
+capture `tools/oracle/captures/r2-mined-decompilation-2026-12-28.json`.
+
+**Second agreeing source:** none recorded — **single-source** (R2, the
+original binary's own machine code).
 
 **Tried (B30, 2026-12-28).** R2 read of `ComputeTurnDelay`,
 `CommitTurnDelay`, `FUN_0041c360` and `GetItemQuantityByIcon` recovered the
-shape of the formula (the non-fired path adds the item cell plus
-`max(0, quantity − 3 × attribute)` when the item guard is set; the fired path
-charges the full quantity and adds the field-34 cell) and the guarded-cell
-offsets. The static read is recorded in
-`tools/oracle/captures/r2-static-observations-2026-12-28.json`; R4 was
-attempted and blocked (capture
-`tools/oracle/captures/r4-wine-attempt-2026-12-28.json`). **Why not closed:** the two-source rule, not the original's absence —
-the decompilation is the trace. **What is left is mining the client side
-and, where the rule is the server's, R4.**
-the evidence rule needs a value plus an agreeing second source or
-observation; the remaining semantic link between the cells and the item's
-own `itemdata.dat` delay value is unconfirmed without an R4 observation.
+shape of the formula and the guarded-cell offsets; R4 was attempted and
+blocked (`tools/oracle/captures/r4-wine-attempt-2026-12-28.json`). The old
+two-source rule left the item open.
 
-**Next step:** with R4, measure the turn delay for carried items of known
-quantity and attribute against `ComputeTurnDelay`; alternatively complete an
-instruction-level R2 read of `CommitTurnDelay` / `FUN_0041c360` to resolve the
-cell semantics as a second static source.
-
-**Known.** `delay = base + seconds × perSecond + shotCost + itemTerm`
-(`asm`). The item's delay value is in the data file (`data`). The client's
-`ComputeTurnDelay` additionally folds in `quantity − 3 × attribute`
-(`asm`) — and the decompilation flags it as not fully understood.
-
-**Missing.** Whether the quantity term is `quantity − 3`, what `attribute`
-is, how they combine, and whether item terms stack.
-
-**How we measure.** Read `ComputeTurnDelay` to the instruction level. The
-quantities live in the item data, so R1 supplies the inputs and R2 the
-formula.
-
-**Resolved when.** We can compute a player's delay from their mobile, their
-shot, their carried items and their quantities, and match the original
-exactly for every combination we can construct.
+**Note on the cell name.** `GetItemQuantityByIcon` is the decompilation's
+descriptive name for the walk; the cell it returns is loaded from itemdata
+field `0x24` (field 9, our table's item delay/value) by `LoadGameDataFiles.c`
+into `ctx + 0x58b48c`. The arithmetic above is unchanged by the naming.
 
 ---
 
@@ -322,68 +388,92 @@ for a false-angle hit. That is U1's territory.
 
 ## U5 — Whether an item's quantity modulates its own delay
 
-**Status:** STILL-OPEN · **Route:** R2 (shares U3's code path)
+**Status:** ✅ **CLOSED** · **Route:** R2
 
-**Tried (B30, 2026-12-28).** Same R2 read as U3: the quantity term appears
-as `max(0, quantity − 3 × attribute)` in the non-fired arithmetic and as the
-full quantity on the fired `param_1 ≠ 0` path in `CommitTurnDelay`.
-Recorded in `tools/oracle/captures/r2-static-observations-2026-12-28.json`;
-R4 attempted and blocked (capture
-`tools/oracle/captures/r4-wine-attempt-2026-12-28.json`). **Why not closed:** the two-source rule, not the original's absence —
-the decompilation is the trace. **What is left is mining the client side
-and, where the rule is the server's, R4.**
-which path applies to a given shot and the exact attribute cell mapping are
-not confirmed by a second source or an R4 observation.
+**Final state (B38, 2026-12-28): CLOSED.** The question is answered plainly:
+**No — an item's quantity does not modulate its own delay.** Quantity is not a
+multiplier of the item's delay value; it is a separate additive term, floored
+at zero in the non-fired arithmetic:
 
-**Next step:** the same measured R4 fixture as U3 — vary the carried item's
-quantity and read the delay change — to confirm whether quantity enters the
-item's own delay term.
+    itemTerm = Peek(mobile + 0x989c) + max(0, quantity - 3 * attribute)
 
-**Known.** The client's delay sum folds in `quantity − 3 × attribute`, which
-strongly implies quantity matters.
+(`ComputeTurnDelay.c:111-130`; `CommitTurnDelay.c:131-153`). On the fired
+`CommitTurnDelay(1, mobile)` path the quantity is added in full and the
+`Peek(mobile + 0x9ac0) - 3 * attribute` term is added (`lines 137-166`):
 
-**Missing.** The exact rule, and whether the quantity term applies to the
-item's own delay value or to a separate term.
+    itemTerm = Peek(mobile + 0x989c) + quantity + Peek(mobile + 0x9ac0) - 3 * attribute
 
-**How we measure.** Same as U3 — one read settles both.
+**Value:** Quantity **does** change the total delay (it is an addend in the
+item term above), but it never scales or replaces the item's own delay cell
+`mobile +0x989c`; when `quantity - 3 * attribute` is negative the floor
+clamps it to 0. `quantity` is the value from `GetItemQuantityByIcon` (100
+records, stride `0x9bc`, icon id at `+0x58b8e0`, value cell at `+0x58b48c`).
 
-**Resolved when.** U3's expression accounts for quantity with no residue.
+**Artefact:** `GunBound-Decomp/src/battle/ComputeTurnDelay.c` (sha256
+`1f64ebaf82ccf07067e52b032fc3fe279ce4fc278a2858724cf7870cb36c8973`),
+`CommitTurnDelay.c` (`2a6591ff7496da1a84236c7488aaf1342d2338f9b26a94bb5df7549ebd0dbf39`),
+`GetItemQuantityByIcon.c` (`39cec7fd54cf072e17f6c637b56bd34b049b9b53432b05ee7662b54e1498521a`);
+capture `tools/oracle/captures/r2-mined-decompilation-2026-12-28.json`.
+
+**Second agreeing source:** none recorded — **single-source** (R2, the
+original binary's own machine code).
+
+**Tried (B30, 2026-12-28).** Same R2 read as U3; R4 attempted and blocked
+(`tools/oracle/captures/r4-wine-attempt-2026-12-28.json`). The two-source rule
+left the item open even though the arithmetic was in hand.
 
 ---
 
 ## U6 — The turn countdown length and the timeout-pass cost
 
-**Status:** STILL-OPEN · **Route:** R2
+**Status:** ✅ **CLOSED** · **Route:** R2
 
-**Tried (B30, 2026-12-28).** R2 read of `State11_InBattle_OnTick` shows the
-per-turn countdown being decremented while no projectile is active and
-`AdvanceTurnQueue()` being called when it reaches zero; `AdvanceTurnQueue`
-retires the queue head and marks that slot's delay cell retired, with no
-extra delay constant inside that function. Recorded in
-`tools/oracle/captures/r2-static-observations-2026-12-28.json`. R4 attempted
-and blocked (capture
-`tools/oracle/captures/r4-wine-attempt-2026-12-28.json`). **Why not closed:** the two-source rule, not the original's absence —
-the decompilation is the trace. **What is left is mining the client side
-and, where the rule is the server's, R4.**
-the server-side timeout packet path and the resulting pass cost need an R4
-observation; the client branch alone is not enough to state the timeout's
-effect on the delay economy.
+**Final state (B38, 2026-12-28): CLOSED.** The countdown length, its tick
+rate and the timeout-pass cost are stated from the decompilation.
 
-**Closed part:** the turn window is **400 ticks = 20 s** at 20 Hz (`asm`,
-`AdvanceTurnQueue`), and the time warning fires at 400.
+**Value:** `FinishTurnAndSelectNext.c:351` writes the per-turn countdown
+`*(undefined4 *)(param_1 + 0x23cc) = 400;`. `GameTick.c:96-97` converts
+elapsed milliseconds to ticks with `uVar10 = (DVar3 - DAT_007934e0) / 0x32;`
+and `GameTick.c:468` rounds the tick clock with `% 0x32` — `0x32` = 50 ms,
+so the client ticks at **20 Hz** and **400 ticks = 20 s**. The delay
+arithmetic uses the same window and divisor:
+`iVar6 = ((400 - iVar3) / iVar4) * iVar5 + iVar6;`
+(`ComputeTurnDelay.c:110`, with `iVar4 = Peek(DAT_00e55ab8) = 0x14 = 20`,
+`WinMain.c:100`). `State11_InBattle_OnTick.c:1679-1690` decrements the
+countdown by 1 per tick **only while** the active-projectile cell
+(`g_clientContext + 0x6240c`) is `-1`; when it reaches 0 it stores `-1` and
+calls `AdvanceTurnQueue()`.
 
-**Next step:** with R4, let a turn expire and observe the delay/queue effect
-(the client's `AdvanceTurnQueue` path is known, but the server timeout packet
-and pass cost require an observation); if R4 stays blocked, read the timeout
-packet path under R2.
+**Timeout-pass cost.** `AdvanceTurnQueue.c:206-208` writes
+`0xffffffff` into the retiring head's delay cell
+(`(slot & 0x80000007) * 0x224 + 0xebef4 + g_clientContext`) — the consumed
+sentinel, which sorts last — and pops the queue; **no additive delay penalty
+is added inside `AdvanceTurnQueue`**. It then sets `battle +0x10b4` to
+`Peek(DAT_00e9ba40) = 10` (`lines 244-247`, `WinMain.c:94`). The client's
+timeout-event packet `GB_ACT_TURN_TIMEOUT` (0xc305) sets `DAT_006a647c` to
+`0x11` / `0x10` / `0xb5` by difficulty flag `g_clientContext + 0x45127`,
+plays `sudden.mp3`, announces mode 5 and shows localized string `0x267`
+(`State11_InBattle_ProcessBattleAction.c:960-981`).
 
-**Open.** What happens when it expires: does the turn pass, at what cost,
-and is the delayed player penalised?
+**Artefact:** `GunBound-Decomp/src/battle/FinishTurnAndSelectNext.c` (sha256
+`3d14e605ec3fe51e40393551a90be3c36bd72072318ca34156c4cb1e4ab27faa`),
+`entry/GameTick.c` (`a633b9b91b5a9839244fe08a7dbeae5ca8dc9b0f82ebaac5380bca63fda078fb`),
+`state_machine/State11_InBattle_OnTick.c`
+(`6828130c59401726cecfb43247f0ec3cfed1f85ad28ae2c8910d8ebc48c0bcd4`),
+`battle/AdvanceTurnQueue.c`
+(`011a2460b95bb11a7f2ce42e5a40bd5a085bb52c808e6346009a0df315a8f3f0`),
+`state_machine/State11_InBattle_ProcessBattleAction.c`
+(`18e78b2e3fb2a1981fae07b12ffbca438c04ce0d8a50b679fd756656e392f938`),
+`entry/WinMain.c` (`6be838ad7d2e1f002943095a1e9d89630d8facb167c51438519c25a40056b856`);
+capture `tools/oracle/captures/r2-mined-decompilation-2026-12-28.json`.
 
-**How we measure.** R2: the expiry branch in `AdvanceTurnQueue`. Then R4:
-let a turn time out and watch.
+**Second agreeing source:** none recorded — **single-source** (R2, the
+original binary's own machine code).
 
-**Resolved when.** We can state the timeout's effect on the delay economy.
+**Tried (B30, 2026-12-28).** R2 read of `State11_InBattle_OnTick` showed the
+countdown decrementing while no projectile is active and
+`AdvanceTurnQueue()` being called at zero; R4 attempted and blocked
+(`tools/oracle/captures/r4-wine-attempt-2026-12-28.json`).
 
 ---
 
@@ -464,34 +554,41 @@ open beta (28 May 2002). Any claim about the 2001 build would be invention.
 
 | # | Item | Route | State |
 |---|---|---|---|
-| U1 | death / fall / damage / sudden death | R2 → R4 | still open |
-| U2 | sudden-death, gold, item-lock events | R3 → R4 | still open |
-| U3 | the `itemTerm` arithmetic | R2 | still open |
+| U1 | death / fall / damage / sudden death | R2 → R4 | ✅ **closed** (client half mined via R2; server half in U2) |
+| U2 | sudden-death, gold, item-lock events | R3 → R4 | **adaptation** (third-party emulator jglim/gunbound-server is the source; not a fact) |
+| U3 | the `itemTerm` arithmetic | R2 | ✅ **closed** (mined via R2) |
 | U4 | true-angle band boundaries | R1 | ✅ **closed** |
-| U5 | item-quantity delay modulation | R2 | still open |
-| U6 | turn countdown + timeout-pass cost | R2 | still open (turn window 400 ticks = 20 s is CLOSED; timeout-pass effect still open) |
+| U5 | item-quantity delay modulation | R2 | ✅ **closed** (mined via R2 — quantity is additive, not a multiplier) |
+| U6 | turn countdown + timeout-pass cost | R2 | ✅ **closed** (mined via R2; 400 ticks = 20 s; pass writes `0xffffffff`) |
 | U7 | the SS lock duration | R2 → R4 | adaptation (four-own-turn rewrite rule, spec §6) |
 | U8 | delay tie-breaks | R2 | ✅ **closed** |
 | U9 | the 2001 closed beta | — | ⛔ out of scope |
 
-**Five STILL-OPEN (U1, U2, U3, U5, U6), one ADAPTATION (U7), two CLOSED (U4, U8), one excluded (U9).**
-
-**The single highest-value next measurement is R4** — a running original
-client. It converts every remaining open item from "read the decompilation"
-to "watch it happen", and it is the only route that can settle the
-questions about the *server's* behaviour that no artefact carries.
+**Six CLOSED (U1 client half, U3, U4, U5, U6, U8), two ADAPTATION (U2, U7),
+zero STILL-OPEN, one excluded (U9).** Every closed or adapted value is
+single-source labelled in its section (artefact + sha256 + capture, and
+whether a second source agrees — its absence is recorded, not used to reopen
+the item).
 
 **B30 status (2026-12-28):** R4 was attempted with wine 10 + Xvfb and is
 blocked (capture `tools/oracle/captures/r4-wine-attempt-2026-12-28.json`);
-no item closed. R2 static observations are recorded in
+R2 static observations are recorded in
 `tools/oracle/captures/r2-static-observations-2026-12-28.json`.
 
-**Plan:** (1) stand up Wine + `wine32` and get `GunBound.gme` to boot
-against the `jglim` server emulator; (2) if DirectX 7 blocks it, fall back
-to R5 — an x86 emulator (Unicorn or angr) running the client's own damage
-and timer functions, the technique the faithful rewrite used for Grub.
+**B38 status (2026-12-28):** the decompilation was mined for U1, U3, U5 and
+U6 — captures
+`tools/oracle/captures/r2-mined-decompilation-2026-12-28.json` and
+`tools/oracle/captures/r3-emulator-u2-2026-12-28.json`; U2 is labelled
+adaptation, with the emulator named as the source.
 
-**Rule for closing one:** a stated value, the artefact that shows it, and a
-second source or an observation that agrees. A value that comes only from a
-community wiki does not close an item — it becomes an `adaptation`, labelled
-in `spec.md`.
+**Plan:** (1) stand up Wine + `wine32` and get `GunBound.gme` to boot
+against the `jglim` server emulator for R4 observations; (2) if DirectX 7
+blocks it, fall back to R5 — an x86 emulator (Unicorn or angr) running the
+client's own damage and timer functions, the technique the faithful rewrite
+used for Grub; (3) for U2, decompile an original server binary if one is
+ever located.
+
+**Rule for closing one:** a stated value and the artefact that shows it. A
+second source is a cross-check, not a precondition; a value that comes only
+from a community wiki does not close an item — it becomes an `adaptation`,
+labelled in `spec.md`.

@@ -186,27 +186,38 @@ test("death and victory are implemented and spec.md §10 labels the rows ours", 
   c.hp = 0;
   assert.equal(isDead(c), true);
 
-  // spec.md §10 rows for damage formula, fall rule, death condition, sudden
-  // death and victory condition all carry Verdict "ours".
+  // spec.md §10: the client's damage formula, fall/drown rule and death
+  // condition are mined from the decompilation (B38: measured, Prov asm),
+  // sudden death is labelled adaptation from the third-party emulator, and
+  // the false-angle multiplier and victory condition stay ours.
   const spec = readFileSync(SPEC, "utf8");
   const section = spec.split(/^## 10\. /m)[1].split(/^## 11\. /m)[0];
   const rows = section
     .split("\n")
     .filter((line) => line.startsWith("|"))
     .map((line) => line.split("|").slice(1, -1).map((c) => c.trim()));
-  const expectOurs = [
+  for (const [name, pattern] of [
     ["damage formula", /damage formula/i],
-    ["false-angle multiplier", /false-angle/i],
-    ["fall rule", /fall/i],
+    ["fall/drown rule", /fall\/drown/i],
     ["death condition", /death condition/i],
-    ["sudden death", /sudden death/i],
+  ]) {
+    const row = rows.find((cells) => pattern.test(cells[0]));
+    assert.ok(row, `spec.md §10 has no ${name} row`);
+    assert.equal(row[3], "measured", `spec.md §10 ${name} row must be verdict measured`);
+    assert.equal(row[2], "asm", `spec.md §10 ${name} row must be Prov asm`);
+    assert.match(row[1], /captures\/r2-mined-decompilation-2026-12-28\.json/, `${name} must name its capture`);
+  }
+  for (const [name, pattern] of [
+    ["false-angle multiplier", /false-angle/i],
     ["victory condition", /victory condition/i],
-  ];
-  for (const [name, pattern] of expectOurs) {
+  ]) {
     const row = rows.find((cells) => pattern.test(cells[0]));
     assert.ok(row, `spec.md §10 has no ${name} row`);
     assert.equal(row[3], "ours", `spec.md §10 ${name} row must be verdict ours`);
   }
+  const sudden = rows.find((cells) => /sudden death/i.test(cells[0]));
+  assert.equal(sudden[3], "adaptation");
+  assert.match(sudden[1], /jglim\/gunbound-server/);
   // The two facts stay facts.
   assert.equal(rows.find((cells) => /has HP/i.test(cells[0]))[3], "fact");
   assert.equal(
@@ -242,7 +253,7 @@ test("sudden death begins at the turn limit with both sides alive and applies it
   const soloResult = suddenDeathTick(turnLimit, [solo]);
   assert.equal(soloResult.active, false);
 
-  // spec.md §10 sudden-death row is ours.
+  // spec.md §10 sudden-death row is an adaptation naming the emulator.
   const spec = readFileSync(SPEC, "utf8");
   const section = spec.split(/^## 10\. /m)[1].split(/^## 11\. /m)[0];
   const row = section
@@ -250,7 +261,8 @@ test("sudden death begins at the turn limit with both sides alive and applies it
     .filter((line) => line.startsWith("|"))
     .map((line) => line.split("|").slice(1, -1).map((c) => c.trim()))
     .find((cells) => /sudden death/i.test(cells[0]));
-  assert.equal(row[3], "ours");
+  assert.equal(row[3], "adaptation");
+  assert.match(row[1], /jglim\/gunbound-server/);
 });
 
 // ---------------------------------------------------------------- 7. one constants block
