@@ -219,6 +219,15 @@ memory of how the last iteration got here.*
   25%/5%, Empower 33%, Toll 8%/33%, Undertow 25%; Windfall energy null.
   Cipher is a no-op flagged in `UNKNOWN_EFFECT_ITEMS` with a TODO naming
   unknowns.md; `applyItem` returns a new state and Cipher changes nothing.
+- **Our wire protocol lives only in `shared/protocol.js`.** `PROTOCOL_VERSION = 1`
+  on every message; the single `PROTOCOL` namespace holds `messages`,
+  `encode`/`decode`/`createMessage`, `weatherMask`, `ProtocolError`. The
+  ten types are split by direction: c2s intents (room join/team/ready/
+  itemLock/tankSelect, turn:shot) never carry HP/delay/order/damage; s2c
+  carries turn:order, turn:state (weatherMask, players) and battle:damage;
+  chat is both. Item lock is `room:itemLock`, not weather; `WEATHER_MASK`
+  has no item-lock bit. Unknown type/version/truncated/invalid payload
+  throw named `ProtocolError` with a code.
 
 ---
 
