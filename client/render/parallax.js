@@ -1,1 +1,77 @@
-// owned by B24 — the five layers
+// client/render/parallax.js
+//
+// Owned by B24 — the five parallax layers (style-bible §4).
+//
+// Parallax is DECORATION, NEVER INFORMATION (B24 criterion 3). The layer
+// stack takes the camera offset and the palette and nothing else — no
+// terrain grid, no mobile positions, no projectile positions, and no
+// import from `shared/` that carries game state. The vector elements are
+// B04's static art; the camera offset only shifts WHERE each layer is
+// drawn, never what it contains. Layer 3 is the playfield: terrain,
+// mobiles and projectiles live there (the only layer with crisp edges)
+// and are drawn by canvas2d's pass 3 — this module only asserts the
+// playfield's slot (scroll 1.00×, index 3).
+//
+// Style-bible §4's two hard rules:
+//   - the fight happens on layer 3;
+//   - layer 4 may occlude, but never a mobile in flight — any foreground
+//     element that would cross the playfield fades to 25 % alpha while a
+//     projectile is in the air.
+
+import { LAYER_BY_INDEX } from "../../art/src/parallax/index.js";
+
+/** The five scroll factors, back to front (style-bible §4's table). */
+export const SCROLL_FACTORS = Object.freeze([0.0, 0.15, 0.4, 1.0, 1.6]);
+export const LAYER_COUNT = SCROLL_FACTORS.length; // exactly five
+export const PLAYFIELD_INDEX = 3;
+export const NEAR_INDEX = 4;
+
+/** Style-bible §4: a foreground element fades to 25 % alpha while a
+ * projectile is in the air, so layer 4 can never hide a mobile in flight. */
+export const NEAR_FADE_ALPHA = 0.25;
+
+/** Four haze bands, between every pair of layers, stronger toward the
+ * back (style-bible §4): opacities non-increasing 0–1 → 3–4. */
+export const HAZE_BANDS = Object.freeze([
+  Object.freeze({ between: Object.freeze([0, 1]), opacity: 0.2 }),
+  Object.freeze({ between: Object.freeze([1, 2]), opacity: 0.16 }),
+  Object.freeze({ between: Object.freeze([2, 3]), opacity: 0.12 }),
+  Object.freeze({ between: Object.freeze([3, 4]), opacity: 0.08 }),
+]);
+
+/**
+ * Build the five-layer stack. Inputs: the camera offset and the palette —
+ * nothing else. Layer 3 (the playfield) carries no decorative elements;
+ * its gameplay content is drawn by canvas2d's pass 3. Layers 0/1/2/4
+ * take their static vector elements from B04's art.
+ */
+export function buildLayerStack({ camera, palette }) {
+  const layers = SCROLL_FACTORS.map((scroll, index) => {
+    const art = LAYER_BY_INDEX[index];
+    const offset = [camera.x * scroll, camera.y * scroll];
+    if (index === PLAYFIELD_INDEX) {
+      return Object.freeze({
+        index,
+        scroll,
+        role: "playfield",
+        gameplay: true,
+        elements: Object.freeze([]),
+        offset,
+      });
+    }
+    return Object.freeze({
+      index,
+      scroll,
+      role: art.role,
+      gameplay: false,
+      elements: art.elements,
+      offset,
+    });
+  });
+  return Object.freeze({ camera, palette, layers, haze: HAZE_BANDS });
+}
+
+/** Layer 4's alpha: 0.25 while a projectile is in flight, else 1.0. */
+export function nearLayerAlpha({ projectileInFlight }) {
+  return projectileInFlight ? NEAR_FADE_ALPHA : 1.0;
+}
