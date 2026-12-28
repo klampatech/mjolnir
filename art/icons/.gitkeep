@@ -1,0 +1,4 @@
+# This directory is part of the layout in docs/PLAN.md §2, and git does not
+# track empty directories - so this file exists to make the directory
+# survive a fresh checkout. The gate checks the layout out of the plan;
+# without this, the gate is red on every clean clone.
