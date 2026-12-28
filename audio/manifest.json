@@ -1,0 +1,162 @@
+{
+  "schema": "mjolnir/audio/manifest/1",
+  "synthesis": "node art/src/audio/synthesize.mjs",
+  "cues": [
+    {
+      "cue": "shotLaunch",
+      "file": "shot-launch.wav",
+      "category": "shot",
+      "bytes": 7982,
+      "sha256": "41fb9f11e5bac8c3aeb9f3fbff918a1f0788370217471050801a04731a9eea4d",
+      "sampleRate": 22050,
+      "channels": 1,
+      "bits": 16,
+      "durationSeconds": 0.18,
+      "provenance": "synthesized by art/src/audio/synthesize.mjs"
+    },
+    {
+      "cue": "impact",
+      "file": "impact.wav",
+      "category": "impact",
+      "bytes": 9746,
+      "sha256": "ebbb147e936b0b0c114b9158e334fe5084ab1939b65b23052ab6653db01f78fe",
+      "sampleRate": 22050,
+      "channels": 1,
+      "bits": 16,
+      "durationSeconds": 0.22,
+      "provenance": "synthesized by art/src/audio/synthesize.mjs"
+    },
+    {
+      "cue": "terrainCarve",
+      "file": "terrain-carve.wav",
+      "category": "terrain",
+      "bytes": 13274,
+      "sha256": "c290e5ea965bfad38020e0485c2ea12737527ed4f0aca3ee3a1aaac403ec6f67",
+      "sampleRate": 22050,
+      "channels": 1,
+      "bits": 16,
+      "durationSeconds": 0.3,
+      "provenance": "synthesized by art/src/audio/synthesize.mjs"
+    },
+    {
+      "cue": "wind",
+      "file": "wind.wav",
+      "category": "ambient",
+      "bytes": 22094,
+      "sha256": "ab4c1e97d48099b2171c03d1b88449b448dd66b0f58776bc2a54ddc254c6faa9",
+      "sampleRate": 22050,
+      "channels": 1,
+      "bits": 16,
+      "durationSeconds": 0.5,
+      "provenance": "synthesized by art/src/audio/synthesize.mjs"
+    },
+    {
+      "cue": "ui",
+      "file": "ui.wav",
+      "category": "ui",
+      "bytes": 3572,
+      "sha256": "2d6f5290bdde007b2289d42f2a630beb1ccbca914d79625c894d9c290053f691",
+      "sampleRate": 22050,
+      "channels": 1,
+      "bits": 16,
+      "durationSeconds": 0.08,
+      "provenance": "synthesized by art/src/audio/synthesize.mjs"
+    },
+    {
+      "cue": "Beacon",
+      "file": "beacon.wav",
+      "category": "weather",
+      "bytes": 12832,
+      "sha256": "73728ca1de265c390d781fe216d84d28e23d996b283e49142006db2c0dadc968",
+      "sampleRate": 22050,
+      "channels": 1,
+      "bits": 16,
+      "durationSeconds": 0.29,
+      "provenance": "synthesized by art/src/audio/synthesize.mjs"
+    },
+    {
+      "cue": "Cyclone",
+      "file": "cyclone.wav",
+      "category": "weather",
+      "bytes": 11950,
+      "sha256": "ad0b4254901ac45d156d25512265a7e00414545bcb71eff30ed7a8b212007775",
+      "sampleRate": 22050,
+      "channels": 1,
+      "bits": 16,
+      "durationSeconds": 0.27,
+      "provenance": "synthesized by art/src/audio/synthesize.mjs"
+    },
+    {
+      "cue": "Arc",
+      "file": "arc.wav",
+      "category": "weather",
+      "bytes": 11068,
+      "sha256": "5e5df662e626077673382e0a071eb53d905a2bb9a833daec2babcda87ed1f42b",
+      "sampleRate": 22050,
+      "channels": 1,
+      "bits": 16,
+      "durationSeconds": 0.25,
+      "provenance": "synthesized by art/src/audio/synthesize.mjs"
+    },
+    {
+      "cue": "Gale",
+      "file": "gale.wav",
+      "category": "weather",
+      "bytes": 13274,
+      "sha256": "0718bb8394dfcd202dbcd583c53f8d75bd6f98be7a1a9ae106d733521a3053c9",
+      "sampleRate": 22050,
+      "channels": 1,
+      "bits": 16,
+      "durationSeconds": 0.3,
+      "provenance": "synthesized by art/src/audio/synthesize.mjs"
+    },
+    {
+      "cue": "Warden",
+      "file": "warden.wav",
+      "category": "weather",
+      "bytes": 12390,
+      "sha256": "bf0e5b333384de57ead1b440522f00b5655bd090aa17c26b2c164819ab41c441",
+      "sampleRate": 22050,
+      "channels": 1,
+      "bits": 16,
+      "durationSeconds": 0.28,
+      "provenance": "synthesized by art/src/audio/synthesize.mjs"
+    },
+    {
+      "cue": "Nightsong",
+      "file": "nightsong.wav",
+      "category": "weather",
+      "bytes": 10628,
+      "sha256": "d730fc0f3115d1e9a40d46ae74e2c9cf97246388d5df7e7c76f126f3b77a4868",
+      "sampleRate": 22050,
+      "channels": 1,
+      "bits": 16,
+      "durationSeconds": 0.24,
+      "provenance": "synthesized by art/src/audio/synthesize.mjs"
+    },
+    {
+      "cue": "Umbra",
+      "file": "umbra.wav",
+      "category": "weather",
+      "bytes": 11950,
+      "sha256": "65c7c93750853df21190c37135b2bbb157c871be009cc687cdf7ea8d88cc0740",
+      "sampleRate": 22050,
+      "channels": 1,
+      "bits": 16,
+      "durationSeconds": 0.27,
+      "provenance": "synthesized by art/src/audio/synthesize.mjs"
+    },
+    {
+      "cue": "turnWarning",
+      "file": "turn-warning.wav",
+      "category": "timer",
+      "bytes": 13274,
+      "sha256": "ce2d52d76ba82c033e0fcc3807e86950855a26da6225bfc102a7e1ff587dc16f",
+      "sampleRate": 22050,
+      "channels": 1,
+      "bits": 16,
+      "durationSeconds": 0.3,
+      "provenance": "synthesized by art/src/audio/synthesize.mjs"
+    }
+  ]
+}
