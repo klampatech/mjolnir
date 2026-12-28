@@ -1,0 +1,24 @@
+{
+  "id": "world-accents",
+  "viewBox": [0, 0, 1280, 720],
+  "shapes": [
+    {
+      "name": "wind-streak-neutral",
+      "path": "M120 180 C220 160 340 200 480 176 L480 190 C340 214 220 174 120 194 Z",
+      "fill": "accent.neutral",
+      "fillRule": "nonzero"
+    },
+    {
+      "name": "danger-ring",
+      "path": "M640 180 m-34 0 a34 34 0 1 0 68 0 a34 34 0 1 0 -68 0 Z M640 180 m-22 0 a22 22 0 1 0 44 0 a22 22 0 1 0 -44 0 Z",
+      "fill": "accent.danger",
+      "fillRule": "evenodd"
+    },
+    {
+      "name": "heal-cross",
+      "path": "M840 310 h16 v-24 h20 v24 h16 v20 h-16 v24 h-20 v-24 h-16 Z",
+      "fill": "accent.heal",
+      "fillRule": "nonzero"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "id": "silhouette-layers",
+  "viewBox": [0, 0, 1280, 720],
+  "shapes": [
+    {
+      "name": "far-ridge",
+      "path": "M0 470 L160 400 L320 440 L480 360 L640 420 L800 380 L960 430 L1120 370 L1280 410 V620 H0 Z",
+      "fill": "fill.far",
+      "fillRule": "nonzero"
+    },
+    {
+      "name": "mid-ridge",
+      "path": "M0 560 L200 480 L380 530 L560 470 L760 540 L940 490 L1120 530 L1280 500 V720 H0 Z",
+      "fill": "fill.mid",
+      "fillRule": "nonzero"
+    }
+  ]
+}
