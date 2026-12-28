@@ -18,6 +18,6 @@ bead: B02
 | 9 | MANUAL — the built assets render as the style bible describes: flat value planes, near-black foregrounds against a warm layered sky, no interior detail in the foreground. **This box has no GPU; the render was not seen here and is not claimed.** | MANUAL | MANUAL — this box has no GPU; no render was produced or seen, and no visual fidelity is claimed. Only the structural gate (vector path data, palette tokens, fill rules) was verified. |
 
 **Gate:** `./scripts/gate.sh` — PASS green
-**PR:** ☐ opened, url:
-**Merge sha:** ☐ pending
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/6
+**Merge sha:** `19d0cc27c68f5c4671e06f8f1d290256947a914a`
 **Verdict:** ☑ closed — criteria 1–8 PASS, verified by `node --test tests/` (12/12) and `./scripts/gate.sh` green; criterion 9 is MANUAL and not claimed.
