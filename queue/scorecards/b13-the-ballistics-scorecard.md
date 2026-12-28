@@ -17,8 +17,8 @@ bead: B13
 | 8 | the module is deterministic: a source-scan test asserts no `Date.now()` and no `Math.random()` in `shared/ballistics.js`, and the same inputs give the same state across two runs | PASS | PASS — test 8 source-scans `shared/ballistics.js` for clock/random calls and references (none), and runs two `createProjectile` + `advanceProjectile(..., 75)` states from identical inputs and deep-equals them; `launchVelocity` and `acceleration` are also repeat-equal. |
 
 **Gate:** `./scripts/gate.sh` — PASS green (unit suite 67/67; table invariants 36/36; spec layout, watchdog drift, law and syntax all ok)
-**PR:** ☐ opened, url: (recorded after opening)
-**Merge sha:** ☐ pending
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/23
+**Merge sha:** `4c0f0bb7b67eda1d3b9ceb1b4db6122fa33d85b3`
 **Verdict:** ☑ closed — every criterion PASS; the gate is green.
 
 ## Decisions taken
