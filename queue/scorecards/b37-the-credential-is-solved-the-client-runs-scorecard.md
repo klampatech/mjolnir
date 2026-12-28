@@ -3,7 +3,7 @@
 **Bead:** `queue/b37-the-credential-is-solved-the-client-runs.md`
 bead: B37
 **Lane:** infra · **Tier:** 1 · **Depends on:** B30
-**Status:** rows ticked; merge sha recorded in the follow-up docs commit
+**Status:** closed
 
 | # | Criterion | Status | Evidence |
 |---|---|---|---|
@@ -17,9 +17,9 @@ bead: B37
 | 8 | the gate is green | PASS | PASS — `./scripts/gate.sh` green at the committed tree: unit suite (incl. `tests/b37-credential.test.mjs` 4/4), table invariants 36/36, spec layout, watchdog drift, law, syntax. Local CI re-runs the gate at the PR head sha before merge. |
 
 **Gate:** `./scripts/gate.sh` — PASS green (suite incl. B37 4/4; ~16 s)
-**PR:** ☐ opened — url: (recorded in the follow-up docs commit)
-**Merge sha:** — (recorded in the follow-up docs commit)
-**Verdict:** ☐ closed — recorded in the follow-up docs commit
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/83
+**Merge sha:** `feb0eb98a0002290735fa6fbf4cbe8ecfcc12d6a`
+**Verdict:** ☑ closed — all 8 criteria PASS; `./scripts/gate.sh` green at PR head `16616744099f8d564d04ee6ce3f9fcd01ec05359`; merged with a merge commit `feb0eb98a0002290735fa6fbf4cbe8ecfcc12d6a`.
 
 **Decisions taken:**
 - **The concurrent chromium noise is recorded, not filtered.** A background headless chromium (this box's browser agent) put its windows in the `:92` xwininfo list and its log lines leaked into the captured `client_output` during the run. The capture records what the tool saw, unfiltered — filtering it would be editing the measurement. The classification is unaffected: `gunbound_window=false`, `login_state=never_arrived`, `failure_kind=failed_before_window` all derive from the wine/d3d diagnostics and the world-server log, not from the chromium lines.
