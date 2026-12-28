@@ -131,6 +131,19 @@ memory of how the last iteration got here.*
   and palette-token vector elements; layer 4 is split into separate
   `occludable: true` elements with `projectileFadeAlpha: 0.25` so the
   renderer can fade foreground elements while a projectile is in flight.
+- **The UI kit renders through an injectable `doc`, with family-namespaced
+  ids.** `art/src/ui/base.js` mints `ui-<family>-<n>` namespaces so every
+  component instance gets unique ids; colours are set only via
+  `setTokenStyle(el, prop, token)` → `palette.resolve(token)` (no hex or
+  `rgb()` literals in `art/src/ui/`). Components are testable in plain node
+  with a tiny fake `document` whose elements have `style`, `listeners`
+  arrays and `attributes`.
+- **Value bars and the accent budget are runtime rules.** `VALUE_BAR_PRESETS`
+  fixes HP 0–1200, shield 0–300, delay 0–2000 and wind −26..+26; only wind is
+  bidirectional/signed (`data-direction` left/right/calm, signed text).
+  Bars render a flat fill + 1 px separator with `backgroundImage: "none"` and
+  `boxShadow: "none"`. `createAccentBudget()` caps saturated accents at 3 and
+  demotes a fourth request to `accent.neutral` with `granted: false`.
 
 ---
 
