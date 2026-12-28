@@ -38,6 +38,24 @@
 - **The gate must stay under 30 seconds.** A slow gate turns the loop into a token pump.
 - **Never commit failing checks.** If the checks fail, fix them or stop.
 
+## A criterion that names a tool is checked WITH that tool
+
+**If a criterion says "a headless browser", the check runs in a headless
+browser.** Not in node, not in a stub, not in a stand-in that happens to
+have the right shape. A row that names a tool and was checked with
+something else is a **FAIL**, not a PASS — it is not a near-miss, it is a
+different claim.
+
+**And the test must FAIL when the tool is unavailable.** A test that skips
+when the browser cannot launch reports nothing and looks green. A test that
+fails tells the truth, and the truth is the thing that costs an hour
+instead of a day.
+
+This is not a detail: B33 was closed against a test that used no browser
+at all — the evidence even claimed "a machine check in headless Chromium" —
+and a real browser then could not load the game, because `shared/data.js`
+imports `node:fs`.
+
 ## The scorecard is the contract
 
 - Every bead has a scorecard at `queue/scorecards/<bead-id>-<slug>-scorecard.md`.
