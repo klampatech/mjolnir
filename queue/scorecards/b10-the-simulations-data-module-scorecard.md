@@ -15,8 +15,8 @@ bead: B10
 | 6 | the two modules are deterministic: a source-scan test asserts `shared/data.js` and `shared/protocol.js` contain no `Date.now()` and no `Math.random()` | PASS | PASS — the source-scan test reads both files and asserts neither `Date.now()` nor `Math.random()` (call or reference) appears; both files also avoid a clock/random source entirely and import only `node:fs`/`node:path`/`node:url` plus each other. |
 
 **Gate:** `./scripts/gate.sh` — PASS green (unit suite 7/7; table invariants 36/36; spec layout, watchdog drift, law and syntax all ok)
-**PR:** ☐ opened, url: (recorded after opening)
-**Merge commit:** (recorded after merge)
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/9
+**Merge sha:** `b3f48403c771da9c550c97a00bed52d591a2e537`
 **Verdict:** ☑ closed — every criterion PASS; the gate is green.
 
 ## Decisions taken
