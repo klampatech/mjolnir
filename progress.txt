@@ -321,6 +321,28 @@ memory of how the last iteration got here.*
   shield-less rows render an empty "—" state. The spec line "every
   mobile has a shield" is NOT true of the table — bind to the table,
   never invent a maximum.
+- **The room screen binds server state and emits intents without
+  assuming success.** `client/ui/room.js` renders the roster (≤8),
+  teams, tank select, team change, item lock, ready and map picker from
+  the state it is given; its actions (changeTeam/toggleReady/
+  toggleItemLock/selectTank) emit protocol intents and mutate nothing
+  locally — the roster re-renders from the server's authoritative reply.
+  The item lock is a MATCH-SETUP toggle (`room:itemLock`), never a
+  weather event: no weather message is emitted by the control and the
+  weather bitmask is untouched (spec.md §1, §8.1).
+- **Intents are outbound-only via `createMessage`.** The B19 protocol
+  table validates fields; the c2s room intents (team/ready/itemLock/
+  tankSelect) carry no HP/delay/damage, and weather rides the s2c
+  `turn:state` mask — the item-lock control never touches it.
+- **Tank silhouettes resolve by typeId, never by name.**
+  `silhouetteForTypeId(typeId)` looks `MOBILES` up by typeId; tank
+  options are keyed on `data-type-id` and labelled with `ourName`, and
+  the map picker lists the 11 `MAPS` our-names — original names appear
+  nowhere (a lookaround scan of both modules is clean).
+- **The account screens are read-only and non-commercial.**
+  `renderAccount` renders `options.meta` exactly as supplied and never
+  mutates local state; sign-in offers the GitHub + Google OAuth pair;
+  there is no purchase or cash surface (spec.md §11, legal-stance §1).
 
 ---
 
