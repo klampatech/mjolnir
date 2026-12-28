@@ -3,7 +3,7 @@
 **Bead:** `queue/b28-the-public-host-and-the-tailnet-dev-host.md`
 bead: B28
 **Lane:** infra · **Tier:** 4 · **Depends on:** B23, B26
-**Status:** open
+**Status:** closed
 
 | # | Criterion | Status | Evidence |
 |---|---|---|---|
@@ -19,9 +19,9 @@ bead: B28
 | 10 | after the deploy the public URL serves the client shell (200, `text/html`) and the health endpoint answers 200 — tailnet leg machine-checkable; the public-internet leg is MANUAL | PASS (tailnet leg) / MANUAL (public leg) | `B28.10`: starts the server and reads back — `GET /` → 200 `text/html` (the client shell) and `GET /health` → 200 `{"status":"ok"}`. The public-internet leg is MANUAL: this box may not have a public address or DNS name; the tailnet leg is the automated gate and the rest of the bead ships without it. The render/public reach was not verified here and is not claimed. |
 
 **Gate:** `./scripts/gate.sh` — PASS green (unit suite incl. `tests/b28-deploy.test.mjs` 11/11; table invariants; spec layout; watchdog drift; law; syntax)
-**PR:** ☐ opened, url: (recorded after opening)
-**Merge sha:** ☐ pending
-**Verdict:** ☐ pending — recorded with the merge sha.
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/61
+**Merge sha:** `53f6707b0edb5a6ce6b8cefa8181fdaac4404513`
+**Verdict:** ☑ closed — criteria 1–9 PASS (verified by `node --test tests/` 214/214 and `./scripts/gate.sh` green at the PR head `ea1e7dd`); criterion 10's tailnet leg PASS and its public-internet leg is MANUAL — not verified here, not claimed. Merged with a merge commit.
 
 ## Decisions taken
 
