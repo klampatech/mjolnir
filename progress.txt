@@ -237,6 +237,16 @@ memory of how the last iteration got here.*
   itemLock (item lock never consults weather), and the server-owned `turn`
   counter changes only via `advanceTurn()`; `GameServer.receive` strips
   extra fields so a client turn number is ignored.
+- **Client shell is pure state + guarded renderer selection; net is a thin join
+  client.** `client/app.js` exports `createShell/createShellState`,
+  `applyServerMessage` (replaces derived room fields solely from server
+  state; `serverState` is exactly the message), `fireIntent`/`createMessage`
+  intent with no state change, and `selectRenderer` (2D default; missing or
+  throwing three falls back to 2D identically; art dirs only via guarded
+  dynamic import). `client/net.js` sends protocol room:join on open and
+  rejects named `NetworkError` codes. `client/boot.js` auto-boots only
+  with a real browser DOM; importing shell modules in node does no network
+  call and has no clock branch.
 
 ---
 

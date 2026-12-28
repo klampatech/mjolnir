@@ -1,6 +1,22 @@
 <!doctype html>
-<!-- owned by B23 (the client shell) -->
+<!-- owned by B23 (the client shell and the network layer) -->
 <html lang="en">
-<head><meta charset="utf-8"><title>Mjolnir</title></head>
-<body><div id="app"></div></body>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mjolnir</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #120C16; color: #FFF1C9; }
+    #app { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px; }
+    #game-canvas { display: block; max-width: 100%; height: auto; touch-action: none; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <canvas id="game-canvas" width="1280" height="720" aria-label="Mjolnir game canvas"></canvas>
+    <div id="room-mount"></div>
+    <div id="hud-mount"></div>
+  </div>
+  <script type="module" src="./boot.js"></script>
+</body>
 </html>

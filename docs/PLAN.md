@@ -62,7 +62,7 @@ mjolnir/
 │   └── db.js                  persistence
 ├── client/
 │   ├── index.html
-│   ├── app.js                 bootstrap
+│   ├── app.js                 shell state + view logic (B23)
 │   ├── boot.js                the boot sequence (B23)
 │   ├── net.js                 the websocket client
 │   ├── render/
