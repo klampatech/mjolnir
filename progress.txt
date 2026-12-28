@@ -28,6 +28,17 @@ memory of how the last iteration got here.*
   `npm install` to start is a game that does not start.
 - **The gate is the authority.** `./scripts/gate.sh`. Hosted CI never goes
   green on this account; a red hosted run is not a regression.
+- **OAuth state is a server-side nonce, single-use, consumed before the code
+  exchange.** Pair it with an HttpOnly pending cookie; never trust a state
+  echoed only from the client. Sessions are opaque server-side ids with
+  `HttpOnly; SameSite=Lax` cookies. Keep provider tokens out of every client
+  payload via a fixed allow-list projection (`toPublicAccount`).
+- **A file-backed store that re-reads the file on every access has no cache
+  to go stale.** `server/db.js` `AccountStore` reads JSON from disk every
+  time (atomic temp+rename writes), so a fresh instance proves persistence.
+- **Never commit account state:** runtime accounts live in `data/` (ignored);
+  tests pass a temp path, and scan `server/` for payment-shaped tokens so a
+  future change cannot quietly add a commercial surface.
 
 ---
 
