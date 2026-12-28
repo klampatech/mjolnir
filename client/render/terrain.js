@@ -42,21 +42,21 @@ export function terrainSurfacePath(heights, cell = CELL) {
 }
 
 /**
- * The playfield terrain treatment: the near-black body, a 1 px rim on
- * the lit side (the seat colour of whoever is closest — passed in as
- * plain data), and the soft haze bounce along the top edge. The lit side
- * is derived from the key light's vector (one source of truth).
+ * The playfield terrain treatment: the near-black body, a 2 px rim on
+ * the lit side in the KEY LIGHT's colour (never a seat colour — style-bible
+ * §3.3), and the soft haze bounce along the top edge. The lit side is
+ * derived from the key light's vector (one source of truth).
  */
-export function terrainRender(heights, lighting, seatColor) {
+export function terrainRender(heights, lighting) {
   const surface = terrainSurfacePath(heights);
   return Object.freeze({
     body: terrainSilhouettePath(heights),
     rim: Object.freeze({
       path: surface,
-      side: lighting.key.vector[0] >= 0 ? "right" : "left",
-      width: 1,
+      side: lighting.side ?? (lighting.key.vector[0] >= 0 ? "right" : "left"),
+      color: lighting.key.color,
+      width: 2,
     }),
     bounce: Object.freeze({ path: surface, alpha: TOP_BOUNCE_ALPHA, width: 2 }),
-    seatColor,
   });
 }

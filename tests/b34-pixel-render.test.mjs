@@ -99,11 +99,13 @@ const STATES = {
     ],
     projectiles: [],
   },
-  // Flat terrain, Spring-green seat colour so the rim is unmistakable
-  // against the warm sky. Default sun (880, 500) puts the key light's
-  // vector x < 0 → side "left".
+  // Flat terrain on the night ramp (progress 1) so the key-light rim is
+  // unmistakable. Spring-green seat colour is set on purpose — the rim
+  // must NOT take it (B36: the rim carries the light, never a seat colour).
+  // Default sun (880, 500) puts the key light's vector x < 0 → side "left".
   rimLeft: {
     ...BASE,
+    progress: 1,
     seatColor: "#00E88F",
     mobiles: [],
     projectiles: [],
@@ -111,6 +113,7 @@ const STATES = {
   // Sun on the left of the anchor → key vector x > 0 → side "right".
   rimRight: {
     ...BASE,
+    progress: 1,
     seatColor: "#00E88F",
     mobiles: [],
     projectiles: [],
@@ -133,7 +136,10 @@ async (states) => {
   const isRed = ([r, g, b]) => r > 200 && g < 120 && b > 50 && b < 140 && r - g > 100;
   const isAzure = ([r, g, b]) => b > 180 && r < 150 && g > 80 && g < 190 && b - r > 80;
   const isDark = ([r, g, b]) => r < 100 && g < 100 && b < 100;
-  const isRim = ([r, g, b]) => g > r + 20 && g > b + 15 && g > 90;
+  // The key light's warm #FFD166 rim after the 16% haze bounce and 8% haze
+  // band composites to (255, 204, 95) over the flat terrain. A seat-colour
+  // rim (the old behaviour) is green and never matches this.
+  const isRim = ([r, g, b]) => Math.hypot(r - 255, g - 204, b - 95) < 20;
 
   const report = { pixelRead: 'canvas.getImageData', states: {} };
 

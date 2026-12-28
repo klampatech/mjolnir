@@ -19,6 +19,28 @@
 export const KEY_INTENSITY = 1.0;
 export const FILL_INTENSITY = 0.35;
 
+/** The key light's colour: warm neutral in clear weather, cool under
+ * active weather (overcast, storm, eclipse). THE RIM CARRIES THE LIGHT,
+ * NEVER A SEAT COLOUR (style-bible §3.3). */
+export const KEY_COLOR_CLEAR = "#FFD166";
+export const KEY_COLOR_WEATHERED = "#5A4A6A";
+
+/** True when the weather mask/name means the scene is re-lit (overcast,
+ * storm, eclipse). The renderer receives the protocol weather mask as a
+ * number (0 = clear); plain names are accepted for callers/tests. */
+export function isWeatherActive(weather) {
+  if (typeof weather === "string") {
+    const name = weather.trim().toLowerCase();
+    return name !== "" && name !== "clear" && name !== "none";
+  }
+  return Boolean(weather);
+}
+
+/** The key light's colour for a weather state. */
+export function keyColorFor(weather = 0) {
+  return isWeatherActive(weather) ? KEY_COLOR_WEATHERED : KEY_COLOR_CLEAR;
+}
+
 /** The scene anchor the key light points at: the world's centre
  * (1280×720 — the fixed playfield of shared/terrain.js). */
 const ANCHOR = Object.freeze([640, 360]);
@@ -37,12 +59,18 @@ function normalize(v) {
  */
 export function createLighting({ sun = DEFAULT_SUN, weather = 0 } = {}) {
   const keyVector = normalize([ANCHOR[0] - sun.x, ANCHOR[1] - sun.y]);
+  const side = keyVector[0] >= 0 ? "right" : "left";
   return Object.freeze({
-    key: Object.freeze({ vector: keyVector, intensity: KEY_INTENSITY }),
+    key: Object.freeze({
+      vector: keyVector,
+      intensity: KEY_INTENSITY,
+      color: keyColorFor(weather),
+    }),
     fill: Object.freeze({
       vector: [-keyVector[0], -keyVector[1]],
       intensity: FILL_INTENSITY,
     }),
+    side,
     weather,
   });
 }

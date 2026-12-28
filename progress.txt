@@ -448,6 +448,22 @@ memory of how the last iteration got here.*
 - **Freshness without mutating the builder:** copy `art/mobiles/*.json` plus
   `art/src/mobiles/build.mjs` into a temp mirror of the relative path and
   byte-compare the regenerated modules with the committed ones.
+- **The rim is light, not a label.** `lighting.js` owns `key.color` +
+  `keyColorFor(weather)` (clear `#FFD166`, active weather `#5A4A6A`; the app
+  passes the protocol `weatherMask`, 0 = clear). `terrainRender(heights,
+  lighting)` no longer takes the seat colour; its rim is 2 px wide so the
+  stroked edge lands full-coverage instead of two 50% antialias rows (warm
+  rim composites to `(255,204,95)`, cool to `(126,100,99)` after 16% bounce
+  + 8% haze).
+- **Mobile rim is clipped to the lit half of the mobile's own viewBox.** A
+  mobile can be anywhere, so clip local `[0,0,32,48]` or `[32,0,32,48]`
+  after the `at` translate (`clipRect` on the stroke command) rather than
+  using the terrain's world half. Emit rim strokes BEFORE the silhouette
+  fills (the fill covers the inner half, leaving a 1 px outer edge, and
+  internal bore seams vanish) and BEFORE the accent fill/keyline (so the
+  splash never receives rim light). The pixel tests read the real canvas
+  via `tests/browser/pixel_probe.py` and classify rim pixels by the key
+  colour's composited RGB, not by a seat hue.
 
 ## 2026-12-28 — bead 00j — the 1:1 spec, the tables, the unknowns, the law
 
