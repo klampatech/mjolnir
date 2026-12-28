@@ -16,8 +16,8 @@ bead: B11
 | 7 | a consumed turn writes `0xffffffff` into that player's delay cell and the sort treats it as last: a test asserts the sentinel value is written on consumption and that the player sorts behind everyone with a finite delay | PASS | PASS — `shared/delay.js` exports `CONSUMED_DELAY = 0xffffffff` and `consumeTurn(delays, player)` (mutates the cell in place, returns the sentinel). Test 7 asserts `CONSUMED_DELAY === 0xffffffff`, `consumeTurn` writes `0xffffffff` to slot 2's cell, the re-sorted order puts slot 2 last (`[1,0,2]`), and even a finite `0xfffffffe` sorts ahead of the sentinel (`[2,0,1]`). |
 
 **Gate:** `./scripts/gate.sh` — PASS green (unit suite 35/35; table invariants 36/36; spec layout, watchdog drift, law and syntax all ok)
-**PR:** ☐ opened, url: (recorded after opening)
-**Merge sha:** ☐ pending
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/13
+**Merge sha:** `d6eb1a997b97775018da75a003672bf3936c44ac`
 **Verdict:** ☑ closed — every criterion PASS; the gate is green.
 
 ## Decisions taken
