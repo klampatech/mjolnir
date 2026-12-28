@@ -16,8 +16,8 @@ bead: B16
 | 7 | wind enters the same acceleration as gravity: a test asserts that with the wind force at 0 the acceleration equals the gravity term alone, and that at angle 90 the wind's contribution appears in the vertical acceleration — the same accumulator, not a second force | PASS | PASS — test 7 uses B13's `acceleration(gravity, windForce, windAngle)`: with wind force 0 at angle 90 it deep-equals `{x:0, y:q(98·256,100)}` (gravity alone); with wind 10 at angle 90, `ax === 0`, `ay` changes and equals `q((98-10)·256,100)`; a horizontal wind at angle 0 enters `ax` and leaves `ay` at the gravity term. |
 
 **Gate:** `./scripts/gate.sh` — PASS green (unit suite 113/113; table invariants 36/36; spec layout 92 rows, watchdog drift, law and syntax all ok)
-**PR:** ☐ opened, url: (recorded after opening)
-**Merge sha:** ☐ pending
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/35
+**Merge sha:** `ca893b9a677f989bf3139970bae6f942dc616a05`
 **Verdict:** ☑ closed — every criterion PASS; the gate is green.
 
 ## Decisions taken
