@@ -15,8 +15,8 @@ bead: B18
 | 6 | the effects are structured, not hard-coded into the turn loop: a test asserts every item except Cipher exposes a declared effect kind, and that applying an item produces a state change described by that kind | PASS | PASS — `EFFECT_KINDS` declares the nine kinds (`shotTwice`, `teleport`, `teamSwap`, `damageBonus`, `energyUp`, `windReverse`, `powerForTurn`, `lightningOnLand`, `buriedBonus`); every non-Cipher item has an `effectKind` in that list and frozen `params`. `applyItem(item, state)` clones state, applies by `effectKind` switch and records `{itemId, effectKind, params}` in `appliedEffects`. Test 6 asserts each item's kind and the matching state field change, and that Cipher has no kind. |
 
 **Gate:** `./scripts/gate.sh` — PASS green (unit suite 136/136; table invariants 36/36; spec layout 92 rows, watchdog drift, law and syntax all ok)
-**PR:** ☐ opened, url: (recorded after opening)
-**Merge sha:** ☐ pending
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/41
+**Merge sha:** `77ba248e93b8523a02cb9c63a4829fb7ec28fa99`
 **Verdict:** ☑ closed — every criterion PASS; the gate is green.
 
 ## Decisions taken
