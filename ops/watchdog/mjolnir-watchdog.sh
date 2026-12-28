@@ -62,6 +62,18 @@ MAX_OUTPUT_TOKENS=65536 # the harness's own max_tokens for the lane (M3 thinks
                         # for tens of thousands of tokens; the Claude Code
                         # default of 32000 truncates the ANSWER away)
 QUOTA_URL="http://127.0.0.1:8789/v1/keys"   # the lane's model pool (MiniMax)
+# The FALLBACK model: the Mac mini's imprint qwen4. The router on :8100
+# carries the LIVE model id (/active); LM Studio on :1234 carries the
+# Anthropic wire, which is what Claude Code speaks - so the SAME harness
+# keeps working and only the endpoint changes.
+MACMINI_ROUTER="http://172.27.217.196:8100"
+MACMINI_LMSTUDIO="http://172.27.217.196:1234"
+# Tone's window: the Mac mini's GPU belongs to Tone's fork bot from 08:00
+# to 12:00 CST, WEEKDAYS ONLY. Inside it the box is not ours and contention
+# is expected; outside it the same symptoms are a fault.
+TONE_WINDOW_START=8
+TONE_WINDOW_END=12
+ROUTE_FILE="$STATE_DIR/route"
 QUOTA_FLOOR=5          # percent of the window left below which we do NOT start a turn
 
 mkdir -p "$STATE_DIR"
@@ -244,22 +256,19 @@ pcts = [p for p in pcts if isinstance(p, (int, float))]
 # error, so the question is not whether the worst key is empty but whether the
 # pool can still serve: one key above the floor is enough. Gating on the worst
 # key parks the lane while a healthy key sits idle.
-print(max(pcts) if pcts else '')
+# EVERY KEY LOCKED IS NOT "unreadable" - it is EXHAUSTED, which is a
+# DIFFERENT answer: an exhausted pool means fall back to the Mac mini, while
+# an unreadable pool means fail closed and park. Reading them as the same
+# thing parks the lane when it could have kept working.
+print(max(pcts) if pcts else 'exhausted')
 ")
   [ -n "$pct" ] || return 2
+  # Every key locked: the pool CANNOT serve. That is exhaustion, not a read
+  # failure, and the fallback handles it.
+  [ "$pct" = "exhausted" ] && return 1
   [ "$pct" -ge "$QUOTA_FLOOR" ] || return 1
   return 0
 }
-quota_rc=0; quota_ok || quota_rc=$?
-if [ "$quota_rc" = "1" ]; then
-  log "decision: quota below the floor — not prompting"
-  esc "quota" "the pool behind the mjolnir $LANE lane is nearly exhausted — the lane is parked, not dead"
-  exit 0
-elif [ "$quota_rc" = "2" ]; then
-  log "decision: quota UNREADABLE — not prompting (fail closed)"
-  esc "quota-unreadable" "the pool quota behind the mjolnir $LANE lane could not be read — the lane is parked"
-  exit 0
-fi
 
 # --- pick the next bead ------------------------------------------------------
 # A bead is done when its scorecard is all-PASS on main or on its own branch.
@@ -356,7 +365,7 @@ bead_deps() {
     | sed 's/.*\*\*Depends on:\*\*//' | tr ',' ' '
 }
 
-NEXT_BRIEF=""; NEXT_SC=""; NEXT_BEAD=""
+NEXT_BRIEF=""; NEXT_SC=""; NEXT_BEAD=""; BLOCKED_BY=""; BLOCKED_DEPS=""
 for brief in $(ls queue/b*.md 2>/dev/null | sort); do
   bname=$(basename "$brief" .md)
   sc="queue/scorecards/${bname}-scorecard.md"
@@ -372,12 +381,28 @@ for brief in $(ls queue/b*.md 2>/dev/null | sort); do
   done
   if [ -n "$unmet" ]; then
     log "held: bead $bead is waiting on$unmet"
+    # Remember it: a lane whose beads are all BLOCKED is not a lane that is
+    # done. It is a lane waiting on another lane.
+    BLOCKED_BY="$BLOCKED_BY $bead"
+    BLOCKED_DEPS="$BLOCKED_DEPS $bead:$unmet"
     continue
   fi
   NEXT_BRIEF="$brief"; NEXT_SC="$sc"; NEXT_BEAD="$bead"; break
 done
 
 if [ -z "$NEXT_BRIEF" ]; then
+  # A lane whose beads are all DEPENDENCY-BLOCKED is not finished - it is
+  # waiting on another lane. Saying "every bead is all-PASS" is a lie that
+  # sends a human looking for work that is already done, and hides the real
+  # blocker: the lane the beads are waiting on.
+  if [ -n "$BLOCKED_BY" ]; then
+    log "decision: status=${STATUS:-none} age=${AGE}s busy=${BUSY} action=queue-blocked pane=$PANE blocked=[$BLOCKED_BY]"
+    printf '%s' "$(now)" >"$STATE_DIR/queue_empty_since"
+    if [ -f "$STATE_DIR/reported_queue_blocked" ]; then exit 0; fi
+    printf '%s' "$(now)" >"$STATE_DIR/reported_queue_blocked"
+    esc "queue-blocked" "the mjolnir $LANE lane has no runnable bead: every $LANE bead is waiting on another lane's work — blocked beads:$BLOCKED_BY, and what they wait for:$BLOCKED_DEPS. It resumes by itself when those land."
+    exit 0
+  fi
   log "decision: status=${STATUS:-none} age=${AGE}s busy=${BUSY} action=queue-empty pane=$PANE"
   printf '%s' "$(now)" >"$STATE_DIR/queue_empty_since"
   # 3 consecutive empty ticks (3 minutes) => report once, then stay quiet
@@ -416,6 +441,145 @@ rotate_agent() {
   esc "rotate" "the mjolnir $LANE lane could not restart its agent after a session rotation"
   return 1
 }
+
+# --- the model route ---------------------------------------------------------
+# The lane runs on ONE model at a time. The route is recorded in the lane's
+# state dir, so a rotation cannot silently change the model the lane is
+# working on.
+#
+#   pool    DeepSeek-Flash through the MiniMax key proxy on :8789
+#   macmini the Mac mini's imprint qwen4 through LM Studio's Anthropic wire
+#
+# The Mac mini is NOT always available: its GPU belongs to Tone's fork bot
+# 08:00-12:00 CST on weekdays. Then the lane parks, because a park is
+# honest and a turn that cannot finish is not.
+
+# Tone's window. WEEKDAYS ONLY - the window is Mon-Fri, not daily.
+in_tone_window() {
+  local h dow
+  h=$(TZ=America/Chicago date +%H); h=$((10#$h))
+  dow=$(TZ=America/Chicago date +%u)     # 1=Mon .. 7=Sun
+  [ "$dow" -ge 6 ] && return 1           # WEEKDAYS ONLY
+  [ "$h" -ge "$TONE_WINDOW_START" ] && [ "$h" -lt "$TONE_WINDOW_END" ]
+}
+
+# The model id must track the router's LIVE id. A stale id gets a 404, which
+# the watchdog reads as "the model is away" and parks the lane forever.
+macmini_model_id() {
+  curl -s --max-time 8 "$MACMINI_ROUTER/active" 2>/dev/null | python3 -c "
+import sys, json
+try:
+    print(json.load(sys.stdin).get('model') or '')
+except Exception:
+    print('')
+" 2>/dev/null
+}
+
+# Probe the door the CLIENT uses, with a REAL completion: /v1/models answers
+# 200 on a wedged engine, so it proves nothing.
+macmini_can_serve() {
+  in_tone_window && return 1
+  local id code
+  id=$(macmini_model_id); [ -n "$id" ] || return 1
+  code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 25 -X POST \
+    "$MACMINI_LMSTUDIO/v1/messages" \
+    -H 'Content-Type: application/json' -H 'x-api-key: unused' \
+    -H 'anthropic-version: 2023-06-01' \
+    -d "{\"model\":\"$id\",\"max_tokens\":16,\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}]}" 2>/dev/null)
+  [ "$code" = "200" ]
+}
+
+current_route() { [ -f "$ROUTE_FILE" ] && cat "$ROUTE_FILE" || echo pool; }
+
+# Write the lane's Claude Code settings for a route. The settings file is the
+# lane's model selection: Claude Code reads PROJECT settings with a higher
+# precedence than the user's, and the user's env block overrides the shell
+# environment - so this file, and only this file, moves the lane's model.
+write_route_settings() {
+  local route="$1" id
+  mkdir -p "$REPO/.claude"
+  case "$route" in
+    pool)
+      cat >"$REPO/.claude/settings.local.json" <<'JSON'
+{
+  "env": {
+    "ANTHROPIC_BASE_URL": "http://127.0.0.1:8789",
+    "ANTHROPIC_AUTH_TOKEN": "unused",
+    "ANTHROPIC_MODEL": "DeepSeek-Flash",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "DeepSeek-Flash",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "DeepSeek-Flash",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "DeepSeek-Flash",
+    "ANTHROPIC_SMALL_FAST_MODEL": "DeepSeek-Flash",
+    "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "32768"
+  }
+}
+JSON
+      ;;
+    macmini)
+      id=$(macmini_model_id); [ -n "$id" ] || return 1
+      cat >"$REPO/.claude/settings.local.json" <<JSON
+{
+  "env": {
+    "ANTHROPIC_BASE_URL": "$MACMINI_LMSTUDIO",
+    "ANTHROPIC_AUTH_TOKEN": "unused",
+    "ANTHROPIC_MODEL": "$id",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "$id",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "$id",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "$id",
+    "ANTHROPIC_SMALL_FAST_MODEL": "$id",
+    "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "131072"
+  }
+}
+JSON
+      ;;
+    *) return 1 ;;
+  esac
+  chmod 600 "$REPO/.claude/settings.local.json"
+  return 0
+}
+
+CUR_ROUTE="$(current_route)"
+NEW_ROUTE="$CUR_ROUTE"
+quota_rc=0; quota_ok || quota_rc=$?
+case "$quota_rc" in
+  0) NEW_ROUTE=pool ;;
+  1)
+    if macmini_can_serve; then
+      NEW_ROUTE=macmini
+    else
+      log "decision: no model — the pool is exhausted and the Mac mini is unavailable"
+      esc "no-model" "the mjolnir $LANE lane has NO model: the MiniMax pool is exhausted and the Mac mini is unavailable (Tone's window, or the model is not resident). The lane is parked, not dead."
+      exit 0
+    fi ;;
+  2)
+    log "decision: quota UNREADABLE — not prompting (fail closed)"
+    esc "quota-unreadable" "the pool quota behind the mjolnir $LANE lane could not be read — the lane is parked"
+    exit 0 ;;
+esac
+
+if [ "$NEW_ROUTE" != "$CUR_ROUTE" ]; then
+  if [ "$STATUS" = "working" ]; then
+    # A turn in flight is allowed to finish. The endpoint cannot change under
+    # a live client, so the switch happens at the next rotation point.
+    log "decision: the model route should be $NEW_ROUTE, but the agent is mid-turn — waiting"
+    exit 0
+  fi
+  log "decision: switching the model route $CUR_ROUTE -> $NEW_ROUTE"
+  # A DRY RUN MUST TOUCH NOTHING - including the settings file. Writing it
+  # would move the lane's model without rotating the agent that is using it.
+  if [ "$DRYRUN" = "1" ]; then
+    log "dryrun: would write the $NEW_ROUTE route settings and rotate the agent"
+    exit 0
+  fi
+  if ! write_route_settings "$NEW_ROUTE"; then
+    log "decision: could not write the $NEW_ROUTE route settings — not switching"
+    esc "route-failed" "the mjolnir $LANE lane could not switch to the $NEW_ROUTE model route"
+    exit 0
+  fi
+  printf '%s' "$NEW_ROUTE" >"$ROUTE_FILE"
+  rotate_agent "model route $CUR_ROUTE -> $NEW_ROUTE"
+  exit 0
+fi
 
 # --- act ---------------------------------------------------------------------
 case "$STATUS" in
