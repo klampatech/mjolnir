@@ -14,7 +14,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { dirname, join } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { createHostServer } from "../server/server.js";
@@ -349,6 +350,93 @@ test("B33: a match plays in a browser — headless Chromium, real server, twice"
         gameServers[0].game.room.snapshot(),
         gameServers[1].game.room.snapshot(),
         "the room state is deterministic",
+      );
+    });
+
+    await t.test("B33.7: the client module graph names no npm package, and every bare node: specifier is import-map-shimmed — loadable in a browser", () => {
+      // B32's mechanism: scripts/serve.mjs injects an import map into the
+      // served HTML, mapping the node: specifiers the client graph names
+      // onto browser shims. A bare specifier is loadable in a browser
+      // exactly when it is relative or import-map-shimmed; an npm package
+      // is never loadable here (no dependencies, no build step).
+      const serveSrc = readFileSync(join(REPO, "scripts", "serve.mjs"), "utf8");
+      const importMap = Object.fromEntries(
+        [...serveSrc.matchAll(/"(node:[a-z]+)":\s*"(\/__node\/[a-z]+\.js)"/g)].map(
+          (m) => [m[1], m[2]],
+        ),
+      );
+      assert.ok(Object.keys(importMap).length > 0, "serve.mjs carries an import map");
+
+      // Walk the import graph from client/index.html's module script,
+      // through client/ and shared/ as well. Static specifiers must
+      // resolve to files and be followed; dynamic specifiers are followed
+      // when present and recorded when the guarded dynamic import falls
+      // back (the cache-poison contract — B33.5 proves the 2D fallback).
+      const html = readFileSync(join(REPO, "client", "index.html"), "utf8");
+      const entry = html.match(/<script[^>]+type="module"[^>]+src="([^"]+)"/);
+      assert.ok(entry, "client/index.html loads a module script");
+      const STATIC = /\b(?:import|export)\s+(?:[\w*\s{},]*?\sfrom\s*)?["']([^"']+)["']/g;
+      const DYNAMIC = /\bimport\(\s*["']([^"']+)["']\s*\)/g;
+      const queue = [["client", entry[1]]];
+      const seen = new Set([`client|${entry[1]}`]);
+      const walked = [];
+      const bare = [];
+      const guarded = [];
+      while (queue.length > 0) {
+        const [dir, spec] = queue.shift();
+        if (spec.startsWith("./") || spec.startsWith("../")) {
+          const file = resolve(REPO, dir, spec);
+          const key = `${dirname(file)}|${spec}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          if (!existsSync(file)) {
+            guarded.push(spec);
+            continue;
+          }
+          walked.push(file);
+          const src = readFileSync(file, "utf8");
+          for (const m of src.matchAll(STATIC)) {
+            const s = m[1];
+            if (!seen.has(`${dirname(file)}|${s}`)) {
+              queue.push([dirname(file), s]);
+            }
+          }
+          for (const m of src.matchAll(DYNAMIC)) {
+            const s = m[1];
+            if (!seen.has(`${dirname(file)}|${s}`)) {
+              queue.push([dirname(file), s]);
+            }
+          }
+        } else {
+          bare.push(spec);
+        }
+      }
+
+      // No npm package: every bare specifier is a node: specifier, and
+      // every node: specifier is mapped by the import map — so the browser
+      // resolves it to a shim and the graph is loadable.
+      for (const spec of bare) {
+        assert.ok(
+          spec.startsWith("node:"),
+          `bare npm package specifier in the client graph: ${spec}`,
+        );
+        assert.ok(
+          importMap[spec],
+          `node: specifier ${spec} is not import-map-shimmed — a browser cannot load it`,
+        );
+      }
+      // The walk goes through shared/ as well as client/: data.js is reached.
+      assert.ok(
+        walked.some((f) => f.endsWith("shared/data.js")),
+        "the walk reaches shared/data.js",
+      );
+      // Snapshot: the only bare specifiers are the shimmed trio.
+      assert.deepEqual([...new Set(bare)].sort(), ["node:fs", "node:path", "node:url"]);
+      // The guarded dynamic import of the absent three renderer is
+      // recorded, not followed — B33.5 proves the Canvas 2D fallback.
+      assert.ok(
+        guarded.includes("./render/three.js"),
+        `guarded dynamic import recorded: ${JSON.stringify(guarded)}`,
       );
     });
   } finally {
