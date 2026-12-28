@@ -346,6 +346,29 @@ memory of how the last iteration got here.*
 
 ---
 
+- **Bind/config is environment-driven, one codebase two environments.**
+  `server/server.js`'s B28 surface reads `MJOLNIR_HOST`/`MJOLNIR_PORT`
+  (defaults `127.0.0.1`/`8788`); the dev host binds loopback and is never
+  proxied, the public host is served by `deploy/nginx.conf` (443 TLS,
+  security headers, `Upgrade`/`Connection` forwarded — B19's wire protocol
+  rides the same socket). Tests assert the bound address read back off a
+  *started* server, never the source.
+- **Health is a runtime surface, deps are injectable.** `/health` answers
+  200 `{status:"ok",uptimeMs}` and 503 `{status:"degraded",failed:[...]}`
+  when a dependency is down — a throwing dep degrades, it never crashes.
+  In tests, drain keep-alive connections (`server.closeAllConnections()`)
+  before `server.close()` or the runner hangs forever.
+- **Release deploys are copies, never repo writes.** `deploy/deploy.sh`
+  does `git archive HEAD` → `releases/<ts>` → atomic `current` symlink →
+  unit restart; `deploy/rollback.sh --check` is the dry-run that exits 0
+  and names the same commands the doc prints. The unit's `WorkingDirectory`
+  is `%h/.local/share/mjolnir/current` — outside the checkout.
+- **Secrets are placeholders in tracked config, real values in an untracked
+  0600 env file.** `deploy/*.conf` carry `${VAR}` references only; the gate
+  scans tracked `deploy/`+`server/` files for `.env`-like names and
+  credential-shaped literals. `EnvironmentFile=-` (the `-` prefix) keeps
+  `systemd-analyze --user verify` green on a host with no env file yet.
+
 ## 2026-12-28 — bead 00j — the 1:1 spec, the tables, the unknowns, the law
 
 **What was built**
