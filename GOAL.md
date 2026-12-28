@@ -295,8 +295,14 @@ step — do it deliberately, not by copying Crater Kings' wiring blindly.
    second**, and the **scorecard as the contract**. Copy those into this
    project's own skill; the Crater Kings skill stays where it is.
 6. **Model.** The Mac mini's Qwen4 router serves
-   `imprintlabs/swift-qwen4-35b-a3b` at a **1,048,576**-token context. Keep the
-   client context windows at 1048576, not 1000000.
+   `imprintlabs/swift-qwen4-35b-a3b` at a **1,048,576**-token context, and the
+   client context windows (pi, qwen-code, codex) are set to **1048576**, not
+   1000000. **Known fault as of 2026-12-28:** the serving-health cron reports
+   the Mac mini has fallen back to the stale `qwen/qwen4-35b-a3b` at
+   **131,072** tokens — the duplicate-resident regression, where the keeper's
+   eviction does not hold. Fix it before standing the lane up, or the lane
+   runs on a 131k window and blows the context ceiling. The health script is
+   `~/.hermes/scripts/qwen4-serving-health.sh` (silent when healthy).
 
 ---
 
