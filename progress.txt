@@ -414,6 +414,20 @@ memory of how the last iteration got here.*
   placements, fixed seat colours), and `boot()` draws on every server
   message. A `?ws=` query override in `websocketUrl()` lets the page come
   from `scripts/serve.mjs` while the match comes from `server/server.js`.
+- **A command-stream test cannot prove the renderer reads a command.**
+  `buildFrame` carried `at` and `side` while `drawCommand` ignored both, so
+  B34's check renders through the real `client/render/canvas2d.js` in
+  headless Chromium and asserts on `getImageData` pixels (a sibling
+  `tests/b*.test.mjs` file is auto-discovered by `tests/index.js`; the
+  Playwright probe is a thin stdin-JSON -> page.evaluate bridge that mocks
+  `**/ws`). Haze washes the playfield 8 %, so classify pixels by hue
+  dominance rather than exact hex.
+- **`drawCommand` is per-command scoped.** Every command runs in its own
+  `ctx.save()/restore()`: `cmd.at` translates fills and strokes together
+  (splash + keyline), `cmd.side` clips the terrain rim stroke to the lit
+  half of the 1280 world (`x < 640` for left, `x >= 640` for right), and a
+  command's `alpha` no longer leaks — the terrain bounce's 0.16 alpha used
+  to bleed into the following mobile commands in the same playfield pass.
 
 ## 2026-12-28 — bead 00j — the 1:1 spec, the tables, the unknowns, the law
 

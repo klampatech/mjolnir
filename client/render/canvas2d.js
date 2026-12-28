@@ -165,18 +165,39 @@ export function buildFrame(state) {
   return Object.freeze({ passes: Object.freeze(passes), haze: HAZE_BANDS });
 }
 
+/** The world is 1280×720 (FULL_FRAME); a rim's `side` names the lit half. */
+const HALF_W = 640;
+const WORLD_H = 720;
+
 function drawCommand(ctx, cmd) {
   const path = typeof Path2D === "function" ? new Path2D(cmd.path) : cmd.path;
+  // Every command runs in its own saved context so a one-off alpha, a
+  // translation or a clip can never leak into the next command.
+  ctx.save();
+  if (cmd.alpha !== undefined) ctx.globalAlpha = cmd.alpha;
+  // The mobile body, its accent splash and its keyline carry their world
+  // position on the command (`at`): translate for both fill and stroke so
+  // they land on the same pixel and the body/keyline stay together.
+  if (Array.isArray(cmd.at) && cmd.at.length === 2) {
+    ctx.translate(cmd.at[0], cmd.at[1]);
+  }
+  // The terrain rim is stroked on the lit side only (style-bible §5):
+  // clip the stroke to the half the key light names in `side`.
+  if (cmd.kind === "stroke" && (cmd.side === "left" || cmd.side === "right")) {
+    ctx.beginPath();
+    if (cmd.side === "left") ctx.rect(0, 0, HALF_W, WORLD_H);
+    else ctx.rect(HALF_W, 0, HALF_W, WORLD_H);
+    ctx.clip();
+  }
   if (cmd.kind === "fill") {
     ctx.fillStyle = cmd.fill;
-    if (cmd.alpha !== undefined) ctx.globalAlpha = cmd.alpha;
     ctx.fill(path);
   } else {
     ctx.strokeStyle = cmd.stroke;
     ctx.lineWidth = cmd.width;
-    if (cmd.alpha !== undefined) ctx.globalAlpha = cmd.alpha;
     ctx.stroke(path);
   }
+  ctx.restore();
 }
 
 function drawHaze(ctx, band) {
