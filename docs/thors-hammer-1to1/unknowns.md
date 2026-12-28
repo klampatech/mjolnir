@@ -38,7 +38,7 @@ second source was missing is not open. It is **mined**.
 | **R1 — data file** | Decode the original's own `.dat` files. SHA-256 verified first. | anything the client ships | ✅ available |
 | **R2 — static** | Read the decompiled client. | anything the client *computes* — and it computes more than expected | ✅ available |
 | **R3 — protocol** | The server emulator's wire format. | what the server sends | ✅ available |
-| **R4 — dynamic client** | Run the original Windows client and play it. | anything, by observation | ⚠️ **attempted, blocked** — `tools/oracle/oracle.sh attempt-r4` (wine 10 + xvfb; capture `tools/oracle/captures/r4-wine-attempt-2026-12-28.json`); the **credential blocker is RESOLVED** — wine 10 and `wine32:i386` are installed and the 96-char credential is computable from the launcher's source (see the R4 attempt below). Still to do: DirectX 7 and the emulator's own setup. |
+| **R4 — dynamic client** | Run the original Windows client and play it. | anything, by observation | ⚠️ **attempted, blocked** — `tools/oracle/oracle.sh attempt-r4` (wine 10 + xvfb; capture `tools/oracle/captures/r4-wine-attempt-2026-12-28.json`); the **credential blocker is RESOLVED** — wine 10 and `wine32:i386` are installed and the 96-char credential is computable from the launcher's source (see the R4 attempt below). **B37 measured 2026-12-28** (`tools/oracle/r4-harness.mjs`; capture `tools/oracle/captures/r4-client-run-2026-12-28.json`): the client ran on the 96-char credential command line and died at stage **`process_launched`** — wine's Direct3D init failed before any window, and the world server saw no login, so the credential was **not rejected**. Still to do: a 32-bit GL / software D3D7 stack and the emulator's own setup. |
 | **R5 — emulation** | Run the client's functions under an x86 emulator, as the faithful rewrite does. | a client's function, in isolation | ⛔ needs a tool |
 
 **R4 is the gap, and it is a smaller gap than it was.** There is no
@@ -111,6 +111,30 @@ credential is computed by transcription, not by running the launcher.
 **Capture.** `tools/oracle/captures/r4-wine-attempt-2026-12-28.json`
 (value, artefact hash, tool, command, date). Static R2 observations are in
 `tools/oracle/captures/r2-static-observations-2026-12-28.json`.
+
+**Measured (B37, 2026-12-28).** `tools/oracle/r4-harness.mjs` ran the whole
+ladder on this box: it computes the credential with
+`tools/oracle/credential.mjs` (96 uppercase hex — `601CDFBB…426FF` for
+`testusername`/`testpassword`), seeds the registry the way `Launcher.exe`
+does, builds a tiny i386 `CreateProcessA` launcher **outside the repo** (so
+the 96-char credential is the only command line — no Mono needed), starts
+the reference world emulator (broker `127.0.0.1:8372`, game
+`127.0.0.1:8370`) and captures its own log, starts Xvfb, and runs the
+client before and after the credential is supplied. **What was measured:**
+the client launched on the credential command line (`launcher: spawned
+pid=… cmdline_chars=96`), wine's Direct3D init failed (`wined3d_caps_gl_ctx_create:
+Failed to create a window`, `wined3d_adapter_gl_init: Failed to get a GL
+context`) and the child exited 0 — stage reached **`process_launched`**,
+failure kind **`failed_before_window`**: it died in initialisation, before
+any window, so the credential was never rejected — the world server's own
+log shows the login **never arrived** (`login_state=never_arrived`,
+connections 0). The capture carries the derived
+`credential_vs_initialisation` field, the xwininfo window list, the
+client's own output and the emulator log — one machine-readable file.
+**Next step that follows from it:** give Wine a 32-bit OpenGL/Mesa stack
+(`libgl1:i386` + `libglx-mesa0:i386`) or a software DirectDraw/D3D7
+renderer so the client's init passes, then rerun the harness to reach
+`logged_in` and beyond.
 
 **The realisation that reorganised this list:** the client is not a dumb
 terminal. It computes **blast damage**, **crater excavation**, **turn

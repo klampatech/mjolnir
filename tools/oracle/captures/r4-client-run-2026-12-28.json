@@ -1,0 +1,431 @@
+{
+  "schema": "mjolnir/oracle/capture/1",
+  "id": "r4-client-run-2026-12-28",
+  "item": "R4-client-run",
+  "route": "R4",
+  "date": "2026-12-28",
+  "value": {
+    "status": "measured; stage=process_launched; failure_kind=failed_before_window",
+    "stage": "process_launched",
+    "deepest_stage": "process_launched",
+    "stages_reached": [
+      "credential_computed",
+      "process_launched"
+    ],
+    "stage_ladder": [
+      "credential_computed",
+      "process_launched",
+      "window_created",
+      "logged_in",
+      "in_room",
+      "shot_fired",
+      "hp_delta_captured"
+    ],
+    "failure_kind": "failed_before_window",
+    "credential_vs_initialisation": "failed_before_window",
+    "credential_accepted": false,
+    "credential_rejected": false,
+    "login_state": "never_arrived",
+    "exit_status": null,
+    "process_exit_status": null,
+    "exit_status_detail": {
+      "before_credential": 0,
+      "after_credential": null,
+      "launcher_exit_status": null,
+      "child_exit_status": 0,
+      "signal": null,
+      "terminated_by_harness": true
+    },
+    "windows": {
+      "command": "DISPLAY=:92 xwininfo -root -tree",
+      "exit_status": 0,
+      "raw": "\nxwininfo: Window id: 0x39f (the root window) (has no name)\n\n  Root window id: 0x39f (the root window) (has no name)\n  Parent window id: 0x0 (none)\n     4 children:\n     0x200003 \"ERROR: The request could not be satisfied - Chromium\": (\"chromium\" \"Chromium\")  1004x748+10+10  +10+10\n     0x200005 (has no name): ()  1x1+0+0  +0+0\n     0x400001 \"chromium\": (\"chromium\" \"Chromium\")  10x10+10+10  +10+10\n     0x200000 \"Chromium clipboard\": ()  10x10+-100+-100  +-100+-100\n\n",
+      "titles": [
+        "ERROR: The request could not be satisfied - Chromium",
+        "chromium",
+        "Chromium clipboard"
+      ],
+      "entries": [
+        {
+          "id": "0x200003",
+          "title": "ERROR: The request could not be satisfied - Chromium",
+          "class": "\"chromium\" \"Chromium\"",
+          "geometry": "1004x748+10+10  +10+10"
+        },
+        {
+          "id": "0x200005",
+          "title": null,
+          "class": null,
+          "geometry": "1x1+0+0  +0+0"
+        },
+        {
+          "id": "0x400001",
+          "title": "chromium",
+          "class": "\"chromium\" \"Chromium\"",
+          "geometry": "10x10+10+10  +10+10"
+        },
+        {
+          "id": "0x200000",
+          "title": "Chromium clipboard",
+          "class": null,
+          "geometry": "10x10+-100+-100  +-100+-100"
+        }
+      ],
+      "window_count": 3
+    },
+    "window_list": [
+      "ERROR: The request could not be satisfied - Chromium",
+      "chromium",
+      "Chromium clipboard"
+    ],
+    "client_output": [
+      "launcher: spawned pid=416 cmdline_chars=96",
+      "01a4:err:winediag:nodrv_CreateWindow Application tried to create a window, but no driver could be loaded.",
+      "01a4:err:winediag:nodrv_CreateWindow L\"Make sure that your display server is running and that its variables are set.\"",
+      "01a4:err:vulkan:vulkan_init_once Failed to load libvulkan.so.1",
+      "01a4:err:d3d:wined3d_caps_gl_ctx_create Failed to create a window.",
+      "01a4:err:d3d:wined3d_adapter_gl_init Failed to get a GL context for adapter 013E06E0.",
+      "01a4:fixme:ntdll:NtQuerySystemInformation info_class SYSTEM_PERFORMANCE_INFORMATION",
+      "launcher: child exit=0",
+      "[2186676:2186676:1228/165957.760290:ERROR:media/gpu/vaapi/vaapi_wrapper.cc:1658] vaInitialize failed: unknown libva error",
+      "[2186747:7:1228/165957.846641:ERROR:gpu/ipc/client/command_buffer_proxy_impl.cc:285] ContextResult::kTransientFailure: Failed to send GpuControl.CreateCommandBuffer.",
+      "[2186629:2186663:1228/170001.019791:ERROR:google_apis/gcm/engine/registration_request.cc:291] Registration response error message: DEPRECATED_ENDPOINT"
+    ],
+    "before_credential": {
+      "exit_status": 0,
+      "window_titles": [],
+      "window_count": 0,
+      "client_output": [
+        "0184:err:winediag:nodrv_CreateWindow Application tried to create a window, but no driver could be loaded.",
+        "0184:err:winediag:nodrv_CreateWindow L\"Make sure that your display server is running and that its variables are set.\""
+      ],
+      "windows": {
+        "command": "DISPLAY=:92 xwininfo -root -tree",
+        "exit_status": 0,
+        "raw": "\nxwininfo: Window id: 0x39f (the root window) (has no name)\n\n  Root window id: 0x39f (the root window) (has no name)\n  Parent window id: 0x0 (none)\n     0 children.\n\n",
+        "titles": [],
+        "entries": [],
+        "window_count": 0
+      }
+    },
+    "after_credential": {
+      "exit_status": null,
+      "child_exit_status": 0,
+      "alive_during_observation": true,
+      "window_titles": [
+        "ERROR: The request could not be satisfied - Chromium",
+        "chromium",
+        "Chromium clipboard"
+      ],
+      "window_count": 3,
+      "windows": {
+        "command": "DISPLAY=:92 xwininfo -root -tree",
+        "exit_status": 0,
+        "raw": "\nxwininfo: Window id: 0x39f (the root window) (has no name)\n\n  Root window id: 0x39f (the root window) (has no name)\n  Parent window id: 0x0 (none)\n     4 children:\n     0x200003 \"ERROR: The request could not be satisfied - Chromium\": (\"chromium\" \"Chromium\")  1004x748+10+10  +10+10\n     0x200005 (has no name): ()  1x1+0+0  +0+0\n     0x400001 \"chromium\": (\"chromium\" \"Chromium\")  10x10+10+10  +10+10\n     0x200000 \"Chromium clipboard\": ()  10x10+-100+-100  +-100+-100\n\n",
+        "titles": [
+          "ERROR: The request could not be satisfied - Chromium",
+          "chromium",
+          "Chromium clipboard"
+        ],
+        "entries": [
+          {
+            "id": "0x200003",
+            "title": "ERROR: The request could not be satisfied - Chromium",
+            "class": "\"chromium\" \"Chromium\"",
+            "geometry": "1004x748+10+10  +10+10"
+          },
+          {
+            "id": "0x200005",
+            "title": null,
+            "class": null,
+            "geometry": "1x1+0+0  +0+0"
+          },
+          {
+            "id": "0x400001",
+            "title": "chromium",
+            "class": "\"chromium\" \"Chromium\"",
+            "geometry": "10x10+10+10  +10+10"
+          },
+          {
+            "id": "0x200000",
+            "title": "Chromium clipboard",
+            "class": null,
+            "geometry": "10x10+-100+-100  +-100+-100"
+          }
+        ],
+        "window_count": 3
+      },
+      "client_output": [
+        "launcher: spawned pid=416 cmdline_chars=96",
+        "01a4:err:winediag:nodrv_CreateWindow Application tried to create a window, but no driver could be loaded.",
+        "01a4:err:winediag:nodrv_CreateWindow L\"Make sure that your display server is running and that its variables are set.\"",
+        "01a4:err:vulkan:vulkan_init_once Failed to load libvulkan.so.1",
+        "01a4:err:d3d:wined3d_caps_gl_ctx_create Failed to create a window.",
+        "01a4:err:d3d:wined3d_adapter_gl_init Failed to get a GL context for adapter 013E06E0.",
+        "01a4:fixme:ntdll:NtQuerySystemInformation info_class SYSTEM_PERFORMANCE_INFORMATION",
+        "launcher: child exit=0",
+        "[2186676:2186676:1228/165957.760290:ERROR:media/gpu/vaapi/vaapi_wrapper.cc:1658] vaInitialize failed: unknown libva error",
+        "[2186747:7:1228/165957.846641:ERROR:gpu/ipc/client/command_buffer_proxy_impl.cc:285] ContextResult::kTransientFailure: Failed to send GpuControl.CreateCommandBuffer.",
+        "[2186629:2186663:1228/170001.019791:ERROR:google_apis/gcm/engine/registration_request.cc:291] Registration response error message: DEPRECATED_ENDPOINT"
+      ]
+    },
+    "classification": {
+      "kind": "failed_before_window",
+      "failure_kind": "failed_before_window",
+      "credential_vs_initialisation": "failed_before_window",
+      "credential_accepted": false,
+      "credential_rejected": false,
+      "login_state": "never_arrived",
+      "init_failure_markers": [
+        "wined3d_caps_gl_ctx_create Failed to create a window.",
+        "wined3d_adapter_gl_init Failed to get a GL context for adapter 013E06E0.",
+        "window:ERROR: The request could not be satisfied - Chromium"
+      ],
+      "before_credential_behaviour": {
+        "exit_status": 0,
+        "window_titles": [],
+        "exited_without_window": true
+      },
+      "after_credential_behaviour": {
+        "exit_status": null,
+        "window_titles": [
+          "ERROR: The request could not be satisfied - Chromium",
+          "chromium",
+          "Chromium clipboard"
+        ],
+        "gunbound_window": false
+      },
+      "basis": [
+        "before_credential: exit_status=0, gui_windows=0, gunbound_window=false",
+        "after_credential: exit_status=unrecorded, gui_windows=3, gunbound_window=false, titles=[\"ERROR: The request could not be satisfied - Chromium\",\"chromium\",\"Chromium clipboard\"]",
+        "world_server: connections=0, login_requests=0, login_state=never_arrived",
+        "client_output_init_markers=[\"wined3d_caps_gl_ctx_create Failed to create a window.\",\"wined3d_adapter_gl_init Failed to get a GL context for adapter 013E06E0.\",\"window:ERROR: The request could not be satisfied - Chromium\"]"
+      ]
+    },
+    "world_server": {
+      "started": true,
+      "login_state": "never_arrived",
+      "logins_never_arrived": true,
+      "logins_refused": false,
+      "derived": {
+        "connections": 0,
+        "login_requests": 0,
+        "login_refused": false,
+        "login_accepted": false,
+        "login_state": "never_arrived"
+      },
+      "log": [
+        "Broker TCP Bound",
+        "GunBound Broker - Directory: ",
+        "Server: Python Emulator - Avatar ON on port 8370",
+        "GS: TCP Bound",
+        "UDP Bound",
+        "New session initialized",
+        "New session initialized",
+        "New session initialized",
+        "BS: Listening onGS: Listening on 127.0.0.1 WORLD READY broker=127.0.0.1:8372 game=127.0.0.1:8370",
+        " 127.0.0.1 8370",
+        ": 8372"
+      ]
+    },
+    "next_step": "Continue the R4 ladder from the stage reached; see the basis in this capture."
+  },
+  "credential": {
+    "username": "testusername",
+    "password": "testpassword",
+    "value": "601CDFBBBDA270A91B957E43C5F8CE3998CE089306862BA6E7FA875DC28BBDBD2AC6CEA5129394436C240C92540426FF",
+    "length": 96,
+    "format": "96 uppercase hex characters = 48 bytes = three AES-128-ECB blocks",
+    "tool": "tools/oracle/credential.mjs",
+    "algorithm": "AES-128-ECB, no padding; key FA EE 85 F2 40 73 D9 16 13 90 19 7F 6E 56 2A 67; username zero-padded to 16 bytes, password zero-padded to 16 bytes, sixteen zero bytes; concatenated and hex-uppercased",
+    "source": "launcher source GunBoundLoginParameters (outside repo)"
+  },
+  "probes": {
+    "before_credential": {
+      "command": "timeout 10 wine GunBound.gme",
+      "exit_status": 0,
+      "signal": null,
+      "timed_out": false,
+      "alive_during_observation": false,
+      "windows": {
+        "command": "DISPLAY=:92 xwininfo -root -tree",
+        "exit_status": 0,
+        "raw": "\nxwininfo: Window id: 0x39f (the root window) (has no name)\n\n  Root window id: 0x39f (the root window) (has no name)\n  Parent window id: 0x0 (none)\n     0 children.\n\n",
+        "titles": [],
+        "entries": [],
+        "window_count": 0
+      },
+      "window_titles": [],
+      "window_count": 0,
+      "client_output": [
+        "0184:err:winediag:nodrv_CreateWindow Application tried to create a window, but no driver could be loaded.",
+        "0184:err:winediag:nodrv_CreateWindow L\"Make sure that your display server is running and that its variables are set.\""
+      ],
+      "credential_supplied": false
+    },
+    "after_credential": {
+      "command": "timeout 25 wine /home/kyle/.cache/mjolnir-oracle/winlauncher.exe  # GBL_TARGET=Z:\\\\home\\kyle\\Development\\mjolnir-refs\\gunbound-launcher\\TestClient\\GunBound.gme GBL_CREDS=<96-hex-credential>",
+      "launcher_command": "/home/kyle/.cache/mjolnir-oracle/winlauncher.exe (CreateProcessA lpApplicationName=GunBound.gme lpCommandLine=<96-char credential>)",
+      "exit_status": null,
+      "launcher_exit_status": null,
+      "child_exit_status": 0,
+      "signal": null,
+      "terminated_by_harness": true,
+      "alive_during_observation": true,
+      "gunbound_window_observed": false,
+      "windows": {
+        "command": "DISPLAY=:92 xwininfo -root -tree",
+        "exit_status": 0,
+        "raw": "\nxwininfo: Window id: 0x39f (the root window) (has no name)\n\n  Root window id: 0x39f (the root window) (has no name)\n  Parent window id: 0x0 (none)\n     4 children:\n     0x200003 \"ERROR: The request could not be satisfied - Chromium\": (\"chromium\" \"Chromium\")  1004x748+10+10  +10+10\n     0x200005 (has no name): ()  1x1+0+0  +0+0\n     0x400001 \"chromium\": (\"chromium\" \"Chromium\")  10x10+10+10  +10+10\n     0x200000 \"Chromium clipboard\": ()  10x10+-100+-100  +-100+-100\n\n",
+        "titles": [
+          "ERROR: The request could not be satisfied - Chromium",
+          "chromium",
+          "Chromium clipboard"
+        ],
+        "entries": [
+          {
+            "id": "0x200003",
+            "title": "ERROR: The request could not be satisfied - Chromium",
+            "class": "\"chromium\" \"Chromium\"",
+            "geometry": "1004x748+10+10  +10+10"
+          },
+          {
+            "id": "0x200005",
+            "title": null,
+            "class": null,
+            "geometry": "1x1+0+0  +0+0"
+          },
+          {
+            "id": "0x400001",
+            "title": "chromium",
+            "class": "\"chromium\" \"Chromium\"",
+            "geometry": "10x10+10+10  +10+10"
+          },
+          {
+            "id": "0x200000",
+            "title": "Chromium clipboard",
+            "class": null,
+            "geometry": "10x10+-100+-100  +-100+-100"
+          }
+        ],
+        "window_count": 3
+      },
+      "window_titles": [
+        "ERROR: The request could not be satisfied - Chromium",
+        "chromium",
+        "Chromium clipboard"
+      ],
+      "window_count": 3,
+      "client_output": [
+        "launcher: spawned pid=416 cmdline_chars=96",
+        "01a4:err:winediag:nodrv_CreateWindow Application tried to create a window, but no driver could be loaded.",
+        "01a4:err:winediag:nodrv_CreateWindow L\"Make sure that your display server is running and that its variables are set.\"",
+        "01a4:err:vulkan:vulkan_init_once Failed to load libvulkan.so.1",
+        "01a4:err:d3d:wined3d_caps_gl_ctx_create Failed to create a window.",
+        "01a4:err:d3d:wined3d_adapter_gl_init Failed to get a GL context for adapter 013E06E0.",
+        "01a4:fixme:ntdll:NtQuerySystemInformation info_class SYSTEM_PERFORMANCE_INFORMATION",
+        "launcher: child exit=0",
+        "[2186676:2186676:1228/165957.760290:ERROR:media/gpu/vaapi/vaapi_wrapper.cc:1658] vaInitialize failed: unknown libva error",
+        "[2186747:7:1228/165957.846641:ERROR:gpu/ipc/client/command_buffer_proxy_impl.cc:285] ContextResult::kTransientFailure: Failed to send GpuControl.CreateCommandBuffer.",
+        "[2186629:2186663:1228/170001.019791:ERROR:google_apis/gcm/engine/registration_request.cc:291] Registration response error message: DEPRECATED_ENDPOINT"
+      ],
+      "credential_supplied": true
+    }
+  },
+  "world_server": {
+    "started": true,
+    "command": "python3 -u tools/oracle/world_runner.py  # cwd=<temporary copy of /home/kyle/Development/mjolnir-refs/gunbound-server/GunBoundServer>",
+    "source_dir": "/home/kyle/Development/mjolnir-refs/gunbound-server/GunBoundServer",
+    "bind": {
+      "broker": "127.0.0.1:8372",
+      "game": "127.0.0.1:8370"
+    },
+    "emulator_files": [
+      "/home/kyle/Development/mjolnir-refs/gunbound-server/GunBoundServer/broker.py",
+      "/home/kyle/Development/mjolnir-refs/gunbound-server/GunBoundServer/gameserver.py",
+      "/home/kyle/Development/mjolnir-refs/gunbound-server/GunBoundServer/cryptography.py",
+      "/home/kyle/Development/mjolnir-refs/gunbound-server/GunBoundServer/map_data.json",
+      "/home/kyle/Development/mjolnir-refs/gunbound-server/GunBoundServer/user_data.json"
+    ],
+    "log": [
+      "Broker TCP Bound",
+      "GunBound Broker - Directory: ",
+      "Server: Python Emulator - Avatar ON on port 8370",
+      "GS: TCP Bound",
+      "UDP Bound",
+      "New session initialized",
+      "New session initialized",
+      "New session initialized",
+      "BS: Listening onGS: Listening on 127.0.0.1 WORLD READY broker=127.0.0.1:8372 game=127.0.0.1:8370",
+      " 127.0.0.1 8370",
+      ": 8372"
+    ],
+    "derived": {
+      "connections": 0,
+      "login_requests": 0,
+      "login_refused": false,
+      "login_accepted": false,
+      "login_state": "never_arrived"
+    },
+    "login_state": "never_arrived",
+    "logins_never_arrived": true,
+    "logins_refused": false
+  },
+  "artifact": {
+    "name": "GunBound.gme",
+    "path": "/home/kyle/Development/mjolnir-refs/gunbound-launcher/TestClient/GunBound.gme",
+    "sha256": "4af6283dfd151f5256b9bc0da8d07fff16384950c00da3b2baae825f5fc0fcde",
+    "expected_sha256": "4af6283dfd151f5256b9bc0da8d07fff16384950c00da3b2baae825f5fc0fcde",
+    "copied_into_repo": false,
+    "reference_tree": "/home/kyle/Development/mjolnir-refs"
+  },
+  "method": {
+    "tool": "wine 10.0 (Debian wine 10.0~repack-6, WINEARCH=win32) + Xvfb + xwininfo + xdotool + tiny i386 Win32 CreateProcessA launcher built from tools/oracle/winlauncher.c outside the repo",
+    "command": "node tools/oracle/r4-harness.mjs --output tools/oracle/captures/r4-client-run-2026-12-28.json --username testusername --password testpassword",
+    "route_table": "docs/thors-hammer-1to1/unknowns.md",
+    "date": "2026-12-28",
+    "environment": {
+      "tooling": {
+        "wine": "/usr/bin/wine",
+        "xvfb": "/usr/bin/Xvfb",
+        "xwininfo": "/usr/bin/xwininfo",
+        "xdotool": "/usr/bin/xdotool",
+        "python3": "/usr/bin/python3",
+        "node": "/home/kyle/bin/node"
+      },
+      "wine_prefix": "/home/kyle/.cache/mjolnir-oracle-wine32",
+      "refs_dir": "/home/kyle/Development/mjolnir-refs",
+      "server_dir": "/home/kyle/Development/mjolnir-refs/gunbound-server/GunBoundServer",
+      "decomp_dir": "/home/kyle/Development/mjolnir-refs/GunBound-Decomp",
+      "dat_dir": "/home/kyle/Development/mjolnir-refs/orig-dat",
+      "expected_characterdata_sha256": "b7278385d6ea60af3cdcbccbf6df15a74e857f196adbb87e5e99bea6a0feecaf"
+    },
+    "parameters": {
+      "credential_hex_chars": 96,
+      "registry": {
+        "Version": 280,
+        "IP": "127.0.0.1",
+        "Port": 8372,
+        "Location": "/home/kyle/Development/mjolnir-refs/gunbound-launcher/TestClient"
+      }
+    },
+    "launcher_source": "/home/kyle/Development/mjolnir-lane-infra/tools/oracle/winlauncher.c",
+    "launcher_build": {
+      "compile": "/usr/bin/clang-19 -target i686-pc-windows-msvc -ffreestanding -fno-stack-protector -fno-builtin -O2 -c /home/kyle/Development/mjolnir-lane-infra/tools/oracle/winlauncher.c -o /home/kyle/.cache/mjolnir-oracle/winlauncher.obj",
+      "import_library": "/usr/bin/llvm-dlltool-19 -m i386 -k -d /home/kyle/Development/mjolnir-lane-infra/tools/oracle/winlauncher.def -l /home/kyle/.cache/mjolnir-oracle/kernel32.lib",
+      "link": "/usr/bin/lld-link-19 /entry:entry /subsystem:console /nodefaultlib /out:/home/kyle/.cache/mjolnir-oracle/winlauncher.exe /home/kyle/.cache/mjolnir-oracle/winlauncher.obj /home/kyle/.cache/mjolnir-oracle/kernel32.lib"
+    },
+    "registry_seed_commands": [
+      "wine reg add HKCU\\Software\\Softnyx\\GunBound /v Version /t REG_DWORD /d 280 /f",
+      "wine reg add HKCU\\Software\\Softnyx\\GunBound /v IP /t REG_SZ /d 127.0.0.1 /f",
+      "wine reg add HKCU\\Software\\Softnyx\\GunBound /v BuddyIP /t REG_SZ /d 127.0.0.1 /f",
+      "wine reg add HKCU\\Software\\Softnyx\\GunBound /v port /t REG_DWORD /d 8372 /f",
+      "wine reg add HKCU\\Software\\Softnyx\\GunBound /v Location /t REG_SZ /d Z:\\\\home\\kyle\\Development\\mjolnir-refs\\gunbound-launcher\\TestClient /f",
+      "wine reg add HKCU\\Software\\Softnyx\\GunBound /v Screen /t REG_SZ /d Z:\\\\home\\kyle\\Development\\mjolnir-refs\\gunbound-launcher\\TestClient\\Screen\\ /f"
+    ],
+    "display": ":92",
+    "wine_prefix": "/home/kyle/.cache/mjolnir-oracle-wine32",
+    "before_command": "timeout 10 wine GunBound.gme",
+    "after_command": "timeout 25 wine /home/kyle/.cache/mjolnir-oracle/winlauncher.exe  # GBL_TARGET=Z:\\\\home\\kyle\\Development\\mjolnir-refs\\gunbound-launcher\\TestClient\\GunBound.gme GBL_CREDS=<96-hex-credential>"
+  }
+}
