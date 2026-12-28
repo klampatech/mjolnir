@@ -117,7 +117,23 @@ if [ -d queue/scorecards ]; then
   fi
 fi
 
-# --------------------------------------------------------------- 4. the law
+# ------------------------------------------------------------- 4. the drift
+# The repo's copy of the watchdog is canonical, but the copy the cron job
+# runs must be a REAL FILE in ~/.hermes/scripts/ - the cron runner resolves
+# the script path and refuses anything that escapes it, so a symlink into
+# the repo is rejected. That means the deployed copy can drift, so the gate
+# checks it.
+step "watchdog drift"
+if [ -x scripts/sync-watchdog.sh ]; then
+  if out=$(./scripts/sync-watchdog.sh --check 2>&1); then
+    pass "$out"
+  else
+    fail "the deployed watchdog differs from the repo copy — run ./scripts/sync-watchdog.sh"
+    printf '%s\n' "$out" | sed 's/^/        /'
+  fi
+fi
+
+# --------------------------------------------------------------- 5. the law
 step "the law (no reference material in the repo)"
 leak=0
 if [ -d refs ]; then
