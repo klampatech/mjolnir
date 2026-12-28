@@ -99,14 +99,67 @@ quieting it.
 
 ---
 
-## The merge posture
+## The merge posture — the lanes merge their OWN PRs
 
-`klampatech/mjolnir` is **not** in the merge-gate allowlist, so the default
-deny applies: the lane opens a PR and stops, and **Kyle merges**. The lanes
-still self-advance, because the watchdog reads the scorecard on the bead's
-own branch.
+Kyle delegated merge authority for this repo on 2026-12-28: *"add mjolnir to
+the merge gate approval so the agents can merge their own PRs going forward.
+We can adjust this later once we're not iterating as quickly."*
 
-That is the right posture until Kyle says otherwise.
+The delegation has a bar, and the bar is this repo's own gate:
+
+- `klampatech/mjolnir` is in the merge-gate allowlist
+  (`MERGE_AFTER_CI_REPOS` and `MERGE_AFTER_LOCAL_CI_REPOS`).
+- The green marker comes from `ops/local-ci/mjolnir-local-ci.sh`, which runs
+  **`scripts/gate.sh` at the PR's exact head sha**, in a throwaway worktree,
+  and writes `~/.hermes/state/mjolnir/local-ci/green/<sha>.green`.
+- The marker is keyed by the **sha**, never by the PR number: a PR whose head
+  moved has a different sha, so a stale green run cannot be reused.
+  **Fail closed — no marker, no merge.**
+- **No review is forged, and the agent never approves its own PR.** The
+  delegation replaced the *human review* gate with the *local suite* gate.
+  Every other repo keeps the default deny.
+
+The agent merges **only its own PR**, only with a merge commit, only when the
+gate is green at that head sha, and it records the merge sha in the
+scorecard before starting the next bead.
+
+---
+
+## The model — DeepSeek-Flash, through the pool
+
+`DeepSeek-Flash` is served by the **MiniMax key proxy** at
+`http://127.0.0.1:8789/v1`, on the Anthropic wire as well as the OpenAI one.
+The model id is the **bare `DeepSeek-Flash`** — every versioned spelling
+(`deepseek-v4.1-flash-1214`, `DeepSeek-Flash-4.1-1214`, …) returns HTTP 400
+`unknown model`. `GET /v1/models` is the authority.
+
+The lane's Claude Code gets its model from the pane's environment, set at
+workspace creation:
+
+```
+ANTHROPIC_MODEL=DeepSeek-Flash
+ANTHROPIC_DEFAULT_OPUS_MODEL=DeepSeek-Flash
+ANTHROPIC_DEFAULT_SONNET_MODEL=DeepSeek-Flash
+ANTHROPIC_DEFAULT_HAIKU_MODEL=DeepSeek-Flash
+ANTHROPIC_SMALL_FAST_MODEL=DeepSeek-Flash
+CLAUDE_CODE_MAX_OUTPUT_TOKENS=32768
+```
+
+The global `~/.claude/settings.json` still says `MiniMax-M3`, because that
+file is **shared**: changing it would move every Claude Code session on the
+box, including Kyle's own. The lane overrides it in its own pane.
+
+**Measured on DeepSeek-Flash (2026-12-28):** visible text comes back at
+both 8 192 and 32 768 max tokens (446 and 403 visible characters, with
+270 and 403 reasoning tokens) — so there is **no dead-turn risk** at the
+lane's budget. The reasoning-effort knob is close to a **no-op** on this
+model: it reasons heavily regardless, so "high reasoning" here is a property
+of the model, not a dial.
+
+**The pool is the real constraint.** `GET /v1/keys` shows the 5-hour
+interval remaining per key. Three lanes burn it faster than one. When a key's
+interval empties the proxy rotates to the other; when both are empty the
+interval resets. Watch it live, not in the file.
 
 ---
 
