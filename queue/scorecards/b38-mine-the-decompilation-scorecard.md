@@ -3,7 +3,7 @@
 **Bead:** `queue/b38-mine-the-decompilation.md`
 bead: B38
 **Lane:** logic · **Tier:** 1 · **Depends on:** B03
-**Status:** open
+**Status:** closed
 
 | # | Criterion | Status | Evidence |
 |---|---|---|---|
@@ -18,9 +18,9 @@ bead: B38
 | 9 | the gate is green | PASS | `./scripts/gate.sh` → GATE GREEN: unit suite 260/260 (incl. updated `b30-oracle`, `damage`, `unknowns` tests), table invariants 36/36, spec layout, watchdog drift, law, syntax (~12 s). |
 
 **Gate:** `./scripts/gate.sh` — PASS green (260 tests, 36/36 table invariants, spec layout, watchdog, law, syntax; ~12 s)
-**PR:** ☐ opened, url: (recorded after opening)
-**Merge sha:** ☐ pending
-**Verdict:** ☐ pending — recorded with the merge sha.
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/81
+**Merge sha:** `d7b112840af73cb6f710363adee63b09f952d665`
+**Verdict:** ☑ closed — criteria 1–9 PASS; `./scripts/gate.sh` green at PR head `5fbefb2b9dbdee470078f072a3f2d4cb21508878`; merged with a merge commit.
 
 **Decisions taken:**
 - **U2 is labelled `adaptation`, not mined.** Sudden death, gold and item-lock events are the server's decisions; the only source in hand is the third-party emulator `jglim/gunbound-server` (a reimplementation), so the rows say "adaptation, not fact" and name it. The original server binaries are catalogued by B39's sources note (now on main); obtaining and decompiling them is B39's bead (infra lane) — B38 does not touch another lane's files and does not call emulator behaviour a fact.
