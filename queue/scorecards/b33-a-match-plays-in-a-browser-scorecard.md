@@ -3,7 +3,7 @@
 **Bead:** `queue/b33-a-match-plays-in-a-browser.md`
 bead: B33
 **Lane:** logic · **Tier:** 1 · **Depends on:** B32, B20
-**Status:** open
+**Status:** closed
 
 | # | Criterion | Status | Evidence |
 |---|---|---|---|
@@ -17,9 +17,9 @@ bead: B33
 | 8 | **the test is a browser or it FAILS**: if the browser cannot be launched, the test **fails**. It does not skip, and it does not fall back to node. A test that quietly checks something else is worse than no test, because it reports a green that nobody earned | PASS | PASS — the test has no skip path and no node fallback: `runProbe` rejects on spawn error (`child.on("error")` → reject → the test fails), asserts `probe.status === 0`, and `tests/browser/match_probe.py` imports Playwright at module top — an unavailable browser driver exits non-zero and the test fails. Demonstrated: with `PATH` stripped of `python3`, `node --test tests/browser-match.test.mjs` → **FAIL** (`spawn python3 ENOENT`, 1 fail, 0 skipped, 0 todo). It fails; it does not skip, and it does not fall back to node. |
 
 **Gate:** `./scripts/gate.sh` — PASS green (suite 265/265 incl. `browser-match` B33.1–B33.7, table invariants, spec layout, watchdog drift, law, syntax; ~28 s)
-**PR:** ☐ opened, url: (recorded after opening)
-**Merge sha:** ☐ pending
-**Verdict:** ☐ pending — recorded with the merge sha.
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/87
+**Merge sha:** `86939f64554700991547fd8a8fd52ef9f69c2623`
+**Verdict:** ☑ closed — criteria 1–8 PASS (rows 1 and 5 now carry real-browser evidence; criterion 7 decided, criterion 8 demonstrated — see *Decisions taken*); `./scripts/gate.sh` green at PR head `7373008927385ccf2d407c1e84843fdb48c3c19d`; merged with a merge commit. Supersedes PR #69's failed close.
 
 ## Decisions taken
 
