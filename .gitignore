@@ -2,6 +2,7 @@ node_modules/
 *.log
 .DS_Store
 __pycache__/
+.claude/settings.local.json
 test/tmp/
 .env
 
