@@ -16,8 +16,8 @@ bead: B17
 | 7 | the randomisation is seeded, not global: a test asserts the same seed produces the same effect choice on two runs, that `shared/weather.js` contains no `Math.random()` and no `Date.now()`, and that the PRNG is passed in | PASS | PASS — `createSeededRng(seed)` provides a deterministic mulberry32 helper, while `chooseWeightedEffect`, `beginWeatherRound` and `advanceWeatherTurn` require a passed-in `rng` function and throw TypeError without it. Test 7 asserts two separately seeded rngs with the same seed choose the same effect and the same 4-entry forecast, missing rng throws, and source-scans `shared/weather.js` for clock/random calls and references (none). |
 
 **Gate:** `./scripts/gate.sh` — PASS green (unit suite 130/130; table invariants 36/36; spec layout 92 rows, watchdog drift, law and syntax all ok)
-**PR:** ☐ opened, url: (recorded after opening)
-**Merge sha:** ☐ pending
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/39
+**Merge sha:** `454b6ad22ee6901c55eb0283c5223ff26e465d34`
 **Verdict:** ☑ closed — every criterion PASS; the gate is green.
 
 ## Decisions taken
