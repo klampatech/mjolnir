@@ -77,6 +77,30 @@ player.**
   eight are distinguishable by colour alone — **even when two players pick
   the same mobile**, which is exactly the case the shape alone cannot solve.
 
+**THE ACCENT IS A DETAIL OF THE MODEL, NOT A BADGE APPLIED TO IT.**
+
+A splash is not a geometric primitive stamped onto a silhouette. It is not
+a triangle, a circle or a diamond parked on the hull. It is a **part of
+the mobile** — the fin that grows out of the hull, the plume that trails
+from the exhaust, the bandana around the neck with its tail flying, the
+visor band that follows the curve of the canopy.
+
+Three rules, and they are what make the technique read:
+
+1. **It flows with the body.** The accent's lines follow the model's own
+   lines — the same curve language, the same weight, the same corner. A
+   splash that could be moved to any other mobile and still fit is a
+   sticker, not a detail.
+2. **It changes the silhouette.** The accent is part of the outline where
+   it meets the sky. A mobile's character is its outline *plus* its
+   accent; you should be able to name the mobile from the outline alone.
+3. **It is one form.** One connected shape, not three triangles in a row.
+   It may be compound, but it reads as one thing.
+
+This is the reference *technique*, never the reference *art*: a cloth
+around the neck with its tail flying in the wind, not a triangle stuck to
+a chest.
+
 **Every splash is bounded by a 1–2 px near-black keyline.** This is the
 detail that makes the technique work. Without the keyline, a red splash on
 a near-black body against an amber sky loses its edge. With it, the splash
@@ -152,15 +176,46 @@ the player would stop reading.
 
 ### Terrain
 
-Terrain is `near` silhouette fill, with a 1–2 px rim on the lit side — the
-rim takes the **seat colour of whoever is closest to it**, not a fixed
-`playerA`/`playerB`, and a soft `haze` bounce along the top edge, so a
-ridge reads as solid ground rather than a hole in the sky. Craters cut into
-terrain inherit the same treatment.
+Terrain is `near` silhouette fill, with a 1–2 px rim on the lit side and a
+soft `haze` bounce along the top edge, so a ridge reads as solid ground
+rather than a hole in the sky. Craters cut into terrain inherit the same
+treatment.
 
-**In a multi-player match the terrain rim is ambiguous by nature** — that is
-why the splash carries identity and the rim only carries light. Do not try
-to make the rim carry identity too.
+**THE RIM CARRIES THE LIGHT, NEVER A SEAT COLOUR.** The rim takes the key
+light's colour — warm `neutral` `#FFD166` in clear weather, cool `#5A4A6A`
+under overcast, storm and eclipse — on the **lit side only**. It does not
+take a player's colour, and it does not take the colour of whoever is
+nearest. A rim that changes hue with the players is not light, it is a
+label — and a label on the landscape stops the player reading the
+landscape. (The rule here used to say "the seat colour of whoever is
+closest" and then, two lines later, that the rim "only carries light".
+Those cannot both be true. The light is the truth.)
+
+### 3.3 Lighting separates; the splash identifies
+
+**Two different jobs, two different mechanisms.** This is the whole reason
+the game is legible, and the two must never be confused.
+
+- The **splash identifies**: *whose* mobile is this. It is the only
+  saturated colour on a body — a flat shape with a keyline.
+- The **lighting separates**: *where* this shape ends. The rim light on the
+  lit edge of a silhouette is what makes a near-black form readable
+  against a near-black ground.
+
+A near-black body standing on a near-black mountain is one blob. The rim
+light draws the edge, and the shape comes back. This is the reference
+technique: the silhouette stages separate their characters from their
+backgrounds with **value and light**, never with outline detail — and
+where the background is dark, the separation comes from the lit edge
+rather than from making the character lighter.
+
+| | splash | rim light |
+|---|---|---|
+| job | identity | separation |
+| where | on the body, integrated into the model | on the silhouette's lit edge |
+| colour | the player's seat colour | the key light's colour |
+| form | flat fill, 1–2 px keyline | a 1–2 px stroke, lit side only |
+| never | a glow, a gradient, a badge | a seat colour, a halo |
 
 ---
 
