@@ -368,6 +368,26 @@ memory of how the last iteration got here.*
   scans tracked `deploy/`+`server/` files for `.env`-like names and
   credential-shaped literals. `EnvironmentFile=-` (the `-` prefix) keeps
   `systemd-analyze --user verify` green on a host with no env file yet.
+- **The static server serves the client at URL root, so shared/ and art/
+  are NAMED MOUNTS, not a wider root.** `scripts/serve.mjs` maps `/shared/`
+  → `shared/`, `/art/` → `art/` and `/__tables/` → the canonical tables,
+  each with the same resolved-path containment check as `client/` (a `..`
+  escape fails the prefix check before any filesystem read). Never widen
+  the root to the repo: `GOAL.md`, `queue/` and `package.json` must stay
+  404.
+- **`shared/data.js` imports `node:fs`/`node:path`/`node:url` at module
+  top level.** The browser never sees those modules: the served HTML
+  carries an inline `<script type="importmap">` mapping them to tiny shims
+  served by `serve.mjs` (`/__node/*.js`), and the fs shim does a sync XHR
+  to `/__tables/<name>.json`. The real `shared/data.js` still runs (and
+  validates/renames) in the browser — no fork of it, no build step.
+- **The browser page without a game server fails its WebSocket handshake
+  and Chromium logs that as a console error.** To test the static build
+  alone, the Playwright probe mocks `**/ws` with `page.route_web_socket`
+  (accept, no messages); a WS connection attempt proves `boot()` got past
+  renderer module selection, because `NetClient` is only constructed after
+  `selectRenderer` succeeds. Traversal tests use raw `http.request` paths
+  — `fetch()` normalises `..` and would hide the escape.
 
 ## 2026-12-28 — bead 00j — the 1:1 spec, the tables, the unknowns, the law
 
