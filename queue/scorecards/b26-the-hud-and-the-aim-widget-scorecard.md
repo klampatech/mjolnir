@@ -24,9 +24,9 @@ bead: B26
 | 15 | MANUAL — the HUD reads cleanly at 1080p, the aim widget's clamp and band are visually distinguishable, the forecast strip reads as "now + 3", and the whole HUD stays inside the style's scarce-accent budget (style-bible §2). **This box has no GPU; the render was not seen here and is not claimed.** | MANUAL | MANUAL — this box has no GPU/browser; the render was **not** produced or seen and is **not** claimed. The machine-checkable parts are automated: the forecast reads as "now + 3" (test 7) and the HUD references at most three saturated accent tokens (test 15: `data-token` accent.* values ≤ 3). |
 
 **Gate:** `./scripts/gate.sh` — PASS green (unit suite 203/203; table invariants 36/36; spec layout 94 rows / 12 tables, watchdog drift, law and syntax ok)
-**PR:** ☐ opened, url: (recorded after opening)
-**Merge sha:** ☐ pending
-**Verdict:** ☐ pending — recorded with the merge sha.
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/56
+**Merge sha:** `8cc30011fde2e322c89d019501e1eda5c5388bb0`
+**Verdict:** ☑ closed — criteria 1–14 PASS (verified by `node --test tests/` 203/203 and `./scripts/gate.sh` green at the PR head 0fb1605); criterion 15 is MANUAL and not claimed. Merged with a merge commit.
 
 **MANUAL:** criterion 15 is the visual read (HUD legible at 1080p, clamp vs band visually distinguishable, strip reading as "now + 3", scarce-accent budget on screen). This box has no GPU; the render was not seen and is not claimed — the automated gate covers the structural surface only.
 
