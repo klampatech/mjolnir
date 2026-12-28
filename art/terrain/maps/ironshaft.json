@@ -1,0 +1,17 @@
+{
+  "header": "Original map layout parameters drawn for the art lane; the terrain is generated from this seed and parameters, not copied from any external data.",
+  "source": "original",
+  "id": "ironshaft",
+  "name": "Ironshaft",
+  "mapIndex": 10,
+  "width": 1280,
+  "height": 720,
+  "seed": 358471,
+  "params": {
+    "baseY": 550,
+    "amplitude": 65,
+    "frequency": 2,
+    "roughness": 16,
+    "points": 33
+  }
+}

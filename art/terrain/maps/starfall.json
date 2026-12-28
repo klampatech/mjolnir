@@ -1,0 +1,17 @@
+{
+  "header": "Original map layout parameters drawn for the art lane; the terrain is generated from this seed and parameters, not copied from any external data.",
+  "source": "original",
+  "id": "starfall",
+  "name": "Starfall",
+  "mapIndex": 9,
+  "width": 1280,
+  "height": 720,
+  "seed": 333113,
+  "params": {
+    "baseY": 510,
+    "amplitude": 120,
+    "frequency": 4,
+    "roughness": 34,
+    "points": 33
+  }
+}
