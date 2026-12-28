@@ -3,7 +3,7 @@
 **Bead:** `queue/b30-the-oracle-run-the-original-client.md`
 bead: B30
 **Lane:** infra · **Tier:** 2 · **Depends on:** B01
-**Status:** PASS — branch work complete, awaiting merge
+**Status:** closed
 
 | # | Criterion | Status | Evidence |
 |---|---|---|---|
@@ -16,9 +16,10 @@ bead: B30
 | 7 | `./scripts/gate.sh` exits 0, and the oracle is not invoked by the gate (a mention in a comment is fine; an invocation is not) | PASS | `B30.7`: scans every non-comment line of `scripts/gate.sh` for `tools/oracle` or `oracle.sh` and finds none. `./scripts/gate.sh` exits 0 (GATE GREEN) on this branch; the oracle remains a research tool, never a build step. |
 | 8 | every number the oracle writes into a table or doc is traceable to a capture file in the same commit, and every referenced capture file exists on disk | PASS | `B30.8`: scans `tools/oracle/` and `docs/thors-hammer-1to1/unknowns.md` for `captures/*.json` references and asserts every referenced file exists; every JSON file in `tools/oracle/captures/` parses with required fields. The R4 capture carries the registry parameters (`Version=280`, `IP=127.0.0.1`, `Port=8372`, `Location`) and 96-char credential length used in the attempt; the R2 capture carries the artifact paths + SHA-256 hashes and every static observation cited in the unknowns tried paragraphs. |
 
-**Gate:** `./scripts/gate.sh` — PASS green
-**PR:** ☑ opened, url: https://github.com/klampatech/mjolnir/pull/30
-**Verdict:** ☐ closed · ☐ failed — reason:
+**Gate:** `./scripts/gate.sh` — PASS green (at PR head `7ad5d8ed95e2001c674e49b6be66329b8325bd5b`; local-ci marker written)
+**PR:** ☑ opened and merged, url: https://github.com/klampatech/mjolnir/pull/30
+**Merge sha:** `20ab229a1e9d6788eaff66e28cdd1f1465983667`
+**Verdict:** ☑ closed — all eight criteria PASS; R4 is recorded as attempted, blocked with its capture, and all six open items are explicitly still open with what was tried.
 
 ## Decisions taken
 
