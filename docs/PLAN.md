@@ -45,17 +45,21 @@ mjolnir/
 │   ├── ballistics.js          the 20 Hz fixed-point integrator
 │   ├── terrain.js             the terrain grid + crater carving
 │   ├── damage.js              blast and impact damage
-│   ├── weather.js             wind + weather events
+│   ├── wind.js                the wind (B16)
+│   ├── weather.js             the weather events (B17)
 │   ├── items.js               the item set
+│   ├── turn.js                the turn loop (B20)
 │   └── protocol.js            the wire messages (ours, not the original's)
 ├── server/
 │   ├── server.js              the authoritative game server
 │   ├── room.js                rooms, teams, ready, item lock
 │   ├── accounts.js            OAuth, accounts, cosmetics, stats, gold
+│   ├── meta.js                cosmetics, stats and gold (B22)
 │   └── db.js                  persistence
 ├── client/
 │   ├── index.html
 │   ├── app.js                 bootstrap
+│   ├── boot.js                the boot sequence (B23)
 │   ├── net.js                 the websocket client
 │   ├── render/
 │   │   ├── canvas2d.js        THE default renderer
@@ -243,7 +247,7 @@ Bead ids are stable. `B0x` = infrastructure, `B1x`/`B2x` = logic, `B2x`–`B27` 
 | B22 | cosmetics, stats and gold | infra | 3 | B21 |
 | B23 | the client shell and the network layer | logic | 2 | B19, B20 |
 | B24 | the 2D renderer: terrain, parallax, lighting | art | 2 | B04, B23 |
-| B25 | the particle system | art | 3 | B24 |
+| B25 | the particle system | art | 2 | B24 |
 | B26 | the HUD and the aim widget | art | 2 | B05, B23 |
 | B27 | the room and account screens | art | 3 | B05, B21, B23 |
 | B28 | the public host and the tailnet dev host | infra | 4 | B23, B26 |

@@ -29,6 +29,10 @@ const PLAN = join(REPO, "docs", "PLAN.md");
 // landed. Reported as pending; never a failure.
 const DEFERRED = {
   "art/palette.json": "B02",
+  "shared/wind.js": "B16",
+  "shared/turn.js": "B20",
+  "server/meta.js": "B22",
+  "client/boot.js": "B23",
 };
 
 const plan = readFileSync(PLAN, "utf8");
