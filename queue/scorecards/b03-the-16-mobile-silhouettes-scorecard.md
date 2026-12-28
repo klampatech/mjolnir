@@ -19,6 +19,6 @@ bead: B03
 | 10 | MANUAL — each of the 16 reads as an unmistakable individual at 40 px tall, identifiable from its back, and the two rear-facing ones visibly face the other way. **This box has no GPU; the render was not seen here and is not claimed.** | MANUAL | MANUAL — this box has no GPU; no render was produced or seen, and no visual fidelity is claimed. Only the structural path-data checks (distinct outline signatures, 40 px bounding box, reversed rear bores) were verified. |
 
 **Gate:** `./scripts/gate.sh` — PASS green
-**PR:** ☐ opened, url:
-**Merge sha:** ☐ pending
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/15
+**Merge sha:** `3709d527b2fae2e8c8274509c5c553ae97042668`
 **Verdict:** ☑ closed — criteria 1–9 PASS, verified by `node --test tests/` (44/44) and `./scripts/gate.sh` green; criterion 10 is MANUAL and not claimed.
