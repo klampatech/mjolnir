@@ -15,8 +15,8 @@ bead: B14
 | 6 | position assignment is deterministic given a seed: a test asserts the same seed and the same player count produce the same placement on two runs, and that a different seed produces a different placement in the random mode | PASS | PASS — `assignSpawnPositions(mapId, playerCount, mode, seed)` uses a seeded mulberry32 PRNG (shuffling side slots and choosing x in the slot) and exports frozen placements. Test 6 asserts two 6-player random placements with seed 111 are deep-equal, a different seed (222) produces a different placement, and deterministic modes are repeatable and stay within their slot's `x_min..x_max` with `y === slot.y`. |
 
 **Gate:** `./scripts/gate.sh` — PASS green (unit suite 73/73; table invariants 36/36; spec layout 91 rows, watchdog drift, law and syntax all ok)
-**PR:** ☐ opened, url: (recorded after opening)
-**Merge sha:** ☐ pending
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/27
+**Merge sha:** `065aca4f6b1ae5f82084a56e401dff0a9a338fc8`
 **Verdict:** ☑ closed — every criterion PASS; the gate is green.
 
 ## Decisions taken
