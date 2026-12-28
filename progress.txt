@@ -131,6 +131,15 @@ memory of how the last iteration got here.*
   and palette-token vector elements; layer 4 is split into separate
   `occludable: true` elements with `projectileFadeAlpha: 0.25` so the
   renderer can fade foreground elements while a projectile is in flight.
+- **Terrain is a heightmap; the carve is a labelled adaptation.**
+  `shared/terrain.js` holds `heights[col]` (solid for `row >= heights[col]`)
+  on a fixed 128 x 72 grid of 10 px cells; `carveCrater(terrain, {col,row},
+  radius, seed)` lowers columns to the crater bottom, deterministic and
+  seed-injected (the U1 seam). `spec.md` §9 carries the `ours`/`adaptation`
+  row naming unknowns.md U1. Spawn data: 8 slots a side (x_min/x_max/y),
+  modes `ordered`/`reversed`/`mirrored`/`random`, compact variant below 4
+  players; map configs use the B04 seeds/dims so slots agree without
+  `shared/` importing `art/`.
 - **The UI kit renders through an injectable `doc`, with family-namespaced
   ids.** `art/src/ui/base.js` mints `ui-<family>-<n>` namespaces so every
   component instance gets unique ids; colours are set only via
