@@ -18,6 +18,18 @@
 // account screen is read-only against the server: it renders options.meta
 // exactly as the server payload supplied it.
 
+// B27: the account screens, exactly four (criterion 9) — sign-in,
+// cosmetics, stats, gold. Sign-in offers the OAuth pair (GitHub, Google,
+// spec.md §11); the screens are read-only against the server (criterion
+// 11): they render options.meta exactly as supplied and never mutate
+// local authoritative state.
+export const ACCOUNT_SCREENS = Object.freeze([
+  "signIn",
+  "cosmetics",
+  "stats",
+  "gold",
+]);
+
 export const ACCOUNT_DOM_IDS = Object.freeze({
   root: "account",
   signedIn: "account-signed-in",
