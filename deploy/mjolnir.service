@@ -1,0 +1,30 @@
+# deploy/mjolnir.service — the systemd USER unit for the mjolnir game server.
+#
+# Install (one time, on the host):
+#   cp deploy/mjolnir.service ~/.config/systemd/user/mjolnir.service
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now mjolnir.service
+#
+# The unit runs from the release directory (a copy OUTSIDE the git checkout —
+# deploy/deploy.sh copies the tracked tree to ~/.local/share/mjolnir/releases/<ts>
+# and points `current` at it). No deploy step ever writes into the repo.
+#
+# Secrets live in the environment file below (mode 0600, outside the tracked
+# tree); the "-" prefix makes a missing file non-fatal so `systemd-analyze
+# verify` and a fresh host both pass.
+
+[Unit]
+Description=mjolnir game server (public host / tailnet dev host)
+Documentation=file:%h/.local/share/mjolnir/current/docs/OPERATIONS.md
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/.local/share/mjolnir/current
+ExecStart=%h/bin/node server/server.js
+EnvironmentFile=-%h/.config/mjolnir/mjolnir.env
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=default.target
