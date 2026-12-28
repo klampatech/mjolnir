@@ -464,6 +464,16 @@ memory of how the last iteration got here.*
   splash never receives rim light). The pixel tests read the real canvas
   via `tests/browser/pixel_probe.py` and classify rim pixels by the key
   colour's composited RGB, not by a seat hue.
+- **Mined decompilation values are single-source facts; emulator values are
+  adaptations.** B38 read the client's damage, `itemTerm` and turn-window
+  arithmetic to the instruction level (R2) and closed U1/U3/U5/U6 on the
+  decompilation alone — a second source is a cross-check, never a
+  precondition. U2 (sudden death, gold, item-lock) is the server's, so its
+  rows are `adaptation` naming `jglim/gunbound-server`; the spec checker
+  (`tests/b30-oracle.test.mjs` B30.6) now pins that every `measured` row
+  names its `captures/…json` and every §8.1 `1<<` row is `adaptation`
+  naming the emulator. Captures live in `tools/oracle/captures/` and are
+  committed beside the rows they feed.
 
 ## 2026-12-28 — bead 00j — the 1:1 spec, the tables, the unknowns, the law
 

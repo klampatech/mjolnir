@@ -1,0 +1,248 @@
+{
+  "schema": "mjolnir/oracle/capture/1",
+  "id": "r2-mined-decompilation-2026-12-28",
+  "item": [
+    "U1",
+    "U3",
+    "U5",
+    "U6"
+  ],
+  "route": "R2",
+  "date": "2026-12-28",
+  "value": {
+    "status": "mined \u2014 values recovered from the decompiled original client (R2); single-source, no second source required",
+    "evidence_rule": "a rule traced to the original's own artefacts (its binary, its data files, its wire protocol) is a fact; the decompilation is the original binary's own machine code, read back. A second agreeing source is a cross-check, not a precondition.",
+    "single_source": true,
+    "second_source": "none recorded for these values \u2014 single-source (decompiled original client)",
+    "U5": {
+      "question": "does an item's quantity modulate its own delay?",
+      "answer": "No \u2014 an item's quantity does not modulate (multiply or scale) the item's own delay. It enters the total delay as a separate additive term, floored at zero in the non-fired arithmetic: max(0, quantity - 3 * attribute).",
+      "quantityModulatesOwnDelay": false,
+      "arithmetic_quoted": "iVar6 = iVar6 + iVar3 + iVar5; where iVar3 = PeekPacketChecksumState(regEax + 0x989c) and iVar5 = max(0, GetItemQuantityByIcon(g_clientContext, *(u16 *)(regEax + 0xbfbc)) + PeekPacketChecksumState(g_clientContext + 0x50cf4 + (*(int *)(regEax + 8) & 7U) * 0x1120) * -3)",
+      "exact_expression": "itemTerm = Peek(mobile + 0x989c) + max(0, quantity - 3 * attribute)",
+      "files": [
+        "GunBound-Decomp/src/battle/ComputeTurnDelay.c (lines 110-131)",
+        "GunBound-Decomp/src/battle/CommitTurnDelay.c (lines 131-166)",
+        "GunBound-Decomp/src/battle/GetItemQuantityByIcon.c (lines 19-40)"
+      ],
+      "commit_fired_path": "param_1 != 0: itemTerm = Peek(mobile + 0x989c) + quantity + Peek(mobile + 0x9ac0) - 3 * attribute",
+      "commit_non_fired_path": "param_1 == 0: itemTerm = Peek(mobile + 0x989c) + max(0, quantity - 3 * attribute)",
+      "quotes": {
+        "ComputeTurnDelay.c:111-130": "cVar1 = PeekPacketChecksumBool((byte *)(regEax + 0x8bb4)); if (cVar1 == '\\x01') { iVar3 = PeekPacketChecksumState((void *)(regEax + 0x989c)); iVar4 = PeekPacketChecksumState((void *)(g_clientContext + 0x50cf4 + (*(int *)(regEax + 8) & 7U) * 0x1120)); iVar5 = GetItemQuantityByIcon(g_clientContext,*(undefined2 *)(regEax + 0xbfbc)); if (iVar5 + iVar4 * -3 < 0) { iVar5 = 0; } else { ... iVar5 = iVar5 + iVar4 * -3; } iVar6 = iVar6 + iVar3 + iVar5; }",
+        "CommitTurnDelay.c:137-140": "if (param_1 != '\\0') { iVar3 = GetItemQuantityByIcon(g_clientContext,*(undefined2 *)(regEax + 0xbfbc)); iVar5 = iVar5 + iVar3; goto LAB_0045d4b9; }",
+        "CommitTurnDelay.c:156-166": "LAB_0045d4b9: if (param_1 == '\\0') goto LAB_0045d527; iVar3 = PeekPacketChecksumState((void *)(regEax + 0x9ac0)); iVar4 = PeekPacketChecksumState((void *)((*(uint *)(regEax + 8) & 7) * 0x1120 + g_clientContext + 0x50cf4)); iVar3 = iVar3 + iVar4 * -3; ... iVar5 = iVar5 + iVar3;"
+      }
+    },
+    "U3": {
+      "question": "the exact itemTerm arithmetic",
+      "exact_expression": "itemTerm = Peek(mobile + 0x989c) + max(0, quantity - 3 * attribute)",
+      "fired_expression": "itemTerm = Peek(mobile + 0x989c) + quantity + Peek(mobile + 0x9ac0) - 3 * attribute",
+      "quantity_lookup": "GetItemQuantityByIcon walks 100 item records, stride 0x9bc, icon id at +0x58b8e0 + i*0x9bc, returns the cell at +0x58b48c + i*0x9bc, else 0. FindItemRecordByIcon walks the same 100 records/stride and returns &g_abItemRecords + ctx + i*0x9bc.",
+      "attribute_cell": "g_clientContext + 0x50cf4 + (*(int *)(mobile + 8) & 7) * 0x1120",
+      "item_cells": {
+        "mobile_0x989c": "characterdata.dat field 33 (FUN_0041c360 maps characterdata field 33 to mobile +0x989c; values 0,30,25,50,70,70 on Boomer/Turtle/Grub/Dragon/Knight, 0 on the rest)",
+        "mobile_0x9ac0": "characterdata.dat field 34 (FUN_0041c360 maps characterdata field 34 to mobile +0x9ac0; value 200 on all 16 mobiles)"
+      },
+      "loadout_mUpTo": "BuildItemLoadout reads a 64-bit loadout mask at g_clientContext+0x457a1 (bit 0x80 >> (index % 8)), bounds item index below 11 (0xb), and caps the selected count at 0xb",
+      "files": [
+        "GunBound-Decomp/src/battle/ComputeTurnDelay.c",
+        "GunBound-Decomp/src/battle/CommitTurnDelay.c",
+        "GunBound-Decomp/src/battle/GetItemQuantityByIcon.c",
+        "GunBound-Decomp/src/battle/FindItemRecordByIcon.c",
+        "GunBound-Decomp/src/battle/BuildItemLoadout.c",
+        "GunBound-Decomp/src/unnamed/FUN_0041c360.c"
+      ],
+      "quotes": {
+        "ComputeTurnDelay.c:110": "iVar6 = ((400 - iVar3) / iVar4) * iVar5 + iVar6;",
+        "ComputeTurnDelay.c:119-130": "iVar5 = GetItemQuantityByIcon(g_clientContext,*(undefined2 *)(regEax + 0xbfbc)); if (iVar5 + iVar4 * -3 < 0) { iVar5 = 0; } else { iVar4 = PeekPacketChecksumState((void *)(g_clientContext + 0x50cf4 + (*(int *)(regEax + 8) & 7U) * 0x1120)); iVar5 = GetItemQuantityByIcon(g_clientContext,*(undefined2 *)(regEax + 0xbfbc)); iVar5 = iVar5 + iVar4 * -3; } iVar6 = iVar6 + iVar3 + iVar5;",
+        "GetItemQuantityByIcon.c:27-39": "do { uVar1 = PeekPacketChecksumState((void *)(param_1 + 0x58b8e0 + iVar3 * 0x9bc)); if (param_2 == uVar1) { uVar2 = PeekPacketChecksumState((void *)(param_1 + 0x58b48c + iVar3 * 0x9bc)); return uVar2; } iVar3 = iVar3 + 1; } while (iVar3 < 100); return 0;"
+      }
+    },
+    "U6": {
+      "question": "the turn countdown length and the timeout-pass cost",
+      "countdown_constant": 400,
+      "tick_constant_hex": "0x32",
+      "tick_ms": 50,
+      "tick_hz": 20,
+      "window_seconds": 20,
+      "semantics": "FinishTurnAndSelectNext writes 400 into the per-turn countdown. GameTick converts elapsed milliseconds to ticks with 0x32 = 50 ms, so the client ticks at 20 Hz and 400 ticks = 20 s. State11_InBattle_OnTick decrements the countdown once per tick only while the active-projectile cell (g_clientContext + 0x6240c) is -1; when it reaches 0 it stores -1 and calls AdvanceTurnQueue().",
+      "timeout_pass_cost": "AdvanceTurnQueue retires the queue head and writes 0xffffffff into that player's delay cell at g_clientContext + 0xebef4 + slot*0x224 (the 0xffffffff consumed sentinel, sorted last); no additional delay value is added inside AdvanceTurnQueue. It then sets battle +0x10b4 to Peek(DAT_00e9ba40) = 10. On the server timeout event GB_ACT_TURN_TIMEOUT (0xc305) the client sets DAT_006a647c to 0x11/0x10/0xb5 by difficulty flag 0x45127, plays sudden.mp3, announces mode 5 and prints localized string 0x267.",
+      "files": [
+        "GunBound-Decomp/src/battle/FinishTurnAndSelectNext.c (line 351)",
+        "GunBound-Decomp/src/entry/GameTick.c (lines 96-97, 468)",
+        "GunBound-Decomp/src/state_machine/State11_InBattle_OnTick.c (lines 1679-1690)",
+        "GunBound-Decomp/src/battle/AdvanceTurnQueue.c (lines 206-208, 244-247)",
+        "GunBound-Decomp/src/state_machine/State11_InBattle_ProcessBattleAction.c (lines 960-981)",
+        "GunBound-Decomp/src/entry/WinMain.c (line 94)"
+      ],
+      "quotes": {
+        "FinishTurnAndSelectNext.c:351": "*(undefined4 *)(param_1 + 0x23cc) = 400;",
+        "GameTick.c:96-97": "DVar3 = timeGetTime(); uVar10 = (DVar3 - DAT_007934e0) / 0x32;",
+        "GameTick.c:468": "DAT_007934e0 = DVar3 - (DVar3 - DAT_007934e0) % 0x32;",
+        "State11_InBattle_OnTick.c:1679-1690": "if (0 < piStack_3d5c[0x42d]) { ... if (iVar6 == -1) { piVar15 = piStack_3d5c + 0x42d; *piVar15 = *piVar15 + -1; if (*piVar15 == 0) { piStack_3d5c[0x42d] = -1; AdvanceTurnQueue(); } } }",
+        "AdvanceTurnQueue.c:206-208": "EncodeOutgoingPacketField((*(byte *)(param_1 + 0x10a8) & 0x80000007) * 0x224 + 0xebef4 + g_clientContext, 0xffffffff);",
+        "AdvanceTurnQueue.c:244-247": "uVar6 = PeekPacketChecksumState((void *)&DAT_00e9ba40); ... *(undefined4 *)(param_1 + 0x10b4) = uVar6;",
+        "WinMain.c:94": "EncodeOutgoingPacketField(&DAT_00e9ba40, 10);",
+        "State11_InBattle_ProcessBattleAction.c:963-974": "cVar2 = *(char *)(g_clientContext + 0x45127); if (cVar2 == '\\x01') { *(undefined4 *)(&DAT_006a647c + g_clientContext) = 0x11; } else if (cVar2 == '\\x02') { ... = 0x10; } else if (cVar2 == '\\x03') { ... = 0xb5; } PlayMusicTrack(1,(byte *)\"sudden.mp3\"); SpawnBattleAnnouncement(5);"
+      }
+    },
+    "U1": {
+      "question": "damage constants, the fall/drown rule and the death condition (client half)",
+      "status": "client half mined; the server's sudden-death/gold/item-lock event rules are U2 (third-party emulator \u2014 adaptation)",
+      "damage_constants": {
+        "blast_radius": 25,
+        "blast_component_a": 20,
+        "blast_component_b": 20,
+        "delay_scale": 10,
+        "percent_divisor": 100,
+        "flag_scale": "(param_4 * 7) / 10 when param_3 != 0",
+        "radius_bump": "param_4 / 5 + param_4 (6/5 radius) when the guarded bool is set",
+        "hit_test": "dx * dx + dy * dy < radius * radius",
+        "writes": "mobile +0xb0bc = param_5; mobile +0xb2e0 = param_6; mobile +0xb504 = param_4; mobile +0x2c2b = param_7; per-slot total += param_5 + param_6; state -> shock",
+        "call_site": "DetonateProjectile.c:333-349: local_ae8 = max(1, param_1[0xfe5]); ApplyBlastDamage(x, y, 0, Peek(DAT_007949c8)=25, Peek(DAT_00e55ab8)/local_ae8=20/local_ae8, Peek(DAT_00e55ab8)=20, slot)",
+        "impact_to_mobile": "hit radius = (projectile +0x24c0 / 2 + 10) for weapon category 0, (+0x26e4 / 2 + 10) for 1, (+0x2908 / 2 + 10) for 2; hit when dx*dx + dy*dy < radius*radius; damage multiplies by target defense cell (+0x1948), reduces it by 1/5 when guard +0xbfd6 is set, applies \u00b14 element modifiers, then damage = (defense * base) / 100 where base = ((p+0x139c + 100 + (p+0x15c0)/2) * ((p+0x17e4 * local_31d4)/100)) / 100"
+      },
+      "fall_drown_rule": "SimulateMobileFrame.c:321-336: when the mobile's y cell (param_1 + 0x2cc) >= g_nCameraBoundY and guard bool +0xbff4 == 1 and battle mode (g_clientContext + 0x45354) is 1 or 3: resolve state 'dead' (DAT_00555c90), QueueOutgoingPacketField(5), set state+0x93 = 1 if local slot, set mobile +0x2b85 = 1, set guarded bools 0 then 1. There is no fall damage number: crossing the bottom bound is an instant death/dead state.",
+      "death_condition": "ApplyImpactToMobile.c:458-470: EncodeChecksumDeltaSub(param_2 + 0x1bf5, ..., iVar7); if the resulting HP cell Peek is < 1 QueueOutgoingPacketField(0) (death), else QueueOutgoingPacketField(HP). The same < 1 rule appears in FUN_0045ea40.c:72-79 and FUN_0048f300.c:214-222.",
+      "crater": "ApplyCraterExcavation.c:79-88: impact outside [0,cameraBoundX) x [0,cameraBoundY) sets terrainCtx +0x858/+0x854 = 0xffffffff; otherwise selects CarveTerrainCrater(impactX, impactY, radius=param_4/param_5/param_6 by state 0/1/2) and records vertical extents impactY \u00b1 radius/2.",
+      "files": [
+        "GunBound-Decomp/src/battle/ApplyBlastDamage.c",
+        "GunBound-Decomp/src/battle/ApplyImpactToMobile.c",
+        "GunBound-Decomp/src/battle/ApplyImpactToBattleEntities.c",
+        "GunBound-Decomp/src/battle/ApplyCraterExcavation.c",
+        "GunBound-Decomp/src/battle/DetonateProjectile.c",
+        "GunBound-Decomp/src/battle/SimulateMobileFrame.c",
+        "GunBound-Decomp/src/entry/WinMain.c"
+      ],
+      "quotes": {
+        "WinMain.c:94,100,103,121": "EncodeOutgoingPacketField(&DAT_00e9ba40, 10); EncodeOutgoingPacketField(&DAT_00e55ab8, 0x14); EncodeOutgoingPacketField(&DAT_007949c8, 0x19); EncodeOutgoingPacketField(&DAT_00796aa0, 100);",
+        "DetonateProjectile.c:333-349": "local_ae8 = 1; if (0 < param_1[0xfe5]) { local_ae8 = param_1[0xfe5]; } uVar8 = Peek(DAT_00e55ab8); iVar5 = Peek(DAT_00e55ab8); local_ad4 = Peek(DAT_007949c8); ApplyBlastDamage(uStack_adc, puStack_af4, 0, local_ad4, iVar5 / local_ae8, uVar8, (char)param_1[0xf]);",
+        "ApplyBlastDamage.c:89-94": "if (param_3 != 0) { iVar5 = PeekPacketChecksumState((void *)(&DAT_00e9ba40)); local_8bc = (param_4 * 7) / iVar5; }",
+        "ApplyBlastDamage.c:122-125": "cVar2 = PeekPacketChecksumBool(); iVar10 = param_4; if (cVar2 != '\\0') { iVar10 = param_4 / 5 + param_4; }",
+        "ApplyBlastDamage.c:156": "if (local_8b8[0] * local_8b8[0] + iVar6 * iVar6 < iVar10 * iVar10) {",
+        "ApplyBlastDamage.c:180-186": "EncodeOutgoingPacketField((int)piVar11 + 0xb0bc, param_5); EncodeOutgoingPacketField((int)piVar11 + 0xb2e0, param_6); EncodeOutgoingPacketField((int)piVar11 + 0xb504, param_4);",
+        "ApplyImpactToMobile.c:458-467": "uVar4 = EncodeChecksumDeltaSub(param_2 + 0x1bf5,local_3148,iVar7); iVar6 = PeekChecksumStateUnderLock(uVar4); if (iVar6 < 1) { QueueOutgoingPacketField(0); } else { QueueOutgoingPacketField(iVar6); }",
+        "SimulateMobileFrame.c:321-335": "cVar5 = PacketChecksumGreaterEqual(param_1 + 0x2cc,*(undefined4 *)(&g_nCameraBoundY + g_clientContext)); if (((cVar5 != '\\0') && (cVar5 = PeekPacketChecksumBool((byte *)param_1 + 0xbff4), cVar5 == '\\x01')) && ((cVar5 = PacketChecksumEquals(g_clientContext + 0x45354,1), cVar5 != '\\0' || (cVar5 = PacketChecksumEquals(g_clientContext + 0x45354,3), cVar5 != '\\0')))) { (**(code **)(*param_1 + 4))(&DAT_00555c90); QueueOutgoingPacketField(5); ... *(undefined1 *)(param_1 + 0x2b85) = 1; SetGuardedBool(0,GB_GUARD_UNRECOVERED); SetGuardedBool(1,GB_GUARD_UNRECOVERED); }",
+        "ApplyCraterExcavation.c:79-90": "if ((((impactX < 0) || (*(int *)(&g_nCameraBoundX + g_clientContext) <= impactX)) || (impactY < 0)) || (*(int *)(&g_nCameraBoundY + g_clientContext) <= impactY)) { *(undefined4 *)(terrainCtx + 0x858) = 0xffffffff; *(undefined4 *)(terrainCtx + 0x854) = 0xffffffff; } else { ... CarveTerrainCrater(impactX,impactY,param_4,param_1,terrainCtx); *(int *)(terrainCtx + 0x858) = param_1 / 2 + impactY; *(int *)(terrainCtx + 0x854) = impactY - param_1 / 2; }"
+      }
+    },
+    "numbers": {
+      "400": "turn countdown written in FinishTurnAndSelectNext.c:351; used in ComputeTurnDelay.c:110 and CommitTurnDelay.c:103 ((400 - ticks) / 20)",
+      "20": "DAT_00e55ab8 seeded to 0x14 in WinMain.c:100; delay tick divisor and blast component B",
+      "10": "DAT_00e9ba40 seeded to 10 in WinMain.c:94; delay wire scale and blast flag divisor",
+      "25": "DAT_007949c8 seeded to 0x19 in WinMain.c:103; blast radius",
+      "100": "DAT_00796aa0 seeded to 100 in WinMain.c:121; percent divisor",
+      "0x32": "GameTick.c:97 tick divisor (50 ms)",
+      "200": "characterdata.dat field 34 copied to mobile +0x9ac0 by FUN_0041c360.c:578 (all 16 mobiles)",
+      "3": "attribute multiplier in max(0, quantity - 3 * attribute), ComputeTurnDelay.c:120 and CommitTurnDelay.c:146",
+      "0xffffffff": "consumed-turn sentinel written by AdvanceTurnQueue.c:207-208",
+      "0x10b4": "battle field set to 10 after AdvanceTurnQueue.c:247",
+      "0x11": "timeout duration constant (difficulty flag 1) in ProcessBattleAction.c:965",
+      "0x10": "timeout duration constant (difficulty flag 2) in ProcessBattleAction.c:968",
+      "0xb5": "timeout duration constant (difficulty flag 3) in ProcessBattleAction.c:971"
+    }
+  },
+  "artifact": [
+    {
+      "path": "/home/kyle/Development/mjolnir-refs/GunBound-Decomp/src/battle/ComputeTurnDelay.c",
+      "relative_to_refs": "GunBound-Decomp/src/battle/ComputeTurnDelay.c",
+      "sha256": "1f64ebaf82ccf07067e52b032fc3fe279ce4fc278a2858724cf7870cb36c8973"
+    },
+    {
+      "path": "/home/kyle/Development/mjolnir-refs/GunBound-Decomp/src/battle/CommitTurnDelay.c",
+      "relative_to_refs": "GunBound-Decomp/src/battle/CommitTurnDelay.c",
+      "sha256": "2a6591ff7496da1a84236c7488aaf1342d2338f9b26a94bb5df7549ebd0dbf39"
+    },
+    {
+      "path": "/home/kyle/Development/mjolnir-refs/GunBound-Decomp/src/battle/GetItemQuantityByIcon.c",
+      "relative_to_refs": "GunBound-Decomp/src/battle/GetItemQuantityByIcon.c",
+      "sha256": "39cec7fd54cf072e17f6c637b56bd34b049b9b53432b05ee7662b54e1498521a"
+    },
+    {
+      "path": "/home/kyle/Development/mjolnir-refs/GunBound-Decomp/src/battle/FindItemRecordByIcon.c",
+      "relative_to_refs": "GunBound-Decomp/src/battle/FindItemRecordByIcon.c",
+      "sha256": "3177ef0cabf9c0175c9f366003062c098679415eb84950441149bf575831fd07"
+    },
+    {
+      "path": "/home/kyle/Development/mjolnir-refs/GunBound-Decomp/src/battle/BuildItemLoadout.c",
+      "relative_to_refs": "GunBound-Decomp/src/battle/BuildItemLoadout.c",
+      "sha256": "bac605306e637665eb808abe10d284bfc364259d90111f7e16b361c00f393b6b"
+    },
+    {
+      "path": "/home/kyle/Development/mjolnir-refs/GunBound-Decomp/src/battle/AdvanceTurnQueue.c",
+      "relative_to_refs": "GunBound-Decomp/src/battle/AdvanceTurnQueue.c",
+      "sha256": "011a2460b95bb11a7f2ce42e5a40bd5a085bb52c808e6346009a0df315a8f3f0"
+    },
+    {
+      "path": "/home/kyle/Development/mjolnir-refs/GunBound-Decomp/src/battle/BeginNewTurn.c",
+      "relative_to_refs": "GunBound-Decomp/src/battle/BeginNewTurn.c",
+      "sha256": "9a513ba55622ffa1ecd2290efe46a5b1fb669a08e9cbbc7a2771679ba2b9e8c2"
+    },
+    {
+      "path": "/home/kyle/Development/mjolnir-refs/GunBound-Decomp/src/battle/ApplyBlastDamage.c",
+      "relative_to_refs": "GunBound-Decomp/src/battle/ApplyBlastDamage.c",
+      "sha256": "6ae5dbad941cac4c15dca9d5908d9ce23b9d5bdd1003e9df76aa500f647615ab"
+    },
+    {
+      "path": "/home/kyle/Development/mjolnir-refs/GunBound-Decomp/src/battle/ApplyImpactToMobile.c",
+      "relative_to_refs": "GunBound-Decomp/src/battle/ApplyImpactToMobile.c",
+      "sha256": "5416d30887a06e4e40d0ac80be4e9df2a53d33b21d5a10dc613084b9fef44d4f"
+    },
+    {
+      "path": "/home/kyle/Development/mjolnir-refs/GunBound-Decomp/src/battle/ApplyImpactToBattleEntities.c",
+      "relative_to_refs": "GunBound-Decomp/src/battle/ApplyImpactToBattleEntities.c",
+      "sha256": "fa27180326825630680f9a6d1cd8d52199f8572f8df9f0f401f415c71995db0e"
+    },
+    {
+      "path": "/home/kyle/Development/mjolnir-refs/GunBound-Decomp/src/battle/ApplyCraterExcavation.c",
+      "relative_to_refs": "GunBound-Decomp/src/battle/ApplyCraterExcavation.c",
+      "sha256": "ab42ebc5d14a05880963b3d1b2fd5117136f92fa820598e257ff874a2b31e0f6"
+    },
+    {
+      "path": "/home/kyle/Development/mjolnir-refs/GunBound-Decomp/src/battle/SimulateMobileFrame.c",
+      "relative_to_refs": "GunBound-Decomp/src/battle/SimulateMobileFrame.c",
+      "sha256": "a09a6c100e179b25774e3cd7f6beb4925c90ee255053254652e7d70b1c877be1"
+    },
+    {
+      "path": "/home/kyle/Development/mjolnir-refs/GunBound-Decomp/src/battle/FinishTurnAndSelectNext.c",
+      "relative_to_refs": "GunBound-Decomp/src/battle/FinishTurnAndSelectNext.c",
+      "sha256": "3d14e605ec3fe51e40393551a90be3c36bd72072318ca34156c4cb1e4ab27faa"
+    },
+    {
+      "path": "/home/kyle/Development/mjolnir-refs/GunBound-Decomp/src/state_machine/State11_InBattle_OnTick.c",
+      "relative_to_refs": "GunBound-Decomp/src/state_machine/State11_InBattle_OnTick.c",
+      "sha256": "6828130c59401726cecfb43247f0ec3cfed1f85ad28ae2c8910d8ebc48c0bcd4"
+    },
+    {
+      "path": "/home/kyle/Development/mjolnir-refs/GunBound-Decomp/src/state_machine/State11_InBattle_ProcessBattleAction.c",
+      "relative_to_refs": "GunBound-Decomp/src/state_machine/State11_InBattle_ProcessBattleAction.c",
+      "sha256": "18e78b2e3fb2a1981fae07b12ffbca438c04ce0d8a50b679fd756656e392f938"
+    },
+    {
+      "path": "/home/kyle/Development/mjolnir-refs/GunBound-Decomp/src/entry/WinMain.c",
+      "relative_to_refs": "GunBound-Decomp/src/entry/WinMain.c",
+      "sha256": "6be838ad7d2e1f002943095a1e9d89630d8facb167c51438519c25a40056b856"
+    },
+    {
+      "path": "/home/kyle/Development/mjolnir-refs/GunBound-Decomp/src/entry/GameTick.c",
+      "relative_to_refs": "GunBound-Decomp/src/entry/GameTick.c",
+      "sha256": "a633b9b91b5a9839244fe08a7dbeae5ca8dc9b0f82ebaac5380bca63fda078fb"
+    },
+    {
+      "path": "/home/kyle/Development/mjolnir-refs/GunBound-Decomp/src/unnamed/FUN_0041c360.c",
+      "relative_to_refs": "GunBound-Decomp/src/unnamed/FUN_0041c360.c",
+      "sha256": "fd1bca1921d7695338cd028a2645e81ec61bd42c1ce066f9ac6bdbc151713ee9"
+    },
+    {
+      "path": "/home/kyle/Development/mjolnir-refs/GunBound-Decomp/src/battle/DetonateProjectile.c",
+      "relative_to_refs": "GunBound-Decomp/src/battle/DetonateProjectile.c",
+      "sha256": "affbeb60d985c526839a480134680c9fdf670f0bb8e91459d7e870fc8b289139"
+    }
+  ],
+  "method": {
+    "tool": "static read of the GunBound-Decomp reconstructed C (outside the repo); sha256 of each artefact recorded above",
+    "command": "nl/sed/grep read of the files listed in artifact; no original binary or asset was copied into the repo",
+    "route_table": "docs/thors-hammer-1to1/unknowns.md",
+    "capture_rule": "single-source; the decompilation is the original binary's own machine code, read back (evidence rule corrected in unknowns.md)"
+  }
+}

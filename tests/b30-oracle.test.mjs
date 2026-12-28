@@ -229,8 +229,13 @@ test("B30.6 spec.md has no measured/adaptation claim that lacks a route or captu
     if (verdict === "measured") {
       assert.match(
         row,
-        /\bR[45]\b|captures\//,
+        /\bR[2345]\b|captures\//,
         `a measured row must name its measurement route: ${row}`,
+      );
+      assert.match(
+        row,
+        /captures\//,
+        `a measured row must name the capture it is traceable to: ${row}`,
       );
     }
   }
@@ -248,9 +253,14 @@ test("B30.6 spec.md has no measured/adaptation claim that lacks a route or captu
       assert.match(section, /captures\/[\w.-]+\.json/, `${id} closed needs a capture`);
     }
   }
-  // The newly closed rows (if any) carry measured or adaptation; currently
-  // none are newly closed, so spec carries no bare measured verdict.
-  assert.doesNotMatch(spec, /\|\s*measured\s*\|\s*$/m);
+  // B38 mined U1/U3/U5/U6 from the decompilation (R2): those rows carry
+  // measured and every one names its capture. B30's old "no measured row
+  // exists" assertion encoded the pre-B38 state and is updated here.
+  const measuredRows = rows.filter((line) => /\|\s*measured\s*\|\s*$/.test(line));
+  assert.ok(measuredRows.length > 0, "B38's mined rows carry measured verdicts");
+  for (const row of measuredRows) {
+    assert.match(row, /captures\/[A-Za-z0-9._-]+\.json/, `measured row must name its capture: ${row}`);
+  }
 });
 
 // ── 7. the gate does not invoke the oracle ───────────────────────────────
