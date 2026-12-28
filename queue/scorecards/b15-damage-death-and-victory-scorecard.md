@@ -1,6 +1,7 @@
 # B15 scorecard — damage, death and victory
 
 **Bead:** `queue/b15-damage-death-and-victory.md`
+bead: B15
 **Lane:** logic · **Tier:** 3 · **Depends on:** B14, B11
 **Status:** open
 

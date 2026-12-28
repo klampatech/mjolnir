@@ -1,6 +1,7 @@
 # B25 scorecard — the particle system
 
 **Bead:** `queue/b25-the-particle-system.md`
+bead: B25
 **Lane:** art · **Tier:** 2 · **Depends on:** B24
 **Status:** open
 

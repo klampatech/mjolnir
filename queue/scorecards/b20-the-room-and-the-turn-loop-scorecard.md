@@ -1,6 +1,7 @@
 # B20 scorecard — the room and the turn loop
 
 **Bead:** `queue/b20-the-room-and-the-turn-loop.md`
+bead: B20
 **Lane:** logic · **Tier:** 2 · **Depends on:** B11, B12, B19
 **Status:** open
 

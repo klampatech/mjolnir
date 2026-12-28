@@ -1,6 +1,7 @@
 # B02 scorecard — the palette as data, and the art pipeline
 
 **Bead:** `queue/b02-the-palette-as-data-and-the-art-pipeline.md`
+bead: B02
 **Lane:** art · **Tier:** 1 · **Depends on:** B01
 **Status:** open
 

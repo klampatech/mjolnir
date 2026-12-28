@@ -1,6 +1,7 @@
 # B17 scorecard — the weather events
 
 **Bead:** `queue/b17-the-weather-events.md`
+bead: B17
 **Lane:** logic · **Tier:** 3 · **Depends on:** B16
 **Status:** open
 

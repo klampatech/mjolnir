@@ -1,6 +1,7 @@
 # B21 scorecard — accounts and OAuth
 
 **Bead:** `queue/b21-accounts-and-oauth.md`
+bead: B21
 **Lane:** infra · **Tier:** 2 · **Depends on:** B01
 **Status:** open
 

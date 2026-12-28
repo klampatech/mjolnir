@@ -1,6 +1,7 @@
 # B28 scorecard — the public host and the tailnet dev host
 
 **Bead:** `queue/b28-the-public-host-and-the-tailnet-dev-host.md`
+bead: B28
 **Lane:** infra · **Tier:** 4 · **Depends on:** B23, B26
 **Status:** open
 

@@ -1,6 +1,7 @@
 # B31 scorecard — close the remaining unknowns
 
 **Bead:** `queue/b31-close-the-remaining-unknowns.md`
+bead: B31
 **Lane:** logic · **Tier:** 3 · **Depends on:** B30
 **Status:** open
 

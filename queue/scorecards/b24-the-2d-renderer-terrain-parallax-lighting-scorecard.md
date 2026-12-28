@@ -1,6 +1,7 @@
 # B24 scorecard — the 2D renderer: terrain, parallax, lighting
 
 **Bead:** `queue/b24-the-2d-renderer-terrain-parallax-lighting.md`
+bead: B24
 **Lane:** art · **Tier:** 2 · **Depends on:** B04, B23
 **Status:** open
 

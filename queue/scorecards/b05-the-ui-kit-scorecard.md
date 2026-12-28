@@ -1,6 +1,7 @@
 # B05 scorecard — the UI kit
 
 **Bead:** `queue/b05-the-ui-kit.md`
+bead: B05
 **Lane:** art · **Tier:** 2 · **Depends on:** B02
 **Status:** open
 

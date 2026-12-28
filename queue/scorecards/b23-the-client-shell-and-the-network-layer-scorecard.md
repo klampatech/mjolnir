@@ -1,6 +1,7 @@
 # B23 scorecard — the client shell and the network layer
 
 **Bead:** `queue/b23-the-client-shell-and-the-network-layer.md`
+bead: B23
 **Lane:** logic · **Tier:** 2 · **Depends on:** B19, B20
 **Status:** open
 

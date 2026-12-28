@@ -85,6 +85,23 @@ else
   fail "missing: ${missing[*]}"
 fi
 
+# Every rule row must carry its provenance and its verdict. A row that
+# quietly loses its verdict is a silent wrong answer.
+if out=$(node scripts/check-spec-rules.mjs 2>&1); then
+  pass "$out"
+else
+  fail "the spec's provenance — a rule row lost its Prov or Verdict"
+  printf '%s\n' "$out" | sed 's/^/        /'
+fi
+
+# The repository layout, read OUT OF THE PLAN — not out of a copy of it.
+if out=$(node scripts/check-layout.mjs 2>&1); then
+  pass "$out"
+else
+  fail "the repository layout does not match PLAN.md §2"
+  printf '%s\n' "$out" | sed 's/^/        /'
+fi
+
 # Every bead must have a scorecard, or the lane cannot tell done from not-done.
 if [ -d queue/scorecards ]; then
   orphan=0

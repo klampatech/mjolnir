@@ -1,6 +1,7 @@
 # B07 scorecard — the audio pass
 
 **Bead:** `queue/b07-the-audio-pass.md`
+bead: B07
 **Lane:** art · **Tier:** 3 · **Depends on:** B03
 **Status:** open
 

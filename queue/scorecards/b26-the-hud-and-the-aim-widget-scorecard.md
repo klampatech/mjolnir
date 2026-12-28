@@ -1,6 +1,7 @@
 # B26 scorecard — the HUD and the aim widget
 
 **Bead:** `queue/b26-the-hud-and-the-aim-widget.md`
+bead: B26
 **Lane:** art · **Tier:** 2 · **Depends on:** B05, B23
 **Status:** open
 

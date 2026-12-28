@@ -1,6 +1,7 @@
 # B03 scorecard — the 16 mobile silhouettes
 
 **Bead:** `queue/b03-the-16-mobile-silhouettes.md`
+bead: B03
 **Lane:** art · **Tier:** 1 · **Depends on:** B02
 **Status:** open
 

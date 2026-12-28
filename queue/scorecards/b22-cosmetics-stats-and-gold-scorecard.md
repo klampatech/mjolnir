@@ -1,6 +1,7 @@
 # B22 scorecard — cosmetics, stats and gold
 
 **Bead:** `queue/b22-cosmetics-stats-and-gold.md`
+bead: B22
 **Lane:** infra · **Tier:** 3 · **Depends on:** B21
 **Status:** open
 

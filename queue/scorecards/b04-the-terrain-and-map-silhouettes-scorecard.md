@@ -1,6 +1,7 @@
 # B04 scorecard — the terrain and map silhouettes
 
 **Bead:** `queue/b04-the-terrain-and-map-silhouettes.md`
+bead: B04
 **Lane:** art · **Tier:** 2 · **Depends on:** B02
 **Status:** open
 

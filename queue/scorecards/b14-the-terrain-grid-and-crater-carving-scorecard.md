@@ -1,6 +1,7 @@
 # B14 scorecard — the terrain grid and crater carving
 
 **Bead:** `queue/b14-the-terrain-grid-and-crater-carving.md`
+bead: B14
 **Lane:** logic · **Tier:** 2 · **Depends on:** B10, B13
 **Status:** open
 

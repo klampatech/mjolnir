@@ -1,6 +1,7 @@
 # B19 scorecard — the wire protocol
 
 **Bead:** `queue/b19-the-wire-protocol.md`
+bead: B19
 **Lane:** logic · **Tier:** 2 · **Depends on:** B10
 **Status:** open
 

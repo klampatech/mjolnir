@@ -1,6 +1,7 @@
 # B12 scorecard — aiming: the clamp and the true-angle band
 
 **Bead:** `queue/b12-aiming-the-clamp-and-the-true-angle-band.md`
+bead: B12
 **Lane:** logic · **Tier:** 1 · **Depends on:** B10
 **Status:** open
 

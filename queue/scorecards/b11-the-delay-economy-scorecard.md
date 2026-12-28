@@ -1,6 +1,7 @@
 # B11 scorecard — the delay economy
 
 **Bead:** `queue/b11-the-delay-economy.md`
+bead: B11
 **Lane:** logic · **Tier:** 1 · **Depends on:** B10
 **Status:** open
 

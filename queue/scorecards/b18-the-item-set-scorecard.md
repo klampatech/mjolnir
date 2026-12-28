@@ -1,6 +1,7 @@
 # B18 scorecard — the item set
 
 **Bead:** `queue/b18-the-item-set.md`
+bead: B18
 **Lane:** logic · **Tier:** 2 · **Depends on:** B11, B15
 **Status:** open
 

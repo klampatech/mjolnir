@@ -1,6 +1,7 @@
 # B13 scorecard — the ballistics
 
 **Bead:** `queue/b13-the-ballistics.md`
+bead: B13
 **Lane:** logic · **Tier:** 1 · **Depends on:** B10
 **Status:** open
 

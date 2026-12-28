@@ -1,6 +1,7 @@
 # B06 scorecard — the 12 item icons
 
 **Bead:** `queue/b06-the-12-item-icons.md`
+bead: B06
 **Lane:** art · **Tier:** 2 · **Depends on:** B02
 **Status:** open
 

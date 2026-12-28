@@ -1,6 +1,7 @@
 # B30 scorecard — the oracle: run the original client
 
 **Bead:** `queue/b30-the-oracle-run-the-original-client.md`
+bead: B30
 **Lane:** infra · **Tier:** 2 · **Depends on:** B01
 **Status:** open
 

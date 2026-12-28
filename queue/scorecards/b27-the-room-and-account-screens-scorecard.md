@@ -1,6 +1,7 @@
 # B27 scorecard — the room and account screens
 
 **Bead:** `queue/b27-the-room-and-account-screens.md`
+bead: B27
 **Lane:** art · **Tier:** 3 · **Depends on:** B05, B21, B23
 **Status:** open
 

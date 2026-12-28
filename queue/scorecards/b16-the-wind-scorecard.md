@@ -1,6 +1,7 @@
 # B16 scorecard — the wind
 
 **Bead:** `queue/b16-the-wind.md`
+bead: B16
 **Lane:** logic · **Tier:** 2 · **Depends on:** B10, B13
 **Status:** open
 

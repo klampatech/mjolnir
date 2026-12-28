@@ -1,6 +1,7 @@
 # B10 scorecard — the simulation's data module
 
 **Bead:** `queue/b10-the-simulations-data-module.md`
+bead: B10
 **Lane:** logic · **Tier:** 1 · **Depends on:** B00, B01
 **Status:** open
 
