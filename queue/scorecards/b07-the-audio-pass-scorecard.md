@@ -21,4 +21,4 @@ bead: B07
 **Gate:** `./scripts/gate.sh` — PASS green
 **PR:** ☐ opened, url:
 **Merge sha:** ☐ pending
-**Verdict:** ☑ closed — criteria 1–9 PASS, verified by `node --test tests/` (101/101) and `./scripts/gate.sh` green; criterion 10 is MANUAL and not claimed.
+**Verdict:** ☑ closed — criteria 1–9 PASS, verified by `node --test tests/` (123/123) and `./scripts/gate.sh` green; criterion 10 is MANUAL and not claimed.
