@@ -19,6 +19,6 @@ bead: B07
 | 10 | MANUAL — the set is listenable and cohesive, the wind reads as wind and rises with the force, the turn warning is audible and not startling, and the weather cues are distinguishable from each other. **This box has no audio device; the sound was not heard here and is not claimed.** | MANUAL | MANUAL — this box has no audio device; no sound was played or heard, and no listening/aesthetic claim is made. Only the structural synthesis/registry/timing/level checks were verified. |
 
 **Gate:** `./scripts/gate.sh` — PASS green
-**PR:** ☐ opened, url:
-**Merge sha:** ☐ pending
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/36
+**Merge sha:** `3441232adbb055b0a5cd32ff5381a94d97c71576`
 **Verdict:** ☑ closed — criteria 1–9 PASS, verified by `node --test tests/` (123/123) and `./scripts/gate.sh` green; criterion 10 is MANUAL and not claimed.
