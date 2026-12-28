@@ -291,6 +291,36 @@ memory of how the last iteration got here.*
   flood spawn clamps to the band, so the budget is a hard cap. The
   engine writes nothing back: inputs are copied, `shared/` is never
   imported, and the same seed reproduces the whole pool stream.
+- **The HUD binds state, it never computes an authoritative value.**
+  `client/ui/hud.js` renders the turn counter, delay, wind and forecast
+  from the state it is given, exactly; its component instances (B05's
+  valueBar/itemSlot, B26's aim widget) are created ONCE at factory time
+  with the state bound, so re-rendering reproduces the same id
+  namespace — no duplicate ids, and the timer cannot advance between
+  ticks. The HUD imports no delay/wind module and rolls no weather
+  round.
+- **The wind gauge is the signed horizontal component.** signed force =
+  force·sign(cos angle) (angle 0 = right, 180 = left, 90 = vertical →
+  0/calm) with direction right/left/calm; the wire-range force (0–34)
+  displays exactly, never clamped. It is the audio-off path for the
+  wind (B07), so it always shows the state's value — never decorative.
+- **The aim widget's bands are exact table values.** `client/ui/aim.js`
+  renders the clamp and true band through `shared/aim.js` (which always
+  resolves via the loaded table, so a forged row cannot change them);
+  the band edges are inside the band (`isFalseAngle` uses strict < / >)
+  and where band === clamp there is no penalty and the outside state is
+  unreachable (the degenerate case). `emitAim` goes through
+  `validateAim`, so what the widget emits is exactly what the
+  simulation accepts; the readout presents integer degrees.
+- **The turn timer counts ticks, not time.** remaining = max(0, 400 −
+  tick); the warning fires at exactly tick 400 (`isTimeWarningTick`),
+  never at 399, and the module holds no clock or random source.
+- **The shield maximum is per-row, not a global constant.**
+  `tables/mobiles.json` carries shields on 4 rows (220/300/250/200)
+  and shield 0 / regen 0 on 12; the bar renders the row's own max and
+  shield-less rows render an empty "—" state. The spec line "every
+  mobile has a shield" is NOT true of the table — bind to the table,
+  never invent a maximum.
 
 ---
 
