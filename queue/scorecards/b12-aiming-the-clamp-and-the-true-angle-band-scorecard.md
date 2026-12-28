@@ -15,8 +15,8 @@ bead: B12
 | 6 | the aim the game accepts is an integer in 0–180 and is checked against the mobile's clamp before it can be fired: a test asserts an out-of-range angle is rejected, an in-clamp-but-out-of-true angle is accepted with the penalty applied, and the value handed to the shot is an integer | PASS | PASS — `validateAim()` requires an integer 0..180 inside the mobile × shot clamp and returns the integer; `resolveAim()` validates then attaches `falseAngle`/`penalty`. Test 6 asserts `-1`, `181`, clamp-outside `9`/`56`, non-integer `25.5` and string `"30"` all throw RangeError; angle 10 (in clamp 10..55, outside true 25..40) is accepted with `penalty: "false-angle"` and integer angle 10; angle 30 is accepted with `penalty: "none"`; a band==clamp mobile (typeId 1, S1 clamp 15..50) accepts 15 with no penalty. |
 
 **Gate:** `./scripts/gate.sh` — PASS green (unit suite 41/41; table invariants 36/36; spec layout, watchdog drift, law and syntax all ok)
-**PR:** ☐ opened, url: (recorded after opening)
-**Merge sha:** ☐ pending
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/19
+**Merge sha:** `87475590c36cc68d72648f0e76679bde411431f6`
 **Verdict:** ☑ closed — every criterion PASS; the gate is green.
 
 ## Decisions taken
