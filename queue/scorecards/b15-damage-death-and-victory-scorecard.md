@@ -16,8 +16,8 @@ bead: B15
 | 7 | the constants can be swapped in one place: a test asserts the module exports a single constants object holding the damage formula's constants, the false-angle multiplier, the fall damage factors, the death threshold and the victory rule, and that no other module-level literal in the file duplicates those values | PASS | PASS — `DAMAGE_CONSTANTS` is a frozen object holding `blast` (`radius`, `componentA`, `componentB`), `falseAngleMultiplier`, `fall` (`safeDistance`, `damagePerUnit`), `deathThreshold`, `suddenDeath` (`turnLimit`, `damagePerTurn`) and `victoryRule`. Test 7 asserts the shape and that, after stripping the `DAMAGE_CONSTANTS` declaration from `shared/damage.js`, none of the distinctive tunable literals (`120`, `85`, `35`, `0.6`, `110`, `0.25`, `28`, `45`, `last-standing`) appears again outside it. |
 
 **Gate:** `./scripts/gate.sh` — PASS green (unit suite 89/89; table invariants 36/36; spec layout 92 rows, watchdog drift, law and syntax all ok)
-**PR:** ☐ opened, url: (recorded after opening)
-**Merge sha:** ☐ pending
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/32
+**Merge sha:** `78672d810e744a185c5a66a03063f2569340335f`
 **Verdict:** ☑ closed — every criterion PASS; the gate is green.
 
 ## Decisions taken
