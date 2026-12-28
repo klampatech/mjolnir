@@ -26,8 +26,15 @@ export class NetworkError extends Error {
   }
 }
 
-/** Build the default WebSocket endpoint for a location-like object. */
+/** Build the default WebSocket endpoint for a location-like object.
+ * A `?ws=` query parameter names an explicit game-server endpoint (used when
+ * the page is served by the static server and the match by the game server). */
 export function websocketUrl(location = globalThis.location, path = "/ws") {
+  if (location?.search) {
+    const params = new URLSearchParams(location.search);
+    const override = params.get("ws");
+    if (override) return override;
+  }
   const protocol = location?.protocol === "https:" ? "wss:" : "ws:";
   const host = location?.host ?? "localhost";
   return `${protocol}//${host}${path}`;

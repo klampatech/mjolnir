@@ -8,7 +8,7 @@
 // DOM is present. The shell state itself lives in client/app.js and is
 // importable without a DOM.
 
-import { createShell, selectRenderer } from "./app.js";
+import { buildRenderState, createShell, selectRenderer } from "./app.js";
 import { NetClient, websocketUrl } from "./net.js";
 
 /**
@@ -31,6 +31,29 @@ export async function boot(options = {}) {
   const canvas = doc?.getElementById ? doc.getElementById("game-canvas") : null;
   const renderer = await selectRenderer({ search, canvas, loaders });
   const shell = createShell({ renderer: renderer.id, rendererFallback: renderer.id === "2d" && /renderer=three/.test(search) });
+  if (canvas && canvas.dataset) canvas.dataset.renderer = renderer.id;
+
+  const messages = [];
+  let lastRendered = null;
+  let lastRenderError = null;
+
+  const draw = () => {
+    if (!canvas || !renderer.instance || typeof renderer.instance.render !== "function") {
+      return;
+    }
+    try {
+      lastRendered = buildRenderState(shell.getState());
+      renderer.instance.render(lastRendered);
+      lastRenderError = null;
+    } catch (err) {
+      lastRenderError = String(err?.message ?? err);
+    }
+  };
+  const publishConnection = () => {
+    if (canvas && canvas.dataset) {
+      canvas.dataset.connection = shell.getState().connection;
+    }
+  };
 
   let net = null;
   if (connect) {
@@ -39,20 +62,45 @@ export async function boot(options = {}) {
       WebSocketImpl,
       roomId,
       displayName,
-      onState: (message) => shell.receive(message),
-      onError: () => shell.setConnection("error"),
+      onState: (message) => {
+        messages.push(message);
+        shell.receive(message);
+        publishConnection();
+        draw();
+      },
+      onError: () => {
+        shell.setConnection("error");
+        publishConnection();
+      },
     });
     shell.setConnection("connecting");
+    publishConnection();
     try {
       await net.connect();
       shell.setConnection("connected");
+      publishConnection();
     } catch (err) {
       shell.setConnection("error");
+      publishConnection();
       throw err;
     }
   }
+  draw();
 
-  return { shell, renderer, net, canvas };
+  const api = {
+    shell,
+    renderer,
+    net,
+    canvas,
+    messages,
+    render: draw,
+    getLastRendered: () => lastRendered,
+    getLastRenderError: () => lastRenderError,
+  };
+  if (typeof globalThis === "object" && globalThis) {
+    globalThis.__mjolnir = api;
+  }
+  return api;
 }
 
 export default boot;
@@ -60,8 +108,9 @@ export default boot;
 // Browser auto-boot: only when a real DOM exists (never at import in node).
 if (typeof window !== "undefined" && typeof document !== "undefined") {
   const start = () => {
-    boot().catch(() => {
+    boot().catch((err) => {
       // A failed boot leaves the explicit error state; no clock/random branch.
+      globalThis.__mjolnirBootError = String(err?.stack ?? err);
     });
   };
   if (document.readyState === "loading") {

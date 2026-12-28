@@ -19,6 +19,12 @@
 
 import { createMessage } from "../shared/protocol.js";
 import { MATCH_TURN_LIMIT, isTurnsRemainingNotice } from "../shared/turn.js";
+import {
+  DEFAULT_MAP,
+  assignSpawnPositions,
+  carveCrater,
+  createTerrain,
+} from "../shared/terrain.js";
 
 /** The shell's initial state. Pure data; no DOM. */
 export function createShellState(overrides = {}) {
@@ -38,6 +44,10 @@ export function createShellState(overrides = {}) {
     turnNotice: false,
     serverState: null,
     damageEvents: [],
+    // B33: server-owned terrain + crater ops rendered by the client shell.
+    terrain: null,
+    craters: [],
+    shotResults: [],
     ...overrides,
   };
 }
@@ -85,9 +95,43 @@ export function applyServerMessage(state, message) {
       break;
     }
     case "battle:damage": {
-      next.damageEvents = Array.isArray(message.events)
+      const events = Array.isArray(message.events)
         ? message.events.map((event) => ({ ...event }))
         : [];
+      next.damageEvents = events;
+      // B19's message table is exactly ten messages, so terrain sync and
+      // crater operations ride as typed entries in battle:damage's open
+      // events array. The client applies the crater op with the same shared
+      // carve the server used; a terrain event carries the initial grid.
+      let terrain = next.terrain;
+      const craters = [...(next.craters ?? [])];
+      const shotResults = [...(next.shotResults ?? [])];
+      for (const event of events) {
+        if (event.type === "terrain" && Array.isArray(event.heights)) {
+          terrain = {
+            cols: event.cols,
+            rows: event.rows,
+            cellSize: event.cellSize,
+            heights: [...event.heights],
+          };
+        } else if (event.type === "crater") {
+          if (terrain) {
+            terrain = { ...terrain, heights: [...terrain.heights] };
+            carveCrater(
+              terrain,
+              { col: event.col, row: event.row },
+              event.radius,
+              event.seed ?? 0,
+            );
+          }
+          craters.push({ ...event });
+        } else if (event.type === "shot") {
+          shotResults.push({ ...event });
+        }
+      }
+      next.terrain = terrain;
+      next.craters = craters;
+      next.shotResults = shotResults;
       break;
     }
     default:
@@ -108,6 +152,45 @@ export function fireIntent(params) {
 /** The rendered state is exactly the last server message. */
 export function renderedState(state) {
   return state.serverState;
+}
+
+/**
+ * Build the plain-data frame input for the renderer from the shell state.
+ * Pure and deterministic: the same shell state always yields the same frame
+ * input; no DOM, no clock, no random source.
+ */
+export function buildRenderState(state = {}) {
+  const terrain = state.terrain ?? createTerrain();
+  const heights = terrain.heights;
+  const cellSize = terrain.cellSize;
+  const players = Array.isArray(state.players) ? state.players : [];
+  const placements =
+    players.length > 0
+      ? assignSpawnPositions(DEFAULT_MAP.id, players.length, "ordered", 0)
+          .placements
+      : [];
+  const mobiles = players.map((player, index) => {
+    const placement = placements[index % placements.length];
+    const col = Math.max(
+      0,
+      Math.min(heights.length - 1, Math.floor(placement.x / cellSize)),
+    );
+    return {
+      id: player.id ?? String(player.slot),
+      typeId: Number.isInteger(player.typeId) ? player.typeId : player.slot ?? 0,
+      x: placement.x,
+      y: heights[col] * cellSize - 12,
+      seatColor: player.team === "right" ? "#4DA6FF" : "#FF4D4D",
+    };
+  });
+  return {
+    camera: { x: 0, y: 0 },
+    progress: Math.max(0, Math.min(1, (state.turn ?? 0) / MATCH_TURN_LIMIT)),
+    weather: state.weatherMask ?? 0,
+    terrain: { heights },
+    mobiles,
+    projectiles: [],
+  };
 }
 
 /** Create a shell controller over the pure state. No DOM, no network. */
