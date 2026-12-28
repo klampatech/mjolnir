@@ -43,10 +43,10 @@ const NIGHT = Object.freeze(["#0A0A18", "#1A1226", "#2A1622", "#3A221A", "#4A341
 const FULL_FRAME = "M0 0 H1280 V720 H0 Z";
 /** Cloud bands use the haze token at its mid alpha (B04: 12–20 %). */
 const CLOUD_ALPHA = 0.16;
-/** The key light's warm colour (clear weather) and the cool re-light. */
-const KEY_WARM = "#FFD166"; // accent.neutral — the sun's glow
-const KEY_COOL = "#5A4A6A"; // weather re-light (overcast/storm/eclipse)
 const FILL_COOL = "#4A3A5A"; // the weak fill's cool tone
+/** The mobile rim stroke is centered on the silhouette edge; the silhouette
+ * fill covers its inner half, leaving a 1 px lit-side rim (style-bible §3.3). */
+const MOBILE_RIM_WIDTH = 2;
 
 function lerpHex(a, b, t) {
   const ai = parseInt(a.slice(1), 16);
@@ -102,11 +102,7 @@ export function buildFrame(state) {
   const inFlight = projectiles.length > 0;
   const nearAlpha = nearLayerAlpha({ projectileInFlight: inFlight });
   const ramp = skyRampFor(progress);
-  const seat =
-    state.seatColor ??
-    (mobiles[0] && mobiles[0].seatColor) ??
-    resolve("accent.playerA");
-  const t = terrainRender(terrain.heights, lighting, seat);
+  const t = terrainRender(terrain.heights, lighting);
 
   const passes = stack.layers.map((layer) => {
     const commands = [];
@@ -125,10 +121,35 @@ export function buildFrame(state) {
       // The playfield: terrain, mobiles, projectiles — the only layer
       // that draws gameplay entities (the fight happens on layer 3).
       commands.push({ kind: "fill", gameplay: true, layer: 3, path: t.body, fill: resolve("fill.near") });
-      commands.push({ kind: "stroke", gameplay: true, layer: 3, path: t.rim.path, stroke: seat, width: t.rim.width, side: t.rim.side });
+      commands.push({ kind: "stroke", gameplay: true, layer: 3, path: t.rim.path, stroke: t.rim.color, width: t.rim.width, side: t.rim.side });
       commands.push({ kind: "stroke", gameplay: true, layer: 3, path: t.bounce.path, stroke: resolve("fill.haze"), width: t.bounce.width, alpha: t.bounce.alpha });
       for (const m of mobiles) {
         const art = BY_TYPE_ID[m.typeId];
+        const [vx, vy, vw, vh] = art.viewBox;
+        const half = vw / 2;
+        const litClip =
+          lighting.side === "left"
+            ? [vx, vy, half, vh]
+            : [vx + half, vy, half, vh];
+        // The silhouette's lit edge carries the key light's colour (never
+        // a seat colour). Strokes are drawn BEFORE the fills, so the body
+        // covers the inner half and the rim reads as a 1 px edge; accents
+        // draw after, so the splash keeps its flat fill and keyline with
+        // no rim light on top of it.
+        for (const shape of art.shapes) {
+          if (shape.role === "silhouette") {
+            commands.push({
+              kind: "stroke",
+              gameplay: true,
+              layer: 3,
+              path: shape.path,
+              stroke: lighting.key.color,
+              width: MOBILE_RIM_WIDTH,
+              at: [m.x, m.y],
+              clipRect: litClip,
+            });
+          }
+        }
         for (const shape of art.shapes) {
           if (shape.role === "accent") {
             // The signature splash: the mobile's shape, the player's hue,
@@ -187,6 +208,13 @@ function drawCommand(ctx, cmd) {
     ctx.beginPath();
     if (cmd.side === "left") ctx.rect(0, 0, HALF_W, WORLD_H);
     else ctx.rect(HALF_W, 0, HALF_W, WORLD_H);
+    ctx.clip();
+  }
+  // A mobile rim stroke is clipped to the lit half of its own viewBox
+  // (local coordinates after the `at` translation).
+  if (cmd.kind === "stroke" && Array.isArray(cmd.clipRect) && cmd.clipRect.length === 4) {
+    ctx.beginPath();
+    ctx.rect(cmd.clipRect[0], cmd.clipRect[1], cmd.clipRect[2], cmd.clipRect[3]);
     ctx.clip();
   }
   if (cmd.kind === "fill") {
