@@ -64,6 +64,12 @@ memory of how the last iteration got here.*
   temp-dir tests. The validator checks fill tokens/fillRules, unreferenced
   palette tokens, missing/stale outputs and hex literals; it is the back
   pressure that keeps rasters and hard-coded colours out of `art/`.
+- **The turn-order sort is an exchange/selection sort over the ORDER array, not the
+  delay array.** `sortTurnOrder(order, delays)` indexes `delays[order[i]]` and
+  swaps only `order` entries, with strict `<` so ties do not swap; call it
+  every tick. A consumed turn writes `CONSUMED_DELAY = 0xffffffff` into the
+  delay cell and the sort treats it as last. `itemTerm` is an explicit
+  argument (U3/U5 seam); the pending-shot preview is B20's room, not the sort.
 
 ---
 
