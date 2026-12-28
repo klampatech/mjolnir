@@ -20,7 +20,7 @@
 
 ## The gate
 
-- **`./scripts/gate.sh` is the authority.** It runs the table invariants, the `node --test` suite, lint and the spec-layout check. **A green gate is the only proof of done.**
+- **`./scripts/gate.sh` is the authority.** It runs the table invariants, the `node --test tests/` suite, lint and the spec-layout check. **A green gate is the only proof of done.**
 - **Hosted CI never goes green on this account.** A red hosted run is **not** a regression and is never a reason to skip the local gate.
 - **The gate must stay under 30 seconds.** A slow gate turns the loop into a token pump.
 - **Never commit failing checks.** If the checks fail, fix them or stop.
@@ -62,7 +62,7 @@ Read `docs/style-bible.md`.
 
 ## Code conventions
 
-- **No framework, no build step.** `node --test` and a static file server. A game that needs `npm install` to start is a game that does not start.
+- **No framework, no build step.** `node --test tests/` and a static file server. A game that needs `npm install` to start is a game that does not start.
 - **One owner per module and per DOM id.** Other modules register additively via `machine.on`.
 - **New cross-module dependencies use the cache-poison contract:** namespace import plus feature detection, or a guarded dynamic import.
 - **Canvas 2D is the default and the fallback.** If a `?renderer=three` path exists, the 2D path's behaviour must be unchanged by its presence.

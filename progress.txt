@@ -24,7 +24,7 @@ memory of how the last iteration got here.*
   excavation, turn delay, turn order and the turn timer are all client-side
   in the original — which is why so much of the "server rules" are statically
   recoverable.
-- **`node --test` only, no framework, no build step.** A game that needs
+- **`node --test tests/` only, no framework, no build step.** A game that needs
   `npm install` to start is a game that does not start.
 - **The gate is the authority.** `./scripts/gate.sh`. Hosted CI never goes
   green on this account; a red hosted run is not a regression.

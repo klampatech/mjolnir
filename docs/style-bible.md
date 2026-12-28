@@ -52,19 +52,65 @@ the foreground carries interior detail.
 | Accent | fully saturated | **only** the things that matter right now |
 | Projectiles + muzzle flash | brightest in frame | the thing you are tracking |
 
-**Rule: the accent colour is a scarce resource.** At most three things in
-a frame are fully saturated at once — the two players' mobile and whatever
-is in flight. If everything is bright, nothing is.
+**Rule: the scene is unsaturated. The saturated things are the players and
+the shot.** Nothing in the landscape competes with the eight player accents
+and the projectile. The accents are small, they are *keyed* (§3.1), and they
+never bleed — so a frame can carry eight of them and still read as a
+silhouette picture.
 
----
+**The eight-player problem.** In a 4v4 there are eight mobiles on screen.
+If they were all near-black, the frame would be eight black blobs on a
+landscape and nobody could tell whose shot was whose. So **each mobile
+carries a signature splash of colour** — the technique the reference art
+uses, and the reason it reads at a glance: the body stays black, and the
+*identity* is one small bright shape on it.
 
-## 3. Palette
+### 3.1 The signature splash
 
-Warm tropical dusk, with a cold counterpoint. Values are given as the
-**silhouette fill** and the **sky behind it**, because that relationship is
-what the style is made of.
+**The splash's SHAPE belongs to the mobile. The splash's HUE belongs to the
+player.**
 
-### Sky ramp (top → horizon)
+- The **shape** (a scarf, a bandana, a visor, a fin, a tail-tip, a
+  shoulder-guard) is part of the mobile's design. It is what makes a mobile
+  recognisable at a glance, alongside its outline.
+- The **hue** is the player's seat colour. So in an 8-player match, all
+  eight are distinguishable by colour alone — **even when two players pick
+  the same mobile**, which is exactly the case the shape alone cannot solve.
+
+**Every splash is bounded by a 1–2 px near-black keyline.** This is the
+detail that makes the technique work. Without the keyline, a red splash on
+a near-black body against an amber sky loses its edge. With it, the splash
+holds against any sky, any terrain, and any other splash.
+
+**A splash is a shape, never a glow.** No rim-light, no bloom, no gradient
+inside the splash. It is a flat fill with a dark keyline — the same
+discipline as the silhouettes themselves.
+
+### 3.2 The eight seat colours
+
+Spread across the wheel, high chroma, chosen to be told apart at 40 px and
+at full screen.
+
+| Seat | Name | Hex |
+|---|---|---|
+| 1 | Signal Red | `#FF3B5C` |
+| 2 | Ember Orange | `#FF7A1A` |
+| 3 | Sun Yellow | `#FFD60A` |
+| 4 | Lime | `#9BFF3D` |
+| 5 | Spring | `#00E88F` |
+| 6 | Cyan | `#22D3EE` |
+| 7 | Azure | `#4C8DFF` |
+| 8 | Magenta | `#E85CFF` |
+
+**Seat 1 is Signal Red and seat 2 is Azure**, because those are the two a
+first-time player will look for. The rest are assigned by seat and never
+reassigned mid-match.
+
+**Yellow and orange are the weak pair** against an amber horizon. That is
+why the keyline is not optional — and why the sky ramp (§3.3) keeps the
+horizon band narrow rather than letting it fill the frame.
+
+### 3.3 The sky ramp (top → horizon)
 
 | Stop | Hex | Note |
 |---|---|---|
@@ -84,26 +130,37 @@ what the style is made of.
 | `near` | `#120C16` | the playfield terrain, foreground props |
 | `haze` | `#FFC24B` at 12–20 % | atmospheric wash between layers |
 
-### Accents (scarce)
+### Accents (the scene's non-player colour)
+
+The eight **seat colours** are in §3.2 — those belong to players and to
+nothing else. These are the colours the *world* is allowed to use, and they
+are deliberately few and deliberately duller than the seat colours, so a
+player accent always wins.
 
 | Name | Hex | Use |
 |---|---|---|
-| `playerA` | `#FF4D4D` | player 1's mobile, their shots, their HUD |
-| `playerB` | `#4DA6FF` | player 2's mobile, their shots, their HUD |
-| `neutral` | `#FFD166` | wind, weather, ambient light |
+| `neutral` | `#FFD166` | wind, weather, ambient light, the sun's glow |
 | `danger` | `#FF2E63` | incoming damage, lethal states |
 | `heal` | `#7CE38B` | heals, positive events |
+| `keyline` | `#0B0810` | the 1–2 px keyline around every splash |
 
-**Player colours are fixed and never reassigned.** A player must be
+**Seat colours are fixed and never reassigned.** A player must be
 identifiable by colour alone at a glance, from across the screen, with the
-terrain on fire.
+terrain on fire. **The world never uses a seat colour** — no amber sky, no
+green foliage, no red foliage. If the landscape wore the player's colour,
+the player would stop reading.
 
 ### Terrain
 
-Terrain is `near` silhouette fill, with a 1–2 px `playerA`/`playerB` rim on
-the lit side and a soft `haze` bounce along the top edge, so a ridge reads
-as solid ground rather than a hole in the sky. Craters cut into terrain
-inherit the same treatment.
+Terrain is `near` silhouette fill, with a 1–2 px rim on the lit side — the
+rim takes the **seat colour of whoever is closest to it**, not a fixed
+`playerA`/`playerB`, and a soft `haze` bounce along the top edge, so a
+ridge reads as solid ground rather than a hole in the sky. Craters cut into
+terrain inherit the same treatment.
+
+**In a multi-player match the terrain rim is ambiguous by nature** — that is
+why the splash carries identity and the rim only carries light. Do not try
+to make the rim carry identity too.
 
 ---
 
@@ -172,12 +229,35 @@ affordable, and what keeps them clear of the original's sprite art.
 - Each mobile is a **distinct, readable outline**. Silhouette means the
   outline IS the character design, so it must be unmistakable at 40 px
   tall and identifiable from its back.
-- Each carries a **one-accent detail** (a plume, a lens, a banner) so the
-  silhouette has a focal point.
-- Rear-facing mobiles (two of them) face the other way — a deliberate,
-  readable signal, and a real tactical tell.
+- **The body is always `near` (#120C16).** Every mobile is a near-black
+  silhouette. The body never takes a colour of its own.
+- **Each mobile carries exactly one signature splash** — a small shape
+  (a scarf, a bandana, a visor, a fin, a tail-tip, a shoulder-guard) in
+  the **seat colour** of whoever is driving it, with a 1–2 px `keyline`
+  border. This is the rule that makes a 4v4 legible: eight near-black
+  mobiles, each with one bright keyed shape, all distinguishable at a
+  glance.
+- The splash's **shape belongs to the mobile** and its **hue belongs to the
+  player** (§3.1). Two players may pick the same mobile; the silhouettes
+  match and the splashes do not.
+- **Rear-facing mobiles face the other way** — a deliberate, readable
+  signal, and a real tactical tell (spec.md §3). Two of our sixteen are
+  rear-facing.
+- The splash must be large enough to read at 40 px and small enough that
+  the silhouette still reads as a silhouette. If the splash is more than
+  roughly a fifth of the body, it is too big.
 - No mobile may be drawn as a hammer, a thunderbolt, a winged helmet, or
   anything else that reads as Norse mythography (`GOAL.md` §2).
+
+### 6.1 The reference technique, in one paragraph
+
+The reference art solves this the same way we are solving it: a pure black
+body, one small saturated shape — a red bandana, a pink scarf, a white
+mask — placed where the eye lands first, and the shape carries a dark edge
+so it survives whatever is behind it. The body stays a silhouette; the
+identity is the splash. That is the whole trick, and it is why a 2D
+silhouette style can carry eight players, a HUD and a whole weather system
+without the frame turning to mud.
 
 ---
 

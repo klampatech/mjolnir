@@ -36,7 +36,7 @@ Fixed, and every bead cites it. Nobody re-derives the map.
 
 ```
 mjolnir/
-├── package.json               node --test, no framework, no build step
+├── package.json               node --test tests/, no framework, no build step
 ├── scripts/gate.sh            THE gate: fmt, lint, test, spec layout, table invariants
 ├── shared/                    the authoritative simulation — deterministic, renderer-agnostic
 │   ├── data.js                the generated tables (mobiles, items, weather)
@@ -79,7 +79,7 @@ mjolnir/
 │   ├── style-bible.md
 │   ├── PLAN.md
 │   └── thors-hammer-1to1/     the spec, the tables, the unknowns, legal
-├── tests/                     node --test
+├── tests/                     node --test tests/
 ├── tools/                     decode-original-data.py, emit-tables.py
 └── queue/
     ├── STANDING-RULES.md
@@ -93,7 +93,7 @@ mjolnir/
   behind a flag and must never change the 2D path's behaviour.
 - **The simulation is deterministic and renderer-agnostic.** Same inputs,
   same outputs, every time. The art never feeds back into the rules.
-- **No build step, no framework.** `node --test` and a static file server.
+- **No build step, no framework.** `node --test tests/` and a static file server.
   A game that needs `npm install` to start is a game that does not start.
 
 ---
