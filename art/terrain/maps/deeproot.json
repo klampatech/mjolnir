@@ -1,0 +1,17 @@
+{
+  "header": "Original map layout parameters drawn for the art lane; the terrain is generated from this seed and parameters, not copied from any external data.",
+  "source": "original",
+  "id": "deeproot",
+  "name": "Deeproot",
+  "mapIndex": 5,
+  "width": 1280,
+  "height": 720,
+  "seed": 231701,
+  "params": {
+    "baseY": 460,
+    "amplitude": 95,
+    "frequency": 3,
+    "roughness": 28,
+    "points": 33
+  }
+}
