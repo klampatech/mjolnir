@@ -247,6 +247,27 @@ memory of how the last iteration got here.*
   rejects named `NetworkError` codes. `client/boot.js` auto-boots only
   with a real browser DOM; importing shell modules in node does no network
   call and has no clock branch.
+- **The 2D renderer is a pure draw-command stream; parallax takes camera +
+  palette only, and layer 4 fades to 25 % while a shot is airborne.**
+  `client/render/canvas2d.js` `buildFrame(state)` turns plain data (camera,
+  heightmap, mobiles, projectiles, progress, weather) into a deterministic
+  command list — gameplay entities (terrain, mobiles, projectiles) are
+  tagged `gameplay: true` and drawn ONLY on the playfield pass (layer 3);
+  layers 0/1/2/4 draw no gameplay entity. `client/render/parallax.js`
+  `buildLayerStack({ camera, palette })` imports no `shared/` and its
+  geometry is static across camera offsets (only the per-layer `offset`
+  shifts) — parallax is decoration, never information. Five layers, scroll
+  `0.00/0.15/0.40/1.00/1.60`, indices 0–4 back-to-front. `nearLayerAlpha`
+  returns `0.25` with a projectile in flight, `1.0` without (style-bible
+  §4: layer 4 may occlude but never hide a mobile in flight). Four haze
+  bands `0.20/0.16/0.12/0.08` between the layer pairs, non-increasing.
+  `lighting.js` `createLighting` gives a unit key vector from the sun at
+  intensity 1.0 and a weaker fill (0.35) on the opposite side;
+  `shadowVectorFor(key)` = `key.vector` (one source of truth — changing
+  the sun moves every shadow together). `skyRampFor(progress)` is a pure
+  monotonic dawn→night lerp (deterministic, cannot leak into the sim).
+  `init(canvas, { context })` executes the stream on a 2D context and
+  never mutates state; render modules import no `shared/` mutator.
 
 ---
 
