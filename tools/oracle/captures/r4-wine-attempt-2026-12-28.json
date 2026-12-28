@@ -1,0 +1,32 @@
+{
+  "schema": "mjolnir/oracle/capture/1",
+  "id": "r4-wine-attempt-2026-12-28",
+  "item": "R4-attempt",
+  "route": "R4",
+  "date": "2026-12-28",
+  "value": {
+    "status": "attempted, blocked",
+    "observed": "client_window_listed=0 process_alive=no wine_log_lines=1",
+    "reason": "GunBound.gme exits immediately: Launcher.exe needs .NET 4.0 (Wine Mono not installed) and the real client expects an exact 0x60-char credential command line passed as CreateProcess lpCommandLine (plain wine prepends the executable path); no R4 observation was produced"
+  },
+  "artifact": {
+    "name": "GunBound.gme",
+    "path": "/home/kyle/Development/mjolnir-refs/gunbound-launcher/TestClient/GunBound.gme",
+    "sha256": "4af6283dfd151f5256b9bc0da8d07fff16384950c00da3b2baae825f5fc0fcde",
+    "copied_into_repo": false
+  },
+  "method": {
+    "tool": "wine 10.0 (Debian wine 10.0~repack-6) + Xvfb + xwininfo",
+    "command": "xvfb-run -a wine GunBound.gme <96-char AES-128-ECB ciphertext of user||pass||padding>",
+    "route_table": "docs/thors-hammer-1to1/unknowns.md",
+    "parameters": {
+      "registry": {
+        "Version": 280,
+        "IP": "127.0.0.1",
+        "Port": 8372,
+        "Location": "/home/kyle/Development/mjolnir-refs/gunbound-launcher/TestClient"
+      },
+      "credential_hex_chars": 96
+    }
+  }
+}
