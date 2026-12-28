@@ -1,0 +1,42 @@
+{
+  "id": "sky-ramp",
+  "viewBox": [0, 0, 1280, 720],
+  "shapes": [
+    {
+      "name": "zenith-band",
+      "path": "M0 0 H1280 V120 H0 Z",
+      "fill": "sky.zenith",
+      "fillRule": "nonzero"
+    },
+    {
+      "name": "upper-band",
+      "path": "M0 120 H1280 V280 H0 Z",
+      "fill": "sky.upper",
+      "fillRule": "nonzero"
+    },
+    {
+      "name": "mid-band",
+      "path": "M0 280 H1280 V420 H0 Z",
+      "fill": "sky.mid",
+      "fillRule": "nonzero"
+    },
+    {
+      "name": "lower-band",
+      "path": "M0 420 H1280 V520 H0 Z",
+      "fill": "sky.lower",
+      "fillRule": "nonzero"
+    },
+    {
+      "name": "horizon-band",
+      "path": "M0 520 H1280 V560 H0 Z",
+      "fill": "sky.horizon",
+      "fillRule": "nonzero"
+    },
+    {
+      "name": "sun-core",
+      "path": "M880 500 m-56 0 a56 56 0 1 0 112 0 a56 56 0 1 0 -112 0 Z",
+      "fill": "sky.sunCore",
+      "fillRule": "nonzero"
+    }
+  ]
+}
