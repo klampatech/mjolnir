@@ -203,6 +203,14 @@ memory of how the last iteration got here.*
   applies oscillation and independently rolls the disturbance; tests
   inject rng/forced disturbance. `windVector()` uses B13 fixed point
   (angle 90 = up) and `acceleration()` puts it in gravity's accumulator.
+- **Weather vocabulary is our seven names at protocol bits 13–19.**
+  `shared/weather.js` exports Beacon/Cyclone/Arc/Gale/Warden/Nightsong/Umbra
+  with `UNNAMED_EVENT_SLOTS` bits 20–23 (`ourName: null`, no invented
+  behaviour). `enabledEffects(mask)` filters only those bits. Nightsong is
+  the fact (`floor(0.08 * maxHp)`); the 2-turn round, 4-entry forecast
+  (active first + 3), per-map frozen weights and wipe-on-new-effect are
+  labelled adaptation in spec §8.4. All RNG is passed in (`rng` callback),
+  with `createSeededRng` as a deterministic mulberry32 helper only.
 
 ---
 
