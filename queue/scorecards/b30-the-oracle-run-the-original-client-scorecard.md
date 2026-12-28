@@ -17,7 +17,7 @@ bead: B30
 | 8 | every number the oracle writes into a table or doc is traceable to a capture file in the same commit, and every referenced capture file exists on disk | PASS | `B30.8`: scans `tools/oracle/` and `docs/thors-hammer-1to1/unknowns.md` for `captures/*.json` references and asserts every referenced file exists; every JSON file in `tools/oracle/captures/` parses with required fields. The R4 capture carries the registry parameters (`Version=280`, `IP=127.0.0.1`, `Port=8372`, `Location`) and 96-char credential length used in the attempt; the R2 capture carries the artifact paths + SHA-256 hashes and every static observation cited in the unknowns tried paragraphs. |
 
 **Gate:** `./scripts/gate.sh` — PASS green
-**PR:** ☐ opened, url:
+**PR:** ☑ opened, url: https://github.com/klampatech/mjolnir/pull/30
 **Verdict:** ☐ closed · ☐ failed — reason:
 
 ## Decisions taken
