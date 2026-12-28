@@ -70,6 +70,22 @@ memory of how the last iteration got here.*
   every tick. A consumed turn writes `CONSUMED_DELAY = 0xffffffff` into the
   delay cell and the sort treats it as last. `itemTerm` is an explicit
   argument (U3/U5 seam); the pending-shot preview is B20's room, not the sort.
+- **Mobile art: source JSON in `art/mobiles/`, built modules in
+  `art/src/mobiles/`.** Each of the 16 JSON designs carries `header` +
+  `source: "original"`, metadata (`typeId`, `name`, `statRole`, `facing`,
+  `fill: "fill.near"`, `accentFillRole: "player"`) and a `shapes` array:
+  `role: "silhouette"` body/bore shapes plus exactly one `role: "accent"`
+  shape (`fill: "accent.playerA"`, swapped for the player's token at draw
+  time). `node art/src/mobiles/build.mjs` generates deterministic frozen ES
+  modules; the renderer imports `art/src/mobiles/index.js`.
+- **Facing is tested from path data, not metadata.** Each mobile's `bore`
+  silhouette sub-path has a bbox center X right of its `body` center for the
+  14 forward mobiles; Antipode (typeId 2) and Backdraft (typeId 15) are
+  mirrored so their bore centers point left, matching `facing: "rear"`.
+- **Beware the forbidden-vocabulary substring `thor`.** It is inside ordinary
+  words like "author", "authorship" and "authored", so mobile provenance
+  fields use `header` / "drawn" / "created" wording instead; otherwise the
+  no-Norse scan trips on the metadata itself.
 
 ---
 
