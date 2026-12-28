@@ -3,7 +3,7 @@
 **Bead:** `queue/b22-cosmetics-stats-and-gold.md`
 bead: B22
 **Lane:** infra · **Tier:** 3 · **Depends on:** B21
-**Status:** PASS — branch work complete, awaiting merge
+**Status:** closed
 
 | # | Criterion | Status | Evidence |
 |---|---|---|---|
@@ -17,9 +17,10 @@ bead: B22
 | 8 | `client/ui/account.js` renders the owned cosmetics, the per-character stats and the gold balance from the server payload, with no currency symbol, no price and no "buy" affordance — DOM-shape assertion machine-checkable; anything needing a real browser render is MANUAL | PASS (DOM contract; visual render MANUAL) | `B22.8`: obtains the server payload from `getMeta(store, id)` for an account with a set avatar and a win, renders via `renderAccount(root, accountPayload, { meta: payload })` against a fake DOM: asserts `#account-cosmetics` carries the three owned cosmetic names/ids (`#account-cosmetic-banner`, `#account-cosmetic-palette`, `#account-cosmetic-silhouette-frame`), `#account-stats` renders all 16 our-name rows with numeric `data-shots-fired`/`data-damage-dealt`/`data-wins` and the Bastion row shows 5/400/1, and `#account-gold` text is the plain integer equal to `payload.gold`. Scans rendered text/attributes and the module source for currency glyphs and buy/price/checkout/subscription/payment words: none. **Visual render is MANUAL and NOT verified** (no GPU/browser); B27 owns the screen's look. |
 | 9 | the meta layer is cuttable — `shared/` contains no import of `server/meta.js`, so the cut is a deletion of one module and one screen | PASS | `B22.9`: walks every file under `shared/` and asserts no file matches an import/reference to `server/meta` or `meta.js`; confirms `server/meta.js` is importable and usable standalone (`getMeta`, `applyMatchResult` are functions). `server/meta.js` is the one meta module; deleting it and the account screen does not touch the simulation. |
 
-**Gate:** `./scripts/gate.sh` — PASS green
-**PR:** ☑ opened, url: https://github.com/klampatech/mjolnir/pull/16
-**Verdict:** ☐ closed · ☐ failed — reason:
+**Gate:** `./scripts/gate.sh` — PASS green (at PR head `ce7313c4481961fd965295f872d1faa40a6aebbb`; local-ci marker written)
+**PR:** ☑ opened and merged, url: https://github.com/klampatech/mjolnir/pull/16
+**Merge sha:** `07890af67ca78e0238f9197c98874bf73499b4f8`
+**Verdict:** ☑ closed — every machine-checkable criterion PASS (44/44 tests, gate green); criterion 8's visual render is MANUAL and not claimed.
 
 ## Decisions taken
 
