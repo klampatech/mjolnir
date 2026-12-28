@@ -450,6 +450,20 @@ fi
 # HTTPS FETCH works on this box; only PUSH is blocked.
 git fetch -q origin 2>/dev/null || true
 
+# The bead list comes from MAIN, not from the lane's working tree.
+#
+# The briefs and their scorecards live on main, and a lane parked on an old
+# branch carries an OLD queue. The picker used `ls queue/b*.md` in the
+# worktree, so a bead that landed on main after the lane branched was
+# INVISIBLE - and the lane sat idle with an empty queue while main moved
+# on. That is a deadlock with no alarm: the lane looked finished.
+#
+# Reading main fixes the picker. The AGENT still needs the brief on disk,
+# so the prompt tells it to branch from origin/main - which brings main's
+# content into the worktree, and the next tick sees the new queue anyway.
+BRIEF_REF="origin/main"
+brief_read() { git show "$BRIEF_REF:$1" 2>/dev/null; }
+
 scorecard_all_pass() {
   local ref="$1" path="$2"
   local content
@@ -522,20 +536,21 @@ bead_branch() {
 
 # `**Lane:** logic` - only the lane's own beads.
 bead_lane() {
-  head -8 "$1" | grep -oE '\*\*Lane:\*\*[[:space:]]*[a-z]+' | head -1 | grep -oE '[a-z]+$'
+  brief_read "$1" | head -8 | grep -oE '\*\*Lane:\*\*[[:space:]]*[a-z]+' | head -1 | grep -oE '[a-z]+$'
 }
 
 # `**Depends on:** B10, B11` - the list of bead ids this bead waits on.
 bead_deps() {
-  head -8 "$1" | grep -oE '\*\*Depends on:\*\*.*' | head -1 \
+  brief_read "$1" | head -8 | grep -oE '\*\*Depends on:\*\*.*' | head -1 \
     | sed 's/.*\*\*Depends on:\*\*//' | tr ',' ' '
 }
 
-NEXT_BRIEF=""; NEXT_SC=""; NEXT_BEAD=""; BLOCKED_BY=""; BLOCKED_DEPS=""
-for brief in $(ls queue/b*.md 2>/dev/null | sort); do
+NEXT_BRIEF=""; NEXT_SC=""; NEXT_BEAD=""; NEXT_BNAME=""; NEXT_BRANCH=""; BLOCKED_BY=""; BLOCKED_DEPS=""
+for brief in $(git -c core.quotePath=false ls-tree -r --name-only "$BRIEF_REF" queue/ 2>/dev/null \
+    | grep -E '^queue/b[0-9].*\.md$' | sort); do
   bname=$(basename "$brief" .md)
   sc="queue/scorecards/${bname}-scorecard.md"
-  bead=$(head -1 "$brief" | awk '{print $2}')
+  bead=$(brief_read "$brief" | head -1 | awk '{print $2}')
   branch=$(bead_branch "$bead" "$bname")
   [ "$(bead_lane "$brief")" = "$LANE" ] || continue
   if bead_done "$bead"; then continue; fi
@@ -553,7 +568,7 @@ for brief in $(ls queue/b*.md 2>/dev/null | sort); do
     BLOCKED_DEPS="$BLOCKED_DEPS $bead:$unmet"
     continue
   fi
-  NEXT_BRIEF="$brief"; NEXT_SC="$sc"; NEXT_BEAD="$bead"; break
+  NEXT_BRIEF="$brief"; NEXT_SC="$sc"; NEXT_BEAD="$bead"; NEXT_BNAME="$bname"; NEXT_BRANCH="$branch"; break
 done
 
 if [ -z "$NEXT_BRIEF" ]; then
@@ -659,7 +674,7 @@ fi
 
 PROMPT="Next bead ($LANE lane): $NEXT_BRIEF
 
-Read that brief ONCE, then read queue/STANDING-RULES.md once, then read the '## Codebase Patterns' section of $REPO/progress.txt. Then do exactly that bead — one bead, one branch (feat/<bead-id>-<slug>), one PR, and the scorecard $NEXT_SC updated in the same commit as the code. The gate is ./scripts/gate.sh and it must be green. You own the $LANE lane only: do not touch another lane's files.
+Read that brief ONCE - it may not be on disk in your worktree yet, because your branch is older than main; read it with 'git show origin/main:$NEXT_BRIEF' if 'cat $NEXT_BRIEF' fails. Start your branch from main, not from your current HEAD: 'git fetch -q origin && git checkout -b $NEXT_BRANCH origin/main' - a branch that starts from an old HEAD carries an old queue and the next bead never arrives. Then read queue/STANDING-RULES.md once, then read the '## Codebase Patterns' section of $REPO/progress.txt. Then do exactly that bead — one bead, one branch (feat/<bead-id>-<slug>), one PR, and the scorecard $NEXT_SC updated in the same commit as the code. The gate is ./scripts/gate.sh and it must be green. You own the $LANE lane only: do not touch another lane's files.
 
 You have MERGE AUTHORITY for this repo (Kyle's delegation, 2026-12-28). When the gate is green at your PR's head sha, merge your OWN PR — and only your own — with a merge commit, record the merge sha in the scorecard, and start the NEXT bead yourself. Do not stop and wait for a prompt. Never merge anyone else's PR, never merge with admin, never force-push, never approve your own PR to clear a review gate, and never ask a question: if an acceptance criterion cannot be met, decide it, write the reason into the scorecard, and carry on. If your context was compacted and you no longer have the brief, read $NEXT_BRIEF ONCE before starting."
 
