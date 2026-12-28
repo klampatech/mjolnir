@@ -181,6 +181,14 @@ memory of how the last iteration got here.*
   `build.mjs`; `glyph` is one of duplicate/move/energy/damage/wind/reload,
   with `unknown` only for slot 11 Cipher (no recovered effect). The icon tree
   is scanned for the original item names and contains none.
+- **Wind is two perturbations, in one adaptation block.** `shared/wind.js`
+  exports frozen `WIND_CONSTANTS` (OpenBound/third-party remake source
+  comment) with initial 0..25, event 0..26, wire 0..34, oscillation cycle
+  `[-1,0,1,0,1,0,-1,0]` clamped 0..26, disturbance force -2..1 / angle
+  -3..2 skipped below 0.5. `advanceWind(wind, { turnIndex, rng })` always
+  applies oscillation and independently rolls the disturbance; tests
+  inject rng/forced disturbance. `windVector()` uses B13 fixed point
+  (angle 90 = up) and `acceleration()` puts it in gravity's accumulator.
 
 ---
 
