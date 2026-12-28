@@ -19,7 +19,7 @@ bead: B21
 | 10 | `client/ui/account.js` renders the signed-in name and avatar from the account payload and a sign-in control when there is no session — DOM-shape assertion machine-checkable; anything needing a real browser render is MANUAL | PASS (DOM contract; visual render MANUAL) | `B21.10`: uses a minimal fake DOM (no browser) to assert the module's DOM contract: signed out renders `#account-sign-in` (BUTTON, "Sign in", click invokes `onSignIn`) and no `#account-signed-in`; signed in renders `#account-signed-in` with `#account-name` carrying `ourName` as-is and `#account-avatar` carrying `data-cosmetic` = `avatarCosmetic`, and no sign-in control. **Visual render is MANUAL and was NOT verified** — this box has no GPU/browser; B27 owns the screen's look. DOM ids noted in `docs/PLAN.md` §2. |
 
 **Gate:** `./scripts/gate.sh` — PASS green
-**PR:** ☐ opened, url:
+**PR:** ☑ opened, url: https://github.com/klampatech/mjolnir/pull/7
 **Verdict:** ☐ closed · ☐ failed — reason:
 
 ## Decisions taken
