@@ -487,6 +487,17 @@ memory of how the last iteration got here.*
   names its `captures/…json` and every §8.1 `1<<` row is `adaptation`
   naming the emulator. Captures live in `tools/oracle/captures/` and are
   committed beside the rows they feed.
+- **A browser test fails when the browser is unavailable — it never skips.**
+  `tests/browser-match.test.mjs` spawns the Playwright probe asynchronously
+  (the in-process game servers must keep accepting WebSocket upgrades while
+  the browser plays); `runProbe` rejects on spawn error and asserts
+  `probe.status === 0`, so with no `python3`/Playwright the suite FAILS
+  (demonstrated: ENOENT → 1 fail, 0 skipped). The client module graph may
+  name `node:` specifiers only where `scripts/serve.mjs`'s import map
+  shims them — B33.7 walks the graph from `client/index.html` through
+  `shared/` and asserts the bare specifiers are exactly the shimmed trio
+  (`node:fs`, `node:path`, `node:url`), zero npm packages, and the guarded
+  dynamic import of the absent three renderer is recorded, not followed.
 
 ## 2026-12-28 — bead 00j — the 1:1 spec, the tables, the unknowns, the law
 
