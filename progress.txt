@@ -61,6 +61,18 @@ memory of how the last iteration got here.*
   `getMeta(store, accountId)` shape `{ avatar, ownedCosmetics, stats, gold }`
   rendered via `renderAccount(root, account, { meta })`; B21's public account
   object stays exactly its five allow-listed fields.
+- **The oracle is a research tool, never a build step.** `tools/oracle/oracle.sh`
+  derives every reference path from `MJOLNIR_REFS_DIR` (outside the repo),
+  supports `--help`/`--dry-run` with no original present, and writes
+  machine-readable JSON captures (`value`, `artifact`, `method`, `date`) under
+  `tools/oracle/captures/`. The gate must never invoke it, and a capture
+  records hashes/values/commands — never an original binary or asset.
+- **R4 under wine needs the .NET launcher's command line.** `GunBound.gme`
+  exits immediately when invoked as `wine GunBound.gme <args>`: the real
+  client wants the 96-hex-char AES-128-ECB credential as the sole
+  `lpCommandLine` (via `CreateProcess`), and the .NET `Launcher.exe` needs
+  Wine Mono (not installed). Record that as attempted, blocked — don't claim
+  a run you never saw.
 - **Palette tokens are category-qualified, because `mid` collides.**
   `sky.mid` (#A63D5B) and `fill.mid` (#331F38) are different colours; a flat
   token namespace cannot name both. `art/src/palette.js` is the one loader:
