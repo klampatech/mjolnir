@@ -67,6 +67,34 @@
     "stopAbove": 1000,
     "objectFields": "world-X position, width, lifetime in ticks, animation frame counter"
   },
+  "serverProtocolEffects": {
+    "provenance": "fact",
+    "source": "jglim/gunbound-server, GunBoundServer/gameserver.py, the FunctionRestrict class",
+    "note": "The server tells the client which effects it has enabled by sending a 4-byte bitmask on login (login_packet: 'weather, event etc'). These are the effects the ORIGINAL SERVER could switch on and off. This is protocol, so it is the original's own vocabulary - not a remake's guess.",
+    "maskBits": {
+      "AVATAR_ENABLED": 4,
+      "EFFECT_FORCE": 13,
+      "EFFECT_TORNADO": 14,
+      "EFFECT_LIGHTNING": 15,
+      "EFFECT_WIND": 16,
+      "EFFECT_THOR": 17,
+      "EFFECT_MOON": 18,
+      "EFFECT_ECLIPSE": 19,
+      "EVENT1_ENABLE": 20,
+      "EVENT2_ENABLE": 21,
+      "EVENT3_ENABLE": 22,
+      "EVENT4_ENABLE": 23
+    },
+    "namedEffects": ["force", "tornado", "lightning", "wind", "thor", "moon", "eclipse"],
+    "numberedEventSlots": 4,
+    "comparisons": [
+      "The original's protocol names MOON and ECLIPSE. The remake's ten weather types contain neither by name - so the remake dropped them and invented weakness, protection, ignorance and mirror in their place.",
+      "The original's protocol has FOUR numbered event slots (EVENT1..EVENT4) with no names attached. Those are the server's generic event hooks, and they are the closest thing we have to the original's 'event' concept.",
+      "ITEM LOCK is not a weather event. The server emulator treats item lock as a ROOM configuration feature, alongside tank select, team change and ready. The study lists it under 'other classic weather'; it belongs with match setup.",
+      "The protocol set is a SUBSET of the remake's set by count (7 named + 4 slots vs 10 types), and the protocol set is the one the original actually had."
+    ],
+    "consequence": "This is the strongest evidence we have for the original's weather vocabulary, and it contradicts the remake on two named effects. Where the two disagree, the protocol wins."
+  },
   "wind": {
     "provenance": "adaptation",
     "source": "guichafy/gunbound-recomp scripts/weather.gd, which is itself inherited from OpenBound's MatchMetadata.cs / WeatherHandler.cs",

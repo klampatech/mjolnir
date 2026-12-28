@@ -116,6 +116,25 @@ MOBILE_NAMES = [
 # docs/thors-hammer-1to1/reference/original-data-decode.md.
 REAR_FACING = {"Nak", "Aduka"}
 
+# The client's PROTOCOL tank index, from the server emulator's room
+# tank-select handler (jglim/gunbound-server, FunctionRestrict's sibling
+# SVC_ROOM_SELECT_TANK table). It agrees with the data-file record index for
+# records 0-12 and DISAGREES for the last three.
+#
+# This is a real finding, not a transcription slip: the original's
+# characterdata.dat record order and its tank-select menu order are two
+# different index spaces. The server emulator's own README documents
+# long-standing trouble with tank selection and with Dragon/Knight's
+# indices specifically.
+#
+# We key our tables on the DATA-FILE record index (typeId) and carry the
+# protocol index beside it, so the join key is never ambiguous.
+PROTOCOL_TANK_INDEX = {
+    "Armor": 0, "Mage": 1, "Nak": 2, "Trico": 3, "Bigfoot": 4, "Boomer": 5,
+    "Raon": 6, "Lightning": 7, "JD": 8, "ASate": 9, "Ice": 10, "Turtle": 11,
+    "Grub": 12, "Dragon": 14, "Knight": 15, "Aduka": 13,
+}
+
 
 def load_decoder(path):
     if not path:

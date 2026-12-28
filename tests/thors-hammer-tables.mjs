@@ -228,6 +228,42 @@ check("Dual costs more delay than an S1 shot (the original's tactical texture)",
   assert.ok(dual.delay > 250, `Dual delay ${dual.delay} is not above an S1 shot`);
 });
 
+check("every mobile carries a protocol tank index, and it is unique", () => {
+  const idx = MOBILES.map((m) => m.protocolTankIndex);
+  for (const m of MOBILES) {
+    assert.ok(Number.isInteger(m.protocolTankIndex),
+      `${m.originalName}: no protocolTankIndex`);
+    assert.ok(m.protocolTankIndex >= 0 && m.protocolTankIndex < 16,
+      `${m.originalName}: protocolTankIndex ${m.protocolTankIndex} out of range`);
+  }
+  assert.equal(new Set(idx).size, idx.length,
+    "two mobiles share a protocol tank index");
+});
+
+check("the protocol tank index equals the record index for records 0-12", () => {
+  // The original's characterdata.dat record order and the client's
+  // tank-select menu order agree for 13 of 16, and disagree for the last
+  // three. See reference/original-data-decode.md and legal-stance.md 4.1.
+  const DISAGREE = new Set(["Dragon", "Knight", "Aduka"]);
+  for (const m of MOBILES) {
+    if (DISAGREE.has(m.originalName)) continue;
+    assert.equal(m.protocolTankIndex, m.typeId,
+      `${m.originalName}: expected protocol index ${m.typeId}, got ${m.protocolTankIndex}`);
+  }
+});
+
+check("the three tail mobiles keep the original's reordered protocol indices", () => {
+  const by = Object.fromEntries(MOBILES.map((m) => [m.originalName, m.protocolTankIndex]));
+  assert.equal(by["Dragon"], 14, "Dragon's protocol index is not 14");
+  assert.equal(by["Knight"], 15, "Knight's protocol index is not 15");
+  assert.equal(by["Aduka"], 13, "Aduka's protocol index is not 13");
+  // and the join key is still the record index
+  const typeIds = Object.fromEntries(MOBILES.map((m) => [m.originalName, m.typeId]));
+  assert.equal(typeIds["Dragon"], 13, "Dragon's typeId is not 13");
+  assert.equal(typeIds["Knight"], 14, "Knight's typeId is not 14");
+  assert.equal(typeIds["Aduka"], 15, "Aduka's typeId is not 15");
+});
+
 check("every item carries an effect and a provenance note", () => {
   for (const it of ITEMS) {
     assert.ok(it.effect && it.effect.length > 3, `item ${it.originalName}: no effect`);

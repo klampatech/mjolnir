@@ -1,0 +1,93 @@
+# Mjölnir — progress log
+
+*Appended to by every lane. Never replace an entry — it is the institutional
+memory of how the last iteration got here.*
+
+## Codebase Patterns
+
+- **The tables are regenerable, and must stay that way.** `node tools/emit-tables.py`
+  rebuilds `docs/thors-hammer-1to1/tables/*.json` from the original's data
+  files (which live OUTSIDE the repo). If a table could not be regenerated, it
+  would be an asset copy, and that is a legal failure, not a style choice.
+- **Two index spaces for the 16 mobiles.** `typeId` is the original's
+  data-file record index and is the join key. `protocolTankIndex` is the
+  client's tank-select menu index. They agree for typeIds 0–12 and disagree
+  for 13/14/15. Always key on `typeId`.
+- **Provenance is a column, not a footnote.** Every rule in `spec.md` carries a
+  `Prov` and a `Verdict`. `adaptation` means "a remake's rule, adopted because
+  the original's is unrecovered" — it is never silent.
+- **The evidence ladder.** `data` (the original's own files) → `asm` (the
+  original's code) → `proto` (the original's wire format) → `port` (a faithful
+  rewrite) → `remake` (a third-party remake) → `period` (wikis, context only)
+  → `ours`. The further right, the more loudly it must be labelled.
+- **The client computes more than you would expect.** Blast damage, crater
+  excavation, turn delay, turn order and the turn timer are all client-side
+  in the original — which is why so much of the "server rules" are statically
+  recoverable.
+- **`node --test` only, no framework, no build step.** A game that needs
+  `npm install` to start is a game that does not start.
+- **The gate is the authority.** `./scripts/gate.sh`. Hosted CI never goes
+  green on this account; a red hosted run is not a regression.
+
+---
+
+## 2026-12-28 — bead 00j — the 1:1 spec, the tables, the unknowns, the law
+
+**What was built**
+
+- `docs/thors-hammer-1to1/spec.md` — the rules spec. One row per rule, with
+  its value, its provenance and its verdict. Thirteen sections.
+- `docs/thors-hammer-1to1/unknowns.md` — the nine open items, each with its
+  measurement route and the bar for closing it.
+- `docs/thors-hammer-1to1/legal-stance.md` — the law, and the complete rename
+  map (16 mobiles, 12 items, 11 maps, 7 weather effects).
+- `docs/style-bible.md` — the one art decision, made once.
+- `docs/PLAN.md` — the plan, the roadmap, the lanes, the bead index.
+- `queue/STANDING-RULES.md` — the rules every bead obeys.
+- `docs/thors-hammer-1to1/tables/{mobiles,items,weather}.json` — the data.
+- `tools/decode-original-data.py`, `tools/emit-tables.py` — the pipeline.
+
+**The findings that changed the plan**
+
+- The original's `characterdata.dat` decodes to 16 records × 332 bytes × 83
+  u32 fields, and it **confirms every delay-relevant field** of the study.
+- The record index is **not** the character-select order, and the last three
+  (Dragon, Knight, Aduka) are not even the protocol's tank order. Two index
+  spaces; we key on `typeId`.
+- **Nak is rear-facing** — 130–170°, like Aduka. Both secondary sources had
+  it wrong. The decompilation's "records 2 and 15 are placeholders" reading is
+  also wrong: the `170/130` *is* the rear-facing aim band.
+- The **true-angle band is recovered** — all 48 mobile × shot combinations.
+  Study unknown #4 closes.
+- The weather model everyone called "the faithful rewrite's reading of the
+  original" is **OpenBound's** — a third-party Season-2 remake. The port's own
+  ADR-132 says so. So the weather table is `adaptation`, not fact.
+- The original's **protocol names Moon and Eclipse**, which the remake's ten
+  do not; and **Item Lock is a room feature, not weather**.
+- The **turn order's tie-break is settled**: a selection sort with a strict
+  `<`, so equal delays keep the existing order.
+- The **turn window is 400 ticks = 20 s**.
+- The **wind has two perturbations**, not one: the oscillation cycle, *and* a
+  force/angle disturbance skipped half the time.
+
+**Learnings for future iterations**
+
+- The original's `.dat` files are shipped by `jglim/gunbound-launcher` and
+  their SHA-256s match the decompilation's pinned list exactly. The data is
+  public; only the *use* of it is constrained.
+- `characterdata.dat` and `stage.dat` are **checksum-only** on the client: the
+  client validates them and never reads the values. The decompilation
+  establishes the field *semantics*; the values come from the server at
+  runtime. Reading the file is how you recover them anyway.
+- The server emulator (`jglim/gunbound-server`) is a **broker**, not a rules
+  engine — it implements the lobby and the room, not the battle. Do not
+  expect the delay, damage or weather rules from it. Its `FunctionRestrict`
+  bitmask *is* authoritative for the server's effect vocabulary, though.
+- The faithful rewrite's `docs/PORTE.md` and its ADR-132 are the best public
+  statement of evidence grading. Copy the discipline: proven > derived >
+  adaptation > pending, and name the source hierarchy out loud.
+- The faithful rewrite's `scripts/weather.gd` opens by naming OpenBound as its
+  source. Always read the header of a ported file before trusting its
+  contents — the port is not the original.
+- Never `pkill -f` a pattern that appears in your own command line. It kills
+  your own shell. Use `pgrep -a` and kill by PID.

@@ -1,0 +1,266 @@
+# Mjölnir — plan and roadmap
+
+*2026-12-28. The authority for what gets built, in what order, and by
+which lane.*
+
+---
+
+## 1. The goal
+
+A server-authoritative, zero-install **browser artillery game** whose
+**ruleset** is a faithful reconstruction of Thor's Hammer's — the delay
+economy, per-mobile shot costs, aim clamps, true-angle bands, wind, weather,
+items and terrain destruction — with **100 % original art, audio, code,
+names, maps and UI**.
+
+**Definition of done for v1:** two players, in a browser, with no install,
+play a complete match of the reconstructed ruleset against each other or
+against a bot, on a public server, with accounts that carry avatar
+cosmetics, stats and gold.
+
+**Kyle's decisions, 2026-12-28:**
+
+| Decision | Answer |
+|---|---|
+| First milestone | a thin vertical slice, not a full roster — prove the delay economy feels right before spending art budget on 16 characters |
+| Fidelity | exactly 1:1; **measure it however we can** |
+| Art | silhouette art in the Donkey Kong Country silhouette lineage; the craft goes into background animation, parallax, particles and lighting |
+| Roster | **all 16** |
+| Hosting | Kyle hosts; everyone connects via browser; accounts with OAuth for avatar cosmetics, stats and gold; **tailnet-only for dev** |
+
+---
+
+## 2. Architecture
+
+Fixed, and every bead cites it. Nobody re-derives the map.
+
+```
+mjolnir/
+├── package.json               node --test, no framework, no build step
+├── scripts/gate.sh            THE gate: fmt, lint, test, spec layout, table invariants
+├── shared/                    the authoritative simulation — deterministic, renderer-agnostic
+│   ├── data.js                the generated tables (mobiles, items, weather)
+│   ├── delay.js               the delay economy
+│   ├── aim.js                 aim clamp + true-angle band
+│   ├── ballistics.js          the 20 Hz fixed-point integrator
+│   ├── terrain.js             the terrain grid + crater carving
+│   ├── damage.js              blast and impact damage
+│   ├── weather.js             wind + weather events
+│   ├── items.js               the item set
+│   └── protocol.js            the wire messages (ours, not the original's)
+├── server/
+│   ├── server.js              the authoritative game server
+│   ├── room.js                rooms, teams, ready, item lock
+│   ├── accounts.js            OAuth, accounts, cosmetics, stats, gold
+│   └── db.js                  persistence
+├── client/
+│   ├── index.html
+│   ├── app.js                 bootstrap
+│   ├── net.js                 the websocket client
+│   ├── render/
+│   │   ├── canvas2d.js        THE default renderer
+│   │   ├── terrain.js
+│   │   ├── parallax.js        the five layers
+│   │   ├── particles.js
+│   │   └── lighting.js        the key light
+│   └── ui/
+│       ├── hud.js
+│       ├── aim.js             the aim widget
+│       ├── room.js            the room screen
+│       └── account.js         sign-in, cosmetics, stats
+├── art/
+│   ├── palette.json           the style bible's palette, as data
+│   ├── mobiles/               our 16 designs
+│   ├── terrain/               tiles and silhouettes
+│   ├── ui/                    the UI kit
+│   └── icons/                 the item icons
+├── audio/
+├── docs/
+│   ├── style-bible.md
+│   ├── PLAN.md
+│   └── thors-hammer-1to1/     the spec, the tables, the unknowns, legal
+├── tests/                     node --test
+├── tools/                     decode-original-data.py, emit-tables.py
+└── queue/
+    ├── STANDING-RULES.md
+    └── scorecards/
+```
+
+**Rules that never bend** (`GOAL.md` §8):
+
+- **Server-authoritative.** The client renders; the server decides.
+- **Canvas 2D is the default and the fallback.** `?renderer=three` may exist
+  behind a flag and must never change the 2D path's behaviour.
+- **The simulation is deterministic and renderer-agnostic.** Same inputs,
+  same outputs, every time. The art never feeds back into the rules.
+- **No build step, no framework.** `node --test` and a static file server.
+  A game that needs `npm install` to start is a game that does not start.
+
+---
+
+## 3. The lanes
+
+Three lanes. The watchdog loop runs one agent per lane.
+
+| Lane | Owns | Touches |
+|---|---|---|
+| **logic** | `shared/`, `server/server.js`, `server/room.js`, `server/db.js`, `client/net.js`, `client/app.js`, `tests/` | the rules, the protocol, the turn loop |
+| **art** | `art/`, `audio/`, `client/render/`, `client/ui/` | the pictures, the sound, the feel |
+| **infra** | `package.json`, `scripts/`, `server/accounts.js`, deploy, CI, the queue itself | the harness, the accounts, the plumbing |
+
+**One owner per module and per DOM id.** Cross-module dependencies use a
+namespace import plus feature detection, or a guarded dynamic import.
+
+---
+
+## 4. Why the lanes can run in parallel
+
+The art lane is not blocked on the logic lane, because everything the art
+needs is already fixed:
+
+| The art needs | Fixed by |
+|---|---|
+| the palette, the value structure, the layer count, the light model | `docs/style-bible.md` ✅ |
+| the 16 stat roles and their silhouettes (including which two are rear-facing) | `tables/mobiles.json` + `legal-stance.md` ✅ |
+| our names for mobiles, items, maps and effects | `legal-stance.md` §4 ✅ |
+| the physics constants the art must not contradict (20 Hz, 3° angle quantum, wind 0–26) | `spec.md` §5, §8 ✅ |
+
+**So the art lane starts in phase 1 and runs the whole way through.** The
+logic lane cannot start until the harness exists — see §6.
+
+---
+
+## 5. The phases
+
+| Phase | Name | Lane | Beads | Exit |
+|---|---|---|---|---|
+| **P0** | Foundation | infra | B00–B01 | the gate runs and is green on an empty repo |
+| **P1** | Art foundations | art | B02–B07 | the palette, the 16 silhouettes, the UI kit, the icons, the audio |
+| **P2** | The simulation | logic | B10–B15 | a headless match runs from the tables alone |
+| **P3** | The server | logic | B19–B20 | two browsers play a real match |
+| **P4** | The client | art + logic | B23–B27 | the match is watchable and good-looking |
+| **P5** | Wind, weather, items | logic | B16–B18 | the full ruleset is live |
+| **P6** | Accounts and meta | infra | B21–B22 | sign-in, cosmetics, stats, gold |
+| **P7** | Oracle and unknowns | logic | B30–B31 | the open unknowns are closed or labelled adaptations |
+| **P8** | Ship | infra | B28 | the public host is up, the tailnet is the dev host |
+
+**P1 and P2 overlap deliberately** — that is the parallel work. P7 can also
+run early and in parallel: the oracle work does not touch the game.
+
+---
+
+## 6. Back pressure comes first
+
+**Ralph's rule, and it is not optional:** *a loop over a codebase with no
+test harness has no back pressure at all.* The loop's contract is "run the
+quality checks, do not commit if they fail" — and without a harness that
+contract silently degrades to "commit whatever".
+
+So:
+
+- **B00 — the harness** is the first bead, and it belongs to the infra lane.
+- The logic lane's first bead (B10) depends on B00.
+- **B01** wires `scripts/gate.sh` to run the table invariants, the unit
+  suite and the spec-layout check. The gate is the only authority on
+  "done".
+
+**The gate must be fast.** A gate that takes minutes turns the loop into a
+token pump. Target: under 30 seconds.
+
+---
+
+## 7. The gates
+
+| Gate | What it proves |
+|---|---|
+| `node --test tests/` | the pure logic is correct |
+| `node tests/thors-hammer-tables.mjs` | the tables still match their invariants |
+| `scripts/gate.sh` | fmt + lint + the above + the spec layout — **the authority** |
+| a browser smoke check | the app boots to the room screen and a match starts |
+
+**Hosted CI never goes green on this account.** A red hosted run is **not** a
+regression, and it is never a reason to skip the local gate.
+
+**Visual criteria are MANUAL** unless the box can actually render. This box
+has no GPU; a render it never saw is never claimed as verified.
+
+---
+
+## 8. The watchdog loop contract
+
+The loop is started by Kyle once everything is in place. It picks up beads
+from `queue/`.
+
+**Per iteration, one lane, one bead:**
+
+1. Read `queue/STANDING-RULES.md` and the bead file.
+2. Pick the highest-priority bead for **your lane** whose dependencies are
+   all closed and whose scorecard is untouched.
+3. Work it. One bead per iteration.
+4. Run the gate.
+5. Update the scorecard — every row PASS, or the row you could not meet
+   marked FAIL **with the reason**.
+6. Commit `feat: <bead id> - <title>` on `feat/<bead id>-<slug>`.
+7. Push, open the PR with the app token, report the URL. **Never merge.**
+8. Append what you learned to `progress.txt` under `## Codebase Patterns`.
+
+**The scorecard is the contract, and a ticked scorecard is a claim.** Never
+tick a criterion whose PR is still open. A merged PR is not a closed bead.
+
+**A criterion that only proves the code exists is a weak gate.** Assert the
+runtime surface: the value the user sees, against the authoritative source.
+
+**Never merge a PR Kyle has not approved.** He approves in Discord.
+
+---
+
+## 9. The bead index
+
+Bead ids are stable. `B0x` = infrastructure, `B1x`/`B2x` = logic, `B2x`–`B27` = art, `B3x` = research.
+
+| Id | Title | Lane | Tier | Depends on |
+|---|---|---|---|---|
+| B00 | the test harness and the gate | infra | 1 | — |
+| B01 | the repo skeleton and the package manifest | infra | 1 | B00 |
+| B02 | the palette as data, and the art pipeline | art | 1 | B01 |
+| B03 | the 16 mobile silhouettes | art | 1 | B02 |
+| B04 | the terrain and map silhouettes | art | 2 | B02 |
+| B05 | the UI kit | art | 2 | B02 |
+| B06 | the 12 item icons | art | 2 | B02 |
+| B07 | the audio pass | art | 3 | B03 |
+| B10 | the simulation's data module | logic | 1 | B00, B01 |
+| B11 | the delay economy | logic | 1 | B10 |
+| B12 | aiming: the clamp and the true-angle band | logic | 1 | B10 |
+| B13 | the ballistics | logic | 1 | B10 |
+| B14 | the terrain grid and crater carving | logic | 2 | B10, B13 |
+| B15 | damage, death and victory | logic | 3 | B14, B11 |
+| B16 | the wind | logic | 2 | B10, B13 |
+| B17 | the weather events | logic | 3 | B16 |
+| B18 | the item set | logic | 2 | B11, B15 |
+| B19 | the wire protocol | logic | 2 | B10 |
+| B20 | the room and the turn loop | logic | 2 | B11, B12, B19 |
+| B21 | accounts and OAuth | infra | 2 | B01 |
+| B22 | cosmetics, stats and gold | infra | 3 | B21 |
+| B23 | the client shell and the network layer | logic | 2 | B19, B20 |
+| B24 | the 2D renderer: terrain, parallax, lighting | art | 2 | B04, B23 |
+| B25 | the particle system | art | 3 | B24 |
+| B26 | the HUD and the aim widget | art | 2 | B05, B23 |
+| B27 | the room and account screens | art | 3 | B05, B21, B23 |
+| B28 | the public host and the tailnet dev host | infra | 4 | B23, B26 |
+| B30 | the oracle: run the original client | infra | 2 | B01 |
+| B31 | close the remaining unknowns | logic | 3 | B30 |
+
+**B03 and B10 can start on the same day.** That is the parallel work Kyle
+asked for.
+
+---
+
+## 10. What is deliberately last
+
+- **The bot.** It is not in the index. A bot is the cheapest way to test a
+  ruleset and it should exist before P8 — but it is a bead to add, not a
+  pillar. Add it when P3 lands and the turn loop is proven.
+- **The 3D renderer.** `?renderer=three` is a may, not a must. Canvas 2D is
+  the product. If time runs short, the 3D renderer is cut, not the art.
+- **Gold and cosmetics economy.** P6 is a whole phase and it is the most
+  cuttable. The game is playable without it.

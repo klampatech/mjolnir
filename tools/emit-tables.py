@@ -12,6 +12,16 @@ raw = subprocess.run([sys.executable, TOOL, "--dat-dir", DAT, "--json"],
 # The tool prints its hash-verification lines to stdout before the JSON.
 data = json.loads(raw[raw.index("{"):])
 
+# The protocol tank index lives in the decoder, next to the field map it
+# belongs with.
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import importlib.util
+_spec = importlib.util.spec_from_file_location(
+    "dec", os.path.join(ROOT, "tools", "decode-original-data.py"))
+_dec = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_dec)
+PROTOCOL_TANK_INDEX = _dec.PROTOCOL_TANK_INDEX
+
 PROV = {
     "source": "original client data file, decoded",
     "artefact": "characterdata.dat (sha256 b7278385d6ea60af3cdcbccbf6df15a74e857f196adbb87e5e99bea6a0feecaf)",
@@ -26,6 +36,7 @@ for m in data["mobiles"]:
         "typeId": m["typeId"],
         "originalName": m["originalName"],
         "ourName": None,
+        "protocolTankIndex": PROTOCOL_TANK_INDEX[m["originalName"]],
         "hp": m["hp"],
         "shield": m["shield"],
         "shieldRegen": m["shieldRegen"],
