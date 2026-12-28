@@ -3,7 +3,7 @@
 **Bead:** `queue/b35-the-accent-becomes-a-detail-of-the-model.md`
 bead: B35
 **Lane:** art · **Tier:** 1 · **Depends on:** B03
-**Status:** open
+**Status:** closed
 
 | # | Criterion | Status | Evidence |
 |---|---|---|---|
@@ -18,9 +18,9 @@ bead: B35
 | 9 | the contact sheet tool is landed and runs: `tools/art-contact-sheet.mjs` produces the sheet, the icons and a frame, and the gate is green | PASS | PASS — `tools/art-contact-sheet.mjs` starts `scripts/serve.mjs` on an ephemeral port and drives the house's Python Playwright via `tools/art-contact-sheet.py` (no node dependencies; `art/` stays text-only by defaulting output to the OS temp dir). The page imports `/art/src/mobiles/index.js`, `/art/src/icons/index.js`, `/art/src/palette.js` and the real `/render/canvas2d.js`, draws onto canvases, checks each canvas has ink, and writes PNGs; `B35.9` spawns the CLI, parses the JSON report, validates PNG signatures and IHDR sizes (1280×1020, 960×600, 1280×720), file sizes and non-zero ink. Full `./scripts/gate.sh` is green including this test. |
 
 **Gate:** `./scripts/gate.sh` — PASS green (unit suite 253 pass / 0 fail incl. `tests/b35-accent-detail.test.mjs` 8/8 and `tests/mobiles.test.mjs` 14/14 and `tests/b34-pixel-render.test.mjs` 5/5; table invariants 36/36; spec layout; watchdog drift; law; syntax; ~15 s)
-**PR:** ☐ opened, url: (recorded after opening)
-**Merge sha:** ☐ pending
-**Verdict:** ☐ pending — recorded with the merge sha.
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/75
+**Merge sha:** `c81fac75ea8a84eb2a7820b5eeb7948d3a40f039`
+**Verdict:** ☑ closed — criteria 1–6 and 8–9 PASS, criterion 7 MANUAL (not claimed as a human judgment); `./scripts/gate.sh` green at PR head `840bdb4626130ca3319a6108d6fb9291113d4777`; merged with a merge commit.
 
 **Decisions taken:**
 - **One closed accent path per mobile.** B03 already requires exactly one `role: "accent"` path and the built module shape is a single `path` string; redrawing the 16 accents as single closed M/L/Z polygons satisfies B35 criterion 1 directly and needs no renderer change. The primitive detector is a fitted-bbox raster IoU over 11 primitive templates (with synthetic primitives proving the detector fires at >0.95), threshold 0.8; the worst accent is 0.680.
