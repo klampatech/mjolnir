@@ -3,7 +3,7 @@
 **Bead:** `queue/b34-the-renderer-drops-position-and-lit-side.md`
 bead: B34
 **Lane:** art · **Tier:** 1 · **Depends on:** B24
-**Status:** open
+**Status:** closed
 
 | # | Criterion | Status | Evidence |
 |---|---|---|---|
@@ -15,9 +15,9 @@ bead: B34
 | 6 | nothing else moved: the existing renderer tests still pass, and the gate is green | PASS | PASS — `tests/b24-renderer.test.mjs` 13/13 still pass (its fake 2D context gained the standard `beginPath`/`rect`/`clip` methods now used by the rim clip); full `node --test tests/` 245 pass / 0 fail; `./scripts/gate.sh` green in ~12 s at the PR head. |
 
 **Gate:** `./scripts/gate.sh` — PASS green (unit suite 245 pass / 0 fail incl. `tests/b34-pixel-render.test.mjs` 5/5 and `tests/b24-renderer.test.mjs` 13/13; table invariants 36/36; spec layout; watchdog drift; law; syntax; ~12 s)
-**PR:** ☐ opened, url: (recorded after opening)
-**Merge sha:** ☐ pending
-**Verdict:** ☐ pending — recorded with the merge sha.
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/71
+**Merge sha:** `9fd3421d13102831d67287ed181c1df07c43027a`
+**Verdict:** ☑ closed — every criterion PASS; `./scripts/gate.sh` green at PR head `6769605`; merged with a merge commit.
 
 **Decisions taken:**
 - **The renderer clips the rim to the lit half; `terrain.js` is untouched.** The brief's ownership boundary is `client/render/canvas2d.js` plus the test file, so `drawCommand` reads the existing `cmd.side` field and clips the stroke to the half of the 1280×720 world the key light names (`x < 640` for `"left"`, `x >= 640` for `"right"`). The side is derived from `lighting.key.vector[0] >= 0` (one source of truth), and both orientations are asserted so a hard-coded half cannot pass.
