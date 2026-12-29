@@ -206,7 +206,7 @@ test("B49: a forged shot (out of turn, illegal aim) is refused and changes nothi
     );
     assert.ok(legal.length >= 2, "the legal shot resolves and broadcasts");
     assert.equal(game.room.turn, 1);
-    assert.equal(game.room.delays[1], 230);
+    assert.equal(game.room.delays[1], 7300, "B79: the stored cell is charged 10 x (480 + 250)");
   })();
 });
 

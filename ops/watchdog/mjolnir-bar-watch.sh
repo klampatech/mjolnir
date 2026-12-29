@@ -1,0 +1,290 @@
+#!/usr/bin/env bash
+# mjolnir-bar-watch.sh — tell Kyle when the game ACTUALLY plays like the
+# original. The bar is the PLAYTEST, not a scorecard.
+#
+# THE OLD BAR WAS WRONG. It was "B45, B46, B47, B49 and B50 are all closed"
+# — five ticked scorecards. On 2026-12-29 it fired and pointed Kyle at the
+# live URL. The URL was serving a 21:30 snapshot from the night before (117
+# commits behind), and the game behind it could not be played: the
+# battlefield was a flat line, the turn hung forever when the 20-second
+# window expired, there was no movement, no weather, no teams, and the
+# player list showed absolute delays for everyone.
+#
+# A ticked scorecard is a CLAIM. A playtest is the proof. The bar is now
+# (B78):
+#
+#   1. the SIMULATION conformance matrix reports ZERO violations
+#   2. the BROWSER playtest matrix reports ZERO false propositions
+#   3. every gameplay verb was measured true end to end: aim, power, fire,
+#      S1/S2/SS, movement, item use, the turn timeout, the team choice and
+#      the weather
+#   4. both reports were computed against the DEPLOYED build (they are
+#      missing, stale, or from a tree whose code is not the deployed tree →
+#      refuse)
+#   5. the deployed build IS current main, PROVEN by the drift alarm's own
+#      check (scripts/health-check.sh) — a stale host can never trigger this
+#   6. every gameplay bead is CLOSED
+#
+# and it fires on the TRANSITION only (the bar becoming met), never on a
+# tick. A regression resets the transition, so a re-meet fires again,
+# because that is news.
+#
+# stdout contract (no_agent cron): empty = nothing to say; non-empty = one
+# message, delivered verbatim.
+set -uo pipefail
+
+REPO="${MJOLNIR_REPO:-$HOME/Development/mjolnir}"
+APP_HOME="${MJOLNIR_APP_HOME:-$HOME/.local/share/mjolnir}"
+STATE="${MJOLNIR_BAR_STATE:-$HOME/.hermes/state/mjolnir/bar}"
+SCORE_DONE="${MJOLNIR_SCORE_DONE:-$HOME/.hermes/scripts/scorecard-done.sh}"
+URL="${MJOLNIR_URL:-http://100.95.111.112:8899}"
+URL="${URL%/}"
+HEALTH="$REPO/scripts/health-check.sh"
+
+# Every gameplay bead. These are the work plan; the playtest is the proof.
+# Both must be true.
+BEADS=(
+  b68-the-battlefield-is-a-level
+  b69-the-battlefield-is-drawn-not-a-slab
+  b70-the-turn-window-expires-and-the-turn-passes
+  b71-you-can-move
+  b72-the-weather-happens
+  b73-the-room-lets-you-pick-a-team
+  b74-the-player-list-is-the-originals-list
+  b75-a-shot-that-leaves-the-map-carves-no-crater
+  b76-the-battle-hud-has-no-empties-and-no-doubled-labels
+  b77-the-aim-control-is-playable
+  b78-the-definition-of-done-is-the-playtest
+  b79-firing-charges-the-shooters-delay
+  b80-the-shot-type-buttons-do-nothing
+  b81-the-roster-shows-the-table-hp-not-the-real-hp
+  b82-the-turn-timer-never-counts-down
+  b83-the-damage-formula-is-not-the-specs
+  b84-falling-into-a-crater-does-not-kill
+  b85-the-super-shot-has-no-lock
+  b86-the-stage-hazards-are-in-the-table-and-not-in-the-game
+  b87-the-spawn-slot-tables-y-is-stale
+  b88-the-mobiles-are-unreadable
+)
+
+# The bar was NOT met. Record the transition (0) only when we could
+# actually decide it — a re-meet must fire, because that is news.
+mark_unmet() {
+  mkdir -p "$STATE" 2>/dev/null || true
+  printf '0\n' > "$STATE/met" 2>/dev/null || true
+  exit 0
+}
+
+cd "$REPO" || exit 0
+
+# ── the deployed build must be current main ───────────────────────────────
+if ! git fetch -q origin main 2>/dev/null; then
+  exit 0     # cannot tell -> stay silent, never announce a guess
+fi
+DEPLOYED="$(tr -d '[:space:]' < "$APP_HOME/current/BUILD_SHA" 2>/dev/null || true)"
+MAIN="$(git rev-parse origin/main 2>/dev/null || true)"
+if [ -z "$DEPLOYED" ] || [ -z "$MAIN" ]; then
+  exit 0     # cannot tell -> stay silent, never announce a guess
+fi
+if [ "$DEPLOYED" != "$MAIN" ]; then
+  mark_unmet # the host is stale -> the bar cannot be met
+fi
+
+# ── the drift alarm's own check proves the host serves this build ─────────
+# health-check.sh is the authority: it checks /health, the static routes,
+# the private paths, and the running build's SHA against main. A healthy
+# host is SILENT (empty stdout, exit 0). Anything else is a stale/unhealthy
+# host and must not be able to trigger the notification.
+if [ ! -f "$HEALTH" ]; then
+  mark_unmet
+fi
+HEALTH_OUT="$(MJOLNIR_URL="$URL" MJOLNIR_APP_HOME="$APP_HOME" \
+  MJOLNIR_EXPECT_SHA="$DEPLOYED" bash "$HEALTH" 2>&1)"
+HEALTH_RC=$?
+if [ "$HEALTH_RC" -ne 0 ] || [ -n "$HEALTH_OUT" ]; then
+  mark_unmet
+fi
+
+# ── the two playtest reports ──────────────────────────────────────────────
+CONF="$REPO/docs/playtest/conformance.json"
+CONF_MD="$REPO/docs/playtest/conformance-matrix.md"
+PLAY="$REPO/docs/playtest/playtest.json"
+PLAY_MD="$REPO/docs/playtest/playtest-matrix.md"
+for f in "$CONF" "$CONF_MD" "$PLAY" "$PLAY_MD"; do
+  [ -f "$f" ] || mark_unmet     # no report -> the bar cannot be met
+done
+
+# Validate the machine contracts AND the rendered matrices they summarise.
+# The matrix is the authority (B78.1 / B78.2): a JSON that claims zero while
+# a matrix row is VIOLATION / FALSE is a disagreement, not a proof.
+REPORT="$(python3 - "$CONF" "$CONF_MD" "$PLAY" "$PLAY_MD" <<'PY'
+import json, re, sys
+
+conf_json, conf_md, play_json, play_md = sys.argv[1:5]
+
+def fail(msg):
+    sys.stderr.write("report check failed: " + msg + "\n")
+    sys.exit(1)
+
+try:
+    with open(conf_json) as fh:
+        c = json.load(fh)
+    with open(play_json) as fh:
+        p = json.load(fh)
+    cm = open(conf_md).read()
+    pm = open(play_md).read()
+except Exception as err:
+    fail(str(err))
+
+for k in ("sha", "cells", "pass", "violations", "notEstablished"):
+    if k not in c:
+        fail("conformance.json is missing " + k)
+csha = str(c["sha"])
+if not re.fullmatch(r"[0-9a-f]{40}", csha):
+    fail("conformance.json has no 40-hex sha")
+try:
+    c_cells, c_pass, c_vio, c_ne = (int(c["cells"]), int(c["pass"]),
+                                    int(c["violations"]), int(c["notEstablished"]))
+except Exception:
+    fail("conformance.json counts are not integers")
+if c_cells <= 0 or c_cells != c_pass + c_vio + c_ne:
+    fail("conformance.json counts are inconsistent")
+if c_vio != 0:
+    fail("conformance matrix reports " + str(c_vio) + " VIOLATION cells")
+
+def num(text, pattern, what):
+    m = re.search(pattern, text, re.M)
+    if not m:
+        fail("conformance-matrix.md has no " + what)
+    return int(m.group(1))
+
+if num(cm, r"^- cells: \*\*(\d+)\*\*", "cell count") != c_cells:
+    fail("conformance-matrix.md cell count disagrees with conformance.json")
+if num(cm, r"^- PASS: \*\*(\d+)\*\*", "PASS count") != c_pass:
+    fail("conformance-matrix.md PASS count disagrees with conformance.json")
+if num(cm, r"^- VIOLATION: \*\*(\d+)\*\*", "VIOLATION count") != 0:
+    fail("conformance-matrix.md reports VIOLATION cells")
+if num(cm, r"^- NOT ESTABLISHED: \*\*(\d+)\*\*", "NOT ESTABLISHED count") != c_ne:
+    fail("conformance-matrix.md NOT ESTABLISHED count disagrees with conformance.json")
+if re.search(r"^\|.*\|\s*VIOLATION\s*\|\s*$", cm, re.M):
+    fail("conformance-matrix.md contains a VIOLATION cell row")
+
+for k in ("sha", "propositions", "true", "false", "notEstablished", "verbs"):
+    if k not in p:
+        fail("playtest.json is missing " + k)
+psha = str(p["sha"])
+if not re.fullmatch(r"[0-9a-f]{40}", psha):
+    fail("playtest.json has no 40-hex sha")
+try:
+    p_props, p_true, p_false, p_ne = (int(p["propositions"]), int(p["true"]),
+                                      int(p["false"]), int(p["notEstablished"]))
+except Exception:
+    fail("playtest.json counts are not integers")
+if p_props <= 0 or p_props != p_true + p_false + p_ne:
+    fail("playtest.json counts are inconsistent")
+if p_false != 0:
+    fail("browser playtest matrix reports " + str(p_false) + " FALSE propositions")
+
+if num(pm, r"^- Propositions: (\d+)", "proposition count") != p_props:
+    fail("playtest-matrix.md proposition count disagrees with playtest.json")
+m = re.search(r"^- TRUE: (\d+) \| FALSE: (\d+) \| NOT ESTABLISHED: (\d+)", pm, re.M)
+if not m:
+    fail("playtest-matrix.md has no TRUE/FALSE summary")
+if int(m.group(1)) != p_true or int(m.group(2)) != 0 or int(m.group(3)) != p_ne:
+    fail("playtest-matrix.md summary disagrees with playtest.json or reports FALSE")
+if re.search(r"\|\s*\*\*FALSE\*\*\s*\|", pm):
+    fail("playtest-matrix.md contains a FALSE proposition row")
+mc = re.search(r"^- Commit: `([0-9a-f]{40})`", pm, re.M)
+if not mc or mc.group(1) != psha:
+    fail("playtest-matrix.md commit disagrees with playtest.json")
+me = re.search(r"^- Browser: ([A-Za-z0-9_.-]+)", pm, re.M)
+if not me:
+    fail("playtest-matrix.md does not name the browser that played")
+engine = me.group(1)
+
+# Every gameplay verb must exist and be measured true end to end (B78.3).
+REQUIRED_VERBS = (
+    "aim", "power", "fire", "S1", "S2", "SS", "movement", "item use",
+    "turn timeout passes on its own", "team choice", "weather",
+)
+verbs = p.get("verbs")
+if not isinstance(verbs, dict):
+    fail("playtest.json has no verbs measurement")
+for verb in REQUIRED_VERBS:
+    if verbs.get(verb) is not True:
+        fail("gameplay verb is not true: " + verb)
+
+sys.stdout.write("|".join([
+    csha, psha, str(c_cells), str(c_pass), str(c_vio), str(c_ne),
+    str(p_props), str(p_true), str(p_false), str(p_ne), engine,
+]))
+PY
+)" || mark_unmet
+
+IFS='|' read -r CSHA PSHA CCELLS CPASS CVIO CNE PPROPS PTRUE PFALSE PNE ENGINE <<<"$REPORT"
+if [ -z "${CSHA:-}" ] || [ -z "${PSHA:-}" ]; then
+  mark_unmet
+fi
+
+# A report is current when it was computed against the deployed tree. The
+# report's sha is HEAD when the harness ran; committing the report itself
+# (docs/playtest only) advances HEAD without changing the code the report
+# measured, so that commit is tolerated. Any other difference — or an
+# unknown/older sha — means the report is STALE and the bar is not met.
+report_current() {
+  local rsha="$1"
+  [ -n "$rsha" ] || return 1
+  [ "$rsha" = "$DEPLOYED" ] && return 0
+  git cat-file -e "${rsha}^{commit}" 2>/dev/null || return 1
+  git merge-base --is-ancestor "$rsha" "$DEPLOYED" 2>/dev/null || return 1
+  git diff --quiet "$rsha" "$DEPLOYED" -- . ':(exclude)docs/playtest' 2>/dev/null
+}
+report_current "$CSHA" || mark_unmet
+report_current "$PSHA" || mark_unmet
+
+# ── every gameplay bead closed ─────────────────────────────────────────────
+for bead in "${BEADS[@]}"; do
+  card="queue/scorecards/${bead}-scorecard.md"
+  if ! git show "origin/main:$card" >/tmp/mjolnir-bar-card 2>/dev/null; then
+    mark_unmet
+  fi
+  if ! "$SCORE_DONE" </tmp/mjolnir-bar-card >/dev/null 2>&1; then
+    rm -f /tmp/mjolnir-bar-card
+    mark_unmet
+  fi
+done
+rm -f /tmp/mjolnir-bar-card
+
+# ── fire on the TRANSITION only ───────────────────────────────────────────
+mkdir -p "$STATE" 2>/dev/null || exit 0
+PREV="$(cat "$STATE/met" 2>/dev/null || echo unknown)"
+if [ "$PREV" = "1" ]; then
+  exit 0     # already reported -- silence, by design
+fi
+printf '1\n' > "$STATE/met" 2>/dev/null || exit 0
+
+SHORT="$(echo "$DEPLOYED" | cut -c1-7)"
+cat <<REPORT
+**Mjölnir plays like the original now.** Not "the scorecards are ticked" —
+the playtest says so.
+
+What was played, and by what:
+
+- the **simulation conformance matrix** (\`docs/playtest/conformance-matrix.md\`):
+  $CCELLS cells, **0 violations**, computed by \`scripts/conformance-report.mjs\`
+  against the deployed tree
+- the **browser playtest matrix** (\`docs/playtest/playtest-matrix.md\`):
+  $PPROPS propositions, **0 false**, played in headless $ENGINE at 1280x720
+  by \`tests/browser/playtest_matrix.py\` against the deployed tree
+- every gameplay verb was measured true end to end: aim, power, fire, S1, S2,
+  SS, movement, item use, the turn timeout passing on its own, the team
+  choice and the weather
+- every gameplay bead is closed (B68–B88)
+- the drift alarm (\`scripts/health-check.sh\`) proved the host at $URL is
+  serving build \`$DEPLOYED\`, which is current \`main\`
+
+**Live:** $URL/  (build \`$SHORT\`)
+**Deployed sha:** \`$DEPLOYED\`
+
+Have a look and tell me what to push on next.
+REPORT

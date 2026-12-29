@@ -144,6 +144,7 @@ Every rule is one row. Four columns:
 | The delay ordering is re-sorted continuously, not once per turn | — | asm | fact |
 | A consumed turn writes `0xffffffff` into the player's delay cell | — | asm | fact |
 | Our itemTerm implementation (B11/B18) | itemTerm is the carried item's table delay; the mined quantity/attribute folding is recorded but not yet wired into `shared/delay.js` (unknowns.md U3, U5 — CLOSED) | ours | ours |
+| Table base reconciliation (B79) | the mobiles table's `baseDelay` column is the original's per-mobile base 480-550; the table's `presets` are the displayed values (`base + shotCost`) and the stored delay cell is 10 x that (`DELAY_SCALE`); no table value changes and `tools/emit-tables.py` still regenerates them unchanged | data | fact |
 
 **The `itemTerm` arithmetic is mined (B38, 2026-12-28):** see `unknowns.md` §U3 and §U5, and `tools/oracle/captures/r2-mined-decompilation-2026-12-28.json`.
 

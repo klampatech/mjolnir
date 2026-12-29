@@ -205,8 +205,18 @@ The bar now needs **all** of:
 - the browser playtest matrix (`docs/playtest/playtest-matrix.md`) at **zero
   false propositions**;
 - both reports computed against the **deployed** build's sha, and the deployed
-  build proven to be current main;
+  build proven to be current main by the drift alarm's own check
+  (`scripts/health-check.sh`);
+- every gameplay verb measured true end to end: aim, power, fire, all three
+  shot types (S1/S2/SS), movement, item use, the turn timeout, the team choice
+  and the weather;
 - every gameplay bead closed — **B68–B88**.
+
+Enforced by `ops/watchdog/mjolnir-bar-watch.sh` (canonical in the repo, synced
+to `~/.hermes/scripts/` by `scripts/sync-watchdog.sh` and checked by the gate's
+drift stage). It fires **once, on the transition**, and its notification names
+the deployed SHA, the URL, and what was played and by which harness. The
+criteria are proved by `tests/b78-bar-watch.test.mjs`.
 
 **P1 and P2 overlap deliberately** — that is the parallel work. P7 can also
 run early and in parallel: the oracle work does not touch the game.
@@ -558,6 +568,30 @@ an opponent deals no damage and leaves the terrain untouched; in-bounds shot
 carves at its hit column/row); B49's live probe was updated to expect no
 crater for the off-map shot.
 
+**B78 (the definition of done is the playtest) is closed** (2026-12-29): the
+bar watcher is now canonical in the repo at `ops/watchdog/mjolnir-bar-watch.sh`
+(synced to `~/.hermes/scripts/` and drift-checked by the gate). It fires only
+when the simulation conformance matrix (`docs/playtest/conformance-matrix.md`
+and `conformance.json`) reports zero VIOLATION cells, the browser playtest
+matrix (`docs/playtest/playtest-matrix.md` and `playtest.json`) reports zero
+FALSE propositions, every gameplay verb is measured true (`playtest.json`
+now carries the `verbs` map), both reports were computed against the deployed
+tree, the deployed build equals `origin/main` and `scripts/health-check.sh`
+(the drift alarm's own check) passes silently, and every gameplay bead is
+closed. The notification carries the full deployed SHA and URL and says what
+was played and by which harness; it is delivered once on the transition and
+re-fires after a regression and re-meet. Proved by
+`tests/b78-bar-watch.test.mjs` against fixture repositories, reports and a
+live fixture host. Gate green.
+**B79 (firing charges the shooter's delay) is closed** (2026-12-29):
+`shared/delay.js` now computes the spec's `10 x (base + ((400 - timer)/20) x
+perSecond + shotCost + itemTerm)` (`DELAY_SCALE`, whole-second timer term,
+`delayIncrement`, saturating `addDelay`); cells start at `10 x baseDelay` and
+`Room.applyShotDelay` ADDS the shot cost (timer seconds from `windowTick`), so
+the shooter falls down the ascending order and a duel alternates;
+`turn:state` displays the cell at the roster's /10 scale. The spec's §2 table
+records the base reconciliation (table `baseDelay` 480-550, presets displayed,
+cell stored x10). Proved by `tests/b79-firing-charges-the-shooters-delay.test.mjs`.
 
 **B80 (the shot-type buttons do nothing) is closed** (2026-12-29): the battle
 HUD's shot-type buttons are wired — clicking or keyboard-activating S1/S2/SS
