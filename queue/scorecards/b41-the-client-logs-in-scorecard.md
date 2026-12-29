@@ -3,7 +3,7 @@
 **Bead:** `queue/b41-the-client-logs-in.md`
 bead: B41
 **Lane:** infra · **Tier:** 1 · **Depends on:** B37
-**Status:** rows ticked; merge sha recorded in the follow-up docs commit
+**Status:** closed
 
 | # | Criterion | Status | Evidence |
 |---|---|---|---|
@@ -17,9 +17,9 @@ bead: B41
 | 8 | the gate is green | PASS | PASS — `./scripts/gate.sh` green at the committed tree: unit suite 282/282 pass (including B41's 7), table invariants 36/36, spec layout (96 rule rows, layout), watchdog drift, law, syntax. |
 
 **Gate:** `./scripts/gate.sh` — PASS green (282/282; ~13 s)
-**PR:** ☐ opened — url: (recorded in the follow-up docs commit)
-**Merge sha:** — (recorded in the follow-up docs commit)
-**Verdict:** ☐ closed — recorded in the follow-up docs commit
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/94
+**Merge sha:** `57801982b6a0c9ea1e91007de6f8ef2f6d44fd18`
+**Verdict:** ☑ closed — all 8 criteria PASS; `./scripts/gate.sh` green at PR head `51f8e4c0505de15be89cd13258d4d87fd38c81f8`; merged with merge commit `57801982b6a0c9ea1e91007de6f8ef2f6d44fd18`.
 
 **Decisions taken:**
 - **The registry hive was HKLM, not HKCU.** The client's actual `RegOpenKeyExA` opens `HKLM\Software\Softnyx\GunBound` (`0x80000002`); the decompilation's `HKEY_CURRENT_USER` label was wrong. Seeding only HKCU produced the "Grahpic datas has been modified - 0, 280" dialog (Version guard 0 vs graphics.xfs header 280). The harness now seeds HKLM (and HKCU for compatibility) and records both command sets in the capture.
