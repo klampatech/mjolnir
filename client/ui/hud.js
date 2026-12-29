@@ -185,6 +185,7 @@ export function createHud(state = {}, handlers = {}) {
     players = [],
     activeSlot = null,
     turnOrder = null,
+    selfSlot = null,
     source = "state",
   } = state;
   const { onAimChange = null, onFire = null, onItemSelect = null } = handlers;
@@ -245,6 +246,14 @@ export function createHud(state = {}, handlers = {}) {
         return (ai < 0 ? Number.MAX_SAFE_INTEGER : ai) - (bi < 0 ? Number.MAX_SAFE_INTEGER : bi);
       })
     : [...playerList];
+
+  // B74: the local player's own delay cell — the value every other row's
+  // relative display is measured against. Boot tracks the local player's
+  // slot (`selfSlot`); when it is absent or matches no player there is no
+  // "you" to compare against and every row renders its own absolute
+  // delay, as before.
+  const selfPlayer = playerList.find((player) => player?.slot === selfSlot);
+  const selfDelay = selfPlayer ? selfPlayer.delay : null;
 
   const delayFraction = clamp(
     Number.isFinite(delay) ? delay / DELAY_RANGE_MAX : 0,
@@ -903,6 +912,12 @@ export function createHud(state = {}, handlers = {}) {
         "data-count": String(playerList.length),
         "data-source": source,
       });
+      // B74: the player list is a list — one row per player, stacked with
+      // a gap, so eight rows fit the panel's design box without a
+      // run-on string or a scroll.
+      setStyle(roster, "display", "flex");
+      setStyle(roster, "flexDirection", "column");
+      setStyle(roster, "gap", "2px");
       const rosterLabel = makeElement(
         target,
         "span",
@@ -910,6 +925,10 @@ export function createHud(state = {}, handlers = {}) {
         "Turn order",
       );
       setTokenStyle(rosterLabel, "color", tokens.text);
+      // B74: the label is compact (10px, line 1) so the label plus eight
+      // rows fit the panel's padded content box.
+      setStyle(rosterLabel, "fontSize", "10px");
+      setStyle(rosterLabel, "lineHeight", "1");
       roster.appendChild(rosterLabel);
       for (const [index, player] of orderedPlayers.entries()) {
         const typeId = player?.typeId;
@@ -934,8 +953,47 @@ export function createHud(state = {}, handlers = {}) {
         const team = player?.team ?? "—";
         const isActive =
           activeSlot !== null && activeSlot !== undefined && slot === activeSlot;
-        const metaText = `${rowData ? rowData.ourName : "—"} · HP ${hp === null ? "—" : hp} · Delay ${delayValue === null ? "—" : delayValue}${isActive ? " · now" : ""}`;
-        const fullText = `${name} · ${team} · ${metaText}`;
+        // B74: the player list reads the way the original's reads (the
+        // reference's §4.3 row): your own delay is an ABSOLUTE number and
+        // every other player's a SIGNED RELATIVE value against yours
+        // ("%5d" vs "%+5d"), read as "how much earlier or later than me
+        // is this person" — the turn order sorts by delay ascending, so
+        // a NEGATIVE relative (earlier than you) is AHEAD (cool signal)
+        // and a POSITIVE one (later than you) is BEHIND (warm ember).
+        const isSelf = Number.isInteger(selfSlot) && slot === selfSlot;
+        const rel =
+          !isSelf && Number.isFinite(selfDelay) && Number.isFinite(delayValue)
+            ? delayValue - selfDelay
+            : null;
+        const delayText = isSelf
+          ? Number.isFinite(delayValue)
+            ? String(delayValue)
+            : "—"
+          : rel === null
+            ? Number.isFinite(delayValue)
+              ? String(delayValue)
+              : "—"
+            : rel > 0
+              ? `+${rel}`
+              : rel < 0
+                ? `-${Math.abs(rel)}`
+                : "0";
+        const delayState = isSelf
+          ? "self"
+          : rel === null
+            ? "absolute"
+            : rel < 0
+              ? "ahead"
+              : rel > 0
+                ? "behind"
+                : "even";
+        const delayColor =
+          delayState === "ahead"
+            ? tokens.signal
+            : delayState === "behind"
+              ? "design.ember"
+              : tokens.text;
+        const fullText = `${name} · ${team} · ${rowData ? rowData.ourName : "—"} · HP ${hp === null ? "—" : hp} · ${delayText}${isActive ? " · now" : ""}`;
         const entry = makeElement(
           target,
           "div",
@@ -955,12 +1013,61 @@ export function createHud(state = {}, handlers = {}) {
         setTokenStyle(entry, "color", tokens.text);
         setTokenStyle(entry, "backgroundColor", isActive ? tokens.panelEdge : "fill.near");
         setTokenStyle(entry, "borderColor", isActive ? tokens.activeEdge : tokens.panelEdge);
+        setStyle(entry, "display", "flex");
+        setStyle(entry, "alignItems", "center");
+        setStyle(entry, "gap", "4px");
         setStyle(entry, "borderStyle", "solid");
         setStyle(entry, "borderWidth", "1px");
         setStyle(entry, "borderRadius", "5px");
-        setStyle(entry, "padding", "4px 6px");
-        setStyle(entry, "marginTop", "4px");
-        setStyle(entry, "fontSize", "11px");
+        setStyle(entry, "padding", "0px 4px");
+        setStyle(entry, "fontSize", "10px");
+        setStyle(entry, "lineHeight", "1");
+        // B74: the row is a list row, not a run-on string — portrait,
+        // name, team plate, HP bar, delay cells and the number beside
+        // them. The portrait is the mobile's own silhouette (body shapes
+        // only; the accent shapes stay out of the roster so eight rows
+        // cannot burn the accent budget).
+        const portrait = makeElement(target, "div", instance.id(`rosterPortrait${index}`));
+        setAttrs(portrait, {
+          "data-role": "roster-portrait",
+          "data-player-slot": String(slot),
+          "data-type-id": Number.isInteger(typeId) ? String(typeId) : "",
+        });
+        setTokenStyle(portrait, "backgroundColor", "fill.mid");
+        setStyle(portrait, "display", "flex");
+        setStyle(portrait, "alignItems", "center");
+        setStyle(portrait, "justifyContent", "center");
+        setStyle(portrait, "flex", "0 0 10px");
+        setStyle(portrait, "width", "10px");
+        setStyle(portrait, "height", "10px");
+        setStyle(portrait, "overflow", "hidden");
+        const portraitArt = Number.isInteger(typeId) ? BY_TYPE_ID[typeId] : null;
+        if (portraitArt) {
+          const svg = svgElement(target, "svg");
+          setAttrs(svg, {
+            viewBox: portraitArt.viewBox.join(" "),
+            preserveAspectRatio: "xMidYMid meet",
+            "aria-hidden": "true",
+            "data-role": "roster-portrait-art",
+            "data-type-id": String(typeId),
+          });
+          setStyle(svg, "width", "100%");
+          setStyle(svg, "height", "100%");
+          setStyle(svg, "display", "block");
+          for (const shape of portraitArt.shapes) {
+            if (shape.role === "accent") continue;
+            const path = svgElement(target, "path");
+            setAttrs(path, {
+              d: shape.path,
+              fill: resolve(shape.fill),
+              "fill-rule": shape.fillRule ?? "nonzero",
+              "data-role": "roster-portrait-body",
+            });
+            svg.appendChild(path);
+          }
+          portrait.appendChild(svg);
+        }
+        entry.appendChild(portrait);
         // B73: the battle frame's player name plate carries the team — the
         // name with the team's plate colour and label, both bound from the
         // server's turn:state (never a client guess).
@@ -1006,16 +1113,8 @@ export function createHud(state = {}, handlers = {}) {
         setStyle(teamPlate, "fontWeight", "700");
         namePlate.appendChild(teamPlate);
         entry.appendChild(namePlate);
-        const meta = makeElement(
-          target,
-          "span",
-          instance.id(`rosterMeta${index}`),
-          ` ${metaText}`,
-        );
-        setTokenStyle(meta, "color", tokens.text);
-        entry.appendChild(meta);
         // Fake-DOM tests read row.textContent directly; a real DOM derives
-        // the text from the children appended above.
+        // the text from the children appended below.
         if (Array.isArray(entry.children)) entry.textContent = fullText;
         const bar = makeElement(target, "div", instance.id(`rosterBar${index}`));
         setAttrs(bar, {
@@ -1024,8 +1123,8 @@ export function createHud(state = {}, handlers = {}) {
           "data-fraction": hpFraction.toFixed(6),
         });
         setTokenStyle(bar, "backgroundColor", tokens.barTrack);
-        setStyle(bar, "height", "4px");
-        setStyle(bar, "marginTop", "3px");
+        setStyle(bar, "flex", "0 0 22px");
+        setStyle(bar, "height", "3px");
         const barFill = makeElement(target, "div", instance.id(`rosterFill${index}`));
         setAttrs(barFill, {
           "data-role": "roster-fill",
@@ -1045,8 +1144,8 @@ export function createHud(state = {}, handlers = {}) {
           "data-delay": delayValue === null ? "" : String(delayValue),
         });
         setStyle(rowCells, "display", "flex");
-        setStyle(rowCells, "gap", "2px");
-        setStyle(rowCells, "marginTop", "2px");
+        setStyle(rowCells, "gap", "1px");
+        setStyle(rowCells, "flex", "0 0 24px");
         const rowDelayFraction = clamp(
           Number.isFinite(delayValue) ? delayValue / DELAY_RANGE_MAX : 0,
           0,
@@ -1062,11 +1161,43 @@ export function createHud(state = {}, handlers = {}) {
           });
           setTokenStyle(cell, "backgroundColor", cellIndex < rowFilled ? "design.sun" : "ui.battleDeep");
           setStyle(cell, "display", "inline-block");
-          setStyle(cell, "width", "8px");
-          setStyle(cell, "height", "5px");
+          setStyle(cell, "width", "4px");
+          setStyle(cell, "height", "4px");
           rowCells.appendChild(cell);
         }
         entry.appendChild(rowCells);
+        // B74: the number alongside the cells — your own delay absolute,
+        // every other player's a signed relative value, coloured so "you
+        // are ahead" (cool signal) and "you are behind" (warm ember)
+        // read at a glance.
+        const number = makeElement(
+          target,
+          "span",
+          instance.id(`rosterDelayNumber${index}`),
+          delayText,
+        );
+        setAttrs(number, {
+          "data-role": "delay-number",
+          "data-player-slot": String(slot),
+          "data-delay-state": delayState,
+        });
+        setTokenStyle(number, "color", delayColor);
+        setStyle(number, "flex", "0 0 auto");
+        entry.appendChild(number);
+        if (isActive) {
+          const nowTag = makeElement(
+            target,
+            "span",
+            instance.id(`rosterNow${index}`),
+            "now",
+          );
+          setAttrs(nowTag, {
+            "data-role": "now-tag",
+            "data-player-slot": String(slot),
+          });
+          setTokenStyle(nowTag, "color", tokens.text);
+          entry.appendChild(nowTag);
+        }
         roster.appendChild(entry);
       }
       orderPanel.appendChild(roster);

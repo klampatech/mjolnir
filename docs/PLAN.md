@@ -448,6 +448,16 @@ and the battle name plate and results screen both show each player's team
 (resolved from the last server `turn:state`; no server files edited). Verified
 by B73.1–B73.5 including two real clients in headless Chromium.
 
+**B74 is closed too** (2026-12-29): the player list is now the original's
+list — one compact row per player (portrait silhouette, name, team plate, HP
+bar, five delay cells) with your own delay an ABSOLUTE number and every
+other player's a SIGNED RELATIVE value against it, coloured cool-signal
+ahead / warm-ember behind, and the acting row marked `now`; the roster is
+compacted so eight rows fit the turn-order panel's padded content box.
+Verified by B74.1–B74.6 including the two live clients and an eight-player
+mount in headless Chromium; `docs/playtest/battle.png` was regenerated and
+re-examined.
+
 **B47 is closed too** (2026-12-29): its criterion 7 (a live match reaches the
 results screen) was re-proven in headless Chromium after B51 landed the
 server's `result` event, and `boot.js` now passes that payload into the
