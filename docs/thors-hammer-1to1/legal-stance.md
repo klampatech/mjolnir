@@ -8,6 +8,13 @@ map, screen or data file of the original is reproduced.
 
 ---
 
+**On the name.** *Mjölnir* was already in use in 2005 by an
+open-source server emulator for the original game (*Mjolnir Server*,
+soft112, "YGDRASE-1.6.0"). Kyle considered it on 2026-12-28 and cleared
+it: that project is a server for the original game, twenty-one years
+old, and this is an original game. Recorded here so the clearance is
+part of the record rather than a memory.
+
 ## 1. The posture
 
 Three sentences that decide every argument:

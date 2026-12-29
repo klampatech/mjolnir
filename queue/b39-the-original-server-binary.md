@@ -33,6 +33,15 @@ client: sudden death and its turn count, the turn limit, item lock, the
 gold awards, the delay rules. U2 is the server's, so U2 can become a
 **fact** instead of an adaptation.
 
+**If exactly ONE server binary is decompiled, it should be
+`GunBoundServer2.exe` (2003-12-01).** The leaked servers are catalogued
+by build date, and `GunBoundServer2.exe` is documented as supporting "a
+range of Thor's Hammer versions" whose window "came from around 252 GIS
+Thor's Hammer and ends right after Aduka got updated" — the roster
+ending in Aduka is **ours**. The "Season 1" (2006) and "Season 2" (2007)
+binaries belong to the later Western World Champion clients, and their
+balance had already moved.
+
 **And if the binaries cannot be obtained, the fallback Kyle proposed
 stands — and it is now much better equipped than it was an hour ago:**
 
