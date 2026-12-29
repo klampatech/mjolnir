@@ -1,6 +1,6 @@
 // client/ui/aim.js
 //
-// Owned by: B26 — the aim widget.
+// Owned by: B26 — the aim widget (interactive aim/power/fire added by B43).
 //
 // The widget shows BOTH bands of the mobile x shot, exactly as the table
 // states them (spec.md §3): the AIM CLAMP (what the mobile may be aimed
@@ -17,6 +17,11 @@
 // widget displays the integer aim it is given and emits through
 // validateAim, so what it emits is exactly what the simulation accepts.
 //
+// B43: the pointer drives the angle (on the clamp track, clamped to the
+// mobile's clamp) and the power (0..100 on the power track); Fire builds a
+// turn:shot intent through emitAim -> shared/protocol.createMessage and
+// hands it to the caller's onFire. The widget never computes an outcome.
+//
 // One owner per DOM id (PLAN.md §3): every id this module creates is
 // namespaced `ui-aim-<n>-…` and belongs to this module alone.
 //
@@ -32,6 +37,7 @@ import {
   penaltyFor,
   validateAim,
 } from "../../shared/aim.js";
+import { createMessage } from "../../shared/protocol.js";
 import {
   createInstance,
   deepFreeze,
@@ -43,30 +49,89 @@ import {
 } from "../../art/src/ui/base.js";
 
 const FULL_RANGE = 180; // the aim axis is 0..180 degrees (spec.md §3)
+export const POWER_RANGE = Object.freeze({ min: 0, max: 100 });
 
 function percent(value) {
   return `${((value / FULL_RANGE) * 100).toFixed(4)}%`;
 }
 
+function clamp(value, min, max) {
+  return Math.max(min, Math.min(max, value));
+}
+
 /**
- * Create the aim widget for one mobile x shot at one aim angle.
+ * The integer angle (inside the clamp) under a pointer's clientX on a
+ * horizontal 0..180 aim track. Pure so tests can pin the mapping.
+ */
+export function pointerToAngle(clientX, rect, clampBand) {
+  const min = clampBand?.min ?? 0;
+  const max = clampBand?.max ?? FULL_RANGE;
+  if (!rect || !(rect.width > 0) || typeof clientX !== "number") return min;
+  const t = clamp((clientX - rect.left) / rect.width, 0, 1);
+  return clamp(Math.round(t * FULL_RANGE), min, max);
+}
+
+/** The integer power (0..100) under a pointer's clientX on the power track. */
+export function pointerToPower(clientX, rect) {
+  if (!rect || !(rect.width > 0) || typeof clientX !== "number") {
+    return POWER_RANGE.min;
+  }
+  const t = clamp((clientX - rect.left) / rect.width, 0, 1);
+  return Math.round(t * POWER_RANGE.max);
+}
+
+/**
+ * Build the outbound turn:shot intent from an aim through the shared
+ * validation path (emitAim -> protocol.createMessage). Outbound only: it
+ * returns a message and changes no state.
+ */
+export function createShotIntent(options = {}) {
+  const { mobile, shot = "S1", angle, power = 60, itemId = null } = options;
+  if (!Number.isInteger(power) || power < POWER_RANGE.min || power > POWER_RANGE.max) {
+    throw new RangeError(
+      `aim: power must be an integer ${POWER_RANGE.min}..${POWER_RANGE.max} (got ${JSON.stringify(power)})`,
+    );
+  }
+  const accepted = emitAim({ mobile, shot, angle });
+  return createMessage("turn:shot", {
+    typeId: typeof mobile === "number" ? mobile : mobile?.typeId,
+    shot,
+    angle: accepted,
+    power,
+    itemId,
+  });
+}
+
+/**
+ * Create the aim widget for one mobile x shot at one aim angle and power.
  *
  * @param {object} options
  * @param {number|object} options.mobile - a mobile typeId or row
  * @param {"S1"|"S2"|"SS"} [options.shot] - the shot type
  * @param {number} [options.angle] - the current aim, integer degrees
+ * @param {number} [options.power] - the current power, integer 0..100
+ * @param {Function} [options.onAimChange] - called with {angle, power}
+ * @param {Function} [options.onFire] - called with the turn:shot intent
+ * @param {Function} [options.measure] - optional rect provider for tests:
+ *   (kind: "angle"|"power") => {left, width}
  */
 export function createAimWidget(options = {}) {
-  const { mobile, shot = "S1", angle = 0 } = options;
+  const {
+    mobile,
+    shot = "S1",
+    angle = 0,
+    power = 60,
+    onAimChange = null,
+    onFire = null,
+    measure = null,
+  } = options;
 
   // The bands come from the loaded table — never from a forged row and
   // never recomputed here. getAimClamp/getTrueAngleBand resolve through
   // shared/aim.js, which always reads the loaded table.
-  const clamp = getAimClamp(mobile, shot);
+  const clampBand = getAimClamp(mobile, shot);
   const band = getTrueAngleBand(mobile, shot);
   const degenerate = hasNoFalseAnglePenalty(mobile, shot);
-  const inBand = !isFalseAngle(mobile, shot, angle);
-  const penalty = penaltyFor(mobile, shot, angle);
   const rearFacing = isRearFacing(mobile);
   const typeId =
     typeof mobile === "number" ? mobile : mobile?.typeId;
@@ -76,6 +141,15 @@ export function createAimWidget(options = {}) {
       `aim widget: angle must be an integer degree (got ${JSON.stringify(angle)})`,
     );
   }
+  if (!Number.isInteger(power) || power < POWER_RANGE.min || power > POWER_RANGE.max) {
+    throw new RangeError(
+      `aim widget: power must be an integer ${POWER_RANGE.min}..${POWER_RANGE.max} (got ${JSON.stringify(power)})`,
+    );
+  }
+
+  let currentAngle = angle;
+  let currentPower = power;
+  let live = null;
 
   const instance = createInstance("aim");
   const tokens = deepFreeze({
@@ -86,6 +160,92 @@ export function createAimWidget(options = {}) {
     text: "accent.neutral",
   });
 
+  function bandStateFor(a) {
+    return isFalseAngle(mobile, shot, a) ? "outside true band" : "full damage";
+  }
+
+  function refresh(a = currentAngle, p = currentPower) {
+    if (!live) return;
+    const inBand = !isFalseAngle(mobile, shot, a);
+    const penalty = penaltyFor(mobile, shot, a);
+    setAttrs(live.root, {
+      "data-angle": String(a),
+      "data-power": String(p),
+      "data-in-band": String(inBand),
+      "data-penalty": penalty,
+      "aria-label": `aim ${a} degrees, power ${p}`,
+    });
+    live.readout.textContent = `${a}°`;
+    live.bandState.textContent = bandStateFor(a);
+    setAttrs(live.marker, {
+      "data-angle": String(a),
+      "data-left": percent(a),
+    });
+    setStyle(live.marker, "left", percent(a));
+    live.powerReadout.textContent = `Power ${p}`;
+    setAttrs(live.powerFill, {
+      "data-role": "power-fill",
+      "data-power": String(p),
+      "data-width": `${p}%`,
+    });
+    setStyle(live.powerFill, "width", `${p}%`);
+    setAttrs(live.powerMarker, {
+      "data-role": "power-marker",
+      "data-power": String(p),
+      "data-left": `${p}%`,
+    });
+    setStyle(live.powerMarker, "left", `${p}%`);
+  }
+
+  function setAim(nextAngle, nextPower = currentPower) {
+    const a = clamp(Math.round(nextAngle), clampBand.min, clampBand.max);
+    const p = clamp(Math.round(nextPower), POWER_RANGE.min, POWER_RANGE.max);
+    if (a === currentAngle && p === currentPower) return { angle: a, power: p };
+    currentAngle = a;
+    currentPower = p;
+    refresh(a, p);
+    if (typeof onAimChange === "function") onAimChange({ angle: a, power: p });
+    return { angle: a, power: p };
+  }
+
+  function fire() {
+    const message = createShotIntent({
+      mobile,
+      shot,
+      angle: currentAngle,
+      power: currentPower,
+      itemId: null,
+    });
+    if (typeof onFire === "function") onFire(message);
+    return message;
+  }
+
+  function rectFor(el, kind) {
+    if (typeof measure === "function") {
+      const measured = measure(kind);
+      if (measured) return measured;
+    }
+    if (el && typeof el.getBoundingClientRect === "function") {
+      const r = el.getBoundingClientRect();
+      if (r && r.width > 0) return r;
+    }
+    return null;
+  }
+
+  function pointerAngle(event, el) {
+    const rect = rectFor(el, "angle");
+    if (!rect) return;
+    const clientX = event?.clientX ?? event?.pageX;
+    setAim(pointerToAngle(clientX, rect, clampBand), currentPower);
+  }
+
+  function pointerPower(event, el) {
+    const rect = rectFor(el, "power");
+    if (!rect) return;
+    const clientX = event?.clientX ?? event?.pageX;
+    setAim(currentAngle, pointerToPower(clientX, rect));
+  }
+
   return deepFreeze({
     family: "aimWidget",
     namespace: instance.namespace,
@@ -93,12 +253,18 @@ export function createAimWidget(options = {}) {
     typeId,
     shot,
     angle,
-    clamp,
+    power,
+    clamp: clampBand,
     band,
     degenerate,
-    inBand,
-    penalty,
+    inBand: !isFalseAngle(mobile, shot, angle),
+    penalty: penaltyFor(mobile, shot, angle),
     rearFacing,
+    getCurrent() {
+      return { angle: currentAngle, power: currentPower };
+    },
+    setAim,
+    fire,
     render(doc) {
       const target = requireDocument(doc);
       const root = makeElement(target, "div", instance.rootId);
@@ -106,17 +272,18 @@ export function createAimWidget(options = {}) {
         "data-family": "aimWidget",
         "data-shot": shot,
         "data-type-id": String(typeId),
-        "data-clamp-min": String(clamp.min),
-        "data-clamp-max": String(clamp.max),
+        "data-clamp-min": String(clampBand.min),
+        "data-clamp-max": String(clampBand.max),
         "data-band-min": String(band.min),
         "data-band-max": String(band.max),
-        "data-angle": String(angle),
-        "data-in-band": String(inBand),
-        "data-penalty": penalty,
+        "data-angle": String(currentAngle),
+        "data-power": String(currentPower),
+        "data-in-band": String(!isFalseAngle(mobile, shot, currentAngle)),
+        "data-penalty": penaltyFor(mobile, shot, currentAngle),
         "data-degenerate": String(degenerate),
         "data-rear-facing": String(rearFacing),
         role: "group",
-        "aria-label": `aim ${angle} degrees`,
+        "aria-label": `aim ${currentAngle} degrees, power ${currentPower}`,
       });
 
       // The readout: integer degrees, and the band state.
@@ -124,7 +291,7 @@ export function createAimWidget(options = {}) {
         target,
         "span",
         instance.id("readout"),
-        `${angle}°`,
+        `${currentAngle}°`,
       );
       setAttrs(readout, { "data-role": "angle" });
       setTokenStyle(readout, "color", tokens.text);
@@ -133,7 +300,7 @@ export function createAimWidget(options = {}) {
         target,
         "span",
         instance.id("band-state"),
-        inBand ? "full damage" : "outside true band",
+        bandStateFor(currentAngle),
       );
       setAttrs(bandState, { "data-role": "band-state" });
       setTokenStyle(bandState, "color", tokens.text);
@@ -146,19 +313,26 @@ export function createAimWidget(options = {}) {
       setAttrs(track, { "data-role": "clamp-track" });
       setTokenStyle(track, "backgroundColor", tokens.track);
       setStyle(track, "backgroundImage", "none");
+      setStyle(track, "position", "relative");
+      setStyle(track, "width", "260px");
+      setStyle(track, "height", "18px");
+      setStyle(track, "cursor", "pointer");
+      setStyle(track, "touchAction", "none");
 
       const clampSegment = makeElement(target, "div", instance.id("clamp"));
       setAttrs(clampSegment, {
         "data-role": "clamp",
-        "data-min": String(clamp.min),
-        "data-max": String(clamp.max),
-        "data-left": percent(clamp.min),
-        "data-width": percent(clamp.max - clamp.min),
+        "data-min": String(clampBand.min),
+        "data-max": String(clampBand.max),
+        "data-left": percent(clampBand.min),
+        "data-width": percent(clampBand.max - clampBand.min),
       });
       setTokenStyle(clampSegment, "backgroundColor", tokens.clamp);
       setStyle(clampSegment, "position", "absolute");
-      setStyle(clampSegment, "left", percent(clamp.min));
-      setStyle(clampSegment, "width", percent(clamp.max - clamp.min));
+      setStyle(clampSegment, "left", percent(clampBand.min));
+      setStyle(clampSegment, "width", percent(clampBand.max - clampBand.min));
+      setStyle(clampSegment, "top", "10px");
+      setStyle(clampSegment, "height", "4px");
 
       const bandSegment = makeElement(target, "div", instance.id("band"));
       setAttrs(bandSegment, {
@@ -172,24 +346,137 @@ export function createAimWidget(options = {}) {
       setStyle(bandSegment, "position", "absolute");
       setStyle(bandSegment, "left", percent(band.min));
       setStyle(bandSegment, "width", percent(band.max - band.min));
+      setStyle(bandSegment, "top", "4px");
+      setStyle(bandSegment, "height", "6px");
 
       // The current-aim marker, at the integer angle.
       const marker = makeElement(target, "div", instance.id("marker"));
       setAttrs(marker, {
         "data-role": "marker",
-        "data-angle": String(angle),
-        "data-left": percent(angle),
+        "data-angle": String(currentAngle),
+        "data-left": percent(currentAngle),
       });
       setTokenStyle(marker, "backgroundColor", tokens.marker);
       setStyle(marker, "position", "absolute");
-      setStyle(marker, "left", percent(angle));
+      setStyle(marker, "left", percent(currentAngle));
+      setStyle(marker, "top", "0");
+      setStyle(marker, "width", "2px");
+      setStyle(marker, "height", "18px");
 
       track.appendChild(clampSegment);
       track.appendChild(bandSegment);
       track.appendChild(marker);
+      track.addEventListener("pointermove", (e) => pointerAngle(e, track));
+      track.addEventListener("pointerdown", (e) => pointerAngle(e, track));
+      track.addEventListener("click", (e) => pointerAngle(e, track));
+
+      // Power: 0..100, with the same pointer discipline as the aim track.
+      const powerReadout = makeElement(
+        target,
+        "span",
+        instance.id("power-readout"),
+        `Power ${currentPower}`,
+      );
+      setAttrs(powerReadout, { "data-role": "power-readout" });
+      setTokenStyle(powerReadout, "color", tokens.text);
+
+      const powerTrack = makeElement(target, "div", instance.id("power-track"));
+      setAttrs(powerTrack, {
+        "data-role": "power-track",
+        "data-min": String(POWER_RANGE.min),
+        "data-max": String(POWER_RANGE.max),
+      });
+      setTokenStyle(powerTrack, "backgroundColor", tokens.track);
+      setStyle(powerTrack, "backgroundImage", "none");
+      setStyle(powerTrack, "position", "relative");
+      setStyle(powerTrack, "width", "260px");
+      setStyle(powerTrack, "height", "18px");
+      setStyle(powerTrack, "cursor", "pointer");
+      setStyle(powerTrack, "touchAction", "none");
+
+      const powerFill = makeElement(target, "div", instance.id("power-fill"));
+      setAttrs(powerFill, {
+        "data-role": "power-fill",
+        "data-power": String(currentPower),
+        "data-width": `${currentPower}%`,
+      });
+      setTokenStyle(powerFill, "backgroundColor", tokens.band);
+      setStyle(powerFill, "position", "absolute");
+      setStyle(powerFill, "left", "0");
+      setStyle(powerFill, "top", "4px");
+      setStyle(powerFill, "height", "10px");
+      setStyle(powerFill, "width", `${currentPower}%`);
+
+      const powerMarker = makeElement(target, "div", instance.id("power-marker"));
+      setAttrs(powerMarker, {
+        "data-role": "power-marker",
+        "data-power": String(currentPower),
+        "data-left": `${currentPower}%`,
+      });
+      setTokenStyle(powerMarker, "backgroundColor", tokens.marker);
+      setStyle(powerMarker, "position", "absolute");
+      setStyle(powerMarker, "left", `${currentPower}%`);
+      setStyle(powerMarker, "top", "0");
+      setStyle(powerMarker, "width", "2px");
+      setStyle(powerMarker, "height", "18px");
+
+      powerTrack.appendChild(powerFill);
+      powerTrack.appendChild(powerMarker);
+      powerTrack.addEventListener("pointermove", (e) => pointerPower(e, powerTrack));
+      powerTrack.addEventListener("pointerdown", (e) => pointerPower(e, powerTrack));
+      powerTrack.addEventListener("click", (e) => pointerPower(e, powerTrack));
+
+      const fireButton = makeElement(
+        target,
+        "button",
+        instance.id("fire"),
+        "Fire",
+      );
+      setAttrs(fireButton, {
+        type: "button",
+        tabindex: "0",
+        "data-role": "fire",
+        "aria-label": "Fire",
+      });
+      setTokenStyle(fireButton, "backgroundColor", tokens.track);
+      setTokenStyle(fireButton, "borderColor", tokens.clamp);
+      setTokenStyle(fireButton, "color", tokens.text);
+      setStyle(fireButton, "borderStyle", "solid");
+      setStyle(fireButton, "borderWidth", "1px");
+      setStyle(fireButton, "padding", "6px 16px");
+      setStyle(fireButton, "cursor", "pointer");
+      const activateFire = (event) => {
+        if (event && typeof event.preventDefault === "function") event.preventDefault();
+        try {
+          fire();
+        } catch (err) {
+          // An invalid initial aim cannot be fired: the simulation would
+          // reject it, so the widget sends nothing.
+          return null;
+        }
+        return null;
+      };
+      fireButton.addEventListener("click", activateFire);
+      fireButton.addEventListener("keydown", (event) => {
+        if (event && (event.key === "Enter" || event.key === " ")) activateFire(event);
+      });
+
       root.appendChild(readout);
       root.appendChild(bandState);
       root.appendChild(track);
+      root.appendChild(powerReadout);
+      root.appendChild(powerTrack);
+      root.appendChild(fireButton);
+
+      live = {
+        root,
+        readout,
+        bandState,
+        marker,
+        powerReadout,
+        powerFill,
+        powerMarker,
+      };
       return root;
     },
   });

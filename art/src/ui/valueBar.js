@@ -128,6 +128,9 @@ export function createValueBar(options = {}) {
       setTokenStyle(root, "backgroundColor", tokens.track);
       setStyle(root, "backgroundImage", "none");
       setStyle(root, "boxShadow", "none");
+      setStyle(root, "display", "flex");
+      setStyle(root, "alignItems", "center");
+      setStyle(root, "gap", "4px");
 
       const label = makeElement(
         target,
