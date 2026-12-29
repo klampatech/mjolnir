@@ -39,6 +39,8 @@ const EXPECTED_GME_SHA =
 const EXPECTED_CHARDATA_SHA =
   "b7278385d6ea60af3cdcbccbf6df15a74e857f196adbb87e5e99bea6a0feecaf";
 const WINE_PREFIX_DEFAULT = "~/.cache/mjolnir-oracle-wine32";
+const XVFB_SCREEN = "800x600x16"; // matches the client's SetDisplayMode(800,600,16)
+const DEFAULT_CAPTURE_NAME = "r4-client-logs-in";
 
 function localDate() {
   const d = new Date();
@@ -52,7 +54,7 @@ function sleep(ms) {
 }
 
 function parseArgs(argv) {
-  let output = path.join(CAPTURE_DIR, `r4-client-run-${DATE}.json`);
+  let output = path.join(CAPTURE_DIR, `${DEFAULT_CAPTURE_NAME}-${DATE}.json`);
   let username =
     process.env.MJOLNIR_ORACLE_USERNAME || "testusername";
   let password =
@@ -130,6 +132,34 @@ function takeXwininfo(display) {
     entries: parsed.entries,
     window_count: parsed.titles.length,
   };
+}
+
+function runXdotool(display, args, purpose) {
+  const env = { ...process.env, DISPLAY: display };
+  const r = spawnSync("xdotool", args, { encoding: "utf8", env, timeout: 10000 });
+  return {
+    tool: "xdotool",
+    command: `DISPLAY=${display} xdotool ${args.join(" ")}`,
+    purpose,
+    exit_status: r.status,
+    stdout: (r.stdout || "").trim(),
+    stderr: (r.stderr || "").trim(),
+  };
+}
+
+function takeWindowDetail(display, id) {
+  const env = { ...process.env, DISPLAY: display };
+  const r = spawnSync("xwininfo", ["-id", id], { encoding: "utf8", env, timeout: 10000 });
+  return {
+    command: `DISPLAY=${display} xwininfo -id ${id}`,
+    exit_status: r.status,
+    raw: `${r.stdout || ""}${r.stderr || ""}`,
+  };
+}
+
+function findGameWindow(windows) {
+  if (!windows || !Array.isArray(windows.entries)) return null;
+  return windows.entries.find((e) => /^GunBound$/i.test((e.title || "").trim())) || null;
 }
 
 function makeCollector() {
@@ -307,15 +337,25 @@ function startWorldServer(runtimeDir) {
 }
 
 async function startXvfb() {
+  // Pick from a high, pid-derived range so concurrent lanes' low-numbered
+  // displays (xvfb-run starts near :99) are never reused.
+  const base = 200 + (process.pid % 400);
   const candidates = [];
-  for (let n = 92; n <= 140; n++) {
-    if (!fs.existsSync(`/tmp/.X11-unix/X${n}`)) candidates.push(`:${n}`);
+  for (let i = 0; i < 120; i++) {
+    const n = 200 + ((base - 200 + i) % 600);
+    if (
+      !fs.existsSync(`/tmp/.X11-unix/X${n}`) &&
+      !fs.existsSync(`/tmp/.X${n}-lock`) &&
+      !candidates.includes(`:${n}`)
+    ) {
+      candidates.push(`:${n}`);
+    }
   }
   if (!candidates.length) throw new Error("no free X display number");
   for (const display of candidates) {
     const proc = startProcess(
       "Xvfb",
-      [display, "-screen", "0", "1024x768x24", "-nolisten", "tcp"],
+      [display, "-screen", "0", XVFB_SCREEN, "-nolisten", "tcp"],
       { env: { ...process.env } },
     );
     const ok = await waitFor(() => {
@@ -325,9 +365,13 @@ async function startXvfb() {
         env: { ...process.env, DISPLAY: display },
       });
       return r.status === 0;
-    }, 2500, 100);
+    }, 3000, 100);
     if (ok && !proc.isExited()) {
-      return { display, proc };
+      // Wine's winex11.drv needs the X server fully up; xwininfo can answer
+      // before the server is ready for a client connection (observed as
+      // nodrv_CreateWindow). Give it a settle beat.
+      await sleep(1200);
+      if (!proc.isExited()) return { display, proc };
     }
     if (!proc.isExited()) proc.child.kill("SIGTERM");
     await Promise.race([proc.done, sleep(500)]);
@@ -347,24 +391,31 @@ function seedRegistry() {
     ["Version", "REG_DWORD", "280"],
     ["IP", "REG_SZ", "127.0.0.1"],
     ["BuddyIP", "REG_SZ", "127.0.0.1"],
-    ["port", "REG_DWORD", "8372"],
+    ["Port", "REG_DWORD", "8372"],
     ["Location", "REG_SZ", location],
     ["Screen", "REG_SZ", `${location}\\Screen\\`],
   ];
   const commands = [];
-  for (const [name, type, data] of entries) {
-    const args = [
-      "reg",
-      "add",
-      "HKCU\\Software\\Softnyx\\GunBound",
-      "/v",
-      name,
-      "/t",
-      type,
-      "/d",
-      data,
-      "/f",
-    ];
+  // The client opens HKLM\Software\Softnyx\GunBound (the actual
+  // RegOpenKeyExA call in the binary is the HKLM pseudo-handle 0x80000002);
+  // seed HKCU too so any launcher-style code path sees the same values.
+  for (const hive of [
+    "HKLM\\Software\\Softnyx\\GunBound",
+    "HKCU\\Software\\Softnyx\\GunBound",
+  ]) {
+    for (const [name, type, data] of entries) {
+      const args = ["reg", "add", hive, "/v", name, "/t", type, "/d", data, "/f"];
+      commands.push(`wine ${args.join(" ")}`);
+      spawnSync("wine", args, { env, stdio: "ignore", timeout: 15000 });
+    }
+  }
+  // Wine's x11 driver is required (nulldrv gives "no driver could be
+  // loaded"), and a virtual desktop hides the client's real window from
+  // xwininfo. Select x11 and clear any virtual desktop.
+  for (const args of [
+    ["reg", "add", "HKCU\\Software\\Wine\\Drivers", "/v", "Display", "/t", "REG_SZ", "/d", "x11", "/f"],
+    ["reg", "delete", "HKCU\\Software\\Wine\\Drivers", "/v", "Desktop", "/f"],
+  ]) {
     commands.push(`wine ${args.join(" ")}`);
     spawnSync("wine", args, { env, stdio: "ignore", timeout: 15000 });
   }
@@ -503,7 +554,7 @@ async function main() {
 
     // ── after the credential: the tiny launcher calls CreateProcessA with
     //    lpCommandLine = the 96-char credential (no executable path prepended).
-    const afterArgs = ["timeout", "25", "wine", launcher.exe];
+    const afterArgs = ["timeout", "40", "wine", launcher.exe];
     afterProc = startProcess(afterArgs[0], afterArgs.slice(1), {
       cwd: CLIENT_DIR,
       env: {
@@ -512,24 +563,72 @@ async function main() {
         GBL_CREDS: credential,
       },
     });
-    let gunboundSeen = false;
+    const interaction = [];
+    // 1. The client boots through its logo states and asks the broker for the
+    //    server directory (0x1100) when the World List screen is entered.
+    let listRequested = false;
     await waitFor(() => {
       if (afterProc.isExited()) return true;
-      const snap = takeXwininfo(xvfb.display);
-      if (snap.titles.some((t) => /^GunBound$/i.test(t))) {
-        gunboundSeen = true;
+      if (worldProc.lines.some((l) => /BS: Server Directory Request/.test(l))) {
+        listRequested = true;
         return true;
       }
       return false;
-    }, 8000, 250);
+    }, 25000, 200);
     await sleep(1500);
+    // 2. Select the first server entry and press SERVER, then wait for the
+    //    server-side login response.
+    if (listRequested && !afterProc.isExited() && tooling.xdotool) {
+      interaction.push(
+        runXdotool(
+          xvfb.display,
+          ["mousemove", "120", "90", "click", "1"],
+          "select the first server entry in the World List",
+        ),
+      );
+      await sleep(700);
+      interaction.push(
+        runXdotool(
+          xvfb.display,
+          ["mousemove", "465", "560", "click", "1"],
+          "press SERVER to connect to the selected game server",
+        ),
+      );
+      await waitFor(() => {
+        if (afterProc.isExited()) return true;
+        const state = deriveWorldServer(worldProc.lines);
+        return state.login_state === "accepted" || state.login_state === "refused";
+      }, 18000, 200);
+      await sleep(1500);
+    }
+    const worldStateAtObservation = deriveWorldServer(worldProc.lines);
     const afterWindows = takeXwininfo(xvfb.display);
+    const gameEntry = findGameWindow(afterWindows);
+    const gameWindow = gameEntry
+      ? {
+          id: gameEntry.id,
+          title: gameEntry.title,
+          class: gameEntry.class,
+          geometry: gameEntry.geometry,
+          ...takeWindowDetail(xvfb.display, gameEntry.id),
+        }
+      : null;
+    const helperWindows = afterWindows.entries
+      .filter((e) => /CComm(?:Engine|P2P)|Default IME/i.test(e.title || ""))
+      .map((e) => ({ id: e.id, title: e.title, class: e.class, geometry: e.geometry }));
+    const errorWindows = afterWindows.entries
+      .filter((e) => /Running Error|File Error|Error #\d|^Error$/i.test(e.title || ""))
+      .map((e) => ({ id: e.id, title: e.title, class: e.class, geometry: e.geometry }));
     const aliveDuringObservation = !afterProc.isExited();
 
-    // Dismiss the modal error dialog, if any, so the client can return its own
-    // exit status.  xdotool focuses the dialog and presses Return; a plain
-    // Return is the fallback.
-    if (!afterProc.isExited() && tooling.xdotool) {
+    // Dismiss a modal error dialog, if any, so the client can return its own
+    // exit status.  A logged-in client is deliberately left running until the
+    // harness terminates it, after the evidence has been captured above.
+    if (
+      !afterProc.isExited() &&
+      tooling.xdotool &&
+      worldStateAtObservation.login_state !== "accepted"
+    ) {
       const search = spawnSync("xdotool", ["search", "--name", "Running Error"], {
         env: baseEnv,
         encoding: "utf8",
@@ -556,7 +655,10 @@ async function main() {
         });
         await waitFor(() => afterProc.isExited(), 2000, 200);
       }
-    } else if (!afterProc.isExited()) {
+    } else if (
+      !afterProc.isExited() &&
+      worldStateAtObservation.login_state !== "accepted"
+    ) {
       await waitFor(() => afterProc.isExited(), 3000, 200);
     }
 
@@ -584,7 +686,11 @@ async function main() {
       signal: afterSignal,
       terminated_by_harness: terminatedByHarness,
       alive_during_observation: aliveDuringObservation,
-      gunbound_window_observed: gunboundSeen,
+      gunbound_window_observed: Boolean(gameEntry),
+      game_window: gameWindow,
+      helper_windows: helperWindows,
+      error_windows: errorWindows,
+      interaction,
       windows: afterWindows,
       window_titles: afterWindows.titles,
       window_count: afterWindows.window_count,
@@ -610,14 +716,18 @@ async function main() {
 
     const failureKind = classification.failure_kind;
     const nextStep =
-      failureKind === "failed_initialisation"
-        ? "Install a 32-bit OpenGL/Mesa stack for Wine (libgl1:i386 + libglx-mesa0:i386) or a software DirectDraw/Direct3D 7 renderer so the client's InitDirectDraw/3D check passes, then rerun tools/oracle/oracle.sh attempt-r4 to reach logged_in and beyond."
-        : failureKind === "rejected_credential"
-          ? "The world server received a login and refused it; check the username/password against the emulator's user_data.json and retry."
-          : "Continue the R4 ladder from the stage reached; see the basis in this capture.";
+      failureKind === "none"
+        ? "The client is logged in (stage logged_in); continue the R4 ladder toward in_room."
+        : failureKind === "failed_directx7"
+          ? "The client could not get past DirectX 7. The exact Wine error is quoted in value.directx7.primary_wine_error; fix the 32-bit OpenGL/Mesa stack or software Direct3D7 renderer and rerun."
+          : failureKind === "rejected_credential"
+            ? "The world server received a login and refused it; check the username/password against the emulator's user_data.json and retry."
+            : "Continue the R4 ladder from the stage reached; see the basis in this capture.";
 
     const worldServer = {
       started: worldReady,
+      ready_before_client_start: worldReady,
+      ready_line: worldLog.find((l) => l.includes("WORLD READY")) || null,
       command: `python3 -u tools/oracle/world_runner.py  # cwd=<temporary copy of ${SERVER_DIR}>`,
       source_dir: SERVER_DIR,
       bind: { broker: "127.0.0.1:8372", game: "127.0.0.1:8370" },
@@ -627,6 +737,10 @@ async function main() {
       log: worldLog,
       derived: worldDerived,
       login_state: worldDerived.login_state,
+      login_accepted: worldDerived.login_accepted,
+      login_refused: worldDerived.login_refused,
+      rejection_reason: worldDerived.rejection_reason,
+      server_response_evidence: worldDerived.server_response_evidence,
       logins_never_arrived: worldDerived.login_state === "never_arrived",
       logins_refused: worldDerived.login_refused,
     };
@@ -641,7 +755,35 @@ async function main() {
       credential_vs_initialisation: failureKind,
       credential_accepted: classification.credential_accepted,
       credential_rejected: classification.credential_rejected,
+      credential_acceptance: {
+        outcome: classification.credential_outcome,
+        accepted: classification.credential_accepted,
+        rejected: classification.credential_rejected,
+        rejection_reason: classification.credential_rejection_reason,
+        username: worldDerived.username,
+        password_matched: worldDerived.password_matched,
+        server_response_evidence: worldDerived.server_response_evidence,
+      },
       login_state: classification.login_state,
+      world_server_ready_before_client: worldReady,
+      game_window: gameWindow,
+      helper_windows: helperWindows,
+      error_windows: errorWindows,
+      window_evidence: {
+        xwininfo_command: afterWindows.command,
+        game_window: gameWindow,
+        helper_windows: helperWindows,
+        error_windows: errorWindows,
+        note: "helper windows (CCommEngine/CCommP2P) are comms plumbing, not the game; error dialogs are not the game",
+      },
+      directx7: classification.directx7,
+      stage_evidence: {
+        world_server_ready_line: worldServer.ready_line,
+        world_server_ready_before_client_start: worldReady,
+        session_log_lines: worldDerived.server_response_evidence.filter((l) =>
+          /RECV>>|Fresh login|Username:|Client version/i.test(l),
+        ),
+      },
       exit_status: afterResult.exit_status,
       process_exit_status: afterResult.exit_status,
       exit_status_detail: {
@@ -669,6 +811,10 @@ async function main() {
         window_titles: afterResult.window_titles,
         window_count: afterResult.window_count,
         windows: afterResult.windows,
+        game_window: gameWindow,
+        helper_windows: helperWindows,
+        error_windows: errorWindows,
+        interaction,
         client_output: afterResult.client_output,
       },
       classification: {
@@ -677,7 +823,13 @@ async function main() {
         credential_vs_initialisation: failureKind,
         credential_accepted: classification.credential_accepted,
         credential_rejected: classification.credential_rejected,
+        credential_outcome: classification.credential_outcome,
+        credential_rejection_reason: classification.credential_rejection_reason,
         login_state: classification.login_state,
+        game_window: classification.game_window,
+        helper_windows: classification.helper_windows,
+        error_windows: classification.error_windows,
+        directx7: classification.directx7,
         init_failure_markers: classification.init_failure_markers,
         before_credential_behaviour: classification.before_credential_behaviour,
         after_credential_behaviour: classification.after_credential_behaviour,
@@ -685,7 +837,13 @@ async function main() {
       },
       world_server: {
         started: worldServer.started,
+        ready_before_client_start: worldServer.ready_before_client_start,
+        ready_line: worldServer.ready_line,
         login_state: worldServer.login_state,
+        login_accepted: worldServer.login_accepted,
+        login_refused: worldServer.login_refused,
+        rejection_reason: worldServer.rejection_reason,
+        server_response_evidence: worldServer.server_response_evidence,
         logins_never_arrived: worldServer.logins_never_arrived,
         logins_refused: worldServer.logins_refused,
         derived: worldDerived,
@@ -714,7 +872,11 @@ async function main() {
         launcher_build: launcher.commands,
         registry_seed_commands: registryCommands,
         display: xvfb.display,
+        xvfb_screen: XVFB_SCREEN,
         wine_prefix: WINE_PREFIX,
+        wine_drivers_display: "x11",
+        virtual_desktop: "cleared",
+        interaction,
         before_command: beforeCmd,
         after_command: afterResult.command,
       },

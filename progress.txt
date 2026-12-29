@@ -86,6 +86,25 @@ memory of how the last iteration got here.*
   before any window and the login never arrives, so the credential was not
   rejected. The next rung is a 32-bit GL / software D3D7 stack
   (`libgl1:i386` + `libglx-mesa0:i386`) to reach `logged_in`.
+- **The client reads HKLM, not HKCU, for its GunBound settings (B41).**
+  The real `RegOpenKeyExA` passes `0x80000002` (HKLM) for
+  `Software\Softnyx\GunBound`; the decompilation's `HKEY_CURRENT_USER`
+  label is wrong. Seeding only HKCU boots to a "Grahpic datas has been
+  modified - 0, 280" dialog (registry Version missing). Seed HKLM.
+  Wine needs `HKCU\Software\Wine\Drivers\Display=x11` with no virtual
+  desktop, the 32-bit GL stack (`libgl1:i386 libglx-mesa0:i386
+  libgl1-mesa-dri:i386`), and Xvfb at **800x600x16** — the client's
+  `SetDisplayMode(800,600,16)` fails on a 1024x768x24 Xvfb. Give Xvfb ~1s
+  to settle before Wine or `winex11` reports `nodrv_CreateWindow`.
+- **Driving the original client to login (B41).** After ~6s of logos the
+  client sends the broker `BS: Server Directory Request` (0x1100). At
+  800x600, `xdotool mousemove 120 90 click 1` selects the first server row
+  and `xdotool mousemove 465 560 click 1` presses `SERVER`; the game server
+  then logs `RECV> SVC_LOGIN/ADMIN`, `Username: ... RX Password: ... DB
+  Password: ...`, `Client version 280`, `SEND>> 0x1012 ...`, and `Fresh
+  login, routing to channel 1`. That last line is the `logged_in` marker.
+  The game window is `GunBound` (class `gunbound.gme`, 800x600+0+0); the
+  `CCommEngine`/`CCommP2P` windows are helpers, not the game.
 - **Palette tokens are category-qualified, because `mid` collides.**
   `sky.mid` (#A63D5B) and `fill.mid` (#331F38) are different colours; a flat
   token namespace cannot name both. `art/src/palette.js` is the one loader:

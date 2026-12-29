@@ -38,7 +38,7 @@ second source was missing is not open. It is **mined**.
 | **R1 — data file** | Decode the original's own `.dat` files. SHA-256 verified first. | anything the client ships | ✅ available |
 | **R2 — static** | Read the decompiled client. | anything the client *computes* — and it computes more than expected | ✅ available |
 | **R3 — protocol** | The server emulator's wire format. | what the server sends | ✅ available |
-| **R4 — dynamic client** | Run the original Windows client and play it. | anything, by observation | ⚠️ **attempted, blocked** — `tools/oracle/oracle.sh attempt-r4` (wine 10 + xvfb; capture `tools/oracle/captures/r4-wine-attempt-2026-12-28.json`); the **credential blocker is RESOLVED** — wine 10 and `wine32:i386` are installed and the 96-char credential is computable from the launcher's source (see the R4 attempt below). **B37 measured 2026-12-28** (`tools/oracle/r4-harness.mjs`; capture `tools/oracle/captures/r4-client-run-2026-12-28.json`): the client ran on the 96-char credential command line and died at stage **`process_launched`** — wine's Direct3D init failed before any window, and the world server saw no login, so the credential was **not rejected**. Still to do: a 32-bit GL / software D3D7 stack and the emulator's own setup. |
+| **R4 — dynamic client** | Run the original Windows client and play it. | anything, by observation | ⚠️ **attempted, blocked** — `tools/oracle/oracle.sh attempt-r4` (wine 10 + xvfb; capture `tools/oracle/captures/r4-wine-attempt-2026-12-28.json`); the **credential blocker is RESOLVED** — wine 10 and `wine32:i386` are installed and the 96-char credential is computable from the launcher's source (see the R4 attempt below). **B37 measured 2026-12-28** (`tools/oracle/r4-harness.mjs`; capture `tools/oracle/captures/r4-client-run-2026-12-28.json`): the client ran on the 96-char credential command line and died at stage **`process_launched`** — wine's Direct3D init failed before any window, and the world server saw no login, so the credential was **not rejected**. **B41 measured 2026-12-28** (`tools/oracle/r4-harness.mjs`; capture `tools/oracle/captures/r4-client-logs-in-2026-12-28.json`): with the world emulator listening before launch, the client booted to the World List, selected `Python Emulator`, and the server accepted `testusername`/`testpassword`, logging `Fresh login, routing to channel 1` (stage **`logged_in`**, outcome accepted; window `GunBound` 800x600+0+0). Next ladder steps: `in_room` and beyond. |
 | **R5 — emulation** | Run the client's functions under an x86 emulator, as the faithful rewrite does. | a client's function, in isolation | ⛔ needs a tool |
 
 **R4 is the gap, and it is a smaller gap than it was.** There is no
@@ -144,6 +144,28 @@ client's own output and the emulator log — one machine-readable file.
 (`libgl1:i386` + `libglx-mesa0:i386`) or a software DirectDraw/D3D7
 renderer so the client's init passes, then rerun the harness to reach
 `logged_in` and beyond.
+
+**Measured (B41, 2026-12-28).** The next rung ran on this box and
+**`logged_in` is reached**. `tools/oracle/r4-harness.mjs` starts the
+reference world emulator (broker `127.0.0.1:8372`, game `127.0.0.1:8370`)
+and waits for `WORLD READY` before launching the client under Xvfb
+(`800x600x16`, the client's own `SetDisplayMode(800,600,16)`), with Wine's
+`Drivers\Display=x11` and no virtual desktop. The registry values are
+seeded in **`HKLM\Software\Softnyx\GunBound`** — the actual
+`RegOpenKeyExA` in the binary passes the HKLM pseudo-handle `0x80000002`
+(the decompilation's `HKEY_CURRENT_USER` label was wrong); with only HKCU
+seeded the client popped the "Grahpic datas has been modified - 0, 280"
+dialog. With the 32-bit OpenGL/Mesa stack (`libgl1:i386`, `libglx-mesa0:i386`,
+`libgl1-mesa-dri:i386`) the DirectX 7 path initialises on llvmpipe and the
+client boots. The harness clicks the first server entry and `SERVER` via
+`xdotool`; the emulator log records the session: `RECV> SVC_LOGIN/ADMIN`,
+`Username: testusername RX Password: testpassword DB Password: testpassword`,
+`Client version 280`, `SEND>> 0x1012 …`, `Fresh login, routing to channel 1`.
+The capture names the game window from `xwininfo`: `GunBound`,
+`800x600+0+0`, class `gunbound.gme` — distinct from the `CCommEngine` /
+`CCommP2P` helper windows. Stage **`logged_in`**, failure kind **`none`**;
+credential outcome **accepted**. Capture:
+`tools/oracle/captures/r4-client-logs-in-2026-12-28.json`.
 
 **The realisation that reorganised this list:** the client is not a dumb
 terminal. It computes **blast damage**, **crater excavation**, **turn

@@ -59,16 +59,18 @@ doc by the oracle is traceable to one of these captures in the same commit.
 
 ## Where things stand (2026-12-28)
 
-- **R4 — dynamic client: attempted, blocked.** `wine` + `wine32:i386` and
-  `xvfb` are installable and installed (wine 10.0). The reference client
-  `GunBound.gme` is a PE32 GUI binary. It exits immediately when invoked
-  directly because the real client requires the 0x60-char AES-128-ECB
-  credential string as the **only** command-line text (the launcher's
-  `CreateProcess` passes it as `lpCommandLine`; plain `wine GunBound.gme ...`
-  prepends the executable path), and the `.NET 4.0` `Launcher.exe` that
-  provisions the registry and builds that command line needs Wine Mono, which
-  is not installed on this box. The full attempt is recorded in
-  `captures/r4-wine-attempt-2026-12-28.json`. No R4 observation was produced.
+- **R4 — dynamic client: B41 logged in (2026-12-28).** `wine` + `wine32:i386`
+  and `xvfb` are installed (wine 10.0); the 32-bit GL stack
+  (`libgl1:i386`, `libglx-mesa0:i386`, `libgl1-mesa-dri:i386`) lets DirectX 7
+  initialise on llvmpipe. `tools/oracle/r4-harness.mjs` seeds
+  `HKLM\Software\Softnyx\GunBound` (the hive the binary actually opens),
+  sets Wine's `Drivers\Display=x11` with no virtual desktop, runs Xvfb at
+  `800x600x16`, starts the world emulator, drives the World List with
+  `xdotool`, and captures the `GunBound` window + server-side login evidence:
+  stage `logged_in`, credential accepted (`Fresh login, routing to channel 1`).
+  Capture: `captures/r4-client-logs-in-2026-12-28.json`. The earlier blocked
+  attempts remain in `captures/r4-wine-attempt-2026-12-28.json` and
+  `captures/r4-client-run-2026-12-28.json`.
 - **R5 — emulator: not stood up.** Not attempted in this sitting; the
   fallback is a Unicorn/angr harness like the faithful rewrite's Grub oracle,
   which needs a Python venv outside the repo and the original functions.
