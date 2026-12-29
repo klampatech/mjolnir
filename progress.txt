@@ -531,6 +531,16 @@ memory of how the last iteration got here.*
   carry their version in the row's `Value` (`remake` stays the `Prov` enum
   value, with `(OpenBound, Season 2 — the later remake)` beside it), and the
   test checks a synthetic bad row so the assertion is non-vacuous.
+- **A terminal-failed bead is DONE, not a permanent prompt loop.** The lane
+  watchdog's `scorecard-done.sh` (called by mjolnir-watchdog.sh) treats a
+  scorecard as terminal when every numbered row is PASS/MANUAL **or** the
+  bead is a closed terminal failure: `**Status:** failed…`, `**Verdict:** ☑
+  failed…` and a 40-hex `**Merge sha:**`. A bare FAIL row still keeps the bead
+  open, and a failure without its merge sha is not yet closed. Without the
+  second arm, B39 (honestly failed on unobtainable server binaries) was
+  re-dispatched every tick forever. Edit the helper in `ops/watchdog/`, sync
+  the deployed copy with `./scripts/sync-watchdog.sh` (the gate checks drift),
+  and test it in `tests/ops-watchdog.test.mjs`.
 
 ## 2026-12-28 — bead 00j — the 1:1 spec, the tables, the unknowns, the law
 
