@@ -63,7 +63,10 @@ PREFILL_CEILING=250000  # prompt tokens above which the session is rotated
 MAX_OUTPUT_TOKENS=65536 # the harness's own max_tokens for the lane (M3 thinks
                         # for tens of thousands of tokens; the Claude Code
                         # default of 32000 truncates the ANSWER away)
-QUOTA_URL="http://127.0.0.1:8789/v1/keys"   # the lane's model pool (MiniMax)
+# Overridable so the fallback path can be TESTED without exhausting the real
+# pool: MJOLNIR_QUOTA_URL points the gate at a stub that reports every key
+# locked, which is how the local-model lease gets exercised.
+QUOTA_URL="${MJOLNIR_QUOTA_URL:-http://127.0.0.1:8789/v1/keys}"   # the lane's model pool (MiniMax)
 # The FALLBACK model: the Mac mini's imprint qwen4. The router on :8100
 # carries the LIVE model id (/active); LM Studio on :1234 carries the
 # Anthropic wire, which is what Claude Code speaks - so the SAME harness
@@ -77,6 +80,23 @@ TONE_WINDOW_START=8
 TONE_WINDOW_END=12
 ROUTE_FILE="$STATE_DIR/route"
 QUOTA_FLOOR=5          # percent of the window left below which we do NOT start a turn
+
+# --- the local model is a SINGLE-SESSION resource ---------------------------
+# The Mac mini's qwen4 (LM Studio on :1234, the router on :8100) serves ONE
+# session at a time. Two Claude Code sessions against it at once is what Kyle
+# saw break on 2026-12-29: the second one stalls, truncates, or drags the
+# model down for both. The MiniMax pool on :8789 has NO such limit - it is a
+# proxy in front of a key pool - so the lease only engages on the `macmini`
+# route, and the three lanes run in parallel on the pool exactly as before.
+#
+# The lease is a LEASE: the holder refreshes it every tick, and a lease whose
+# owner has gone quiet for LOCK_TTL is broken, so a lane that dies mid-turn
+# cannot hold the local model hostage forever.
+#
+# The lease names the contended RESOURCE, not the project: gbrain-cycle.sh and
+# scambaiter-watchdog.py talk to that same endpoint.
+LOCK_DIR="${MJOLNIR_LOCAL_MODEL_LOCK:-$HOME/.hermes/state/local-model.lock.d}"
+LOCK_TTL=600           # seconds before a silent holder's lease is broken
 
 mkdir -p "$STATE_DIR"
 
@@ -272,6 +292,87 @@ print(max(pcts) if pcts else 'exhausted')
   return 0
 }
 
+# --- the local-model lease --------------------------------------------------
+# The lease is a directory, because mkdir is the one atomic primitive every
+# POSIX shell has. The owner file inside names the holder and the time it
+# last refreshed, which is what makes a stale lease breakable.
+lock_owner() { cat "$LOCK_DIR/owner" 2>/dev/null || echo ""; }
+
+lock_held_by_me() {
+  local o; o=$(lock_owner)
+  [ -n "$o" ] && [ "${o%% *}" = "$LANE" ]
+}
+
+lock_refresh() {
+  [ "$DRYRUN" = "1" ] && return 0     # a dry run touches nothing
+  [ -d "$LOCK_DIR" ] || return 1
+  printf '%s %s %s\n' "$LANE" "$$" "$(now)" >"$LOCK_DIR/owner" 2>/dev/null || true
+  return 0
+}
+
+lock_release() {
+  [ "$DRYRUN" = "1" ] && return 0     # a dry run touches nothing
+  [ -d "$LOCK_DIR" ] || return 0
+  local o; o=$(lock_owner)
+  case "$o" in
+    "$LANE "*) rm -rf "$LOCK_DIR" ;;
+  esac
+  return 0
+}
+
+# Take (or refresh) the lease for the local model. 0 = ours, 1 = another
+# lane holds it.
+lease_for_local_model() {
+  if lock_held_by_me; then
+    lock_refresh
+    return 0
+  fi
+  if [ "$DRYRUN" = "1" ]; then
+    if [ -d "$LOCK_DIR" ]; then
+      log "dryrun: the local model is busy with the $(lock_owner | cut -d' ' -f1) lane - would wait"
+      return 1
+    fi
+    log "dryrun: would take the local-model lease"
+    return 0
+  fi
+  if lock_take; then
+    log "action: took the local-model lease (the Mac mini's qwen4 serves one session at a time)"
+    return 0
+  fi
+  return 1
+}
+
+lease_release_if_mine() {
+  lock_held_by_me && lock_release
+  return 0
+}
+
+# 0 = the lease is ours, 1 = another lane holds it.
+lock_take() {
+  local o t age t_now
+  [ "$DRYRUN" = "1" ] && return 1     # a dry run touches nothing
+  if mkdir "$LOCK_DIR" 2>/dev/null; then
+    printf '%s %s %s\n' "$LANE" "$$" "$(now)" >"$LOCK_DIR/owner" 2>/dev/null || true
+    return 0
+  fi
+  o=$(lock_owner)
+  t=$(printf '%s' "$o" | awk '{print $3}')
+  case "$t" in (*[!0-9]*|"") t=0 ;; esac
+  t_now=$(now); age=$(( t_now - t ))
+  if [ "$age" -gt "$LOCK_TTL" ]; then
+    # The holder is gone - it crashed, or its watchdog stopped. A lease that
+    # cannot expire is a deadlock wearing a lock's clothes.
+    log "decision: the local-model lease is STALE (held by '$(printf '%s' "$o" | cut -d' ' -f1)' for ${age}s) - breaking it"
+    rm -rf "$LOCK_DIR"
+    if mkdir "$LOCK_DIR" 2>/dev/null; then
+      printf '%s %s %s\n' "$LANE" "$$" "$t_now" >"$LOCK_DIR/owner" 2>/dev/null || true
+      return 0
+    fi
+    return 1
+  fi
+  return 1
+}
+
 # --- rotate the session -------------------------------------------------------
 # A FRESH context per bead. The lane's context grows to half a million tokens
 # over a few beads, and MiniMax-M3's thinking grows with it — the turn then
@@ -401,9 +502,23 @@ quota_rc=0; quota_ok || quota_rc=$?
 case "$quota_rc" in
   0) NEW_ROUTE=pool ;;
   1)
+    # The pool is exhausted. The local model is the only option left, and it
+    # serves ONE session at a time - so the lease comes FIRST and the probe
+    # comes second. A probe against a busy model just times out (25 s) and
+    # the lane parks itself as "no model", which is the contention wearing a
+    # different hat: on 2026-12-29, between 12:56 and 14:03, all three
+    # lanes fell back to the local model at once and the probes timed out
+    # against each other. WAITING FOR THE LEASE IS THE HONEST ANSWER.
+    if ! lease_for_local_model; then
+      log "held: the local model is busy with the $(lock_owner | cut -d' ' -f1) lane — waiting for it"
+      exit 0
+    fi
     if macmini_can_serve; then
       NEW_ROUTE=macmini
     else
+      # No model after all: give the lease back, or a lane that cannot work
+      # would hold the local model hostage for the whole lease.
+      lease_release_if_mine
       log "decision: no model — the pool is exhausted and the Mac mini is unavailable"
       esc "no-model" "the mjolnir $LANE lane has NO model: the MiniMax pool is exhausted and the Mac mini is unavailable (Tone's window, or the model is not resident). The lane is parked, not dead."
       exit 0
@@ -413,6 +528,11 @@ case "$quota_rc" in
     esc "quota-unreadable" "the pool quota behind the mjolnir $LANE lane could not be read — the lane is parked"
     exit 0 ;;
 esac
+
+# The pool has no such limit - give the lease back if this lane had it.
+if [ "$NEW_ROUTE" = "pool" ]; then
+  lease_release_if_mine
+fi
 
 if [ "$NEW_ROUTE" != "$CUR_ROUTE" ]; then
   if [ "$STATUS" = "working" ]; then
@@ -431,6 +551,7 @@ if [ "$NEW_ROUTE" != "$CUR_ROUTE" ]; then
   if ! write_route_settings "$NEW_ROUTE"; then
     log "decision: could not write the $NEW_ROUTE route settings — not switching"
     esc "route-failed" "the mjolnir $LANE lane could not switch to the $NEW_ROUTE model route"
+    lease_release_if_mine
     exit 0
   fi
   printf '%s' "$NEW_ROUTE" >"$ROUTE_FILE"
@@ -567,6 +688,9 @@ for brief in $(git -c core.quotePath=false ls-tree -r --name-only "$BRIEF_REF" q
 done
 
 if [ -z "$NEXT_BRIEF" ]; then
+  # Nothing to prompt for: this lane will not talk to the local model, so it
+  # must not hold the lease against a lane that does have work.
+  lease_release_if_mine
   # A lane whose beads are all DEPENDENCY-BLOCKED is not finished - it is
   # waiting on another lane. Saying "every bead is all-PASS" is a lie that
   # sends a human looking for work that is already done, and hides the real
@@ -594,6 +718,8 @@ log "decision: status=${STATUS:-none} age=${AGE}s busy=${BUSY} next=$(basename "
 # --- act ---------------------------------------------------------------------
 case "$STATUS" in
   working)
+    # A turn in flight against the local model: keep the lease alive.
+    lock_held_by_me && lock_refresh
     if [ "$AGE" -gt "$STALL_SEC" ]; then
       log "ESCALATE[stall] status=working but the session file has not grown for ${AGE}s"
       esc "stall" "the mjolnir $LANE agent looks wedged (no session growth for ${AGE}s) — it needs a look"
@@ -603,6 +729,7 @@ case "$STATUS" in
 
   blocked)
     esc "blocked" "the mjolnir $LANE agent is BLOCKED on a prompt it cannot answer — it needs a human"
+    lease_release_if_mine
     exit 0
     ;;
 
@@ -628,11 +755,15 @@ esac
 # idle / done: re-prompt, but only after the settle window and the min-gap
 if [ "$AGE" -lt "$SETTLE_SEC" ]; then
   log "held: age=${AGE}s < settle ${SETTLE_SEC}s"
+  # The agent is quiet, not talking: give the lease back so a lane with work
+  # can use the local model while this one waits out its settle window.
+  lease_release_if_mine
   exit 0
 fi
 LAST=$(cat "$STATE_DIR/last_prompt_at" 2>/dev/null || echo 0)
 if [ $(( $(now) - LAST )) -lt "$MIN_GAP_SEC" ]; then
   log "held: min-gap not reached"
+  lease_release_if_mine
   exit 0
 fi
 
