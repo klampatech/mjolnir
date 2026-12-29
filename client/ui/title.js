@@ -337,15 +337,24 @@ export function createTitleScreen(options = {}) {
       navPanel.setAttribute("data-panel", "title-menu");
       cutPaper(navPanel);
       place(navPanel, 250, 552, 780, 84);
+      // The panel is one 84 px strip: the six menu items sit in a single
+      // horizontal row inside it, centred. The clip-path clips anything
+      // outside the panel, so a column overflow makes the menu unreachable.
+      setStyle(navPanel, "display", "flex");
+      setStyle(navPanel, "alignItems", "center");
+      setStyle(navPanel, "justifyContent", "center");
       const nav = doc.createElement("nav");
       nav.setAttribute("id", instance.id("menu"));
       nav.setAttribute("role", "menu");
       setAttrs(nav, { "aria-label": t("title.play") });
       setStyle(nav, "display", "flex");
+      setStyle(nav, "flexDirection", "row");
       setStyle(nav, "flexWrap", "wrap");
       setStyle(nav, "justifyContent", "center");
       setStyle(nav, "alignItems", "center");
-      setStyle(nav, "gap", "8px");
+      setStyle(nav, "gap", "10px");
+      setStyle(nav, "marginTop", "0px");
+      setStyle(nav, "width", "100%");
 
       const accentToken = budget.token("accent.neutral");
       for (const item of TITLE_MENU) {
@@ -372,7 +381,9 @@ export function createTitleScreen(options = {}) {
         );
         button.setAttribute("role", "menuitem");
         button.setAttribute("data-menu-item", item);
-        setStyle(button, "padding", "6px 12px");
+        setStyle(button, "padding", "6px 14px");
+        setStyle(button, "minWidth", "0px");
+        setStyle(button, "whiteSpace", "nowrap");
         setStyle(button, "fontFamily", `var(--mjolnir-font-display, "${FONT_FAMILIES.display}")`);
         setStyle(button, "fontWeight", String(FONT_WEIGHTS.display));
         setStyle(button, "fontSize", `var(${TYPE_SCALE_VARS.button})`);

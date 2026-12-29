@@ -323,8 +323,8 @@ and `B4x`–`B5x` = art, `B3x` = research, `B5x`+ = the new UI design.
 | B57 | the battle HUD in the new design | art | 2 | B54, B45, B26, B47 |
 | B58 | the battle scene in the new design | art | 2 | B54, B24, B34, B35, B36, B46 |
 | B59 | the title menu overflows its panel | art | 2 | B55 |
-| B60 | help close does not return to the title | client | 2 | B40, B47 |
-| B61 | credits never opens | client | 2 | B40, B55 |
+| B60 | help close does not return to the title | art | 2 | B40, B47 |
+| B61 | credits never opens | art | 2 | B40, B55 |
 | B62 | the live power is a percent, not native P | logic | 2 | B13, B49 |
 | B63 | the wind never changes between turns | logic | 2 | B16, B49 |
 | B64 | the live room issues no items | logic | 2 | B18, B22, B49 |
@@ -337,6 +337,13 @@ the mockups themselves are in `docs/design/mockups/`. B54 builds the system
 drop shadow) and is closed; B55 (the out-of-match screens) is closed; B56 (the
 shop, results and settings) is closed; B57 (the battle HUD) is closed; B58
 (the battle scene) is closed — B54–B58 are all closed.
+
+**B59 is closed too** (2026-12-29): the title menu's nav was forced into a
+column by stale stylesheet rules inside its 780×84 cut-paper panel; it is now
+one horizontal row with all six items (Play, Store, Settings, Help, Credits,
+Exit) inside the panel, hit-testable and clickable by a real pointer at
+1280×720, and `docs/playtest/title.png` was regenerated and re-examined YES.
+Help's close (B60), Credits' re-render (B61) and Exit (B52) remain filed.
 
 **B47 is closed too** (2026-12-29): its criterion 7 (a live match reaches the
 results screen) was re-proven in headless Chromium after B51 landed the
@@ -362,7 +369,9 @@ malformed frame, same-name clients, the in-flight tab close, the look row).
 The remaining red rows are filed: B52 (exit), B53 (restart), B59 (title menu
 overflow), B60 (help close), B61 (credits), B62 (power adapter: opponents
 unreachable), B63 (wind), B64 (items), B65 (ready-room layout). The hand-over
-bar does not fire on this state.
+bar does not fire on this state; B50's brief now declares those filed beads
+(B52, B53, B59–B65) as its dependencies, so the lane is held waiting on
+them rather than re-sweeping an unchanged build.
 
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.
