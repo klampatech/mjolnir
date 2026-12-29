@@ -82,7 +82,7 @@ function place(el, left, top, width, height) {
 export function createTitleScreen(options = {}) {
   const language = normalizeLanguage(options.language ?? options.settings?.language ?? "en");
   const t = (key, vars) => translate(language, key, vars);
-  let creditsOpen = false;
+  let creditsOpen = Boolean(options.creditsOpen);
   let loginError = null;
   const inputEls = { playerId: null, password: null };
   const errorEls = { playerId: null, password: null };
@@ -90,6 +90,16 @@ export function createTitleScreen(options = {}) {
   const emit = (name, payload) => {
     if (typeof options[name] === "function") options[name](payload);
   };
+
+  function openCredits() {
+    creditsOpen = true;
+    emit("onCredits");
+  }
+
+  function closeCredits() {
+    creditsOpen = false;
+    emit("onCreditsClose");
+  }
 
   function setFieldError(field, message) {
     loginError = message ? { field, message } : null;
@@ -249,8 +259,7 @@ export function createTitleScreen(options = {}) {
     },
     activate(item) {
       if (item === "credits") {
-        creditsOpen = true;
-        emit("onCredits");
+        openCredits();
         return true;
       }
       if (TITLE_MENU.includes(item)) {
@@ -359,13 +368,9 @@ export function createTitleScreen(options = {}) {
       const accentToken = budget.token("accent.neutral");
       for (const item of TITLE_MENU) {
         const isPlay = item === "play";
-        const onActivate =
-          item === "credits"
-            ? () => {
-                creditsOpen = true;
-                emit("onCredits");
-              }
-            : () => emit(`on${item[0].toUpperCase()}${item.slice(1)}`);
+        const onActivate = item === "credits"
+          ? openCredits
+          : () => emit(`on${item[0].toUpperCase()}${item.slice(1)}`);
         const button = makeButton(
           doc,
           instance,
@@ -419,9 +424,7 @@ export function createTitleScreen(options = {}) {
           instance,
           "credits-close",
           t("title.creditsClose"),
-          () => {
-            creditsOpen = false;
-          },
+          closeCredits,
           { action: "credits-close", text: "design.night", background: "design.sun", border: "design.sun" },
         );
         credits.appendChild(close);

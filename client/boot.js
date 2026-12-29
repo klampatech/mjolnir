@@ -99,7 +99,16 @@ export async function boot(options = {}) {
     onLeave: () => navigate(() => flow.go("roomList")),
     onPlayAgain: () => navigate(() => flow.go("readyRoom")),
     onReturnToLobby: () => navigate(() => flow.go("roomList")),
-    onCredits: () => {},
+    // B61: Credits is title-screen state. The screen emits the toggle and
+    // boot re-renders the title with the state (the screen receives it).
+    onCredits: () => {
+      titleCreditsOpen = true;
+      navigate(() => {});
+    },
+    onCreditsClose: () => {
+      titleCreditsOpen = false;
+      navigate(() => {});
+    },
     onSignIn: () => {},
     onSend: () => {},
     onChange: () => {},
@@ -116,7 +125,8 @@ export async function boot(options = {}) {
     },
   };
 
-  const mounted = { screen: null, overlay: null };
+  let titleCreditsOpen = false;
+  const mounted = { screen: null, overlay: null, titleCreditsOpen: false };
 
   // ── the battle frame: the canvas with the HUD layered on top ──────────────
   //
@@ -240,6 +250,9 @@ export async function boot(options = {}) {
       // invented here when absent.
       const shellState = shell.getState();
       const serverExtras = {};
+      if (id === "title") {
+        serverExtras.creditsOpen = titleCreditsOpen;
+      }
       if (id === "serverSelect") {
         serverExtras.servers = Array.isArray(shellState.servers) ? shellState.servers : [];
         serverExtras.signedInAs = shellState.account?.ourName ?? displayName;
@@ -334,6 +347,10 @@ export async function boot(options = {}) {
     const screenChanged = flowState.screen !== mounted.screen;
     if (screenChanged) {
       mounted.screen = flowState.screen;
+      if (flowState.screen !== "title") {
+        titleCreditsOpen = false;
+        mounted.titleCreditsOpen = false;
+      }
       // The canvas IS the battle's view. Every other screen is the view.
       if (canvas && canvas.style) {
         canvas.style.display = flowState.screen === "battle" ? "block" : "none";
@@ -345,9 +362,13 @@ export async function boot(options = {}) {
         doc.getElementById("room-mount")?.replaceChildren();
       }
     }
+    const titleCreditsChanged =
+      flowState.screen === "title" && titleCreditsOpen !== mounted.titleCreditsOpen;
     // The battle HUD re-renders from the server state on every server
     // message (turn, delay, HP, roster), not only when the screen changes.
-    if (screenChanged || flowState.screen === "battle") {
+    // The title re-renders when its Credits panel toggles (B61).
+    if (screenChanged || flowState.screen === "battle" || titleCreditsChanged) {
+      if (flowState.screen === "title") mounted.titleCreditsOpen = titleCreditsOpen;
       const battle = flowState.screen === "battle";
       await mountInto(
         "room-mount",
