@@ -27,9 +27,10 @@ runtime and asserts each screen.
 **Gate:** `./scripts/gate.sh` — GATE GREEN, 421/421 unit tests (incl. the 7 B47 tests and the live Chromium probe); table invariants 36/36; spec layout; watchdog drift; law; syntax
 **PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/120
 **Merge sha:** `1048378f25d8ea05620ecb405e7ee896f41bff93`
-**Closure PR:** opened after B51 landed the server result event — plays a live
-match to the results screen in Chromium (B47.7) and passes the result payload
-into the mounted results screen.
+**Closure PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/141 (plays a
+live match to the results screen in Chromium, B47.7, and passes the result
+payload into the mounted results screen)
+**Closure merge sha:** `ab60811f5bde3ceb924b210ec05cf7763687b09b`
 **Verdict:** PASS — all 8 criteria met. Criteria 1–6 and 8 PASS at the
 original merge; criterion 7 was FAIL with the reason then (the server never
 emitted a `result`; declaring a winner is a rules change in `server/`, the
