@@ -107,8 +107,8 @@
   },
   "wind": {
     "provenance": "adaptation",
-    "source": "guichafy/gunbound-recomp scripts/weather.gd, which is itself inherited from OpenBound (Season 2)'s MatchMetadata.cs / WeatherHandler.cs",
-    "inheritedByDecision": "the faithful rewrite's ADR-045 (2D wind: force/angle, per-round perturbation, Wind weather) and ADR-132 (OpenBound (Season 2) is out of scope as a rule source; inherited rules remain active AS ADAPTATION until replaced)",
+    "source": "guichafy/gunbound-recomp scripts/weather.gd, which is itself inherited from OpenBound's MatchMetadata.cs / WeatherHandler.cs",
+    "inheritedByDecision": "the faithful rewrite's ADR-045 (2D wind: force/angle, per-round perturbation, Wind weather) and ADR-132 (OpenBound is out of scope as a rule source; inherited rules remain active AS ADAPTATION until replaced)",
     "units": "integer force units, 0 = no wind",
     "initialForce": { "min": 0, "max": 25, "provenance": "adaptation" },
     "initialAngleDegrees": { "min": 0, "max": 359, "provenance": "adaptation" },
@@ -135,7 +135,7 @@
   },
   "weatherEvents": {
     "provenance": "adaptation",
-    "source": "guichafy/gunbound-recomp scripts/weather.gd, whose header names its own sources (OpenBound (Season 2)'s Map.cs WeatherPreset, WeatherDisplay.cs, WeatherHandler.cs, WeatherEffect/*.cs, ThorSatellite.cs)",
+    "source": "guichafy/gunbound-recomp scripts/weather.gd, whose header names its own sources (OpenBound's Map.cs WeatherPreset, WeatherDisplay.cs, WeatherHandler.cs, WeatherEffect/*.cs, ThorSatellite.cs)",
     "types": [
       { "id": "force",     "label": "Force (a beam that amplifies shots passing through it)", "columnHalfWidth": 20.0, "randomizable": true },
       { "id": "tornado",   "label": "Tornado / hurricane",                                  "columnHalfWidth": 35.0, "randomizable": true },
@@ -197,6 +197,6 @@
     "How much damage does a false-angle shot lose? The band's boundary is known (mobiles.json trueAngle); the multiplier is a server-side rule the client does not carry.",
     "The turn-weather EVENT set and its weights: the original's server owns them. The table above is a remake's model, so it needs either the oracle or an explicit decision to adopt it as our own.",
     "The stage.dat feature-toggle block's byte offset is not pinned, so the per-map hazard configuration is documented but not yet decoded per map.",
-    "Whether the weather round is 2 turns in the ORIGINAL or only in the remake - the port states 2 total turns (ADR-046), inherited from OpenBound (Season 2)."
+    "Whether the weather round is 2 turns in the ORIGINAL or only in the remake - the port states 2 total turns (ADR-046), inherited from OpenBound."
   ]
 }
