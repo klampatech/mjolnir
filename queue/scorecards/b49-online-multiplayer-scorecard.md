@@ -20,9 +20,9 @@ to verify, not proof. A row that names a tool is checked WITH that tool.
 **The gap being closed:** the plumbing for a room exists, but two players taking turns against one authoritative server has never been proved end to end.
 
 **Gate:** `./scripts/gate.sh` — PASS green (unit suite 316/316 incl. `tests/b49-online-multiplayer.test.mjs` 2/2; table invariants 36/36; spec layout; watchdog drift; law; syntax; ~27 s)
-**PR:** ☐ opened, url: (recorded after opening)
-**Merge sha:** ☐ pending
-**Verdict:** ☐ pending — recorded with the merge sha.
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/116
+**Merge sha:** `2cfccb6088beaf97195d2f22a6b2d52b932604fb`
+**Verdict:** ☑ closed — criteria 1–8 PASS; `./scripts/gate.sh` green at PR head `937974e0208714cd6d72e22a76ce86752bd2d687` (316/316); merged with a merge commit.
 
 **Decisions taken:**
 - **A forged shot is refused silently, not by killing the socket.** The brief allows "rejected or ignored": `shotIsLegal` refuses an out-of-turn or illegal-aim `turn:shot` by returning an empty outbox — nothing mutates, nothing broadcasts, and the client stays connected so the scenario continues. B33's "malformed frame closes this client" path is untouched; the ten-message protocol table is unchanged (no new wire message was added to prove a refusal).
