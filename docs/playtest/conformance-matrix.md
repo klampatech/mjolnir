@@ -11,15 +11,14 @@ spec does not state the rule, so no expected value is invented for it.
 ## Summary
 
 - cells: **1880**
-- PASS: **1718**
-- VIOLATION: **124**
+- PASS: **1719**
+- VIOLATION: **123**
 - NOT ESTABLISHED: **38**
 
 ### Violations, grouped by the spec row they contradict
 
 | spec row | rule | violating cells | what the implementation does |
 |---|---|---|---|
-| spec.md §10 row 6 | The fall/drown rule | 1 | the spec's row states an instant dead state and no fall-damage number; the module returns a linear fall-damage number |
 | spec.md §2 row 1 | Delay = `base + seconds × perSecond + shotCost + itemTerm` | 96 | expected 800; observed 8000 |
 | spec.md §2 row 8 | `itemTerm` comes from the carried item's delay value | 12 | expected 1370; observed 13700 |
 | spec.md §4 row 6 | Two mobiles have gravity 90 | 1 | the transcribed table gives a different number of gravity-90 mobiles than the spec row states |
@@ -1796,7 +1795,7 @@ spec does not state the rule, so no expected value is invented for it.
 
 ## Damage — defence, hits, death
 
-168 cell(s) — 167 PASS, 1 VIOLATION, 0 NOT ESTABLISHED.
+168 cell(s) — 168 PASS, 0 VIOLATION, 0 NOT ESTABLISHED.
 
 | cell | spec row | expected | observed | verdict |
 |---|---|---|---|---|
@@ -1964,7 +1963,7 @@ spec does not state the rule, so no expected value is invented for it.
 | the blast damage's first component | spec.md §10 row 3 | 20 | 20 | PASS |
 | the blast damage's second component | spec.md §10 row 3 | 20 / max(1, projectile + 0xfe5) — a projectile-dependent term | 20 | PASS |
 | the false-angle damage multiplier | spec.md §10 row 5 | 0.6 | 0.6 | PASS |
-| a mobile whose ground is destroyed resolves as an instant dead state, with no fall-damage number | spec.md §10 row 6 | an instant dead state; no fall-damage number | fallDamage(300) = 47.5 (safe drop 110, 0.25 per unit beyond it) | VIOLATION |
+| a mobile whose ground is destroyed resolves as an instant dead state, with no fall-damage number | spec.md §10 row 6 | an instant dead state; no fall-damage number | fallDamage(300) = 0; falling out of the world is an instant dead state (no fall-damage number) | PASS |
 | sudden death begins at turn 28 | spec.md §10 row 7 | 28 | 28 | PASS |
 | sudden death takes 45 HP a turn | spec.md §10 row 7 | 45 | 45 | PASS |
 | the last mobile standing wins | spec.md §10 row 8 | a | a | PASS |

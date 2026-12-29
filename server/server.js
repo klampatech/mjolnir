@@ -60,6 +60,8 @@ import {
   applyDamage,
   createCombatant,
   isAlive,
+  isOutOfWorld,
+  killByFall,
   shotDamage,
   winnerOf,
 } from "../shared/damage.js";
@@ -1023,6 +1025,7 @@ export class GameServer {
     // false-angle multiplier are shared/damage.js's rule (B15), never
     // re-implemented here. B75: an out-of-bounds shot deals no damage.
     const hits = [];
+    const falls = [];
     let anyDeath = false;
     if (!landing.outOfBounds) {
       for (const target of this.room.players) {
@@ -1067,6 +1070,64 @@ export class GameServer {
           dead,
         });
       }
+
+      // B84: the crater removed ground. A living mobile whose ground under
+      // its column was lowered FALLS to the new surface; a mobile with no
+      // solid ground left under its column falls out of the world (the
+      // water) and is DEAD outright — the spec's §10 row 6 instant dead
+      // state, not a fall-damage number (`SimulateMobileFrame.c:321-336`).
+      const worldHeight = this.terrain.rows * cell;
+      for (const target of this.room.players) {
+        const combatant = this.combatants.get(target.id);
+        if (!combatant || !isAlive(combatant)) continue;
+        const col = Math.max(
+          0,
+          Math.min(this.terrain.cols - 1, Math.floor(combatant.x / cell)),
+        );
+        const fromY = combatant.y;
+        if (this.terrain.heights[col] >= this.terrain.rows) {
+          const toY = worldHeight;
+          combatant.y = toY;
+          const fellDead = killByFall(combatant);
+          if (fellDead) {
+            anyDeath = true;
+            this.room.retireSlot(target.slot);
+          }
+          falls.push({
+            id: target.id,
+            slot: target.slot,
+            fromY,
+            toY,
+            dead: fellDead,
+          });
+          continue;
+        }
+        const toY = surfaceYAtColumn(this.terrain.heights, col);
+        if (isOutOfWorld(toY, worldHeight)) {
+          combatant.y = worldHeight;
+          const fellDead = killByFall(combatant);
+          if (fellDead) {
+            anyDeath = true;
+            this.room.retireSlot(target.slot);
+          }
+          falls.push({
+            id: target.id,
+            slot: target.slot,
+            fromY,
+            toY: worldHeight,
+            dead: fellDead,
+          });
+        } else if (toY > fromY) {
+          combatant.y = toY;
+          falls.push({
+            id: target.id,
+            slot: target.slot,
+            fromY,
+            toY,
+            dead: false,
+          });
+        }
+      }
     }
 
     // The shot costs the table's delay (shotCost) plus the used item's
@@ -1090,6 +1151,7 @@ export class GameServer {
     const events = [{ type: "shot", ...outcome }];
     if (crater) events.push({ type: "crater", ...crater });
     if (hits.length > 0) events.push({ type: "damage", hits });
+    if (falls.length > 0) events.push({ type: "fall", falls });
     if (resultPayload) events.push({ type: "result", ...resultPayload });
 
     return [

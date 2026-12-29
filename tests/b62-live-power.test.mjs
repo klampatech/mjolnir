@@ -300,6 +300,7 @@ test("B62.1 the server converts the UI percent to native P before createProjecti
   assert.equal(game.activeSlot(), 0);
   const opponent = game.combatants.get("c2");
   const hpBefore = opponent.hp;
+  const opponentBefore = { x: opponent.x, y: opponent.y };
   const hit = fire(game, "c1", typeId, 30, 55);
   const hitShot = eventsOf(hit).find((e) => e.type === "shot");
   const damage = eventsOf(hit).find((e) => e.type === "damage");
@@ -310,9 +311,11 @@ test("B62.1 the server converts the UI percent to native P before createProjecti
   assert.ok(hitOpponent.damage > 0, "the hit deals damage");
   assert.ok(opponent.hp < hpBefore, `the opponent's HP dropped ${hpBefore} -> ${opponent.hp}`);
   assert.equal(opponent.hp, hitOpponent.hpAfter, "the server owns the HP after the hit");
+  // B84 drops the mobile into the crater after the blast, so the blast
+  // distance is measured at the pre-fall position.
   const distance = Math.hypot(
-    hitShot.landing.x - opponent.x,
-    hitShot.landing.y - opponent.y,
+    hitShot.landing.x - opponentBefore.x,
+    hitShot.landing.y - opponentBefore.y,
   );
   assert.ok(
     distance <= DAMAGE_CONSTANTS.blast.radius,

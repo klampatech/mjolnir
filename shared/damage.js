@@ -7,10 +7,11 @@
 // spec.md §10 row 3): the measured radius, two components summed per slot —
 // a flat component plus a projectile-dependent component — binary
 // inside-radius hit test dx²+dy² < radius², flag scale (radius × 7) / 10 and
-// radius bump radius / 5 + radius. The false-angle multiplier, the fall rule,
-// the sudden death rule and the victory rule remain OURS (unknowns.md
-// U1/U2), marked `ours` in spec.md §10. Everything tunable lives in ONE
-// labelled constants block.
+// radius bump radius / 5 + radius. The fall/drown rule is also MEASURED
+// (spec.md §10 row 6): crossing the bottom bound is an instant dead state
+// with no fall-damage number. The false-angle multiplier, the sudden death
+// rule and the victory rule remain OURS (unknowns.md U1/U2), marked `ours`
+// in spec.md §10. Everything tunable lives in ONE labelled constants block.
 //
 // The simulation is DETERMINISTIC and RENDERER-AGNOSTIC: it must stay
 // importable in plain node, with no DOM, no canvas and no network. It takes a
@@ -29,8 +30,9 @@ import { getTrueAngleBand, isFalseAngle } from "./aim.js";
  * measured R2 rule in spec.md §10 row 3 (`captures/r2-mined-decompilation-
  * 2026-12-28.json`): its radius, its two components (one flat, one over
  * max(1, projectile+0xfe5)), flag scale (radius × 7) / 10, radius bump
- * radius / 5 + radius, hit test dx² + dy² < radius². `falseAngleMultiplier`,
- * `fall`, `suddenDeath` and `victoryRule` stay ours.
+ * radius / 5 + radius, hit test dx² + dy² < radius². `fall` is the measured
+ * row 6 rule (instant death, no damage number). `falseAngleMultiplier`,
+ * `suddenDeath` and `victoryRule` stay ours.
  */
 export const DAMAGE_CONSTANTS = Object.freeze({
   provenance: "mixed: blast measured (spec.md §10 row 3); the rest ours",
@@ -47,9 +49,12 @@ export const DAMAGE_CONSTANTS = Object.freeze({
     projectileFieldFlagged: 100,
   }),
   falseAngleMultiplier: 0.6,
+  // B84: spec.md §10 row 6 (asm, measured) — a mobile at/under the world's
+  // bottom bound resolves as an instant dead state; there is NO fall-damage
+  // number (`SimulateMobileFrame.c:321-336`).
   fall: Object.freeze({
-    safeDistance: 110,
-    damagePerUnit: 0.25,
+    instantDeath: true,
+    damageNumber: 0,
   }),
   deathThreshold: 0,
   suddenDeath: Object.freeze({
@@ -280,22 +285,51 @@ export function directHitDamage(typeId, shot) {
   return shotDamage(typeId, shot, angle, 0);
 }
 
-/** Fall damage for a fall distance: zero within the safe drop, then linear. */
+/**
+ * The spec's fall/drown rule has NO fall-damage number (spec.md §10 row 6,
+ * `SimulateMobileFrame.c:321-336`: crossing the bottom bound resolves the
+ * mobile as an instant dead state). Kept as a pure predicate-shaped helper so
+ * callers that asked the old linear rule still get the measured answer: 0.
+ */
 export function fallDamage(fallDistance) {
   if (typeof fallDistance !== "number" || !Number.isFinite(fallDistance) || fallDistance < 0) {
     throw new RangeError(
       `damage: fallDistance must be a finite non-negative number (got ${JSON.stringify(fallDistance)})`,
     );
   }
-  const { safeDistance, damagePerUnit } = DAMAGE_CONSTANTS.fall;
-  if (fallDistance <= safeDistance) return 0;
-  return (fallDistance - safeDistance) * damagePerUnit;
+  return DAMAGE_CONSTANTS.fall.damageNumber;
 }
 
-/** Apply fall damage (shield-bypassing) to a combatant; may kill it. */
-export function applyFallDamage(combatant, fallDistance) {
-  const damage = fallDamage(fallDistance);
-  return applyDamage(combatant, damage, { bypassShield: true });
+/**
+ * Has the mobile fallen out of the world (the water / below the bottom
+ * bound)? The measured condition is `mobile Y >= g_nCameraBoundY`.
+ */
+export function isOutOfWorld(y, worldHeight = 720) {
+  if (typeof y !== "number" || !Number.isFinite(y)) {
+    throw new TypeError(`damage: y must be a finite number (got ${JSON.stringify(y)})`);
+  }
+  if (typeof worldHeight !== "number" || !Number.isFinite(worldHeight)) {
+    throw new TypeError(
+      `damage: worldHeight must be a finite number (got ${JSON.stringify(worldHeight)})`,
+    );
+  }
+  return y >= worldHeight;
+}
+
+/**
+ * Apply the spec's instant fall/drown death: the mobile is DEAD outright
+ * (the instant dead state), with no HP damage number and no damage dealt.
+ * Returns true when this kills the combatant.
+ */
+export function killByFall(combatant) {
+  if (!isAlive(combatant)) return false;
+  combatant.alive = false;
+  return true;
+}
+
+/** Alias of killByFall for callers of the old fall entry point. */
+export function applyFallDamage(combatant) {
+  return killByFall(combatant);
 }
 
 /** Does sudden death begin at this turn number with both sides still alive? */

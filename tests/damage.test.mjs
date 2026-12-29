@@ -28,6 +28,8 @@ import {
   fallDamage,
   isAlive,
   isDead,
+  isOutOfWorld,
+  killByFall,
   isSuddenDeathDue,
   livingCombatants,
   regenerateShield,
@@ -149,31 +151,30 @@ test("the false-angle multiplier is applied from shared/aim.js and is labelled o
 });
 
 // ---------------------------------------------------------------- 4. fall rule
-test("the fall rule damages by fall distance and removes a mobile at HP <= 0", () => {
-  const { safeDistance, damagePerUnit } = DAMAGE_CONSTANTS.fall;
-  assert.equal(fallDamage(safeDistance), 0);
-  assert.ok(fallDamage(safeDistance + 100) > 0);
-  assert.ok(
-    fallDamage(safeDistance + 400) > fallDamage(safeDistance + 100),
-    "fall damage scales with fall distance",
-  );
-  assert.equal(fallDamage(safeDistance + 100), 100 * damagePerUnit);
+test("the measured fall/drown rule is an instant dead state with no fall-damage number", () => {
+  // Spec.md §10 row 6 (asm, measured): crossing the bottom bound resolves
+  // the mobile as dead outright; there is no fall-damage number.
+  assert.equal(DAMAGE_CONSTANTS.fall.instantDeath, true);
+  assert.equal(DAMAGE_CONSTANTS.fall.damageNumber, 0);
+  assert.equal(fallDamage(0), 0);
+  assert.equal(fallDamage(110), 0);
+  assert.equal(fallDamage(300), 0);
+  assert.equal(fallDamage(5000), 0, "there is no fall-damage number at any distance");
+  assert.equal(isOutOfWorld(719, 720), false);
+  assert.equal(isOutOfWorld(720, 720), true);
+  assert.equal(isOutOfWorld(900, 720), true);
 
-  // Armor (typeId 0) has shield 0, so the fall reaches HP directly.
+  // A mobile that falls out is dead outright: no HP or shield subtraction —
+  // the instant dead state, not a damage number.
   const combatant = createCombatant(0, { id: "armor", side: "left" });
-  assert.equal(combatant.shield, 0);
   const hpBefore = combatant.hp;
-  const light = applyFallDamage(combatant, safeDistance + 100);
-  assert.equal(light, 100 * damagePerUnit);
-  assert.equal(combatant.hp, hpBefore - light);
-  assert.equal(isAlive(combatant), true);
-
-  // A long fall (below the terrain floor) takes the HP to 0 and removes it.
-  const lethal = applyFallDamage(combatant, safeDistance + combatant.hp / damagePerUnit + 50);
-  assert.ok(lethal > 0);
-  assert.equal(combatant.hp, 0);
+  const shieldBefore = combatant.shield;
+  assert.equal(killByFall(combatant), true);
   assert.equal(isDead(combatant), true);
-  assert.equal(combatant.alive, false);
+  assert.equal(isAlive(combatant), false);
+  assert.equal(combatant.hp, hpBefore, "no fall-damage number was subtracted from HP");
+  assert.equal(combatant.shield, shieldBefore);
+  assert.equal(applyFallDamage(combatant), false, "an already-dead mobile is not killed twice");
   assert.deepEqual(livingCombatants([combatant]), []);
 });
 
@@ -300,8 +301,8 @@ test("one constants object holds every tunable and no module-level literal dupli
   assert.equal(typeof DAMAGE_CONSTANTS.blast.radius, "number");
   assert.equal(typeof DAMAGE_CONSTANTS.blast.componentA, "number");
   assert.equal(typeof DAMAGE_CONSTANTS.blast.componentB, "number");
-  assert.equal(typeof DAMAGE_CONSTANTS.fall.safeDistance, "number");
-  assert.equal(typeof DAMAGE_CONSTANTS.fall.damagePerUnit, "number");
+  assert.equal(typeof DAMAGE_CONSTANTS.fall.instantDeath, "boolean");
+  assert.equal(typeof DAMAGE_CONSTANTS.fall.damageNumber, "number");
   assert.equal(typeof DAMAGE_CONSTANTS.suddenDeath.turnLimit, "number");
   assert.equal(typeof DAMAGE_CONSTANTS.suddenDeath.damagePerTurn, "number");
   assert.equal(DAMAGE_CONSTANTS.deathThreshold, 0);
@@ -319,8 +320,6 @@ test("one constants object holds every tunable and no module-level literal dupli
     String(DAMAGE_CONSTANTS.blast.componentA),
     String(DAMAGE_CONSTANTS.blast.componentB),
     String(DAMAGE_CONSTANTS.falseAngleMultiplier),
-    String(DAMAGE_CONSTANTS.fall.safeDistance),
-    String(DAMAGE_CONSTANTS.fall.damagePerUnit),
     String(DAMAGE_CONSTANTS.suddenDeath.turnLimit),
     String(DAMAGE_CONSTANTS.suddenDeath.damagePerTurn),
     DAMAGE_CONSTANTS.victoryRule,

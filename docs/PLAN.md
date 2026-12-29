@@ -639,6 +639,18 @@ by `tests/b83-damage-formula.test.mjs` (including the 16 × 3 table-driven
 test); B62's hit shot and B47's flow fixture were re-expressed for the 25 px
 measured radius.
 
+**B84 (falling into a crater does not kill) is closed** (2026-12-29):
+`shared/damage.js` now implements the spec's measured fall/drown rule (instant
+dead state, no fall-damage number: `fallDamage()` is 0, `isOutOfWorld` and
+`killByFall` carry the state), and `server/server.js` drops every living
+combatant to the new surface after a crater carve (`fall` events in
+`battle:damage`), kills outright with no damage number/score when the last
+ground under its column is gone (`heights[col] >= rows`), and retires the dead
+slot from the turn order; `client/boot.js` animates the fall over 20 frames
+with `client/app.js` render overrides. Proved by
+`tests/b84-fall-death.test.mjs` (including two live WebSocket clients) and
+`tests/browser/b84_probe.py` in headless Chromium. The conformance matrix's
+§10 row 6 cell now PASSes.
 **B88 (the mobiles are unreadable) is closed** (2026-12-29): the nine weak
 barrel shapes in `art/mobiles/*.json` were reshaped and rebuilt so every
 mobile's hull and barrel are distinguishable (bore protrudes ≥ 7.5 px and is

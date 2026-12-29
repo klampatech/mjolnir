@@ -67,13 +67,19 @@ test("B51.1 a combatant's HP reaches 0 and the last standing winner is emitted i
   assert.equal(game.activeSlot(), 1);
   // B62: the server converts the UI percent to native P. 10% is a short
   // in-band shot that lands inside the shooter's own blast radius.
+  const c2 = game.combatants.get("c2");
+  const c2Before = { x: c2.x, y: c2.y };
   const first = fire(game, "c2", 5, 50, 10);
   const firstEvents = eventsOf(first);
   assert.ok(!firstEvents.some((e) => e.type === "result"), "no result while both live");
   assert.equal(game.matchEnded, false, "a non-lethal blast does not end the match");
   const firstShot = firstEvents.find((e) => e.type === "shot");
-  const c2 = game.combatants.get("c2");
-  const c2Distance = Math.hypot(c2.x - firstShot.landing.x, c2.y - firstShot.landing.y);
+  // The blast resolves at the pre-fall position (B84 drops the mobile after
+  // the blast), so measure the hit distance against the position at fire time.
+  const c2Distance = Math.hypot(
+    c2Before.x - firstShot.landing.x,
+    c2Before.y - firstShot.landing.y,
+  );
   const expectedDamage = shotDamage(5, "S1", 50, c2Distance);
   const damageEvent = firstEvents.find((e) => e.type === "damage");
   assert.ok(damageEvent, "the blast reports its damage");

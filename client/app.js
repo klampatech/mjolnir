@@ -323,6 +323,21 @@ export function applyServerMessage(state, message) {
             if (typeof hit.dead === "boolean") target.alive = !hit.dead;
             playersChanged = true;
           }
+        } else if (event.type === "fall" && Array.isArray(event.falls)) {
+          // B84: the crater removed the ground; bind the server's fall to the
+          // shell players (new y, and the instant dead state on a fall out
+          // of the world — no HP damage number).
+          for (const fall of event.falls) {
+            const target = players.find(
+              (player) =>
+                (fall?.id !== undefined && player?.id === fall.id) ||
+                (fall?.slot !== undefined && player?.slot === fall.slot),
+            );
+            if (!target) continue;
+            if (typeof fall.toY === "number") target.y = fall.toY;
+            if (fall.dead) target.alive = false;
+            playersChanged = true;
+          }
         } else if (event.type === "result") {
           // The server's result payload rides as a typed entry in the open
           // events array; the results screen renders exactly this payload.
@@ -397,7 +412,7 @@ export function renderedState(state) {
  * Pure and deterministic: the same shell state always yields the same frame
  * input; no DOM, no clock, no random source.
  */
-export function buildRenderState(state = {}) {
+export function buildRenderState(state = {}, renderOverrides = {}) {
   // B68: the renderer reads the selected map's seeded height profile (or the
   // server's synced terrain when one has arrived), so picture and simulation
   // agree.
@@ -411,24 +426,54 @@ export function buildRenderState(state = {}) {
     players.length > 0
       ? assignSpawnPositions(stage, players.length, "ordered", 0).placements
       : [];
-  const mobiles = players.map((player, index) => {
-    const placement = placements[index % placements.length];
-    const serverX = Number.isFinite(player.x) ? player.x : placement.x;
-    const col = Math.max(
-      0,
-      Math.min(heights.length - 1, Math.floor(serverX / cellSize)),
+  // B84: a fall is animated by the client from the server's fall event
+  // (fromY -> toY); during the animation the renderer is handed an override
+  // for that mobile's y and draws it even while the shell already holds the
+  // instant dead state. Without an override, dead mobiles are not drawn.
+  const mobileOverrides =
+    renderOverrides && typeof renderOverrides === "object"
+      ? renderOverrides.mobiles ?? null
+      : null;
+  const overrideFor = (player, index) => {
+    if (!mobileOverrides) return null;
+    const key = player.id ?? String(player.slot);
+    return (
+      mobileOverrides[key] ??
+      (player.slot !== undefined ? mobileOverrides[player.slot] : undefined) ??
+      mobileOverrides[index] ??
+      null
     );
-    const serverY =
-      Number.isFinite(player.y) ? player.y : surfaceYAtColumn(heights, col);
-    return {
-      id: player.id ?? String(player.slot),
-      typeId: Number.isInteger(player.typeId) ? player.typeId : player.slot ?? 0,
-      x: serverX,
-      y: serverY,
-      facing: placement.side === "left" ? "right" : "left",
-      seatColor: player.team === "tide" ? "#4DA6FF" : "#FF4D4D",
-    };
-  });
+  };
+  const mobiles = players
+    .map((player, index) => ({ player, index }))
+    .filter(({ player, index }) => {
+      const override = overrideFor(player, index);
+      if (override && typeof override.alive === "boolean") return override.alive;
+      return player.alive !== false;
+    })
+    .map(({ player, index }) => {
+      const placement = placements[index % placements.length];
+      const override = overrideFor(player, index);
+      const serverX = Number.isFinite(player.x) ? player.x : placement.x;
+      const col = Math.max(
+        0,
+        Math.min(heights.length - 1, Math.floor(serverX / cellSize)),
+      );
+      const serverY =
+        override && Number.isFinite(override.y)
+          ? override.y
+          : Number.isFinite(player.y)
+            ? player.y
+            : surfaceYAtColumn(heights, col);
+      return {
+        id: player.id ?? String(player.slot),
+        typeId: Number.isInteger(player.typeId) ? player.typeId : player.slot ?? 0,
+        x: serverX,
+        y: serverY,
+        facing: placement.side === "left" ? "right" : "left",
+        seatColor: player.team === "tide" ? "#4DA6FF" : "#FF4D4D",
+      };
+    });
   // B58: the trajectory is the SERVER's last shot payload (its launch,
   // landing and angle), never a local aim guess. The client computes no
   // flight path; it draws the arc the server reported.
