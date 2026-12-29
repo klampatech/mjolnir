@@ -41,6 +41,7 @@ import {
 } from "../../shared/aim.js";
 import { createMessage } from "../../shared/protocol.js";
 import { resolve } from "../../art/src/palette.js";
+import { motionDuration } from "../../art/src/ui/motion.js";
 import {
   createInstance,
   deepFreeze,
@@ -415,7 +416,11 @@ export function createAimWidget(options = {}) {
         "stroke-width": "6",
         "stroke-linecap": "round",
         "data-role": "arc-track",
+        class: "arc",
+        "stroke-dasharray": "6 6",
+        "data-motion-duration": motionDuration("aimArc"),
       });
+      setStyle(arcTrack, "animationDuration", `var(--mjolnir-motion-aim-arc, ${motionDuration("aimArc")})`);
       arcSvg.appendChild(arcTrack);
 
       // The ticks every 30 degrees.

@@ -65,7 +65,8 @@ export function createBattleScreen(options = {}) {
       setStyle(heading, "top", "14px");
       setStyle(heading, "fontSize", "20px");
       setStyle(heading, "letterSpacing", "2px");
-      setTokenStyle(heading, "color", "sky.sunCore");
+      setTokenStyle(heading, "color", "ui.battlePaper");
+      setStyle(heading, "display", "none");
       root.appendChild(heading);
 
       const mount = doc.createElement("div");
@@ -88,32 +89,29 @@ export function createBattleScreen(options = {}) {
       const controls = doc.createElement("div");
       controls.setAttribute("id", instance.id("controls"));
       setStyle(controls, "position", "absolute");
-      setStyle(controls, "right", "12px");
-      setStyle(controls, "bottom", "12px");
+      setStyle(controls, "left", "760px");
+      setStyle(controls, "top", "20px");
       setStyle(controls, "width", "auto");
       setStyle(controls, "display", "flex");
-      setStyle(controls, "gap", "8px");
+      setStyle(controls, "gap", "4px");
       setStyle(controls, "pointerEvents", "auto");
-      controls.appendChild(
-        makeButton(doc, instance, "help", t("battle.help"), options.onOpenHelp, {
-          action: "help",
-        }),
-      );
-      controls.appendChild(
-        makeButton(doc, instance, "pause", t("battle.pause"), options.onPause, {
-          action: "pause",
-        }),
-      );
-      controls.appendChild(
-        makeButton(doc, instance, "chat", t("battle.chat"), options.onOpenChat, {
-          action: "chat",
-        }),
-      );
-      controls.appendChild(
-        makeButton(doc, instance, "spectate", t("battle.spectate"), options.onOpenSpectator, {
-          action: "spectate",
-        }),
-      );
+      for (const spec of [
+        ["help", t("battle.help"), options.onOpenHelp, "help"],
+        ["pause", t("battle.pause"), options.onPause, "pause"],
+        ["chat", t("battle.chat"), options.onOpenChat, "chat"],
+        ["spectate", t("battle.spectate"), options.onOpenSpectator, "spectate"],
+      ]) {
+        const btn = makeButton(doc, instance, spec[0], spec[1], spec[2], {
+          action: spec[3],
+          text: "design.sand",
+          background: "ui.battleDeep",
+          border: "ui.battleDeep",
+        });
+        setStyle(btn, "padding", "4px 10px");
+        setStyle(btn, "minHeight", "24px");
+        setStyle(btn, "fontSize", "11px");
+        controls.appendChild(btn);
+      }
       root.appendChild(controls);
 
       finalizeScreenRoot(root, budget);

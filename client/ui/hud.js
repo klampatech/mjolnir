@@ -53,6 +53,12 @@ import {
   setTokenStyle,
 } from "../../art/src/ui/base.js";
 import { createAimWidget } from "./aim.js";
+import {
+  FONT_FAMILIES,
+  FONT_WEIGHTS,
+  PANEL_POLYGON,
+  TYPE_SCALE_VARS,
+} from "../../art/src/ui/design.js";
 
 /**
  * The HUD's element registry — exactly the eight named elements, in
@@ -121,17 +127,34 @@ function clamp(value, min, max) {
 }
 
 function panelStyle(panel, extra = {}) {
-  setTokenStyle(panel, "backgroundColor", "fill.near");
-  setTokenStyle(panel, "borderColor", "fill.mid");
-  setStyle(panel, "borderStyle", "solid");
-  setStyle(panel, "borderWidth", "1px");
-  setStyle(panel, "borderRadius", "10px");
-  setStyle(panel, "padding", "8px");
+  // B57 design: the battle instruments are cut-paper panels in the battle
+  // ink palette (design §8.5 / §9). Colours resolve from the palette tokens.
+  setStyle(
+    panel,
+    "backgroundColor",
+    `color-mix(in srgb, ${resolve("ui.battleInk")} 93%, transparent)`,
+  );
+  setTokenStyle(panel, "borderTopColor", "design.ember");
+  setStyle(panel, "borderTopStyle", "solid");
+  setStyle(panel, "borderTopWidth", "3px");
+  setStyle(panel, "borderRightWidth", "0px");
+  setStyle(panel, "borderBottomWidth", "0px");
+  setStyle(panel, "borderLeftWidth", "0px");
+  setStyle(panel, "borderRadius", "0px");
+  setStyle(panel, "padding", "8px 12px");
   setStyle(panel, "boxSizing", "border-box");
   setStyle(panel, "boxShadow", "none");
   setStyle(panel, "backgroundImage", "none");
+  setStyle(panel, "clipPath", PANEL_POLYGON);
+  setStyle(panel, "color", resolve("ui.battlePaper"));
   setStyle(panel, "pointerEvents", "auto");
   for (const [key, value] of Object.entries(extra)) setStyle(panel, key, value);
+  return panel;
+}
+
+function insetStyle(panel, extra = {}) {
+  panelStyle(panel, extra);
+  setStyle(panel, "padding", "12px 18px");
   return panel;
 }
 
@@ -193,12 +216,21 @@ export function createHud(state = {}, handlers = {}) {
 
   const instance = createInstance("hud");
   const tokens = deepFreeze({
-    text: "accent.neutral",
-    absent: "fill.mid",
-    panelEdge: "fill.mid",
-    activeEdge: "accent.neutral",
-    hpFill: "accent.heal",
-    barTrack: "fill.mid",
+    text: "ui.battlePaper",
+    absent: "ui.battleDeep",
+    panelEdge: "ui.battleDeep",
+    activeEdge: "ui.battleSignal",
+    hpFill: "ui.battlePaper",
+    barTrack: "ui.battleDeep",
+    ink: "ui.battleInk",
+    paper: "ui.battlePaper",
+    deep: "ui.battleDeep",
+    signal: "ui.battleSignal",
+    ember: "design.ember",
+    night: "design.night",
+    sand: "design.sand",
+    sun: "design.sun",
+    rule: "ui.rule",
   });
 
   // Turn-order display order: the server's order when supplied (slot
@@ -260,47 +292,51 @@ export function createHud(state = {}, handlers = {}) {
         return panel;
       };
 
-      // ── the top strip: the server's turn, timer and weather forecast ──
-      const topStrip = makePanel("topStrip", "turn-strip", {
+      // ── the moon panel (24, 16) 220 × 90 ──
+      const moonPanel = makePanel("moonPanel", "moon-panel", {
         position: "absolute",
-        left: "50%",
-        top: "8px",
-        width: "340px",
-        transform: "translateX(-50%)",
-        textAlign: "center",
-        pointerEvents: "none",
+        left: "24px",
+        top: "16px",
+        width: "220px",
+        height: "90px",
       });
-
-      const turnReadout = makeElement(
+      moonPanel.setAttribute("data-panel", "moon");
+      const moonRow = makeElement(target, "div", instance.id("moon-label"));
+      setAttrs(moonRow, {
+        "data-role": "moon-label",
+        "data-turn": String(turn),
+      });
+      const moonData = state.moon && typeof state.moon === "object" ? state.moon : null;
+      moonRow.textContent =
+        (moonData && typeof moonData.label === "string" && moonData.label) ||
+        (typeof state.moonLabel === "string" && state.moonLabel) ||
+        "Moon disk";
+      setStyle(moonRow, "fontFamily", `var(--mjolnir-font-display, "${FONT_FAMILIES.display}")`);
+      setStyle(moonRow, "fontWeight", String(FONT_WEIGHTS.display));
+      setStyle(moonRow, "fontSize", "18px");
+      setStyle(moonRow, "color", resolve("design.sand"));
+      moonPanel.appendChild(moonRow);
+      const moonShiftsValue =
+        moonData?.shiftsIn ??
+        moonData?.shifts ??
+        state.moonShiftsIn ??
+        state.moonShifts ??
+        null;
+      const moonShifts = makeElement(
         target,
         "div",
-        instance.id("turn"),
-        `Turn ${turn}`,
+        instance.id("moon-shifts"),
+        `Shifts in ${moonShiftsValue === null ? "—" : moonShiftsValue} turns`,
       );
-      setAttrs(turnReadout, {
-        "data-role": "turn",
+      setAttrs(moonShifts, {
+        "data-role": "moon-shifts",
+        "data-shifts": moonShiftsValue === null ? "" : String(moonShiftsValue),
         "data-turn": String(turn),
-        "data-source": source,
       });
-      setTokenStyle(turnReadout, "color", tokens.text);
-      topStrip.appendChild(turnReadout);
-
-      const turnTimer = makeElement(
-        target,
-        "div",
-        instance.id("turnTimer"),
-        String(remainingTicks),
-      );
-      setAttrs(turnTimer, {
-        "data-element": "turnTimer",
-        "data-turn": String(turn),
-        "data-tick": String(tick),
-        "data-remaining-ticks": String(remainingTicks),
-        "data-remaining-seconds": String(remainingTicks / TICK_HZ),
-        "data-warning": String(warn),
-      });
-      setTokenStyle(turnTimer, "color", tokens.text);
-      topStrip.appendChild(turnTimer);
+      setStyle(moonShifts, "fontFamily", `var(--mjolnir-font-body, "${FONT_FAMILIES.body}")`);
+      setStyle(moonShifts, "fontSize", "13px");
+      setStyle(moonShifts, "color", resolve("design.sand"));
+      moonPanel.appendChild(moonShifts);
 
       const strip = makeElement(target, "div", instance.id("forecastStrip"));
       setAttrs(strip, {
@@ -308,6 +344,8 @@ export function createHud(state = {}, handlers = {}) {
         "data-empty": String(entries === null),
         "data-length": String(entries ? entries.length : 0),
       });
+      setStyle(strip, "fontSize", "10px");
+      setStyle(strip, "marginTop", "2px");
       if (entries) {
         entries.forEach((effectId, index) => {
           const effect = weatherEffect(effectId);
@@ -322,20 +360,128 @@ export function createHud(state = {}, handlers = {}) {
             "data-active": String(index === 0),
             "data-effect-id": effect.id,
           });
-          setTokenStyle(entry, "color", tokens.text);
+          setTokenStyle(entry, "color", "design.sand");
           strip.appendChild(entry);
         });
       }
-      topStrip.appendChild(strip);
-      root.appendChild(topStrip);
+      moonPanel.appendChild(strip);
+      root.appendChild(moonPanel);
+
+      // ── the turn timer panel (1100, 16) 156 × 90 ──
+      const timerPanel = makePanel("timerPanel", "timer-panel", {
+        position: "absolute",
+        left: "1100px",
+        top: "16px",
+        width: "156px",
+        height: "90px",
+      });
+      timerPanel.setAttribute("data-panel", "timer");
+      const remainingSeconds = remainingTicks / TICK_HZ;
+      const timerMinutes = Math.floor(remainingSeconds / 60);
+      const timerSeconds = Math.floor(remainingSeconds % 60);
+      const timerText = `${timerMinutes}:${String(timerSeconds).padStart(2, "0")}`;
+      const turnTimer = makeElement(
+        target,
+        "div",
+        instance.id("turnTimer"),
+        timerText,
+      );
+      setAttrs(turnTimer, {
+        "data-element": "turnTimer",
+        "data-turn": String(turn),
+        "data-tick": String(tick),
+        "data-remaining-ticks": String(remainingTicks),
+        "data-remaining-seconds": String(remainingTicks / TICK_HZ),
+        "data-warning": String(warn),
+      });
+      setStyle(turnTimer, "fontFamily", `var(--mjolnir-font-display, "${FONT_FAMILIES.display}")`);
+      setStyle(turnTimer, "fontWeight", String(FONT_WEIGHTS.display));
+      setStyle(turnTimer, "fontSize", "36px");
+      setStyle(turnTimer, "lineHeight", "1");
+      setStyle(turnTimer, "color", resolve("design.sun"));
+      timerPanel.appendChild(turnTimer);
+      const turnReadout = makeElement(
+        target,
+        "div",
+        instance.id("turn"),
+        `Turn ${turn}`,
+      );
+      setAttrs(turnReadout, {
+        "data-role": "turn",
+        "data-turn": String(turn),
+        "data-source": source,
+      });
+      setStyle(turnReadout, "fontFamily", `var(--mjolnir-font-body, "${FONT_FAMILIES.body}")`);
+      setStyle(turnReadout, "fontSize", "11px");
+      setStyle(turnReadout, "color", resolve("design.sand"));
+      timerPanel.appendChild(turnReadout);
+      root.appendChild(timerPanel);
+
+      // ── the mobile label (270, 180) 130 × 48 ──
+      const mobileLabel = makePanel("mobileLabel", "mobile-label", {
+        position: "absolute",
+        left: "270px",
+        top: "180px",
+        width: "130px",
+        height: "48px",
+        padding: "8px 12px",
+      });
+      mobileLabel.setAttribute("data-panel", "mobile-label");
+      root.appendChild(mobileLabel);
+
+      // ── the chat line (360, 478) 330 × 48 ──
+      const chatLines = Array.isArray(state.chatLines)
+        ? state.chatLines
+        : Array.isArray(state.chat)
+          ? state.chat
+          : typeof state.chatLine === "string"
+            ? [state.chatLine]
+            : typeof state.lastChat === "string"
+              ? [state.lastChat]
+              : [];
+      const lastChat = chatLines.length > 0 ? chatLines[chatLines.length - 1] : null;
+      const chatLineText = typeof lastChat === "string"
+        ? lastChat
+        : lastChat && typeof lastChat === "object"
+          ? (typeof lastChat.from === "string" && typeof lastChat.text === "string"
+              ? `${lastChat.from}: ${lastChat.text}`
+              : String(lastChat.text ?? ""))
+          : "—";
+      const chatLine = makePanel("chatLine", "chat-line", {
+        position: "absolute",
+        left: "360px",
+        top: "478px",
+        width: "330px",
+        height: "48px",
+        padding: "10px 14px",
+      });
+      chatLine.setAttribute("data-panel", "chat-line");
+      chatLine.setAttribute("data-role", "chat-line");
+      chatLine.setAttribute("data-line-count", String(chatLines.length));
+      chatLine.setAttribute("tabindex", "0");
+      chatLine.textContent = chatLineText;
+      setStyle(chatLine, "fontFamily", `var(--mjolnir-font-body, "${FONT_FAMILIES.body}")`);
+      setStyle(chatLine, "fontSize", "13px");
+      setStyle(chatLine, "color", resolve("design.sand"));
+      chatLine.addEventListener("keydown", (event) => {
+        if (event && event.key === "Enter" && typeof handlers.onChatSend === "function") {
+          if (typeof event.preventDefault === "function") event.preventDefault();
+          handlers.onChatSend({ angle, power });
+        }
+      });
+      root.appendChild(chatLine);
 
       // ── the tank panel: portrait, HP/shield, delay cells, item slots ──
       const tankPanel = makePanel("tankPanel", "tank-panel", {
         position: "absolute",
-        left: "10px",
-        bottom: "10px",
-        width: "300px",
+        left: "458px",
+        top: "536px",
+        width: "610px",
+        height: "166px",
+        padding: "6px 10px",
       });
+      tankPanel.setAttribute("data-panel", "power");
+      tankPanel.setAttribute("data-role", "power-panel");
 
       const activePlayer =
         playerList.find((p) => p?.slot === activeSlot) ??
@@ -352,11 +498,11 @@ export function createHud(state = {}, handlers = {}) {
         "aria-label": row.ourName,
       });
       setTokenStyle(portrait, "backgroundColor", "fill.mid");
-      setStyle(portrait, "width", "76px");
-      setStyle(portrait, "height", "58px");
-      setStyle(portrait, "borderRadius", "6px");
+      setStyle(portrait, "width", "44px");
+      setStyle(portrait, "height", "34px");
+      setStyle(portrait, "borderRadius", "0px");
       setStyle(portrait, "float", "left");
-      setStyle(portrait, "marginRight", "8px");
+      setStyle(portrait, "marginRight", "6px");
       setStyle(portrait, "overflow", "hidden");
       const tankArt = BY_TYPE_ID[row.typeId];
       if (tankArt) {
@@ -395,9 +541,15 @@ export function createHud(state = {}, handlers = {}) {
         instance.id("mobile-name"),
         row.ourName,
       );
-      setAttrs(mobileName, { "data-role": "mobile-name", "data-type-id": String(row.typeId) });
-      setTokenStyle(mobileName, "color", tokens.text);
-      tankPanel.appendChild(mobileName);
+      setAttrs(mobileName, {
+        "data-role": "mobile-name",
+        "data-type-id": String(row.typeId),
+        "data-mobile": row.ourName,
+      });
+      setTokenStyle(mobileName, "color", tokens.sand);
+      setStyle(mobileName, "fontFamily", `var(--mjolnir-font-display, "${FONT_FAMILIES.display}")`);
+      setStyle(mobileName, "fontSize", "13px");
+      mobileLabel.appendChild(mobileName);
 
       // -- HP bar (max from the mobile's own row) --
       const hpBar = makeElement(target, "div", instance.id("hpBar"));
@@ -426,6 +578,7 @@ export function createHud(state = {}, handlers = {}) {
       setStyle(delayRow, "display", "flex");
       setStyle(delayRow, "alignItems", "center");
       setStyle(delayRow, "gap", "6px");
+      setStyle(delayRow, "fontSize", "10px");
       const delayLabel = makeElement(
         target,
         "span",
@@ -562,16 +715,45 @@ export function createHud(state = {}, handlers = {}) {
         }
       }
       tankPanel.appendChild(itemSlots);
-      root.appendChild(tankPanel);
 
       // ── the wind dial: the signed force and its direction ──
       const windPanel = makePanel("windPanel", "wind-panel", {
         position: "absolute",
-        right: "10px",
-        top: "10px",
-        width: "150px",
+        left: "540px",
+        top: "16px",
+        width: "200px",
+        height: "90px",
         textAlign: "center",
+        padding: "6px 12px",
       });
+      windPanel.setAttribute("data-panel", "wind");
+      const windHeading = makeElement(
+        target,
+        "div",
+        instance.id("wind-heading"),
+        `Wind ${wind?.force ?? 0}`,
+      );
+      setAttrs(windHeading, {
+        "data-role": "wind-heading",
+        "data-force": String(wind?.force ?? 0),
+      });
+      setStyle(windHeading, "fontFamily", `var(--mjolnir-font-display, "${FONT_FAMILIES.display}")`);
+      setStyle(windHeading, "fontWeight", String(FONT_WEIGHTS.display));
+      setStyle(windHeading, "fontSize", "18px");
+      setStyle(windHeading, "lineHeight", "1");
+      setStyle(windHeading, "color", resolve("design.sand"));
+      windPanel.appendChild(windHeading);
+      const windPhrase = makeElement(
+        target,
+        "div",
+        instance.id("wind-phrase"),
+        `Blowing ${windDirection(wind) === "right" ? "east" : windDirection(wind) === "left" ? "west" : "calm"}`,
+      );
+      setAttrs(windPhrase, { "data-role": "wind-phrase", "data-direction": windDirection(wind) });
+      setStyle(windPhrase, "fontFamily", `var(--mjolnir-font-body, "${FONT_FAMILIES.body}")`);
+      setStyle(windPhrase, "fontSize", "11px");
+      setStyle(windPhrase, "color", resolve("design.sand"));
+      windPanel.appendChild(windPhrase);
       const windGauge = makeElement(target, "div", instance.id("windGauge"));
       setAttrs(windGauge, {
         "data-element": "windGauge",
@@ -603,9 +785,9 @@ export function createHud(state = {}, handlers = {}) {
         "data-needle-deg": needleDeg.toFixed(2),
       });
       setStyle(windDial, "position", "relative");
-      setStyle(windDial, "width", "88px");
-      setStyle(windDial, "height", "88px");
-      setStyle(windDial, "margin", "4px auto");
+      setStyle(windDial, "width", "34px");
+      setStyle(windDial, "height", "34px");
+      setStyle(windDial, "margin", "2px auto 0");
       setStyle(windDial, "borderRadius", "50%");
       setStyle(windDial, "boxSizing", "border-box");
       setTokenStyle(windDial, "borderColor", tokens.text);
@@ -619,7 +801,7 @@ export function createHud(state = {}, handlers = {}) {
       setStyle(windNeedle, "left", "50%");
       setStyle(windNeedle, "bottom", "50%");
       setStyle(windNeedle, "width", "3px");
-      setStyle(windNeedle, "height", "36px");
+      setStyle(windNeedle, "height", "14px");
       setStyle(windNeedle, "marginLeft", "-1.5px");
       setStyle(windNeedle, "transformOrigin", "50% 100%");
       setStyle(windNeedle, "transform", `rotate(${needleDeg.toFixed(2)}deg)`);
@@ -630,10 +812,12 @@ export function createHud(state = {}, handlers = {}) {
       // ── the turn order: every player, with each player's bar ──
       const orderPanel = makePanel("orderPanel", "turn-order", {
         position: "absolute",
-        right: "10px",
-        top: "200px",
-        width: "210px",
+        left: "24px",
+        top: "536px",
+        width: "250px",
+        height: "166px",
       });
+      orderPanel.setAttribute("data-panel", "turn-order");
       const roster = makeElement(target, "div", instance.id("roster"));
       setAttrs(roster, {
         "data-role": "roster",
@@ -675,8 +859,9 @@ export function createHud(state = {}, handlers = {}) {
           target,
           "div",
           instance.id(`roster-${index}`),
-          `${name} · ${team} · ${rowData ? rowData.ourName : "—"} · HP ${hp === null ? "—" : hp} · Delay ${delayValue === null ? "—" : delayValue}`,
+          `${name} · ${team} · ${rowData ? rowData.ourName : "—"} · HP ${hp === null ? "—" : hp} · Delay ${delayValue === null ? "—" : delayValue}${isActive ? " · now" : ""}`,
         );
+        if (isActive) entry.setAttribute("data-now", "true");
         setAttrs(entry, {
           "data-role": "roster-player",
           "data-player-slot": String(slot),
@@ -716,23 +901,245 @@ export function createHud(state = {}, handlers = {}) {
         setStyle(barFill, "width", `${(hpFraction * 100).toFixed(4)}%`);
         bar.appendChild(barFill);
         entry.appendChild(bar);
+        // The turn order's delay cells come from the player's server delay.
+        const rowCells = makeElement(target, "div", instance.id(`rosterDelay${index}`));
+        setAttrs(rowCells, {
+          "data-role": "turn-delay-cell",
+          "data-player-slot": String(slot),
+          "data-delay": delayValue === null ? "" : String(delayValue),
+        });
+        setStyle(rowCells, "display", "flex");
+        setStyle(rowCells, "gap", "2px");
+        setStyle(rowCells, "marginTop", "2px");
+        const rowDelayFraction = clamp(
+          Number.isFinite(delayValue) ? delayValue / DELAY_RANGE_MAX : 0,
+          0,
+          1,
+        );
+        const rowFilled = Math.min(5, Math.max(1, Math.ceil(rowDelayFraction * 5)));
+        for (let cellIndex = 0; cellIndex < 5; cellIndex += 1) {
+          const cell = makeElement(target, "span", instance.id(`rosterDelay${index}-${cellIndex}`));
+          setAttrs(cell, {
+            "data-role": "row-delay-cell",
+            "data-filled": String(cellIndex < rowFilled),
+            "data-index": String(cellIndex),
+          });
+          setTokenStyle(cell, "backgroundColor", cellIndex < rowFilled ? "design.sun" : "ui.battleDeep");
+          setStyle(cell, "display", "inline-block");
+          setStyle(cell, "width", "8px");
+          setStyle(cell, "height", "5px");
+          rowCells.appendChild(cell);
+        }
+        entry.appendChild(rowCells);
         roster.appendChild(entry);
       }
       orderPanel.appendChild(roster);
       root.appendChild(orderPanel);
 
-      // ── the aim gauges along the bottom: arc, power, Fire ──
+      // ── the angle gauge (286, 536) 160 × 166 and the power panel
+      //    (458, 536) 610 × 166 — the aim widget's elements are placed
+      //    into the two design panels (readout + arc in the gauge; power +
+      //    Fire + shot types + item buttons + Skip in the power panel).
       const aimWrap = makeElement(target, "div", instance.id("aimWidget"));
       setAttrs(aimWrap, { "data-element": "aimWidget", "data-instrument": "aim-gauges" });
-      panelStyle(aimWrap, {
+      setStyle(aimWrap, "position", "absolute");
+      setStyle(aimWrap, "left", "0px");
+      setStyle(aimWrap, "top", "0px");
+      setStyle(aimWrap, "width", "100%");
+      setStyle(aimWrap, "height", "100%");
+      setStyle(aimWrap, "pointerEvents", "none");
+
+      const angleGauge = makePanel("angle-gauge", "angle-gauge", {
         position: "absolute",
-        left: "50%",
-        bottom: "10px",
-        width: "340px",
-        transform: "translateX(-50%)",
-        textAlign: "center",
+        left: "286px",
+        top: "536px",
+        width: "160px",
+        height: "166px",
       });
-      aimWrap.appendChild(aim.render(doc));
+      angleGauge.setAttribute("data-panel", "angle-gauge");
+      const powerPanel = tankPanel;
+      powerPanel.setAttribute("data-role", "power-panel");
+
+      const aimRoot = aim.render(doc);
+      const aimChildren = aimRoot.children ? [...aimRoot.children] : [];
+      const attrOf = (n, name) => {
+        if (!n) return undefined;
+        if (typeof n.getAttribute === "function") {
+          const v = n.getAttribute(name);
+          if (v !== undefined && v !== null) return v;
+        }
+        return n.attributes?.[name];
+      };
+      const childByRole = (role) =>
+        aimChildren.find((n) => attrOf(n, "data-role") === role) ?? null;
+      const angleReadout = childByRole("angle");
+      const bandState = childByRole("band-state");
+      const clampTrack = childByRole("clamp-track");
+      const powerReadout = childByRole("power-readout");
+      const powerTrack = childByRole("power-track");
+      const fireButton = childByRole("fire");
+
+      if (angleReadout) {
+        setStyle(angleReadout, "display", "block");
+        setStyle(angleReadout, "fontFamily", `var(--mjolnir-font-display, "${FONT_FAMILIES.display}")`);
+        setStyle(angleReadout, "fontWeight", String(FONT_WEIGHTS.display));
+        setStyle(angleReadout, "fontSize", "24px");
+        setStyle(angleReadout, "color", resolve("design.sun"));
+        angleGauge.appendChild(angleReadout);
+      }
+      if (bandState) {
+        setStyle(bandState, "display", "block");
+        setStyle(bandState, "fontSize", "10px");
+        angleGauge.appendChild(bandState);
+      }
+      if (clampTrack) {
+        setStyle(clampTrack, "width", "124px");
+        setStyle(clampTrack, "height", "72px");
+        setStyle(clampTrack, "overflow", "hidden");
+        const arcSvg = [...(clampTrack.children || [])].find(
+          (n) => attrOf(n, "data-role") === "angle-arc",
+        );
+        if (arcSvg) {
+          setStyle(arcSvg, "width", "124px");
+          setStyle(arcSvg, "height", "72px");
+        }
+        angleGauge.appendChild(clampTrack);
+      }
+
+      if (powerReadout) {
+        setStyle(powerReadout, "position", "absolute");
+        setStyle(powerReadout, "left", "60px");
+        setStyle(powerReadout, "bottom", "56px");
+        setStyle(powerReadout, "fontSize", "11px");
+        setStyle(powerReadout, "color", resolve("ui.battlePaper"));
+      }
+      const powerHeading = makeElement(target, "span", instance.id("power-label"), "Power");
+      setStyle(powerHeading, "fontFamily", `var(--mjolnir-font-display, "${FONT_FAMILIES.display}")`);
+      setStyle(powerHeading, "fontWeight", String(FONT_WEIGHTS.display));
+      setStyle(powerHeading, "fontSize", "13px");
+      setStyle(powerHeading, "color", resolve("design.sand"));
+      setStyle(powerHeading, "position", "absolute");
+      setStyle(powerHeading, "left", "12px");
+      setStyle(powerHeading, "bottom", "56px");
+      powerPanel.appendChild(powerHeading);
+      if (powerReadout) powerPanel.appendChild(powerReadout);
+      if (powerTrack) {
+        setStyle(powerTrack, "position", "absolute");
+        setStyle(powerTrack, "left", "12px");
+        setStyle(powerTrack, "bottom", "34px");
+        setStyle(powerTrack, "width", "560px");
+        setStyle(powerTrack, "height", "14px");
+        powerPanel.appendChild(powerTrack);
+      }
+      const powerScale = makeElement(target, "div", instance.id("power-scale"));
+      setAttrs(powerScale, { "data-role": "power-scale" });
+      powerScale.textContent = "0 · 100 · 200 · 300 · 400";
+      setStyle(powerScale, "fontSize", "9px");
+      setStyle(powerScale, "color", resolve("ui.battlePaper"));
+      setStyle(powerScale, "position", "absolute");
+      setStyle(powerScale, "left", "12px");
+      setStyle(powerScale, "bottom", "20px");
+      powerPanel.appendChild(powerScale);
+
+      const shotRow = makeElement(target, "div", instance.id("shot-types"));
+      setAttrs(shotRow, { "data-role": "shot-types" });
+      setStyle(shotRow, "position", "absolute");
+      setStyle(shotRow, "left", "12px");
+      setStyle(shotRow, "bottom", "4px");
+      setStyle(shotRow, "display", "flex");
+      setStyle(shotRow, "gap", "4px");
+      const shotDefs = [
+        { key: "S1", label: "1" },
+        { key: "S2", label: "2" },
+        { key: "SS", label: "SS" },
+      ];
+      for (const def of shotDefs) {
+        const btn = makeElement(target, "button", instance.id(`shot-${def.key}`), def.label);
+        setAttrs(btn, {
+          type: "button",
+          tabindex: "0",
+          "data-role": "shot-type",
+          "data-shot": def.key,
+          "data-active": String(shot === def.key),
+        });
+        setStyle(btn, "padding", "2px 8px");
+        setStyle(btn, "borderWidth", "0px");
+        setStyle(btn, "clipPath", "polygon(3% 8%, 97% 0, 100% 90%, 0 100%)");
+        setTokenStyle(btn, "backgroundColor", shot === def.key ? "design.sun" : "ui.emberDeep");
+        setTokenStyle(btn, "color", shot === def.key ? "design.night" : "design.sand");
+        setStyle(btn, "fontFamily", `var(--mjolnir-font-display, "${FONT_FAMILIES.display}")`);
+        setStyle(btn, "fontSize", "10px");
+        shotRow.appendChild(btn);
+      }
+      powerPanel.appendChild(shotRow);
+
+      const itemButtons = makeElement(target, "div", instance.id("item-buttons"));
+      setAttrs(itemButtons, {
+        "data-role": "item-buttons",
+        "data-count": String(slotItems.length),
+      });
+      setStyle(itemButtons, "position", "absolute");
+      setStyle(itemButtons, "left", "140px");
+      setStyle(itemButtons, "bottom", "4px");
+      setStyle(itemButtons, "display", "flex");
+      setStyle(itemButtons, "gap", "4px");
+      slotItems.forEach((entry, index) => {
+        const label = String(entry?.ourName ?? entry?.name ?? "Item");
+        const btn = makeElement(target, "button", instance.id(`item-button-${index}`), label);
+        setAttrs(btn, {
+          type: "button",
+          tabindex: "0",
+          "data-role": "item-button",
+          "data-item-index": String(index),
+        });
+        setStyle(btn, "padding", "2px 8px");
+        setStyle(btn, "borderWidth", "0px");
+        setStyle(btn, "clipPath", "polygon(3% 8%, 97% 0, 100% 90%, 0 100%)");
+        setTokenStyle(btn, "backgroundColor", "ui.emberDeep");
+        setTokenStyle(btn, "color", "design.sand");
+        setStyle(btn, "fontSize", "10px");
+        itemButtons.appendChild(btn);
+      });
+      powerPanel.appendChild(itemButtons);
+      const skipButton = makeElement(target, "button", instance.id("skip"), "Skip");
+      setAttrs(skipButton, { type: "button", tabindex: "0", "data-role": "skip" });
+      setStyle(skipButton, "position", "absolute");
+      setStyle(skipButton, "right", "76px");
+      setStyle(skipButton, "bottom", "4px");
+      setStyle(skipButton, "padding", "2px 8px");
+      setStyle(skipButton, "borderWidth", "0px");
+      setStyle(skipButton, "clipPath", "polygon(3% 8%, 97% 0, 100% 90%, 0 100%)");
+      setTokenStyle(skipButton, "backgroundColor", "ui.emberDeep");
+      setTokenStyle(skipButton, "color", "design.sand");
+      setStyle(skipButton, "fontSize", "10px");
+      powerPanel.appendChild(skipButton);
+      if (fireButton) {
+        setStyle(fireButton, "position", "absolute");
+        setStyle(fireButton, "right", "8px");
+        setStyle(fireButton, "bottom", "4px");
+        setStyle(fireButton, "zIndex", "2");
+        setStyle(fireButton, "padding", "3px 12px");
+        setStyle(fireButton, "clipPath", "polygon(3% 8%, 97% 0, 100% 90%, 0 100%)");
+        setTokenStyle(fireButton, "backgroundColor", "design.coral");
+        setTokenStyle(fireButton, "color", "design.sand");
+        setTokenStyle(fireButton, "borderColor", "design.coral");
+        powerPanel.appendChild(fireButton);
+      }
+
+      // In a real DOM appendChild moved the children out of aimRoot; in the
+      // fake DOM they remain in both lists, so clear the original list to
+      // keep each id in one place. aimRoot itself stays (it carries the
+      // widget's data-* aim state).
+      if (Array.isArray(aimRoot.children)) aimRoot.children = [];
+      setStyle(aimRoot, "position", "absolute");
+      setStyle(aimRoot, "left", "0");
+      setStyle(aimRoot, "top", "0");
+      setStyle(aimRoot, "width", "100%");
+      setStyle(aimRoot, "height", "100%");
+      setStyle(aimRoot, "pointerEvents", "none");
+      aimWrap.appendChild(angleGauge);
+      aimWrap.appendChild(powerPanel);
+      aimWrap.appendChild(aimRoot);
       root.appendChild(aimWrap);
 
       return root;
