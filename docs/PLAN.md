@@ -304,6 +304,7 @@ Bead ids are stable. `B0x` = infrastructure, `B1x`/`B2x` = logic, `B2x`–`B27` 
 | B44 | the delay must not underflow | logic | 2 | B11 |
 | B45 | the battle frame reads like Thor's Hammer | art | 2 | B03, B24, B26, B36, B43 |
 | B46 | the scene comes alive | art | 2 | B24, B25, B36 |
+| B49 | online multiplayer | logic | 2 | B19, B44 |
 
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.
