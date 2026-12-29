@@ -258,9 +258,12 @@ test("B43: a human can take a turn in headless Chromium (title, HUD on the frame
       assert.equal(hud.hp, String(active.hp ?? activeRow.hp));
       assert.equal(hud.hpMax, String(activeRow.hp));
 
-      // Item slots: present, empty when the server carries no item.
-      assert.equal(hud.itemSlotsCount, "0");
-      assert.equal(hud.itemSlotsEmpty, 3);
+      // Item slots: B64 — the live server issues an item and the HUD
+      // renders the active player's server-owned inventory verbatim.
+      const activeItems = Array.isArray(active.items) ? active.items : [];
+      assert.ok(activeItems.length > 0, "the server's turn:state carries the active player's item");
+      assert.equal(hud.itemSlotsCount, String(activeItems.length));
+      assert.equal(hud.itemSlotsEmpty, activeItems.length > 0 ? 0 : 3);
 
       // Roster: every player, named and fielded as the server says.
       assert.equal(hud.roster.length, state.players.length);

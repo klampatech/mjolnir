@@ -370,6 +370,12 @@ results screen) was re-proven in headless Chromium after B51 landed the
 server's `result` event, and `boot.js` now passes that payload into the
 mounted results screen.
 
+**B64 (live items) is closed** (2026-12-29): the server issues every live
+player an `Empower` starter item in `turn:state` (`item` + `items`), the HUD
+renders it with a selectable item button, and using it on a shot applies
+`shared/items.js`'s effect (delay term + power bonus) server-side and consumes
+it (proved in real Chromium by `tests/b64-live-items.test.mjs`).
+
 **B63 (the live wind) is closed** (2026-12-29): `server/server.js` owns a
 seeded per-turn wind through `shared/wind.js` (`initialWind` at match start,
 `advanceWind` each turn), transmits it in `turn:state.wind`, and passes it to

@@ -260,9 +260,15 @@ export class Room {
    * more than the player carries leaves the delay at 0 rather than wrapping
    * to 0xffffffff. The shot also consumes the shooter's turn for this round.
    */
-  applyShotDelay(playerId, typeId, shot) {
+  applyShotDelay(playerId, typeId, shot, itemTerm = 0) {
     const player = this.player(playerId);
-    const cost = shotDelayCost(typeId, shot);
+    if (!Number.isInteger(itemTerm) || itemTerm < 0) {
+      throw new RoomError(
+        `room: item delay term must be a non-negative integer (got ${JSON.stringify(itemTerm)})`,
+        "INVALID_ITEM_TERM",
+      );
+    }
+    const cost = shotDelayCost(typeId, shot) + itemTerm;
     const next = deductDelay(this.delays, player.slot, cost);
     this.consumed[player.slot] = true;
     this._resetRoundIfComplete();
