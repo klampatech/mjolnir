@@ -259,6 +259,53 @@ export async function boot(options = {}) {
   let localTickTimer = null;
   let lastTimerTurnKey = null;
 
+  // B84: the fall animation. The server reports the fall in battle:damage's
+  // typed `fall` event ({ id, slot, fromY, toY, dead }); boot animates the
+  // mobile down from fromY to toY over a short interval so the fall is
+  // visible in the frame the player is watching (a pure renderer override —
+  // the simulation state stays the server's). A dead faller is drawn falling
+  // out of the world and then hidden (alive: false in the shell).
+  const FALL_ANIMATION_FRAMES = 20;
+  let fallAnimation = null;
+  let fallTimer = null;
+
+  function stopFallAnimation() {
+    if (fallTimer !== null) {
+      clearInterval(fallTimer);
+      fallTimer = null;
+    }
+    fallAnimation = null;
+  }
+
+  function startFallAnimation(falls) {
+    const entries = Array.isArray(falls) ? falls.filter((f) => f && Number.isFinite(f.fromY) && Number.isFinite(f.toY)) : [];
+    if (entries.length === 0) return;
+    stopFallAnimation();
+    fallAnimation = { falls: entries, frame: 0 };
+    fallTimer = setInterval(() => {
+      if (!fallAnimation) return;
+      fallAnimation.frame += 1;
+      if (fallAnimation.frame >= FALL_ANIMATION_FRAMES) {
+        stopFallAnimation();
+      }
+      draw();
+    }, 16);
+    if (typeof fallTimer.unref === "function") fallTimer.unref();
+  }
+
+  function currentFallOverrides() {
+    if (!fallAnimation) return undefined;
+    const t = Math.max(0, Math.min(1, fallAnimation.frame / FALL_ANIMATION_FRAMES));
+    const eased = t * t; // falling accelerates
+    const mobiles = {};
+    for (const fall of fallAnimation.falls) {
+      const y = fall.fromY + (fall.toY - fall.fromY) * eased;
+      if (fall.id !== undefined) mobiles[fall.id] = { y, alive: true };
+      if (fall.slot !== undefined) mobiles[fall.slot] = { y, alive: true };
+    }
+    return { mobiles };
+  }
+
   function stopLocalTickTimer() {
     if (localTickTimer !== null) {
       clearInterval(localTickTimer);
@@ -676,7 +723,7 @@ export async function boot(options = {}) {
       return;
     }
     try {
-      lastRendered = buildRenderState(shell.getState());
+      lastRendered = buildRenderState(shell.getState(), currentFallOverrides());
       renderer.instance.render(lastRendered);
       lastRenderError = null;
     } catch (err) {
@@ -705,6 +752,12 @@ export async function boot(options = {}) {
         messages.push(message);
         shell.receive(message);
         publishConnection();
+        if (message?.type === "battle:damage" && Array.isArray(message.events)) {
+          const falls = message.events
+            .filter((event) => event?.type === "fall" && Array.isArray(event.falls))
+            .flatMap((event) => event.falls);
+          if (falls.length > 0) startFallAnimation(falls);
+        }
         if (message?.type === "turn:state") {
           // B82: a new turn (or a new active player) starts the turn window
           // again: reset the client's countdown to the full window.

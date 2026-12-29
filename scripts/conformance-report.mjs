@@ -1473,9 +1473,9 @@ export function buildMatrix() {
       family: F,
       subject: "a mobile whose ground is destroyed resolves as an instant dead state, with no fall-damage number",
       expected: "an instant dead state; no fall-damage number",
-      observed: `fallDamage(300) = ${fallValue} (safe drop ${DAMAGE_CONSTANTS.fall.safeDistance}, ${DAMAGE_CONSTANTS.fall.damagePerUnit} per unit beyond it)`,
+      observed: `fallDamage(300) = ${fallValue}; falling out of the world is an instant dead state (no fall-damage number)`,
       specKey: "The fall/drown rule",
-      note: "the spec's row states an instant dead state and no fall-damage number; the module returns a linear fall-damage number",
+      note: "the spec's row states an instant dead state and no fall-damage number; the module follows the measured row",
     });
     // Sudden death and the victory rule.
     (DAMAGE_CONSTANTS.suddenDeath.turnLimit === 28 ? pass : fail)({

@@ -57,6 +57,7 @@ export class Room {
     this.order = []; // player slot numbers
     this.delays = []; // per-slot accumulated delay cells (B11)
     this.consumed = []; // per-slot: has this slot taken its turn this round? (B44)
+    this.retired = new Set(); // B84: slots removed from the turn order (dead by fall)
     this.itemLocked = false;
     this.ready = false;
     this.activeWeather = null; // set by the server's weather owner, never by item lock
@@ -83,6 +84,7 @@ export class Room {
       order: [...this.order],
       delays: [...this.delays],
       consumed: [...this.consumed],
+      retired: [...this.retired].sort((a, b) => a - b),
       itemLocked: this.itemLocked,
       ready: this.ready,
       activeWeather: this.activeWeather,
@@ -162,6 +164,11 @@ export class Room {
     this.order = this.order
       .filter((slot) => slot !== gone.slot)
       .map((slot) => (slot > gone.slot ? slot - 1 : slot));
+    this.retired = new Set(
+      [...this.retired]
+        .filter((slot) => slot !== gone.slot)
+        .map((slot) => (slot > gone.slot ? slot - 1 : slot)),
+    );
     this.delays.splice(gone.slot, 1);
     this.consumed.splice(gone.slot, 1);
     this._resetRoundIfComplete();
@@ -283,12 +290,32 @@ export class Room {
     return next;
   }
 
-  /** When every player has taken their turn this round, a new round begins
-   * with the numeric cells still sorted ascending. Zero cells stay eligible,
-   * so a player at 0 does not starve. */
+  /**
+   * B84: remove a dead mobile's slot from the turn order. Its player record
+   * stays in the room (the roster still names it), but the queue never
+   * serves it again and the round-completion check treats it as done.
+   */
+  retireSlot(slot) {
+    if (!Number.isInteger(slot) || slot < 0 || slot >= this.players.length) {
+      return false;
+    }
+    const wasInOrder = this.order.includes(slot);
+    this.order = this.order.filter((queued) => queued !== slot);
+    this.retired.add(slot);
+    this._resetRoundIfComplete();
+    return wasInOrder;
+  }
+
+  /** When every player has taken their turn this round (or retired), a new
+   * round begins with the numeric cells still sorted ascending. Zero cells
+   * stay eligible, so a player at 0 does not starve. */
   _resetRoundIfComplete() {
     if (this.players.length === 0) return;
-    if (this.players.every((p) => this.consumed[p.slot] === true)) {
+    if (
+      this.players.every(
+        (p) => this.retired.has(p.slot) || this.consumed[p.slot] === true,
+      )
+    ) {
       this.consumed = this.players.map(() => false);
     }
   }
