@@ -27,11 +27,20 @@ import { defaultDbPath } from "./db.js";
 import { validateAim } from "../shared/aim.js";
 import { createProjectile, stepProjectile } from "../shared/ballistics.js";
 import {
+  DAMAGE_CONSTANTS,
+  applyDamage,
+  createCombatant,
+  isAlive,
+  shotDamage,
+  winnerOf,
+} from "../shared/damage.js";
+import {
   DEFAULT_MAP,
   assignSpawnPositions,
   carveCrater,
   createTerrain,
 } from "../shared/terrain.js";
+import { goldAwardFor } from "./meta.js";
 
 // ─────────────────────────────────────────────────────────────────────────
 // B33 — the WebSocket transport (RFC 6455, zero dependencies) and the live
@@ -374,6 +383,58 @@ export class GameServer {
     this.terrain = createTerrain();
     this.matchStarted = false;
     this.lastShot = null;
+    // B51: the server owns every combatant's HP/shield (shared/damage.js),
+    // the match result once it is decided, and the damage each player dealt.
+    this.combatants = new Map(); // player id -> combatant (shared/damage.js)
+    this.damageDealt = new Map(); // shooter player id -> damage dealt to opponents
+    this.matchEnded = false;
+    this.result = null;
+  }
+
+  /** The spawn placements for the room's current player count (deterministic). */
+  _placements() {
+    return assignSpawnPositions(
+      DEFAULT_MAP.id,
+      Math.max(1, this.room.players.length),
+      "ordered",
+      0,
+    ).placements;
+  }
+
+  /**
+   * Keep the combatant map aligned with the room. A player who joins mid-match
+   * (a reload) gets a fresh combatant from its mobile's table HP/shield; a
+   * player who left is removed; existing combatants keep their current HP.
+   */
+  _syncCombatants() {
+    const placements = this._placements();
+    const ids = new Set(this.room.players.map((player) => player.id));
+    for (const id of [...this.combatants.keys()]) {
+      if (!ids.has(id)) {
+        this.combatants.delete(id);
+        this.damageDealt.delete(id);
+      }
+    }
+    for (const player of this.room.players) {
+      const placement =
+        placements.find((p) => p.playerIndex === player.slot) ?? placements[0];
+      let combatant = this.combatants.get(player.id);
+      if (!combatant) {
+        combatant = createCombatant(player.typeId, {
+          id: player.id,
+          side: placement.side,
+          x: placement.x,
+          y: placement.y,
+        });
+        this.combatants.set(player.id, combatant);
+        if (!this.damageDealt.has(player.id)) this.damageDealt.set(player.id, 0);
+      } else {
+        // Slots can re-index after a departure; the spawn placement follows.
+        combatant.side = placement.side;
+        combatant.x = placement.x;
+        combatant.y = placement.y;
+      }
+    }
   }
 
   _normalizeFrame(frame) {
@@ -405,6 +466,9 @@ export class GameServer {
           displayName: message.displayName,
         });
         this.clients.set(clientId, player.slot);
+        // B51: a player who reconnects mid-match gets a combatant from its
+        // mobile's table HP/shield (a reload must not leave it without HP).
+        if (this.matchStarted && !this.matchEnded) this._syncCombatants();
         return { type: "room:join", player: { ...player } };
       }
       case "room:team": {
@@ -453,11 +517,22 @@ export class GameServer {
 
   /** Server-owned turn counter advance. No inbound message can call this. */
   advanceTurn() {
+    // B51: once the match is decided the turn queue has stopped.
+    if (this.matchEnded) return this.room.turn;
     return this.room.advanceTurn();
   }
 
   /** One server tick (room's per-tick re-sort + turn-window warning). */
   tick() {
+    // B51: once the match is declared, the queue stops ticking.
+    if (this.matchEnded) {
+      return {
+        warning: false,
+        windowTick: this.room.windowTick,
+        turnExpired: this.room.turnExpired,
+        stopped: true,
+      };
+    }
     return this.room.tick();
   }
 
@@ -473,10 +548,21 @@ export class GameServer {
 
   /** The authoritative room state as a valid s2c `turn:state` message. */
   stateMessage() {
-    const players = this.room.players.map((player) => ({
-      ...player,
-      delay: this.room.delays[player.slot] ?? 0,
-    }));
+    const players = this.room.players.map((player) => {
+      const combatant = this.combatants.get(player.id);
+      return {
+        ...player,
+        delay: this.room.delays[player.slot] ?? 0,
+        ...(combatant
+          ? {
+              hp: combatant.hp,
+              maxHp: combatant.maxHp,
+              shield: combatant.shield,
+              alive: combatant.alive,
+            }
+          : {}),
+      };
+    });
     return createMessage("turn:state", {
       turn: this.room.turn,
       activeSlot: this.activeSlot(),
@@ -508,13 +594,19 @@ export class GameServer {
   }
 
   /** Start the match when every player is ready: seed each delay cell from
-   * its mobile's baseDelay and re-sort the turn order by delay. */
+   * its mobile's baseDelay and re-sort the turn order by delay. Every player
+   * becomes a combatant with the table's HP/shield (shared/damage.js). */
   startMatch() {
     this.matchStarted = true;
+    this.matchEnded = false;
+    this.result = null;
+    this.combatants = new Map();
+    this.damageDealt = new Map();
     for (const player of this.room.players) {
       const mobile = mobileByTypeId(player.typeId);
       this.room.setDelay(player.id, mobile.baseDelay);
     }
+    this._syncCombatants();
     this.room.tick();
     return this.orderMessage();
   }
@@ -526,12 +618,7 @@ export class GameServer {
     validateAim(message.typeId, message.shot, message.angle);
 
     const cell = this.terrain.cellSize;
-    const placements = assignSpawnPositions(
-      DEFAULT_MAP.id,
-      Math.max(1, this.room.players.length),
-      "ordered",
-      0,
-    ).placements;
+    const placements = this._placements();
     const placement =
       placements.find((p) => p.playerIndex === player.slot) ?? placements[0];
     const launchX = placement.x;
@@ -616,19 +703,104 @@ export class GameServer {
     };
     this.lastShot = { clientId, ...outcome };
 
+    // B51: the blast hurts every living combatant inside the shared blast
+    // radius. The distance falloff, the two-component damage and the
+    // false-angle multiplier are shared/damage.js's rule (B15), never
+    // re-implemented here.
+    const hits = [];
+    let anyDeath = false;
+    for (const target of this.room.players) {
+      const combatant = this.combatants.get(target.id);
+      if (!combatant || !isAlive(combatant)) continue;
+      const distance = Math.hypot(
+        combatant.x - landing.x,
+        combatant.y - landing.y,
+      );
+      const amount = shotDamage(
+        message.typeId,
+        message.shot,
+        message.angle,
+        distance,
+      );
+      if (amount <= 0) continue;
+      const hpBefore = combatant.hp;
+      const shieldBefore = combatant.shield;
+      const applied = applyDamage(combatant, amount);
+      if (applied <= 0) continue;
+      // A player's score is the damage its shots dealt to opponents (ours;
+      // server-computed from the shared damage rule, never a client guess).
+      if (target.id !== clientId) {
+        this.damageDealt.set(
+          clientId,
+          (this.damageDealt.get(clientId) ?? 0) + applied,
+        );
+      }
+      const dead = !isAlive(combatant);
+      if (dead) anyDeath = true;
+      hits.push({
+        id: target.id,
+        slot: target.slot,
+        damage: applied,
+        hpBefore,
+        hpAfter: combatant.hp,
+        shieldBefore,
+        shieldAfter: combatant.shield,
+        dead,
+      });
+    }
+
     // The shot costs the table's delay (shotCost): deduct it from the
     // shooter's cell, saturating at 0 — never wrapping to 0xffffffff (B44).
     this.room.applyShotDelay(clientId, message.typeId, message.shot);
     this.advanceTurn();
     this.room.tick();
 
+    // B51: a death is the trigger to ask the shared victory rule who is
+    // last standing (shared/damage.js winnerOf). No result is emitted while
+    // more than one combatant lives.
+    const resultPayload = anyDeath ? this._decideWinner() : null;
+
+    const events = [
+      { type: "shot", ...outcome },
+      { type: "crater", ...crater },
+    ];
+    if (hits.length > 0) events.push({ type: "damage", hits });
+    if (resultPayload) events.push({ type: "result", ...resultPayload });
+
     return [
-      createMessage("battle:damage", {
-        events: [{ type: "shot", ...outcome }, { type: "crater", ...crater }],
-      }),
+      createMessage("battle:damage", { events }),
       this.orderMessage(),
       this.stateMessage(),
     ];
+  }
+
+  /**
+   * B51: declare the match winner. The rule is shared/damage.js `winnerOf`
+   * (last-standing; DAMAGE_CONSTANTS.victoryRule, spec.md §10 verdict ours)
+   * — called, never re-invented here. The result payload is the contract the
+   * results screen reads: winner, scores, goldEarned. The turn queue stops.
+   */
+  _decideWinner() {
+    const winner = winnerOf([...this.combatants.values()]);
+    if (!winner) return null;
+    const winnerPlayer = this.room.players.find(
+      (player) => player.id === winner.id,
+    );
+    if (!winnerPlayer) return null;
+    this.matchEnded = true;
+    this.room.order = []; // the turn queue stops
+    const payload = {
+      winner: winnerPlayer.displayName,
+      winnerId: winner.id,
+      scores: this.room.players.map((player) => ({
+        name: player.displayName,
+        score: Math.round(this.damageDealt.get(player.id) ?? 0),
+      })),
+      goldEarned: goldAwardFor("win"),
+      rule: DAMAGE_CONSTANTS.victoryRule,
+    };
+    this.result = payload;
+    return payload;
   }
 
   /**
@@ -645,6 +817,12 @@ export class GameServer {
     this.room.leave(clientId);
     if (this.room.players.length === 0) {
       this.matchStarted = false;
+      this.matchEnded = false;
+      this.result = null;
+      this.combatants.clear();
+      this.damageDealt.clear();
+    } else if (this.matchStarted) {
+      this._syncCombatants();
     }
     return [this.stateMessage()];
   }
@@ -658,6 +836,8 @@ export class GameServer {
    * connected. A malformed frame still closes the client (B33).
    */
   shotIsLegal(clientId, message) {
+    // B51: a decided match's turn queue has stopped — no further shot is legal.
+    if (this.matchEnded) return false;
     const active = this.room.players.find((p) => p.slot === this.activeSlot());
     if (!active || active.id !== clientId) return false;
     try {

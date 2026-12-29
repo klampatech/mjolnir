@@ -306,6 +306,7 @@ Bead ids are stable. `B0x` = infrastructure, `B1x`/`B2x` = logic, `B2x`–`B27` 
 | B46 | the scene comes alive | art | 2 | B24, B25, B36 |
 | B47 | the game plays and navigates 1:1 | art | 2 | B40, B43 |
 | B49 | online multiplayer | logic | 2 | B19, B44 |
+| B51 | the match declares a winner | logic | 2 | B20, B49 |
 
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.
