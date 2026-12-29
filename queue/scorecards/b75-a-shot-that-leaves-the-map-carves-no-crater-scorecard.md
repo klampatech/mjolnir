@@ -15,9 +15,9 @@ verify, not proof. A row that names a tool is checked WITH that tool.
 | 4 | a test fires a shot that is guaranteed to leave the map and asserts there is no crater and no damage | PASS | PASS — `tests/b75-shot-leaves-the-map.test.mjs` fires the guaranteed off-map shot (Sweep slot 1, angle 50, power 100, landing x 1281.43 past the 1280 px world) through the real `GameServer.handleIntent` shot path; with the opponent at the exit point it asserts no crater event, no crater on `lastShot`, no damage event, HP unchanged, and terrain untouched. The B49 live probe was updated so the off-map shot in its four-shot match expects no crater while in-bounds shots still share theirs. |
 | 5 | the gate is green | PASS | PASS — `./scripts/gate.sh` — GATE GREEN at branch head: unit suite 505/505, table invariants 36/36, spec layout, watchdog drift, law, syntax. |
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/195
+**Merge sha:** `395ef72c6b326830257f36c7beb1eb1055346555`
+**Verdict:** ☑ closed — criteria 1–5 PASS; `./scripts/gate.sh` green at PR head `10fd54fdf90fa571c732538dd98b2f568b6e73bb` (505/505); merged with a merge commit.
 
 ## Decisions taken
 
