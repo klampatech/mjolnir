@@ -17,9 +17,9 @@ verify, not proof. A row that names a tool is checked WITH that tool.
 | 6 | a screenshot of a live match shows two mobiles that a player can point at | PASS | The live 1280×720 screenshot was regenerated (`docs/playtest/battle.png`, 1280×720, >10 KB) and examined with the Read tool: both mobiles are ~100 px tall silhouettes with visible barrels, the HUD name plate is attached above the active Bastion, and the frame reads clearly. The image verdict is recorded YES (B88) in `docs/playtest/screenshot-verdicts.md`; the machine check in B88.4 captures and size-checks the PNG alongside the pixel metrics. |
 | 7 | the gate is green | PASS | `./scripts/gate.sh` — GATE GREEN, 533/533 unit tests plus table invariants, spec layout, watchdog drift, law and syntax. |
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** #210
+**Merge sha:** 205702fdd066098e107c2eeede1471b0abb06727
+**Verdict:** ☑ closed
 
 ## Decisions taken
 
