@@ -361,6 +361,12 @@ results screen) was re-proven in headless Chromium after B51 landed the
 server's `result` event, and `boot.js` now passes that payload into the
 mounted results screen.
 
+**B63 (the live wind) is closed** (2026-12-29): `server/server.js` owns a
+seeded per-turn wind through `shared/wind.js` (`initialWind` at match start,
+`advanceWind` each turn), transmits it in `turn:state.wind`, and passes it to
+`createProjectile`; the HUD renders the server's wind verbatim (proved live in
+Chromium by B43.2/B45.5 and by `tests/b63-wind.test.mjs`).
+
 **B62 (the live power adapter) is closed** (2026-12-29): `server/server.js`
 `resolveShot` converts the UI 0..100 percent through
 `nativePower(percent, forceMaxFor(typeId))` before `createProjectile`, so a

@@ -209,6 +209,7 @@ export function createShellState(overrides = {}) {
     turnCounter: 0,
     activeSlot: null,
     weatherMask: 0,
+    wind: { force: 0, angle: 0 },
     turnNotice: false,
     serverState: null,
     damageEvents: [],
@@ -258,6 +259,9 @@ export function applyServerMessage(state, message) {
       next.turnCounter = message.turn;
       next.activeSlot = message.activeSlot;
       next.weatherMask = message.weatherMask;
+      // B63: the wind is the server's per-turn state; the HUD renders it
+      // verbatim (never a client-side roll).
+      next.wind = message.wind ? clonePlain(message.wind) : { force: 0, angle: 0 };
       next.turnNotice = isTurnsRemainingNotice(message.turn, MATCH_TURN_LIMIT);
       break;
     }

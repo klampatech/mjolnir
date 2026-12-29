@@ -801,9 +801,12 @@ test("B45.7 the browser probe runs against the real servers, plays a shot and ca
       assert.equal(hud.turn, `Turn ${state.turn}`);
       assert.equal(hud.delayAttr, String(active.delay));
       assert.equal(hud.delay, String(active.delay), "the delay readout is the server's exact value");
-      assert.equal(hud.windForce, "0");
-      assert.equal(hud.windDirection, "calm");
-      assert.equal(hud.windSigned, "0");
+      // B63: the HUD renders the server's per-turn wind verbatim.
+      assert.ok(state.wind && Number.isInteger(state.wind.force) && Number.isInteger(state.wind.angle),
+        "the server's turn:state carries the wind");
+      assert.equal(hud.windForce, String(state.wind.force));
+      assert.equal(hud.windDirection, windDirection(state.wind));
+      assert.equal(hud.windSigned, String(signedWindForce(state.wind)));
       assert.equal(hud.hp, String(active.hp ?? activeRow.hp));
       assert.equal(hud.hpMax, String(activeRow.hp));
       assert.equal(hud.itemSlotsCount, "0");

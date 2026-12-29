@@ -119,6 +119,7 @@ const FIELD_TYPES = new Set([
   "integer",
   "integer[]",
   "boolean",
+  "object",
   "object[]",
 ]);
 
@@ -134,6 +135,8 @@ function checkFieldType(name, type, value) {
       return Array.isArray(value) && value.every((v) => Number.isInteger(v));
     case "boolean":
       return typeof value === "boolean";
+    case "object":
+      return value !== null && typeof value === "object" && !Array.isArray(value);
     case "object[]":
       return (
         Array.isArray(value) &&
@@ -212,6 +215,7 @@ const MESSAGE_DEFS = [
       order: "integer[]",
       players: "object[]",
       weatherMask: "integer",
+      wind: "object",
     }),
   }),
   Object.freeze({

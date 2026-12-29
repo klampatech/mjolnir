@@ -108,6 +108,7 @@ test("the client connects, sends room:join from shared/protocol.js on open, and 
       { id: "b", slot: 1, team: "tide", ready: false },
     ],
     weatherMask: 0,
+    wind: { force: 0, angle: 0 },
   });
   ws.onmessage({ data: encodeMessage(stateMsg) });
   assert.deepEqual(await connecting, stateMsg);
@@ -192,6 +193,7 @@ test("a client fire intent changes nothing until a server state message arrives"
       { id: "b", slot: 1, team: "tide", ready: true },
     ],
     weatherMask: 1 << 13,
+    wind: { force: 0, angle: 0 },
   });
   const after = shell.receive(serverMessage);
   assert.deepEqual(shell.renderedState(), serverMessage, "shown state is exactly the server message");
@@ -219,6 +221,7 @@ test("a room state message populates players, teams, ready flags and turn order;
       { id: "b", slot: 1, name: "Sable", team: "tide", ready: false },
     ],
     weatherMask: 0,
+    wind: { force: 0, angle: 0 },
   });
   const state = applyServerMessage(createShellState(), message);
   assert.deepEqual(state.players, message.players);
@@ -233,6 +236,7 @@ test("a room state message populates players, teams, ready flags and turn order;
     order: [1],
     players: [{ id: "b", slot: 1, name: "Sable", team: "tide", ready: true }],
     weatherMask: 0,
+    wind: { force: 0, angle: 0 },
   });
   const next = applyServerMessage(state, nextMessage);
   assert.equal(next.players.length, 1);
