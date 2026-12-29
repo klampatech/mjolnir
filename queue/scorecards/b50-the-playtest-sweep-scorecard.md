@@ -19,8 +19,8 @@ to verify, not proof. A row that names a tool is checked WITH that tool.
 
 **The gap being closed:** nothing goes to Kyle until a written matrix of every scenario is green in three real browsers, with the screenshots examined and said yes.
 
-**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/000
-**Merge sha:** `PENDING`
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/143
+**Merge sha:** `80650889392b9015d3e3e6f9eac9b288913bac88`
 **Verdict:** ☑ merged with a merge commit — criteria 1/3/5/6/7 PASS; criteria 2 and 4 FAIL-with-reason. The sweep now runs the whole 31-row matrix headlessly in Chromium, WebKit and Firefox and found the remaining genuine gaps; they are filed as B59–B65 alongside B52/B53, and their rows stay red until those beads land. B50 is **still split, not closed**: the hand-over bar does not fire on this state.
 
 ## Decisions taken
