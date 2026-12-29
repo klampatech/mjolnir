@@ -25,9 +25,9 @@ not alive; Kyle's art direction asked for "subtle animations, depth of
 field, stuff to really bring it to life with our simple palette."
 
 **Gate:** `./scripts/gate.sh` — PASS green (unit suite 344/344 incl. 14 B46 tests; table invariants 36/36; spec layout; watchdog drift; law; syntax; ~27 s normal load)
-**PR:** ☐ opened, url: (recorded after opening)
-**Merge sha:** ☐ pending
-**Verdict:** ☐ pending — recorded with the merge sha.
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/118
+**Merge sha:** `bd99c9827fee3b9e392eafb894c2451263e554f8`
+**Verdict:** ☑ closed — criteria 1–9 PASS; `./scripts/gate.sh` green at PR head `08f57dd2cda5a30c5d99d46c02daea0c487fe337` (344/344); merged with a merge commit.
 
 **Decisions taken:**
 - **The frame-loop is opt-in (`?anim=1`).** B33.6 (logic lane, closed) asserts the whole scenario run twice is byte-identical including the canvas `pixel_hash`; a default-on frame-loop would break it and B33 is not ours to touch. The loop (haze drift, glow breath, parallax crawl) runs only when the page opts in; B46's probe loads `?anim=1` and captures the two frames a second apart (C5). Every other probe (B33/B43/B45/B48) loads without it and renders B45's still frame — byte-identical runs preserved. The loop's clock is the `requestAnimationFrame` timestamp; the render path consults no clock/random literal (B24.57 passes).
