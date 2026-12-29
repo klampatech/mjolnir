@@ -323,6 +323,36 @@ step — do it deliberately, not by copying Crater Kings' wiring blindly.
 
 ---
 
+## 12a. Kyle's definition of done — the play bar (2026-12-28)
+
+*Added after Kyle played the build. This is the bar the work is aimed at,
+and it is stated in his words so nobody has to guess.*
+
+> *"for definition of done i'm expecting the game to play and navigate
+> basically 1:1 to gunbound, but have our art style. For the art style in
+> game, i assume we have more refinement planned for the background /
+> silhouette part? like lighting, parallax, more layers, subtle
+> animations, depth of field, stuff to really bring it to life with our
+> simple palette. For the UI in game, i'd expect it again, to be more or
+> less laid out like gunbounds. As for the UI menus out of the game, just
+> get something functional and i'll do a pass on it after we have the
+> game working."*
+
+Read as three separate bars:
+
+| Bar | What it means | Beads |
+|---|---|---|
+| **PLAY & NAVIGATE 1:1** | the path through the game is the original's path — title, lobby, room, battle, results — and every piece of information the original shows during a turn is reachable in ours | B47 |
+| **IN-GAME UI, THE ORIGINAL'S LAYOUT** | the battle frame's panels sit where the original puts them; the artwork is ours | B45 |
+| **THE SCENE COMES ALIVE** | parallax, more layers, atmospheric depth, consistent key light, subtle motion — all inside the SAME fifteen-colour palette | B46 |
+| **OUT-OF-GAME MENUS: FUNCTIONAL** | the title, store, settings, help, credits and account screens only have to WORK; Kyle does his own pass on them later | — |
+
+**What "1:1" does NOT mean here:** not the original's code, assets, names
+or pixels — it means the *behaviour and the arrangement* (legal-stance
+§2, §5). The layout is referenceable; the artwork is ours.
+
+---
+
 ## 13. The one-paragraph version, for anyone who skims
 
 Thor’s Hammer’s rules, faithfully reconstructed from its public decompilation and

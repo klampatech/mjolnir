@@ -42,6 +42,20 @@ is reconstructing. This bead is the visual gap, measured.
    bottom. The layout is referenceable (legal-stance §5 accepts HUD
    layouts); the artwork is ours (§2).
 
+   **MEASURE THE ORIGINAL BEFORE YOU BUILD OURS.** The reference screen is
+   at `~/Development/mjolnir-refs/GunBound-Decomp/` (outside the repo, per
+   legal-stance §3 — read it, never commit it). Put the battle frame's
+   layout down as a written map first: which panel sits in which corner,
+   what each shows, and what the player's eye is drawn to first. Then
+   build ours to that map.
+
+   **THE IN-GAME UI IS THE PRIORITY. THE OUT-OF-GAME MENUS ARE NOT.**
+   Kyle: *"As for the UI menus out of the game, just get something
+   functional and i'll do a pass on it after we have the game working."*
+   So: the title, store, settings, help, credits and account screens only
+   have to WORK. Do not spend this lane's hours making them pretty — the
+   in-game frame is what the definition of done is about.
+
 5. **The aim widget is two thin bars.** The original's gauges read as
    instruments: the angle is an arc with the damage band marked on it,
    the power is a segmented bar, and the true-angle band is the thing the
