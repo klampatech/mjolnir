@@ -21,9 +21,11 @@ import { createMessage } from "../shared/protocol.js";
 import { MATCH_TURN_LIMIT, isTurnsRemainingNotice } from "../shared/turn.js";
 import {
   DEFAULT_MAP,
+  MAP_BY_ID,
   assignSpawnPositions,
   carveCrater,
-  createTerrain,
+  createTerrainForMap,
+  surfaceYAtColumn,
 } from "../shared/terrain.js";
 
 // ------------------------------------------------------------------ B40: screens
@@ -271,6 +273,9 @@ export function applyServerMessage(state, message) {
       next.turnCounter = message.turn;
       next.activeSlot = message.activeSlot;
       next.weatherMask = message.weatherMask;
+      if (typeof message.mapId === "string" && MAP_BY_ID[message.mapId]) {
+        next.mapId = message.mapId;
+      }
       // B63: the wind is the server's per-turn state; the HUD renders it
       // verbatim (never a client-side roll).
       next.wind = message.wind ? clonePlain(message.wind) : { force: 0, angle: 0 };
@@ -366,14 +371,18 @@ export function renderedState(state) {
  * input; no DOM, no clock, no random source.
  */
 export function buildRenderState(state = {}) {
-  const terrain = state.terrain ?? createTerrain();
+  // B68: the renderer reads the selected map's seeded height profile (or the
+  // server's synced terrain when one has arrived), so picture and simulation
+  // agree.
+  const requestedStage = state.mapId ?? state.serverState?.mapId ?? DEFAULT_MAP.id;
+  const stage = MAP_BY_ID[requestedStage] ? requestedStage : DEFAULT_MAP.id;
+  const terrain = state.terrain ?? createTerrainForMap(stage);
   const heights = terrain.heights;
   const cellSize = terrain.cellSize;
   const players = Array.isArray(state.players) ? state.players : [];
   const placements =
     players.length > 0
-      ? assignSpawnPositions(DEFAULT_MAP.id, players.length, "ordered", 0)
-          .placements
+      ? assignSpawnPositions(stage, players.length, "ordered", 0).placements
       : [];
   const mobiles = players.map((player, index) => {
     const placement = placements[index % placements.length];
@@ -385,7 +394,7 @@ export function buildRenderState(state = {}) {
       id: player.id ?? String(player.slot),
       typeId: Number.isInteger(player.typeId) ? player.typeId : player.slot ?? 0,
       x: placement.x,
-      y: heights[col] * cellSize - 12,
+      y: surfaceYAtColumn(heights, col),
       facing: placement.side === "left" ? "right" : "left",
       seatColor: player.team === "tide" ? "#4DA6FF" : "#FF4D4D",
     };
@@ -412,7 +421,7 @@ export function buildRenderState(state = {}) {
     camera: { x: 0, y: 0 },
     progress: Math.max(0, Math.min(1, (state.turn ?? 0) / MATCH_TURN_LIMIT)),
     weather: state.weatherMask ?? 0,
-    stage: state.mapId ?? state.serverState?.mapId ?? DEFAULT_MAP.id,
+    stage,
     terrain: { heights },
     mobiles,
     projectiles: [],

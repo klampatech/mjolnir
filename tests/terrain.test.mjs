@@ -19,6 +19,7 @@ import {
   GRID_COLS,
   GRID_ROWS,
   MAPS,
+  MAP_BY_ID,
   NORMAL_MODE,
   SLOTS_PER_SIDE,
   SMALL_MODE,
@@ -35,6 +36,7 @@ import {
   serializeTerrain,
   spawnVariantFor,
   surfaceRowAt,
+  surfaceYAtColumn,
 } from "../shared/terrain.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -224,6 +226,8 @@ test("position assignment is deterministic given a seed; another seed changes ra
     const slot = sideSlots[placement.slotIndex];
     assert.ok(slot, `no slot ${placement.slotIndex} on ${placement.side}`);
     assert.ok(placement.x >= slot.x_min && placement.x <= slot.x_max);
-    assert.equal(placement.y, slot.y);
+    // B68: placements stand on the generated surface, not a free-floating slot y.
+    const col = Math.floor(placement.x / CELL_SIZE);
+    assert.equal(placement.y, surfaceYAtColumn(MAP_BY_ID.hollow.heights, col));
   }
 });
