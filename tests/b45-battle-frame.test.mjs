@@ -422,10 +422,14 @@ test("B45.3 the HUD is an instrument: tank panel, wind dial, turn order and aim 
 
   // Tank panel: portrait (the mobile's silhouette + accent), HP bar, delay
   // cells, item slots.
+  // B57: the old tank-panel placement moved into the design's power panel.
   const tank = findByAttr(root, "data-instrument", "tank-panel");
   assert.ok(tank, "tank panel rendered");
-  assert.equal(tank.style.left, "10px");
-  assert.equal(tank.style.bottom, "10px");
+  assert.equal(tank.style.left, "458px");
+  assert.equal(tank.style.top, "536px");
+  assert.equal(tank.style.width, "610px");
+  assert.equal(tank.style.height, "166px");
+  assert.equal(tank.attributes["data-panel"], "power");
   const portrait = findByAttr(tank, "data-role", "tank-portrait");
   assert.ok(portrait);
   assert.equal(portrait.attributes["data-type-id"], "5");
@@ -444,10 +448,13 @@ test("B45.3 the HUD is an instrument: tank panel, wind dial, turn order and aim 
   assert.equal(findByAttr(tank, "data-role", "item-slots").attributes["data-count"], "1");
 
   // Wind dial: signed force + direction, needle angle driven by the signed value.
+  // B57: the wind dial moves to the design's wind panel (540, 16) 200x90.
   const windPanel = findByAttr(root, "data-instrument", "wind-panel");
   assert.ok(windPanel);
-  assert.equal(windPanel.style.right, "10px");
-  assert.equal(windPanel.style.top, "10px");
+  assert.equal(windPanel.style.left, "540px");
+  assert.equal(windPanel.style.top, "16px");
+  assert.equal(windPanel.style.width, "200px");
+  assert.equal(windPanel.style.height, "90px");
   const gauge = findByAttr(windPanel, "data-element", "windGauge");
   assert.equal(gauge.attributes["data-force"], "9");
   assert.equal(gauge.attributes["data-direction"], "left");
@@ -458,8 +465,13 @@ test("B45.3 the HUD is an instrument: tank panel, wind dial, turn order and aim 
   assert.ok(findByAttr(windPanel, "data-role", "wind-needle").style.transform.includes("rotate("));
 
   // Turn order: each player with its bar; the server's order is used.
+  // B57: the turn order moves to the design's bottom-left panel.
   const orderPanel = findByAttr(root, "data-instrument", "turn-order");
   assert.ok(orderPanel);
+  assert.equal(orderPanel.style.left, "24px");
+  assert.equal(orderPanel.style.top, "536px");
+  assert.equal(orderPanel.style.width, "250px");
+  assert.equal(orderPanel.style.height, "166px");
   assert.ok(allText(orderPanel).includes("Turn order"));
   const rows = findAllByAttr(orderPanel, "data-role", "roster-player");
   assert.equal(rows.length, 2);
@@ -472,9 +484,18 @@ test("B45.3 the HUD is an instrument: tank panel, wind dial, turn order and aim 
   assert.equal(Number(bars[0].attributes["data-fraction"]).toFixed(3), (777 / 1000).toFixed(3));
 
   // Aim gauges along the bottom: the arc instrument, the segmented power bar, Fire.
+  // B57: the aim widget's elements live in the design's angle gauge
+  // (286, 536) 160x166 and power panel (458, 536) 610x166.
   const aimWrap = findByAttr(root, "data-element", "aimWidget");
-  assert.equal(aimWrap.style.left, "50%");
-  assert.equal(aimWrap.style.bottom, "10px");
+  assert.equal(aimWrap.style.left, "0px");
+  assert.equal(aimWrap.style.top, "0px");
+  const angleGauge = findByAttr(root, "data-panel", "angle-gauge");
+  assert.ok(angleGauge);
+  assert.equal(angleGauge.style.left, "286px");
+  assert.equal(angleGauge.style.top, "536px");
+  assert.equal(angleGauge.style.width, "160px");
+  assert.equal(angleGauge.style.height, "166px");
+  assert.equal(findByAttr(root, "data-panel", "power").style.left, "458px");
   const arc = findByAttr(aimWrap, "data-role", "angle-arc");
   assert.ok(arc, "angle arc instrument rendered");
   const band = findByAttr(aimWrap, "data-role", "arc-band");
@@ -705,23 +726,27 @@ test("B45.7 the browser probe runs against the real servers, plays a shot and ca
         assert.equal(pane.visible, true, `instrument pane ${key} is visible`);
         assert.equal(pane.insideCanvas, true, `instrument pane ${key} sits on the canvas frame`);
       }
-      // Arrangement: tank panel bottom-left, wind dial top-right, turn order
-      // right, aim gauges along the bottom.
-      const tank = hud.panels.tank;
-      const wind = hud.panels.wind;
-      const order = hud.panels.order;
-      const aim = hud.panels.aim;
-      assert.ok(tank && wind && order && aim);
-      assert.ok(tank.y + tank.h > hud.canvas.y + hud.canvas.h * 0.6, "tank panel is low in the frame");
-      assert.ok(tank.x < hud.canvas.x + hud.canvas.w * 0.2, "tank panel is left");
-      assert.ok(wind.x + wind.w > hud.canvas.x + hud.canvas.w * 0.85, "wind dial is on the right");
-      assert.ok(wind.y < hud.canvas.y + hud.canvas.h * 0.2, "wind dial is high");
-      assert.ok(order.x + order.w > hud.canvas.x + hud.canvas.w * 0.8, "turn order is on the right");
-      assert.ok(aim.y + aim.h > hud.canvas.y + hud.canvas.h * 0.85, "aim gauges are along the bottom");
-      assert.ok(
-        Math.abs((aim.x + aim.w / 2) - (hud.canvas.x + hud.canvas.w / 2)) <= 2,
-        "aim gauges are centred along the bottom",
-      );
+      // B57 design arrangement (the old tank-left/wind-right/order-right/
+      // aim-centred placement assertions moved here, not weakened):
+      // moon (24,16) 220x90, wind (540,16) 200x90, timer (1100,16) 156x90,
+      // turn order (24,536) 250x166, angle gauge (286,536) 160x166 and the
+      // power panel (458,536) 610x166 — all within 2px of the design boxes.
+      const near = (actual, expected, label) =>
+        assert.ok(Math.abs(actual - expected) <= 2, `${label}: ${actual} vs ${expected}`);
+      const { tank, wind, order, angle, power, moon, timer } = hud.panels;
+      assert.ok(tank && wind && order && angle && power && moon && timer, "all design panels rendered");
+      const box = (panel, x, y, w, h, label) => {
+        near(panel.x, hud.canvas.x + x, `${label}.x`);
+        near(panel.y, hud.canvas.y + y, `${label}.y`);
+        near(panel.w, w, `${label}.w`);
+        near(panel.h, h, `${label}.h`);
+      };
+      box(moon, 24, 16, 220, 90, "moon panel");
+      box(wind, 540, 16, 200, 90, "wind panel");
+      box(timer, 1100, 16, 156, 90, "timer panel");
+      box(order, 24, 536, 250, 166, "turn-order panel");
+      box(angle, 286, 536, 160, 166, "angle gauge");
+      box(power, 458, 536, 610, 166, "power panel");
 
       // Instrument details: portrait, delay cells, wind dial, roster bars.
       assert.equal(hud.panes.tankPortrait.text.length >= 0, true);

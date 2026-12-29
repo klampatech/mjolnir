@@ -153,8 +153,10 @@ def snapshot_hud(page):
             tank: '[data-instrument="tank-panel"]',
             wind: '[data-instrument="wind-panel"]',
             order: '[data-instrument="turn-order"]',
-            aim: '[data-element="aimWidget"]',
-            strip: '[data-instrument="turn-strip"]',
+            angle: '[data-panel="angle-gauge"]',
+            power: '[data-panel="power"]',
+            moon: '[data-panel="moon"]',
+            timer: '[data-panel="timer"]',
           };
           const panels = {};
           for (const [key, sel] of Object.entries(panelSelectors)) {
