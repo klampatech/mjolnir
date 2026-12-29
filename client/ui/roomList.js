@@ -286,8 +286,9 @@ export function createRoomListScreen(options = {}) {
 
         const row = doc.createElement("div");
         setStyle(row, "display", "flex");
+        setStyle(row, "alignItems", "center");
         setStyle(row, "justifyContent", "space-between");
-        setStyle(row, "gap", "12px");
+        setStyle(row, "gap", "10px");
         setStyle(row, "padding", "6px 0");
         setStyle(row, "borderBottomColor", resolve("ui.rule"));
         setStyle(row, "borderBottomStyle", "solid");
@@ -298,6 +299,7 @@ export function createRoomListScreen(options = {}) {
         setStyle(summary, "fontFamily", `var(--mjolnir-font-body, "${FONT_FAMILIES.body}")`);
         setStyle(summary, "fontSize", `var(${TYPE_SCALE_VARS.body})`);
         setStyle(summary, "color", resolve("design.sand"));
+        setStyle(summary, "marginRight", "auto");
         row.appendChild(summary);
 
         const stateEl = doc.createElement("span");
@@ -316,8 +318,10 @@ export function createRoomListScreen(options = {}) {
         setStyle(count, "color", resolve("design.sun"));
         stateEl.appendChild(count);
         row.appendChild(stateEl);
-        card.appendChild(row);
 
+        // B66: the Join control sits beside the count in the card's own
+        // flex row — never absolutely positioned over the text. The row is
+        // 370 px wide and the summary + count + Join leave room to spare.
         const join = joinButtons[index].render(doc);
         join.setAttribute("data-action", "join");
         join.setAttribute("data-room-id", id);
@@ -325,12 +329,11 @@ export function createRoomListScreen(options = {}) {
           join.setAttribute("disabled", "");
           join.setAttribute("aria-disabled", "true");
         }
-        setStyle(join, "position", "absolute");
-        setStyle(join, "right", "18px");
-        setStyle(join, "bottom", "8px");
+        setStyle(join, "flex", "0 0 auto");
         setStyle(join, "padding", "2px 10px");
         setStyle(join, "minHeight", "24px");
-        card.appendChild(join);
+        row.appendChild(join);
+        card.appendChild(row);
         root.appendChild(card);
       });
 
