@@ -25,7 +25,14 @@ refs/
 *.gme
 *.xfs
 
-# Playtest evidence — screenshots are evidence, not assets; committed only
-# when Kyle asks (B48). scripts/playtest.sh writes them here and never
-# commits them.
-docs/playtest/
+# Playtest evidence — screenshots are evidence, not assets. B48 kept the
+# captures untracked until asked; B50's hand-over bar explicitly asks for
+# the matrix, the four screenshot verdicts and the four evidence screenshots
+# to be committed. Other captures (e.g. after-shot.png) stay untracked.
+docs/playtest/*
+!docs/playtest/matrix.md
+!docs/playtest/screenshot-verdicts.md
+!docs/playtest/title.png
+!docs/playtest/room.png
+!docs/playtest/battle.png
+!docs/playtest/results.png
