@@ -83,6 +83,9 @@ export function createTitleScreen(options = {}) {
   const language = normalizeLanguage(options.language ?? options.settings?.language ?? "en");
   const t = (key, vars) => translate(language, key, vars);
   let creditsOpen = Boolean(options.creditsOpen);
+  // B52: when the browser refuses to let a hosted tab close itself, the
+  // client shows the documented exit notice instead.
+  const exited = Boolean(options.exited);
   let loginError = null;
   const inputEls = { playerId: null, password: null };
   const errorEls = { playerId: null, password: null };
@@ -274,6 +277,7 @@ export function createTitleScreen(options = {}) {
       setAttrs(root, {
         "data-thesis": "silhouettes-under-deep-sky",
         "data-credits-open": String(creditsOpen),
+        "data-exited": String(exited),
         "data-background-icon": BACKGROUND_ICON,
       });
       setStyle(root, "position", "relative");
@@ -429,6 +433,33 @@ export function createTitleScreen(options = {}) {
         );
         credits.appendChild(close);
         root.appendChild(credits);
+      }
+
+      // -- the exit notice (B52): the documented behaviour for a hosted
+      // tab, which the browser does not let a script close --
+      if (exited) {
+        const notice = doc.createElement("section");
+        notice.setAttribute("id", instance.id("exited"));
+        notice.setAttribute("data-exited", "true");
+        notice.setAttribute("data-panel", "exit-notice");
+        notice.setAttribute("role", "status");
+        cutPaper(notice);
+        place(notice, 380, 250, 520, 150);
+        setStyle(notice, "zIndex", "4");
+        const noticeTitle = doc.createElement("h2");
+        noticeTitle.setAttribute("id", instance.id("exited-title"));
+        noticeTitle.textContent = t("title.exitedTitle");
+        setStyle(noticeTitle, "margin", "0 0 8px");
+        setStyle(noticeTitle, "fontFamily", `var(--mjolnir-font-display, "${FONT_FAMILIES.display}")`);
+        setStyle(noticeTitle, "fontWeight", String(FONT_WEIGHTS.display));
+        setStyle(noticeTitle, "fontSize", `var(${TYPE_SCALE_VARS.panelTitle})`);
+        notice.appendChild(noticeTitle);
+        const noticeBody = doc.createElement("p");
+        noticeBody.setAttribute("id", instance.id("exited-body"));
+        noticeBody.textContent = t("title.exitedBody");
+        setTokenStyle(noticeBody, "color", "design.sand");
+        notice.appendChild(noticeBody);
+        root.appendChild(notice);
       }
 
       finalizeScreenRoot(root, budget);
