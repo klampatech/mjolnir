@@ -555,6 +555,31 @@ memory of how the last iteration got here.*
   proof lives in `tests/browser/b44_probe.py` + `tests/turn.test.mjs` (three real
   shots through the mounted Fire control, server-state/HUD equality every turn,
   zero console errors).
+- **The battle frame is the title composition re-framed, not a second art
+  direction (B45).** `client/render/canvas2d.js` now imports `SKY_BANDS`,
+  `TITLE_CLOUDS`, `TITLE_HAZE`, `TITLE_KEY_LIGHT` and `TITLE_SILHOUETTES` from
+  `art/src/title-art.js` and draws the five sky bands as `gradient` commands
+  (each band from its token to the next, the horizon band closing on the key
+  light), the title's cloud bands at their own haze opacities, the title's
+  shaped far/mid ridges with lit rims on layers 1/2 (`TITLE_BACKDROP_OFFSET =
+  -110` lifts them into the sky behind the playfield), and the title's haze
+  bands after their named layers. The terrain body is the heightmap's own
+  path; parallax layers ride the camera offset (×0.15 / ×0.4 / ×1.6) while
+  geometry stays static. The HUD (`client/ui/hud.js`) is a full-frame
+  pointer-transparent overlay (`client/ui/battle.js`): tank panel bottom-left
+  (portrait from `BY_TYPE_ID`, HP bar, 10 delay cells, item slots), wind dial
+  top-right (needle rotated by the signed force, ±80°), turn order right (the
+  server's `turnOrder`, each player with an HP bar), aim gauges bottom-centre.
+  The aim widget (`client/ui/aim.js`) renders the angle as an SVG arc with the
+  clamp and true-angle band marked (`arcPathFor`/`arcPoint`) and a ten-segment
+  power bar; an in-band vs out-of-band click differs visibly (marker colour,
+  band-state text/colour, arc-marker stroke). The HUD binds every server value
+  verbatim and computes nothing durable — proven by wrapping `sendIntent` and
+  asserting craters/shotResults/turn/HP/results/terrain are unchanged at send
+  and the rendered terrain deep-equals the server's heightmap after. The real
+  -browser proof lives in `tests/browser/b45_probe.py` +
+  `tests/b45-battle-frame.test.mjs` (13 tests; the probe fails, never skips,
+  when Chromium cannot launch).
 
 ## 2026-12-28 — bead 00j — the 1:1 spec, the tables, the unknowns, the law
 

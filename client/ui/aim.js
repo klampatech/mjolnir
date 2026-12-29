@@ -1,6 +1,7 @@
 // client/ui/aim.js
 //
-// Owned by: B26 — the aim widget (interactive aim/power/fire added by B43).
+// Owned by: B26 — the aim widget (interactive aim/power/fire added by B43;
+// instrument rendering added by B45).
 //
 // The widget shows BOTH bands of the mobile x shot, exactly as the table
 // states them (spec.md §3): the AIM CLAMP (what the mobile may be aimed
@@ -12,10 +13,11 @@
 // penalty, and the widget's "outside the band" state is unreachable for
 // that mobile x shot (it must not imply a penalty that does not exist).
 //
-// The native angle LUT resolves a velocity angle to a multiple of 3°
-// (adaptation); the UI still presents integer degrees (spec.md §3). The
-// widget displays the integer aim it is given and emits through
-// validateAim, so what it emits is exactly what the simulation accepts.
+// B45: the gauges read as instruments — the angle is an ARC with the
+// clamp and the true-angle band marked on it (plus the linear pointer
+// track beneath it), the power is a SEGMENTED bar, and an in-band click
+// is visibly different from an out-of-band one (the marker, the band
+// state and the arc marker change colour and text).
 //
 // B43: the pointer drives the angle (on the clamp track, clamped to the
 // mobile's clamp) and the power (0..100 on the power track); Fire builds a
@@ -38,6 +40,7 @@ import {
   validateAim,
 } from "../../shared/aim.js";
 import { createMessage } from "../../shared/protocol.js";
+import { resolve } from "../../art/src/palette.js";
 import {
   createInstance,
   deepFreeze,
@@ -50,6 +53,36 @@ import {
 
 const FULL_RANGE = 180; // the aim axis is 0..180 degrees (spec.md §3)
 export const POWER_RANGE = Object.freeze({ min: 0, max: 100 });
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+/** The arc instrument's local geometry (SVG user units = CSS px). */
+export const ARC_GEOMETRY = Object.freeze({ width: 300, height: 96, cx: 150, cy: 86, radius: 72 });
+
+function svgElement(doc, tag) {
+  if (typeof doc.createElementNS === "function") {
+    return doc.createElementNS(SVG_NS, tag);
+  }
+  return doc.createElement(tag);
+}
+
+/** The point on the upper semicircle for an aim angle (0 = left, 180 = right). */
+export function arcPoint(angle, radius = ARC_GEOMETRY.radius) {
+  const a = (Math.max(0, Math.min(FULL_RANGE, angle)) * Math.PI) / 180;
+  return [
+    ARC_GEOMETRY.cx - radius * Math.cos(a),
+    ARC_GEOMETRY.cy - radius * Math.sin(a),
+  ];
+}
+
+/** The SVG arc path spanning min..max degrees along the upper semicircle. */
+export function arcPathFor(min, max, radius = ARC_GEOMETRY.radius) {
+  const lo = Math.max(0, Math.min(FULL_RANGE, min));
+  const hi = Math.max(0, Math.min(FULL_RANGE, max));
+  const [x1, y1] = arcPoint(lo, radius);
+  const [x2, y2] = arcPoint(hi, radius);
+  const large = hi - lo > 180 ? 1 : 0;
+  return `M${x1.toFixed(3)} ${y1.toFixed(3)} A${radius} ${radius} 0 ${large} 1 ${x2.toFixed(3)} ${y2.toFixed(3)}`;
+}
 
 function percent(value) {
   return `${((value / FULL_RANGE) * 100).toFixed(4)}%`;
@@ -157,6 +190,8 @@ export function createAimWidget(options = {}) {
     clamp: "accent.neutral",
     band: "accent.heal",
     marker: "accent.danger",
+    inBand: "accent.heal",
+    outside: "accent.danger",
     text: "accent.neutral",
   });
 
@@ -164,24 +199,50 @@ export function createAimWidget(options = {}) {
     return isFalseAngle(mobile, shot, a) ? "outside true band" : "full damage";
   }
 
+  function markerColorFor(a) {
+    return !isFalseAngle(mobile, shot, a) ? tokens.inBand : tokens.outside;
+  }
+
   function refresh(a = currentAngle, p = currentPower) {
     if (!live) return;
     const inBand = !isFalseAngle(mobile, shot, a);
     const penalty = penaltyFor(mobile, shot, a);
+    const markerToken = markerColorFor(a);
     setAttrs(live.root, {
       "data-angle": String(a),
       "data-power": String(p),
       "data-in-band": String(inBand),
       "data-penalty": penalty,
+      "data-state": inBand ? "in-band" : "out-of-band",
       "aria-label": `aim ${a} degrees, power ${p}`,
     });
     live.readout.textContent = `${a}°`;
     live.bandState.textContent = bandStateFor(a);
+    setTokenStyle(live.bandState, "color", markerToken);
     setAttrs(live.marker, {
       "data-angle": String(a),
       "data-left": percent(a),
     });
     setStyle(live.marker, "left", percent(a));
+    setTokenStyle(live.marker, "backgroundColor", markerToken);
+    // The arc marker follows the same angle on the instrument arc.
+    const [mx, my] = arcPoint(a, ARC_GEOMETRY.radius - 3);
+    const [ix, iy] = arcPoint(a, ARC_GEOMETRY.radius - 15);
+    setAttrs(live.arcMarkerLine, {
+      "data-role": "arc-marker",
+      "data-angle": String(a),
+      "x1": ix.toFixed(3),
+      "y1": iy.toFixed(3),
+      "x2": mx.toFixed(3),
+      "y2": my.toFixed(3),
+      "stroke": resolve(markerToken),
+    });
+    setAttrs(live.arcMarkerDot, {
+      "data-angle": String(a),
+      "cx": mx.toFixed(3),
+      "cy": my.toFixed(3),
+      "fill": resolve(markerToken),
+    });
     live.powerReadout.textContent = `Power ${p}`;
     setAttrs(live.powerFill, {
       "data-role": "power-fill",
@@ -195,6 +256,11 @@ export function createAimWidget(options = {}) {
       "data-left": `${p}%`,
     });
     setStyle(live.powerMarker, "left", `${p}%`);
+    live.powerSegments.forEach((segment, index) => {
+      setAttrs(segment, {
+        "data-filled": String(index < Math.round(p / 10)),
+      });
+    });
   }
 
   function setAim(nextAngle, nextPower = currentPower) {
@@ -280,6 +346,7 @@ export function createAimWidget(options = {}) {
         "data-power": String(currentPower),
         "data-in-band": String(!isFalseAngle(mobile, shot, currentAngle)),
         "data-penalty": penaltyFor(mobile, shot, currentAngle),
+        "data-state": !isFalseAngle(mobile, shot, currentAngle) ? "in-band" : "out-of-band",
         "data-degenerate": String(degenerate),
         "data-rear-facing": String(rearFacing),
         role: "group",
@@ -303,22 +370,126 @@ export function createAimWidget(options = {}) {
         bandStateFor(currentAngle),
       );
       setAttrs(bandState, { "data-role": "band-state" });
-      setTokenStyle(bandState, "color", tokens.text);
+      setTokenStyle(bandState, "color", markerColorFor(currentAngle));
 
-      // The clamp track: the whole 0..180 axis, with the clamp segment
-      // highlighted and the true-angle band drawn inside it. Positions
-      // are exact percentages of the table values — no rounding of the
-      // values themselves.
+      // The angle ARC: the instrument the player reads. The clamp is
+      // marked on the arc, the true-angle band is a wider bright arc on
+      // top of it, and the pointer track spans the same 0..180 axis.
       const track = makeElement(target, "div", instance.id("track"));
-      setAttrs(track, { "data-role": "clamp-track" });
+      setAttrs(track, {
+        "data-role": "clamp-track",
+        "data-arc-min": "0",
+        "data-arc-max": "180",
+      });
       setTokenStyle(track, "backgroundColor", tokens.track);
       setStyle(track, "backgroundImage", "none");
       setStyle(track, "position", "relative");
-      setStyle(track, "width", "260px");
-      setStyle(track, "height", "18px");
+      setStyle(track, "width", `${ARC_GEOMETRY.width}px`);
+      setStyle(track, "height", `${ARC_GEOMETRY.height}px`);
       setStyle(track, "cursor", "pointer");
       setStyle(track, "touchAction", "none");
 
+      const arcSvg = svgElement(target, "svg");
+      setAttrs(arcSvg, {
+        viewBox: `0 0 ${ARC_GEOMETRY.width} ${ARC_GEOMETRY.height}`,
+        role: "img",
+        "aria-label": `angle arc ${clampBand.min} to ${clampBand.max} degrees, true band ${band.min} to ${band.max}`,
+        "data-role": "angle-arc",
+        "data-clamp-min": String(clampBand.min),
+        "data-clamp-max": String(clampBand.max),
+        "data-band-min": String(band.min),
+        "data-band-max": String(band.max),
+        "data-token": "fill.mid",
+      });
+      setStyle(arcSvg, "position", "absolute");
+      setStyle(arcSvg, "left", "0");
+      setStyle(arcSvg, "top", "0");
+      setStyle(arcSvg, "width", `${ARC_GEOMETRY.width}px`);
+      setStyle(arcSvg, "height", `${ARC_GEOMETRY.height}px`);
+
+      const arcTrack = svgElement(target, "path");
+      setAttrs(arcTrack, {
+        d: arcPathFor(0, FULL_RANGE),
+        fill: "none",
+        stroke: resolve("fill.mid"),
+        "stroke-width": "6",
+        "stroke-linecap": "round",
+        "data-role": "arc-track",
+      });
+      arcSvg.appendChild(arcTrack);
+
+      // The ticks every 30 degrees.
+      for (let deg = 0; deg <= FULL_RANGE; deg += 30) {
+        const [x1, y1] = arcPoint(deg, ARC_GEOMETRY.radius - 6);
+        const [x2, y2] = arcPoint(deg, ARC_GEOMETRY.radius + 6);
+        const tick = svgElement(target, "line");
+        setAttrs(tick, {
+          x1: x1.toFixed(3),
+          y1: y1.toFixed(3),
+          x2: x2.toFixed(3),
+          y2: y2.toFixed(3),
+          stroke: resolve("fill.mid"),
+          "stroke-width": "1",
+          "data-role": "arc-tick",
+          "data-angle": String(deg),
+        });
+        arcSvg.appendChild(tick);
+      }
+
+      const clampArc = svgElement(target, "path");
+      setAttrs(clampArc, {
+        d: arcPathFor(clampBand.min, clampBand.max),
+        fill: "none",
+        stroke: resolve(tokens.clamp),
+        "stroke-width": "5",
+        "stroke-linecap": "round",
+        "data-role": "arc-clamp",
+        "data-min": String(clampBand.min),
+        "data-max": String(clampBand.max),
+      });
+      arcSvg.appendChild(clampArc);
+
+      const bandArc = svgElement(target, "path");
+      setAttrs(bandArc, {
+        d: arcPathFor(band.min, band.max),
+        fill: "none",
+        stroke: resolve(tokens.band),
+        "stroke-width": "9",
+        "stroke-linecap": "round",
+        "data-role": "arc-band",
+        "data-min": String(band.min),
+        "data-max": String(band.max),
+        "data-token": tokens.band,
+      });
+      arcSvg.appendChild(bandArc);
+
+      const [amx, amy] = arcPoint(currentAngle, ARC_GEOMETRY.radius - 3);
+      const [aix, aiy] = arcPoint(currentAngle, ARC_GEOMETRY.radius - 15);
+      const arcMarkerLine = svgElement(target, "line");
+      setAttrs(arcMarkerLine, {
+        "data-role": "arc-marker",
+        "data-angle": String(currentAngle),
+        x1: aix.toFixed(3),
+        y1: aiy.toFixed(3),
+        x2: amx.toFixed(3),
+        y2: amy.toFixed(3),
+        stroke: resolve(markerColorFor(currentAngle)),
+        "stroke-width": "2",
+      });
+      arcSvg.appendChild(arcMarkerLine);
+      const arcMarkerDot = svgElement(target, "circle");
+      setAttrs(arcMarkerDot, {
+        "data-role": "arc-marker-dot",
+        "data-angle": String(currentAngle),
+        cx: amx.toFixed(3),
+        cy: amy.toFixed(3),
+        r: "4",
+        fill: resolve(markerColorFor(currentAngle)),
+      });
+      arcSvg.appendChild(arcMarkerDot);
+      track.appendChild(arcSvg);
+
+      // The linear clamp/band strips under the arc (same exact values).
       const clampSegment = makeElement(target, "div", instance.id("clamp"));
       setAttrs(clampSegment, {
         "data-role": "clamp",
@@ -331,8 +502,8 @@ export function createAimWidget(options = {}) {
       setStyle(clampSegment, "position", "absolute");
       setStyle(clampSegment, "left", percent(clampBand.min));
       setStyle(clampSegment, "width", percent(clampBand.max - clampBand.min));
-      setStyle(clampSegment, "top", "10px");
-      setStyle(clampSegment, "height", "4px");
+      setStyle(clampSegment, "top", "88px");
+      setStyle(clampSegment, "height", "3px");
 
       const bandSegment = makeElement(target, "div", instance.id("band"));
       setAttrs(bandSegment, {
@@ -346,17 +517,17 @@ export function createAimWidget(options = {}) {
       setStyle(bandSegment, "position", "absolute");
       setStyle(bandSegment, "left", percent(band.min));
       setStyle(bandSegment, "width", percent(band.max - band.min));
-      setStyle(bandSegment, "top", "4px");
-      setStyle(bandSegment, "height", "6px");
+      setStyle(bandSegment, "top", "92px");
+      setStyle(bandSegment, "height", "4px");
 
-      // The current-aim marker, at the integer angle.
+      // The current-aim marker on the linear strip, at the integer angle.
       const marker = makeElement(target, "div", instance.id("marker"));
       setAttrs(marker, {
         "data-role": "marker",
         "data-angle": String(currentAngle),
         "data-left": percent(currentAngle),
       });
-      setTokenStyle(marker, "backgroundColor", tokens.marker);
+      setTokenStyle(marker, "backgroundColor", markerColorFor(currentAngle));
       setStyle(marker, "position", "absolute");
       setStyle(marker, "left", percent(currentAngle));
       setStyle(marker, "top", "0");
@@ -370,7 +541,7 @@ export function createAimWidget(options = {}) {
       track.addEventListener("pointerdown", (e) => pointerAngle(e, track));
       track.addEventListener("click", (e) => pointerAngle(e, track));
 
-      // Power: 0..100, with the same pointer discipline as the aim track.
+      // Power: 0..100, a SEGMENTED bar with the same pointer discipline.
       const powerReadout = makeElement(
         target,
         "span",
@@ -385,11 +556,12 @@ export function createAimWidget(options = {}) {
         "data-role": "power-track",
         "data-min": String(POWER_RANGE.min),
         "data-max": String(POWER_RANGE.max),
+        "data-segments": "10",
       });
       setTokenStyle(powerTrack, "backgroundColor", tokens.track);
       setStyle(powerTrack, "backgroundImage", "none");
       setStyle(powerTrack, "position", "relative");
-      setStyle(powerTrack, "width", "260px");
+      setStyle(powerTrack, "width", `${ARC_GEOMETRY.width}px`);
       setStyle(powerTrack, "height", "18px");
       setStyle(powerTrack, "cursor", "pointer");
       setStyle(powerTrack, "touchAction", "none");
@@ -406,6 +578,30 @@ export function createAimWidget(options = {}) {
       setStyle(powerFill, "top", "4px");
       setStyle(powerFill, "height", "10px");
       setStyle(powerFill, "width", `${currentPower}%`);
+      powerTrack.appendChild(powerFill);
+
+      // The segment gaps: ten equal cells along the power bar.
+      const powerSegments = [];
+      for (let i = 0; i < 10; i += 1) {
+        const segment = makeElement(
+          target,
+          "div",
+          instance.id(`power-segment-${i}`),
+        );
+        setAttrs(segment, {
+          "data-role": "power-segment",
+          "data-index": String(i),
+          "data-filled": String(i < Math.round(currentPower / 10)),
+        });
+        setTokenStyle(segment, "backgroundColor", tokens.track);
+        setStyle(segment, "position", "absolute");
+        setStyle(segment, "left", `${i * 10}%`);
+        setStyle(segment, "top", "4px");
+        setStyle(segment, "width", "2px");
+        setStyle(segment, "height", "10px");
+        powerSegments.push(segment);
+        powerTrack.appendChild(segment);
+      }
 
       const powerMarker = makeElement(target, "div", instance.id("power-marker"));
       setAttrs(powerMarker, {
@@ -419,8 +615,6 @@ export function createAimWidget(options = {}) {
       setStyle(powerMarker, "top", "0");
       setStyle(powerMarker, "width", "2px");
       setStyle(powerMarker, "height", "18px");
-
-      powerTrack.appendChild(powerFill);
       powerTrack.appendChild(powerMarker);
       powerTrack.addEventListener("pointermove", (e) => pointerPower(e, powerTrack));
       powerTrack.addEventListener("pointerdown", (e) => pointerPower(e, powerTrack));
@@ -473,9 +667,12 @@ export function createAimWidget(options = {}) {
         readout,
         bandState,
         marker,
+        arcMarkerLine,
+        arcMarkerDot,
         powerReadout,
         powerFill,
         powerMarker,
+        powerSegments,
       };
       return root;
     },
