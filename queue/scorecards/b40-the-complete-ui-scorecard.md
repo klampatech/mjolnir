@@ -3,7 +3,7 @@
 **Bead:** `queue/b40-the-complete-ui.md`
 bead: B40
 **Lane:** art · **Tier:** 3 · **Depends on:** B26, B27, B28
-**Status:** closed — pending merge sha record
+**Status:** closed
 
 | # | Criterion | Status | Evidence |
 |---|---|---|---|
@@ -20,9 +20,9 @@ bead: B40
 | 11 | the gate is green | PASS | PASS — `./scripts/gate.sh` green at the branch head: unit suite 275 pass / 0 fail (incl. `tests/b40-complete-ui.test.mjs` 10/10), table invariants 36/36, spec layout, watchdog drift, law, syntax. |
 
 **Gate:** `./scripts/gate.sh` — PASS green (unit suite 275/275 incl. `tests/b40-complete-ui.test.mjs` 10/10; table invariants 36/36; spec layout; watchdog drift; law; syntax)
-**PR:** ☐ opened, url: (recorded after opening)
-**Merge sha:** ☐ pending
-**Verdict:** ☐ pending — recorded with the merge sha.
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/91
+**Merge sha:** `b2a46769f18e15bbb661e71fbdb52a2f78be0225`
+**Verdict:** ☑ closed — criteria 1–10 PASS (criterion 3's rendered-thesis half MANUAL, not claimed) and 11 PASS; `./scripts/gate.sh` green at PR head `2079950358d7529eb3cb8f11bce288dcad5d69d7`; merged with a merge commit.
 
 **Decisions taken:**
 - **The results payload rides in `battle:damage`'s open events array.** B19 fixes the protocol at exactly ten messages, so no new message type was invented: the server's result payload is a typed `result` event alongside `shot`/`crater`/`terrain`, and `applyServerMessage` captures it verbatim into `shellState.serverResult`. `results.js` reads only that payload (`winner`, `scores`/`score`, `goldEarned`/`cashEarned`, accepting `gold`/`cash` aliases) and renders `—` for missing fields; it never computes from local events. Server notices ride the same events array as typed `notice` entries and are appended in arrival order.
