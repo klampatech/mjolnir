@@ -323,8 +323,8 @@ and `B4x`–`B5x` = art, `B3x` = research, `B5x`+ = the new UI design.
 | B57 | the battle HUD in the new design | art | 2 | B54, B45, B26, B47 |
 | B58 | the battle scene in the new design | art | 2 | B54, B24, B34, B35, B36, B46 |
 | B59 | the title menu overflows its panel | art | 2 | B55 |
-| B60 | help close does not return to the title | client | 2 | B40, B47 |
-| B61 | credits never opens | client | 2 | B40, B55 |
+| B60 | help close does not return to the title | art | 2 | B40, B47 |
+| B61 | credits never opens | art | 2 | B40, B55 |
 | B62 | the live power is a percent, not native P | logic | 2 | B13, B49 |
 | B63 | the wind never changes between turns | logic | 2 | B16, B49 |
 | B64 | the live room issues no items | logic | 2 | B18, B22, B49 |

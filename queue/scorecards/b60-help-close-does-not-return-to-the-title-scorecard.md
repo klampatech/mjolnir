@@ -2,7 +2,7 @@
 
 **Bead:** `queue/b60-help-close-does-not-return-to-the-title.md`
 bead: B60
-**Lane:** client · **Filed by:** B50 (the playtest sweep)
+**Lane:** art · **Filed by:** B50 (the playtest sweep)
 
 | # | Criterion | Status | Evidence |
 |---|---|---|---|

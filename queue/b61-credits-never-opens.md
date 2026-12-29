@@ -1,6 +1,6 @@
 # B61 — the Credits panel never opens
 
-**Lane:** client · **Tier:** 2 · **Depends on:** B40 (complete UI), B55 (title screen)
+**Lane:** art · **Tier:** 2 · **Depends on:** B40 (complete UI), B55 (title screen)
 **Scorecard:** `queue/scorecards/b61-credits-never-opens-scorecard.md`
 **Filed by:** B50 (the playtest sweep) — a genuine flow gap found by the sweep.
 
