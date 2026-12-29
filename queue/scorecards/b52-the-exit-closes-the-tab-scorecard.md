@@ -16,8 +16,8 @@ to verify, not proof. A row that names a tool is checked WITH that tool.
 **The gap being closed:** the title `exit` menu item emits `onExit` with no registered handler (`client/boot.js`), so Exit does nothing (B50 #6).
 
 **Gate:** `./scripts/gate.sh` — GATE GREEN (446/446 tests)
-**PR:** —
-**Merge sha:** —
+**PR:** #163
+**Merge sha:** `ed8586dd1ad91c9b461f84d12a67577a9fdbc56b`
 **Verdict:** PASS — all 3 criteria met.
 
 ## Decisions taken
