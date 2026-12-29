@@ -23,6 +23,6 @@ to verify, not proof. A row that names a tool is checked WITH that tool.
 - **Post-loss input is a named refusal, never an unhandled error.** `boot.js` wraps `onFire`'s `sendIntent` in the same try/catch as `onIntent`, recording `__mjolnirIntentError`; a Fire click after the loss reports `"not connected"` with zero page/console errors.
 - **B50's matrix row 23 is infra-owned evidence and was not edited here.** The sweep's restart check accepts a notice overlay or `connection === "error"`; the client now mounts `[data-overlay="notice"]` and reports `disconnected`, so the infra sweep rerun can mark row 23 PASS.
 
-**PR:** ☑ merged — pending
-**Merge sha:** pending
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/162
+**Merge sha:** `3b5a4ad8b296d0498c06271bf0e3ed5a335fc481`
 **Verdict:** ☑ all criteria PASS; B53 closed.
