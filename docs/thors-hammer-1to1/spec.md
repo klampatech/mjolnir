@@ -2,6 +2,54 @@
 
 *Version 1. 2026-12-28. This is the contract the code implements.*
 
+## The target ruleset — decided 2026-12-28
+
+**We reconstruct the Softnyx Korean *Thor's Hammer* era of roughly
+2003–2004** — the classic *겜분노* ruleset, the one the community's own
+guides of that era describe and the one everybody remembers. Not the later
+World Champion balance, and not the Western reskins (*GunBound Revolution*,
+*GunBound Europe*) — those are the same game re-skinned and re-balanced
+later, and "later" is not "more authentic".
+
+**It is not a preference. It is the client we already have.** Every number
+in this spec comes from **one** artefact set: the decompiled `GunBound.gme`
+(SHA-256 `4af6283d…`) and the `characterdata.dat` / `itemdata.dat` /
+`stage.dat` that ship beside it. That is the whole point — one binary, one
+set of data files, so every value is traceable to a single source and a
+cross-check is possible.
+
+**The roster confirms it.** Our decoded sixteen — Armor, Mage, Nak, Trico,
+Bigfoot, Boomer, Raon, Lightning, JD, ASate, Ice, Turtle, Grub, Dragon,
+Knight, Aduka — is **character-for-character the roster the community's own
+2004 guide lists** (*GunBound FAQ*, GameFAQs, v1.2, August 2004, whose bot
+sections run "Armor, Mage, Nak, Trico, Bigfoot, Boomer, Raon, Lightning,
+JD, Asate, Ice, Turtle, Grub, Aduka, Dragon, Knight"). The guide is a
+fan document, so it is not evidence of a *number*; it is evidence of
+*which era* — and it agrees with our binary.
+
+**And the server that matches this client is identifiable.** The leaked
+server files are catalogued by build date, and `GunBoundServer2.exe`
+(built **2003-12-01**) is documented as supporting "a range of Thor's
+Hammer versions" whose window "came from around 252 GIS Thor's Hammer and
+ends right after Aduka got updated" — the roster ending in Aduka is
+*ours*. The "Season 1" (2006) and "Season 2" (2007) server binaries
+belong to the later Western World Champion clients. **So if exactly one
+server binary is decompiled, it should be `GunBoundServer2.exe`.**
+
+**What this decides.** The ruleset's *shape* — turn order by delay, the
+three shot types, the delay economy, wind, weather, the item set, terrain
+destruction — is stable across every version, and we take it from the
+binary. The *balance* is the era's, and the era's balance is the one in
+our data files. Where a later version's numbers are known, they are
+recorded as the later version's, not ours.
+
+**What it does not decide.** U2 — the server's own endgame rules (sudden
+death's threshold, the turn limit, the escalation, the gold awards, the
+item-lock timing) — is still **adaptation**. Those live in the server, not
+in the client, and our only source so far is a third-party reimplementation.
+The target ruleset is now named, which is what makes the triangulation
+honest: we are reconstructing *this* game's rules, and we say which game's.
+
 ## How to read a line
 
 Every rule is one row. Four columns:
