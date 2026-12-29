@@ -240,25 +240,36 @@ test("B49: two clients share a room, alternate turns, share the shot, refuse for
       assert.equal(step.fired_from_slot, step.active_slot, "the firing page is the active player");
     }
 
-    // Criterion 3: the shot is shared — both browsers show the crater,
-    // the damage and the advanced turn, from the server's messages.
+    // Criterion 3: the shot is shared — both browsers show the shot result
+    // and the advanced turn from the server's messages; a crater is shared
+    // when the shot landed in bounds (B75: an off-map shot carves none).
+    let expectedCraters = 0;
     for (const step of report.steps) {
       for (const [key, state] of [
         ["page1", step.state_after_page1],
         ["page2", step.state_after_page2],
       ]) {
         assert.equal(state.turn, step.shot, `${key}: the server's turn counter advanced`);
-        assert.equal(state.craters, step.shot, `${key}: the crater is shared`);
         assert.equal(state.shotResults, step.shot, `${key}: the shot result is shared`);
-        assert.ok(
-          state.lastDamage && state.lastDamage.events.some((e) => e.type === "shot"),
-          `${key}: the server's shot event arrived`,
-        );
-        assert.ok(
-          state.lastDamage && state.lastDamage.events.some((e) => e.type === "crater"),
-          `${key}: the server's crater event arrived`,
-        );
+        const shotEvent = state.lastDamage?.events?.find((e) => e.type === "shot");
+        assert.ok(shotEvent, `${key}: the server's shot event arrived`);
+        const crash = state.lastDamage.events.find((e) => e.type === "crater");
+        if (shotEvent.landing.outOfBounds === true) {
+          assert.ok(!crash, `${key}: an out-of-bounds shot carves no crater`);
+        } else {
+          assert.ok(crash, `${key}: the server's crater event arrived`);
+        }
         assert.equal(state.connection, "connected", `${key}: still connected`);
+      }
+      const shotEvent = step.state_after_page1.lastDamage?.events?.find(
+        (e) => e.type === "shot",
+      );
+      if (shotEvent.landing.outOfBounds !== true) expectedCraters += 1;
+      for (const [key, state] of [
+        ["page1", step.state_after_page1],
+        ["page2", step.state_after_page2],
+      ]) {
+        assert.equal(state.craters, expectedCraters, `${key}: the craters are shared`);
       }
     }
 
@@ -291,8 +302,8 @@ test("B49: two clients share a room, alternate turns, share the shot, refuse for
       "the server's turn advanced after the commit",
     );
     assert.ok(
-      report.authority.committed.craters > wrap.sync.craters,
-      "the crater appeared only after the server's event",
+      report.authority.committed.shotResults > wrap.sync.shotResults,
+      "the shot result appeared only after the server's event",
     );
 
     // Criterion 7: a reload is survivable — the reloaded client comes

@@ -289,8 +289,7 @@ def run_scenario(browser, url):
         for page in (page1, page2):
             page.wait_for_function(
                 "() => { const s = window.__mjolnir.shell.getState();"
-                " return s.turn >= 1 && s.shotResults.length >= 1 &&"
-                " s.craters.length >= 1; }",
+                " return s.turn >= 1 && s.shotResults.length >= 1; }",
                 timeout=15000,
             )
         page1.wait_for_timeout(150)

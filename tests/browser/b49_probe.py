@@ -207,7 +207,6 @@ def run_scenario(browser, url):
                     "() => { const s = window.__mjolnir.shell.getState();"
                     " const ms = window.__mjolnir.messages;"
                     f" return s.turn >= {shot_number} &&"
-                    f" s.craters.length >= {shot_number} &&"
                     f" s.shotResults.length >= {shot_number} &&"
                     f" ms.some(m => m.type === 'turn:state' && m.turn >= {shot_number}); }}",
                     timeout=15000,

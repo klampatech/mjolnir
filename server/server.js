@@ -947,6 +947,10 @@ export class GameServer {
       wind: { force: this.wind.force, angle: this.wind.angle },
     });
 
+    // B75: a shot that leaves the world is a MISS — it is recorded as
+    // out-of-bounds (its exit point is still on the shot event) and it does
+    // not carve a crater, move the terrain or deal blast damage. Only a
+    // shot that hit the terrain inside the world carves at its surface.
     let landing = null;
     const maxTicks = 4000;
     for (let i = 0; i < maxTicks; i += 1) {
@@ -955,43 +959,42 @@ export class GameServer {
       const py = projectile.position.y / 256;
       const c = Math.floor(px / cell);
       const r = Math.floor(py / cell);
-      if (c < 0 || c >= this.terrain.cols) {
-        landing = {
-          x: px,
-          y: py,
-          col: Math.max(0, Math.min(this.terrain.cols - 1, c)),
-          row: Math.max(0, Math.min(this.terrain.rows - 1, r)),
-        };
-        break;
-      }
-      if (r >= this.terrain.rows) {
-        landing = { x: px, y: py, col: c, row: this.terrain.rows - 1 };
+      if (c < 0 || c >= this.terrain.cols || r >= this.terrain.rows) {
+        landing = { x: px, y: py, col: c, row: r, outOfBounds: true };
         break;
       }
       if (r >= this.terrain.heights[c]) {
-        landing = { x: px, y: py, col: c, row: r };
+        landing = { x: px, y: py, col: c, row: r, outOfBounds: false };
         break;
       }
     }
     if (!landing) {
       const px = projectile.position.x / 256;
       const py = projectile.position.y / 256;
-      landing = {
-        x: px,
-        y: py,
-        col: Math.max(0, Math.min(this.terrain.cols - 1, Math.floor(px / cell))),
-        row: Math.max(0, Math.min(this.terrain.rows - 1, Math.floor(py / cell))),
-      };
+      const c = Math.floor(px / cell);
+      const r = Math.floor(py / cell);
+      const outOfBounds =
+        c < 0 || c >= this.terrain.cols || r >= this.terrain.rows;
+      landing = { x: px, y: py, col: c, row: r, outOfBounds };
     }
 
     const seed = this.room.turn;
-    const crater = {
-      col: landing.col,
-      row: landing.row,
-      radius: CRATER_RADIUS,
-      seed,
-    };
-    carveCrater(this.terrain, { col: crater.col, row: crater.row }, crater.radius, seed);
+    const crater = landing.outOfBounds
+      ? null
+      : {
+          col: landing.col,
+          row: landing.row,
+          radius: CRATER_RADIUS,
+          seed,
+        };
+    if (crater) {
+      carveCrater(
+        this.terrain,
+        { col: crater.col, row: crater.row },
+        crater.radius,
+        seed,
+      );
+    }
 
     const outcome = {
       typeId: message.typeId,
@@ -1001,12 +1004,8 @@ export class GameServer {
       itemId: message.itemId ?? null,
       nativePower: power,
       launch: { x: launchX, y: launchY },
-      landing: {
-        x: landing.x,
-        y: landing.y,
-        col: landing.col,
-        row: landing.row,
-      },
+      landing: { ...landing },
+      outOfBounds: landing.outOfBounds,
       ticks: projectile.ticks,
       timeSeconds: projectile.timeSeconds,
       crater,
@@ -1016,50 +1015,52 @@ export class GameServer {
     // B51: the blast hurts every living combatant inside the shared blast
     // radius. The distance falloff, the two-component damage and the
     // false-angle multiplier are shared/damage.js's rule (B15), never
-    // re-implemented here.
+    // re-implemented here. B75: an out-of-bounds shot deals no damage.
     const hits = [];
     let anyDeath = false;
-    for (const target of this.room.players) {
-      const combatant = this.combatants.get(target.id);
-      if (!combatant || !isAlive(combatant)) continue;
-      const distance = Math.hypot(
-        combatant.x - landing.x,
-        combatant.y - landing.y,
-      );
-      let amount = shotDamage(
-        message.typeId,
-        message.shot,
-        message.angle,
-        distance,
-      );
-      if (itemEffect.damageBonusFraction > 0) {
-        amount *= 1 + itemEffect.damageBonusFraction;
-      }
-      if (amount <= 0) continue;
-      const hpBefore = combatant.hp;
-      const shieldBefore = combatant.shield;
-      const applied = applyDamage(combatant, amount);
-      if (applied <= 0) continue;
-      // A player's score is the damage its shots dealt to opponents (ours;
-      // server-computed from the shared damage rule, never a client guess).
-      if (target.id !== clientId) {
-        this.damageDealt.set(
-          clientId,
-          (this.damageDealt.get(clientId) ?? 0) + applied,
+    if (!landing.outOfBounds) {
+      for (const target of this.room.players) {
+        const combatant = this.combatants.get(target.id);
+        if (!combatant || !isAlive(combatant)) continue;
+        const distance = Math.hypot(
+          combatant.x - landing.x,
+          combatant.y - landing.y,
         );
+        let amount = shotDamage(
+          message.typeId,
+          message.shot,
+          message.angle,
+          distance,
+        );
+        if (itemEffect.damageBonusFraction > 0) {
+          amount *= 1 + itemEffect.damageBonusFraction;
+        }
+        if (amount <= 0) continue;
+        const hpBefore = combatant.hp;
+        const shieldBefore = combatant.shield;
+        const applied = applyDamage(combatant, amount);
+        if (applied <= 0) continue;
+        // A player's score is the damage its shots dealt to opponents (ours;
+        // server-computed from the shared damage rule, never a client guess).
+        if (target.id !== clientId) {
+          this.damageDealt.set(
+            clientId,
+            (this.damageDealt.get(clientId) ?? 0) + applied,
+          );
+        }
+        const dead = !isAlive(combatant);
+        if (dead) anyDeath = true;
+        hits.push({
+          id: target.id,
+          slot: target.slot,
+          damage: applied,
+          hpBefore,
+          hpAfter: combatant.hp,
+          shieldBefore,
+          shieldAfter: combatant.shield,
+          dead,
+        });
       }
-      const dead = !isAlive(combatant);
-      if (dead) anyDeath = true;
-      hits.push({
-        id: target.id,
-        slot: target.slot,
-        damage: applied,
-        hpBefore,
-        hpAfter: combatant.hp,
-        shieldBefore,
-        shieldAfter: combatant.shield,
-        dead,
-      });
     }
 
     // The shot costs the table's delay (shotCost) plus the used item's
@@ -1077,10 +1078,8 @@ export class GameServer {
     // more than one combatant lives.
     const resultPayload = anyDeath ? this._decideWinner() : null;
 
-    const events = [
-      { type: "shot", ...outcome },
-      { type: "crater", ...crater },
-    ];
+    const events = [{ type: "shot", ...outcome }];
+    if (crater) events.push({ type: "crater", ...crater });
     if (hits.length > 0) events.push({ type: "damage", hits });
     if (resultPayload) events.push({ type: "result", ...resultPayload });
 
