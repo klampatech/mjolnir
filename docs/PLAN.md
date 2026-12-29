@@ -329,7 +329,7 @@ the mockups themselves are in `docs/design/mockups/`. B54 builds the system
 (the palette, the type, the cut-paper panel, the menu background, the inverted
 drop shadow) and is closed; B55 (the out-of-match screens) is closed; B56 (the
 shop, results and settings) is closed; B57 (the battle HUD) is closed; B58
-applies the system to the battle scene.
+(the battle scene) is closed — B54–B58 are all closed.
 
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.

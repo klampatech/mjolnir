@@ -280,11 +280,12 @@ export function validateSources(
   }
 
   if (requireAllTokens) {
-    // The design and ui categories are the interface palette (B54): they are
-    // consumed by client/styles.css and art/src/ui, not by the vector art
-    // sources. Every scene token (sky/fill/accent) must still be referenced
-    // by a vector source, so an unused art token stays an error.
-    const UI_CATEGORIES = new Set(["design", "ui"]);
+    // The design and ui categories are the interface palette (B54); the
+    // scene category is the battle scene's ink/keylight set (B58). They are
+    // consumed by client/styles.css, art/src/ui and client/render, not by
+    // the vector art sources. Every scene token (sky/fill/accent) must still
+    // be referenced by a vector source, so an unused art token stays an error.
+    const UI_CATEGORIES = new Set(["design", "ui", "scene"]);
     for (const token of Object.keys(tokens).sort()) {
       if (UI_CATEGORIES.has(token.split(".")[0])) continue;
       if (!referenced.has(token)) {

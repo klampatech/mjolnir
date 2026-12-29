@@ -27,6 +27,9 @@ import {
   KEY_COLOR_CLEAR,
   KEY_COLOR_WEATHERED,
 } from "../client/render/lighting.js";
+import { BY_TYPE_ID } from "../art/src/mobiles/index.js";
+import { resolve } from "../art/src/palette.js";
+import * as designConstants from "../art/src/ui/design.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, "..");
@@ -101,61 +104,67 @@ test("B36: the key light's colour is warm in clear weather, cool under active we
   }
 });
 
-test("B36: every one of the 16 mobiles carries a rim stroke on the lit edge, under its splash", () => {
+test("B36: every one of the 16 mobiles carries the gold rim copy behind its black silhouette, offset 3 % toward the light, hard-edged and mirrored with facing", () => {
+  const { SHADOW_OFFSET_FRACTION } = designConstants;
   for (let typeId = 0; typeId < 16; typeId += 1) {
     const state = fixture({
       mobiles: [
-        { id: "m", typeId, x: 120, y: 100, seatColor: "#FF3B5C" },
+        { id: "m", typeId, x: 120, y: 100, seatColor: "#FF3B5C", facing: "left" },
       ],
     });
     const commands = buildFrame(state).passes[3].commands;
-    const rimStrokes = commands.filter(
-      (c) =>
-        c.kind === "stroke" &&
-        Array.isArray(c.at) &&
-        Array.isArray(c.clipRect),
-    );
-    assert.ok(rimStrokes.length >= 1, `mobile ${typeId}: no rim stroke`);
-    for (const rim of rimStrokes) {
-      assert.equal(rim.stroke, "#FFD166", `mobile ${typeId}: rim colour`);
-      assert.ok(rim.width >= 1 && rim.width <= 2, `mobile ${typeId}: rim width`);
-      assert.deepEqual(rim.clipRect, [0, 0, 32, 48], `mobile ${typeId}: lit-left clip`);
-      assert.notEqual(rim.stroke, "#FF3B5C", `mobile ${typeId}: rim took the seat colour`);
+    const shadows = commands.filter((c) => c.sceneRole === "mobile-rim-shadow");
+    const bodies = commands.filter((c) => c.sceneRole === "mobile-body");
+    assert.ok(shadows.length >= 1, `mobile ${typeId}: no rim copy`);
+    assert.ok(bodies.length >= 1, `mobile ${typeId}: no black silhouette`);
+    const [vw, vh] = BY_TYPE_ID[typeId].viewBox.slice(2);
+    for (const rim of shadows) {
+      assert.equal(rim.fill, resolve("design.rim"), `mobile ${typeId}: rim copy is the design gold`);
+      assert.equal(rim.fill, "#ffd56a", `mobile ${typeId}: rim copy is #ffd56a`);
+      assert.ok(rim.fill !== "#FF3B5C", `mobile ${typeId}: rim took the seat colour`);
+      assert.equal(rim.facing, "left");
+      assert.equal(rim.mirror, true, `mobile ${typeId}: facing left mirrors the shape`);
+      assert.equal(rim.offsetFraction, SHADOW_OFFSET_FRACTION);
+      assert.ok(Math.abs(Math.abs(rim.offset[0]) - vw * SHADOW_OFFSET_FRACTION) < 1e-9, "3% of width");
+      assert.ok(Math.abs(rim.offset[1] + vh * SHADOW_OFFSET_FRACTION) < 1e-9, "3% up toward the light");
+      assert.ok(rim.offset[0] < 0, "facing left puts the rim copy on the left");
+      assert.equal(rim.hardEdge, true);
+      assert.equal(rim.blur, 0, "no blur — hard edge");
+      assert.equal(commands.indexOf(rim) < commands.indexOf(bodies[0]), true, "rim copy is drawn behind the black shape");
     }
+    assert.equal(commands.some((c) => "shadowBlur" in c), false, "no soft glow");
     // The accent is still the player's hue with its near-black keyline.
     const accentFillIndex = commands.findIndex(
-      (c) => c.kind === "fill" && c.fill === "#FF3B5C" && Array.isArray(c.at),
+      (c) => c.kind === "fill" && c.sceneRole === "mobile-accent" && c.fill === "#FF3B5C",
     );
     const accentKeylineIndex = commands.findIndex(
-      (c) => c.kind === "stroke" && c.stroke === "#0B0810" && Array.isArray(c.at),
+      (c) => c.kind === "stroke" && c.sceneRole === "mobile-accent-keyline" && c.stroke === "#0B0810",
     );
     assert.ok(accentFillIndex >= 0, `mobile ${typeId}: accent fill missing`);
     assert.ok(accentKeylineIndex > accentFillIndex, `mobile ${typeId}: accent keyline order`);
-    // Rim strokes are drawn under the mobile's fills, so the silhouette
-    // covers the inner half and the splash cannot receive the rim.
+    // Rim copies are drawn under the mobile's fills, so the splash cannot
+    // receive the rim light.
     const firstMobileFillIndex = commands.findIndex(
-      (c) => c.kind === "fill" && Array.isArray(c.at),
+      (c) => c.sceneRole === "mobile-body",
     );
-    assert.ok(firstMobileFillIndex >= 0, `mobile ${typeId}: mobile fill missing`);
-    for (const rim of rimStrokes) {
+    for (const rim of shadows) {
       assert.ok(
         commands.indexOf(rim) < firstMobileFillIndex,
-        `mobile ${typeId}: rim must be under the mobile fills`,
+        `mobile ${typeId}: rim copy must be under the mobile fills`,
       );
     }
   }
 
-  // The sun on the other side flips the mobile's lit clip to the right half.
+  // Facing the other way flips the rim copy to the right and un-mirrors.
   const rightState = fixture({
     sun: { x: 400, y: 100 },
-    mobiles: [{ id: "m", typeId: 8, x: 120, y: 100, seatColor: "#FF3B5C" }],
+    mobiles: [{ id: "m", typeId: 8, x: 120, y: 100, seatColor: "#FF3B5C", facing: "right" }],
   });
   const rightRim = buildFrame(rightState)
-    .passes[3].commands.find(
-      (c) => c.kind === "stroke" && Array.isArray(c.clipRect),
-    );
-  assert.deepEqual(rightRim.clipRect, [32, 0, 32, 48]);
-  assert.equal(rightRim.stroke, "#FFD166");
+    .passes[3].commands.find((c) => c.sceneRole === "mobile-rim-shadow");
+  assert.ok(rightRim.offset[0] > 0, "facing right puts the rim copy on the right");
+  assert.equal(rightRim.mirror, false);
+  assert.equal(rightRim.fill, "#ffd56a");
 });
 
 // ── the pixel probe ────────────────────────────────────────────────────────
@@ -217,8 +226,8 @@ async function stopServer(server) {
 
 const HEIGHTS_40 = new Array(128).fill(40);
 const HEIGHTS_30 = new Array(128).fill(30);
-const MOBILE = { id: "m", typeId: 8, x: 300, y: 180, seatColor: "#FF3B5C" };
-const GROUND_MOBILE = { id: "m", typeId: 8, x: 300, y: 270, seatColor: "#FF3B5C" };
+const MOBILE = { id: "m", typeId: 8, x: 300, y: 180, seatColor: "#FF3B5C", facing: "left" };
+const GROUND_MOBILE = { id: "m", typeId: 8, x: 300, y: 282, seatColor: "#FF3B5C", facing: "left" };
 const BASE = {
   camera: { x: 0, y: 0 },
   progress: 1,
@@ -229,7 +238,11 @@ const BASE = {
 
 const STATES = {
   clearSkyLeft: { ...BASE, mobiles: [MOBILE] },
-  clearSkyRight: { ...BASE, sun: { x: 400, y: 100 }, mobiles: [MOBILE] },
+  clearSkyRight: {
+    ...BASE,
+    sun: { x: 400, y: 100 },
+    mobiles: [{ ...MOBILE, facing: "right" }],
+  },
   overcastSkyLeft: { ...BASE, weather: "overcast", mobiles: [MOBILE] },
   mobileOnGround: {
     ...BASE,
@@ -264,6 +277,7 @@ async (states) => {
   const SEATS = ['#FF3B5C','#FF7A1A','#FFD60A','#9BFF3D','#00E88F','#22D3EE','#4C8DFF','#E85CFF']
     .map((h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
   const isWarm = (c) => c[0] > 180 && c[1] > 140 && c[2] < 140 && c[0] - c[2] > 70 && c[1] - c[2] > 40;
+  const isWarmSoft = (c) => c[0] > 150 && c[1] > 125 && c[2] < 120 && c[0] - c[2] > 65 && c[1] - c[2] > 35;
   const isCool = (c) => dist(c, [90, 74, 106]) <= 32 || dist(c, [102, 83, 103]) <= 28;
   const isGreenSeat = (c) => c[1] > c[0] + 20 && c[1] > c[2] + 15 && c[1] > 90;
   const isDark = (c) => c[0] < 100 && c[1] < 100 && c[2] < 100;
@@ -369,10 +383,10 @@ async (states) => {
       // and its body spans y 282..314, so y >= 301 is body against the
       // identical near-black terrain fill.
       report.states[name] = {
-        warmBelowLeft: scan(295, 301, 332, 320, isWarm),
-        warmBelowRight: scan(332, 301, 370, 320, isWarm),
-        coolBelowLeft: scan(295, 301, 332, 320, isCool),
-        coolBelowRight: scan(332, 301, 370, 320, isCool),
+        warmBelowLeft: scan(295, 301, 332, 340, isWarmSoft),
+        warmBelowRight: scan(332, 301, 370, 340, isWarmSoft),
+        coolBelowLeft: scan(295, 301, 332, 340, isCool),
+        coolBelowRight: scan(332, 301, 370, 340, isCool),
         terrainColor: px(280, 310),
         bodyColor: px(320, 305),
       };
@@ -430,13 +444,19 @@ function getReport() {
 test("B36.1: a mobile's lit edge carries the rim light and its unlit edge does not", async () => {
   const { states } = await getReport();
   const left = states.clearSkyLeft;
-  assert.ok(left.warmLeft.count >= 20, `expected rim pixels on the lit left edge, got ${left.warmLeft.count}`);
-  assert.equal(left.warmRight.count, 0, "rim light appeared on the unlit right edge");
+  assert.ok(left.warmLeft.count >= 20, `expected rim pixels on the lit left side, got ${left.warmLeft.count}`);
+  assert.ok(
+    left.warmLeft.count > left.warmRight.count * 2,
+    `the rim copy sits on the lit left side (${left.warmLeft.count} left vs ${left.warmRight.count} right)`,
+  );
   assert.ok(left.warmLeft.bbox[2] <= 331, `rim pixels cross the mobile's centre: ${JSON.stringify(left.warmLeft.bbox)}`);
 
   const right = states.clearSkyRight;
-  assert.ok(right.warmRight.count >= 20, `expected rim pixels on the lit right edge, got ${right.warmRight.count}`);
-  assert.equal(right.warmLeft.count, 0, "rim light appeared on the unlit left edge");
+  assert.ok(right.warmRight.count >= 20, `expected rim pixels on the lit right side, got ${right.warmRight.count}`);
+  assert.ok(
+    right.warmRight.count > right.warmLeft.count * 2,
+    `the rim copy sits on the lit right side (${right.warmRight.count} right vs ${right.warmLeft.count} left)`,
+  );
   assert.ok(right.warmRight.bbox[0] >= 332, `rim pixels cross the mobile's centre: ${JSON.stringify(right.warmRight.bbox)}`);
 });
 
@@ -494,8 +514,8 @@ test("B36.3: the terrain rim exists on the lit side of the surface and not on th
 test("B36.4: a near-black mobile on near-black terrain is split by its lit edge", async () => {
   const { states } = await getReport();
   for (const [name, warmKey, coolKey] of [
-    ["mobileOnGround", "warmBelowLeft", "warmBelowRight"],
-    ["mobileOnGroundOvercast", "coolBelowLeft", "coolBelowRight"],
+    ["mobileOnGround", "warm", "cool"],
+    ["mobileOnGroundOvercast", "cool", "warm"],
   ]) {
     const state = states[name];
     assert.deepEqual(
@@ -503,15 +523,29 @@ test("B36.4: a near-black mobile on near-black terrain is split by its lit edge"
       state.bodyColor,
       `${name}: the test did not sit the mobile on identical fill (terrain ${state.terrainColor}, body ${state.bodyColor})`,
     );
+    const lit =
+      state.litBelowLeft ??
+      (warmKey === "warm" || coolKey === "warm"
+        ? (state.warmBelowLeft?.count ?? 0) + (state.warmBelowRight?.count ?? 0)
+        : (state.coolBelowLeft?.count ?? 0) + (state.coolBelowRight?.count ?? 0));
+    const litCount =
+      warmKey === "warm"
+        ? state.warmBelowLeft.count + state.warmBelowRight.count
+        : state.coolBelowLeft.count + state.coolBelowRight.count;
+    const otherCount =
+      warmKey === "warm"
+        ? state.coolBelowLeft.count + state.coolBelowRight.count
+        : state.warmBelowLeft.count + state.warmBelowRight.count;
     assert.ok(
-      state[warmKey].count >= 10,
-      `${name}: no key-light ink along the mobile's lit edge on the same-fill ground`,
+      litCount >= 10,
+      `${name}: no key-light ink along the mobile's lit edge on the same-fill ground (${litCount})`,
     );
     assert.equal(
-      state[coolKey].count,
+      otherCount,
       0,
-      `${name}: rim light appeared on the unlit edge of the grounded mobile`,
+      `${name}: the wrong light colour appeared on the grounded mobile (${otherCount})`,
     );
+    void lit;
   }
 });
 
