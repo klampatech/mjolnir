@@ -257,6 +257,15 @@ export async function boot(options = {}) {
         if (Array.isArray(shellState.items)) serverExtras.items = shellState.items;
         if (Array.isArray(shellState.chat)) serverExtras.chat = shellState.chat;
       }
+      if (id === "results") {
+        // B47: the results screen renders the server's result payload — the
+        // one enterResults stored on the flow (falling back to the shell's
+        // last serverResult). Without this the screen mounts with no payload.
+        const payload = state && typeof state === "object" && state.result
+          ? state.result
+          : shellState.serverResult;
+        if (payload !== undefined) serverExtras.payload = payload;
+      }
       if (id === "store") {
         if (shellState.gold !== undefined) serverExtras.gold = shellState.gold;
         if (shellState.pearls !== undefined) serverExtras.pearls = shellState.pearls;
