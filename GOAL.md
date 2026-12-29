@@ -351,6 +351,22 @@ Read as three separate bars:
 or pixels — it means the *behaviour and the arrangement* (legal-stance
 §2, §5). The layout is referenceable; the artwork is ours.
 
+**The hand-over bar (Kyle, same day):** *"can you set a cron notification
+for once the game reaches my definition of done for a play test? Before
+you hand it to me, you better have tested every scenario of it and
+ensured it's 100%. It also includes online multiplayer with the
+authoritative server and rooms (match making can come layer)."*
+
+So the bar now also carries:
+
+| Add | What it means | Bead |
+|---|---|---|
+| **ONLINE MULTIPLAYER** | two real players in one room on one authoritative server, taking turns, each seeing the other's shot; matchmaking (quick match, pairing, ranking) comes later | B49 |
+| **THE SWEEP** | before it reaches Kyle, every scenario is green in a real browser — all three engines — with the pixels examined, not just the DOM | B50 |
+
+The notification fires when B45, B46, B47, B49 and B50 are all closed. It
+does not fire on a claim: the scorecards are the evidence.
+
 ---
 
 ## 13. The one-paragraph version, for anyone who skims
