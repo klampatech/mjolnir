@@ -6,13 +6,24 @@
 // gradient sky bands, the same shaped ridges with lit rims, the same cloud
 // and haze treatment. One composition language, not two.
 //
+// B46 — the scene comes alive: light, depth, air. The frame's motion is
+// a PURE function of an explicit `time` input (seconds) and is exactly
+// zero at time 0, so the still composition B45 built is unchanged; the
+// haze drifts, the sun's glow breathes and the parallax crawls at
+// different rates — nothing bounces, nothing spins, nothing draws the
+// eye (style-bible: the frame feels ALIVE when it is still and quiet).
+// The simulation is untouched (style-bible §8): the motion is decoration
+// and never feeds back into the rules. init() re-renders the last state
+// with an advancing `time` when the platform provides a frame clock (a
+// real browser); node tests get no frame clock and render the still frame.
+//
 // Pure draw-command model: buildFrame(state) turns plain data (camera,
-// entities, palette) into a deterministic command stream; init(canvas)
+// entities, palette, time) into a deterministic command stream; init(canvas)
 // executes it on a 2D context (injectable for tests). No DOM type is an
 // input, so a `?renderer=three` path cannot change the 2D output — the
 // 2D path's output is identical with and without the flag (B24 criterion
 // 10). The renderer never writes back into the simulation (style-bible
-// §8) and consults no clock or random source (PLAN.md §2).
+// §8).
 //
 // Draw order (style-bible §4): sky (0.00×) → haze 0–1 → far (0.15×) →
 // haze 1–2 → mid (0.40×) → haze 2–3 → PLAYFIELD (1.00×: terrain,
@@ -60,6 +71,29 @@ export const TITLE_BACKDROP_OFFSET = -110;
 /** The mobile rim stroke is centered on the silhouette edge; the silhouette
  * fill covers its inner half, leaving a 1 px lit-side rim (style-bible §3.3). */
 const MOBILE_RIM_WIDTH = 2;
+
+// ── B46 — subtle animation: alive but calm ─────────────────────────────
+// Every motion below is a pure function of `time` (seconds) and is exactly
+// zero at time 0, so the still frame B45 composed is unchanged. The haze
+// drifts (its washes breathe and its title bands wobble), the sun's glow
+// breathes, and the parallax crawls — the background layers drift at
+// different rates, so the frame is alive when it is still and quiet, and
+// nothing bounces, spins or draws the eye (style-bible §4: the fight
+// happens on layer 3; layers 0–2 and 4 are decoration).
+/** Haze washes breathe ±6 % opacity (the atmosphere drifts). */
+const HAZE_DRIFT = 0.06;
+/** Radians per second for the haze/glow oscillation (a ~6-12 s breath). */
+const HAZE_RATE = 0.5;
+/** The title haze bands wobble ±2 px — the haze drifts, slowly. */
+const HAZE_WOBBLE = 2;
+/** The sun's glow breathes 8 % alpha (cos envelope: 1 at time 0). */
+const GLOW_BREATH = 0.08;
+/** Radians per second for the glow breath. */
+const GLOW_RATE = 0.8;
+/** The parallax crawls: px/s added to each decorative layer's x offset —
+ * sky still, far slow, mid faster, playfield still (the fight never
+ * drifts), near fastest. Different rates = the layers crawl apart. */
+const CRAWL = Object.freeze([0, 0.5, 1.0, 0, 2.0]);
 
 function lerpHex(a, b, t) {
   const ai = parseInt(a.slice(1), 16);
@@ -122,6 +156,7 @@ export function buildFrame(state) {
     camera,
     progress = 0,
     weather = 0,
+    time = 0,
     terrain,
     mobiles = [],
     projectiles = [],
@@ -171,13 +206,16 @@ export function buildFrame(state) {
     const alpha = layer.index === NEAR_INDEX ? nearAlpha : 1;
     if (layer.index === 0) {
       commands.push(...skyCommands);
-      // The sun keeps its layer-0 art element (the title's sky glow).
+      // The sun keeps its layer-0 art element (the title's sky glow) —
+      // B46: the glow breathes (alpha oscillates around 1, zero drift at
+      // time 0, so the still frame is B45's frame).
       commands.push({
         kind: "fill",
         gameplay: false,
         layer: 0,
         path: layer.elements[5].path,
         fill: resolve("sky.sunCore"),
+        alpha: 1 - GLOW_BREATH * (0.5 - 0.5 * Math.cos(time * GLOW_RATE)),
       });
       commands.push(...cloudCommands);
     } else if (layer.index === PLAYFIELD_INDEX) {
@@ -273,7 +311,10 @@ export function buildFrame(state) {
       index: layer.index,
       scroll: layer.scroll,
       role: layer.role,
-      offset: layer.offset,
+      // B46: the parallax crawls — each decorative layer's x offset gains
+      // its own crawl rate × time (zero at time 0; the playfield never
+      // drifts, so the fight never moves).
+      offset: [layer.offset[0] + CRAWL[layer.index] * time, layer.offset[1]],
       alpha,
       commands: Object.freeze(commands),
     });
@@ -281,8 +322,11 @@ export function buildFrame(state) {
 
   // The title's atmospheric haze bands, same heights/opacities/treatment,
   // re-framed with the backdrop ridges. Drawn after the named layer.
+  // B46: the haze drifts — the bands wobble ±2 px slowly (zero at time 0,
+  // so the still frame is B45's frame); the washes between the layers
+  // breathe their opacity (below).
   const titleHaze = TITLE_HAZE.map((band) => {
-    const y = band.y + TITLE_BACKDROP_OFFSET;
+    const y = band.y + TITLE_BACKDROP_OFFSET + HAZE_WOBBLE * Math.sin(time * HAZE_RATE);
     return Object.freeze({
       key: band.key,
       after: band.after,
@@ -297,11 +341,19 @@ export function buildFrame(state) {
 
   return Object.freeze({
     passes: Object.freeze(passes),
-    haze: HAZE_BANDS,
+    // B46: the between-layer washes breathe ±6 % opacity (zero drift at
+    // time 0); the module's HAZE_BANDS data stays the static contract.
+    haze: HAZE_BANDS.map((band) =>
+      Object.freeze({
+        ...band,
+        opacity: band.opacity * (1 + HAZE_DRIFT * Math.sin(time * HAZE_RATE)),
+      }),
+    ),
     titleHaze: Object.freeze(titleHaze),
     backdropOffset: TITLE_BACKDROP_OFFSET,
     skyBands: SKY_BANDS,
     keyLightToken: TITLE_KEY_LIGHT,
+    time,
   });
 }
 
@@ -387,16 +439,28 @@ function drawTitleHaze(ctx, band) {
  * layer 4 runs at the fade alpha, and the four haze bands wash between
  * the layer pairs. Render never mutates `state` (B24 criterion 12).
  */
-export function init(canvas, { context } = {}) {
+export function init(canvas, { context, animate } = {}) {
   const ctx =
     context ??
     (canvas && typeof canvas.getContext === "function"
       ? canvas.getContext("2d")
       : null);
   if (!ctx) throw new Error("canvas2d: no 2D context available");
-  return Object.freeze({
-    render(state) {
-      const frame = buildFrame(state);
+  // B46 — the scene comes alive: the frame-loop (haze drift, glow breath,
+  // parallax crawl) is OPT-IN — the platform provides a frame clock only
+  // when the page asks for motion (?anim=1). The default page renders
+  // B45's still frame, so the deterministic scenario runs (B33.6) stay
+  // byte-identical; B46's probe loads ?anim=1 and captures the two frames
+  // a second apart (C5). The loop's clock is the requestAnimationFrame
+  // timestamp — the render path itself consults no clock or random source
+  // (B24), and the simulation never sees the clock (style-bible §8).
+  const search = typeof location !== "undefined" && location ? location.search : "";
+  const canAnimate = animate ?? /(?:^|[?&])anim=1(?:&|$)/.test(search);
+  let lastState = null;
+  let t0 = 0;
+  function render(state) {
+    lastState = state;
+    const frame = buildFrame(state);
       ctx.save();
       ctx.clearRect(0, 0, 1280, 720);
       const layers = frame.passes;
@@ -417,8 +481,22 @@ export function init(canvas, { context } = {}) {
       }
       ctx.restore();
       return frame;
-    },
-  });
+  }
+  // B46 — the frame clock: while the page asks for motion, the last state
+  // is re-rendered with an advancing `time` (the haze drifts, the glow
+  // breathes, the parallax crawls). The clock is the requestAnimationFrame
+  // timestamp; render never mutates the state.
+  function tick(ts) {
+    if (lastState) render({ ...lastState, time: (ts - t0) / 1000 });
+    requestAnimationFrame(tick);
+  }
+  if (canAnimate) {
+    requestAnimationFrame(function first(ts) {
+      t0 = ts;
+      tick(ts);
+    });
+  }
+  return Object.freeze({ render });
 }
 
 export default init;
