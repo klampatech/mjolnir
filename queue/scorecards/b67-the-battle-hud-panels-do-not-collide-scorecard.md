@@ -19,8 +19,8 @@ to verify, not proof. A row that names a tool is checked WITH that tool.
 | 7 | the gate is green | PASS | `./scripts/gate.sh` — GATE GREEN, 454/454 unit tests (incl. the new B67 live-battle probe and unit checks), tables 36/36, 96 spec rows with Prov/Verdict, 56 layout paths, watchdog drift, law, syntax. |
 
 **Gate:** `./scripts/gate.sh` — GATE GREEN (454/454 tests)
-**PR:** —
-**Merge sha:** —
+**PR:** #168
+**Merge sha:** `7b7ea9308abe3fded81f1f1ca0e6c828f7704a54`
 **Verdict:** PASS — all 7 criteria met.
 
 ## Decisions taken
