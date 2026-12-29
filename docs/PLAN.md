@@ -367,6 +367,14 @@ documented exit notice ("You have exited / You can close this tab now.",
 keyboard-reachable (10 Tab presses + Enter), verified in the real booted client
 in headless Chromium.
 
+**B66 is closed too** (2026-12-29): the lobby's room-card `Join` control is
+no longer absolutely positioned over the count — it is the last flex child of
+the card's summary/count row, so the name, mode line and count (`3/4 Waiting`,
+`8/8 Playing`, …) are fully readable with the Join control in its own place;
+playing cards stay dimmed and locked with their state readable through the
+dim. `docs/playtest/lobby.png` was regenerated and re-examined YES, verified
+in headless Chromium.
+
 **B65 is closed too** (2026-12-29): the ready room now lands as a true 1280×720
 stage (1280 px `#room-mount`, zero shell padding/gap while mounted), the old
 room-engine `::before` labels are hidden, teams/team change moved into the

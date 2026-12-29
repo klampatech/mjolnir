@@ -633,6 +633,8 @@ memory of how the last iteration got here.*
   `tests/browser/b53_probe.py` (two clients in battle, SIGKILL/restart the
   host, zero console errors/unhandled rejections).
 
+- **B66: a card control overlapping text is an absolute-position bug; put it in the flex row.** `roomList.js` positioned the card's `Join` button `position:absolute; right:18px; bottom:8px` while the count lived in the row above, so on every 406×110 card Join covered the count by 6 px. Appending Join as the last flex item of the summary/count row (summary `marginRight:auto`, row `alignItems:center; gap:10px`, remove absolute positioning) keeps the card box and B55's Join-on-card contract while leaving a 10 px gap; measure text via `Range.getClientRects()` and hit-test each text rect's centre with `elementFromPoint` to prove no text sits under a control or is clipped.
+
 ## 2026-12-28 — bead 00j — the 1:1 spec, the tables, the unknowns, the law
 
 **What was built**
