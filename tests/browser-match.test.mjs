@@ -430,8 +430,23 @@ test("B33: a match plays in a browser — headless Chromium, real server, twice"
         walked.some((f) => f.endsWith("shared/data.js")),
         "the walk reaches shared/data.js",
       );
-      // Snapshot: the only bare specifiers are the shimmed trio.
-      assert.deepEqual([...new Set(bare)].sort(), ["node:fs", "node:path", "node:url"]);
+      // Snapshot: the client graph names NO bare specifier at all.
+      //
+      // This assertion used to be a snapshot OF THE DEFECT: it pinned
+      // ["node:fs", "node:path", "node:url"] as the expected bare
+      // specifiers, because shared/data.js read the tables from disk at
+      // import time. The dev server shimmed them through an import map;
+      // the production host did not, so the page died in a real browser
+      // with "Access to script at 'node:fs' ... blocked by CORS policy".
+      //
+      // The tables are now COMPILED into shared/generated/tables.js, so
+      // there is nothing to shim. A snapshot that pins a defect is worse
+      // than no snapshot.
+      assert.deepEqual(
+        [...new Set(bare)],
+        [],
+        "the client's graph must name no node: specifier — the tables are compiled, not read",
+      );
       // The guarded dynamic import of the absent three renderer is
       // recorded, not followed — B33.5 proves the Canvas 2D fallback.
       assert.ok(

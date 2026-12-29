@@ -41,24 +41,36 @@ export function createTitleScreen(options = {}) {
     if (typeof options[name] === "function") options[name]();
   };
 
-  function skyBand(doc, root, key, token) {
+  function skyBand(doc, root, key, token, top) {
     const band = doc.createElement("div");
     band.setAttribute("id", instance.id(`sky-${key}`));
     band.setAttribute("data-sky-layer", key);
     setTokenStyle(band, "backgroundColor", token);
-    setStyle(band, "width", "100%");
-    setStyle(band, "height", "90px");
+    // The sky is a LAYER, not a stack of strips: each band is a full-width
+    // strip of the same height, positioned over the one below it. Stacked
+    // as flow content they pushed the menu below the fold and the screen
+    // read as a bar chart instead of a sky.
+    setStyle(band, "position", "absolute");
+    setStyle(band, "left", "0");
+    setStyle(band, "right", "0");
+    setStyle(band, "top", `${top}%`);
+    setStyle(band, "height", "20%");
     root.appendChild(band);
     return band;
   }
 
-  function silhouetteLayer(doc, root, key, token) {
+  function silhouetteLayer(doc, root, key, token, height) {
     const layer = doc.createElement("div");
     layer.setAttribute("id", instance.id(`silhouette-${key}`));
     layer.setAttribute("data-silhouette", key);
     setTokenStyle(layer, "backgroundColor", token);
-    setStyle(layer, "width", "100%");
-    setStyle(layer, "height", "72px");
+    // The ridges are layers too: anchored to the bottom of the screen,
+    // each one shorter and nearer than the one behind it.
+    setStyle(layer, "position", "absolute");
+    setStyle(layer, "left", "0");
+    setStyle(layer, "right", "0");
+    setStyle(layer, "bottom", "0");
+    setStyle(layer, "height", height);
     root.appendChild(layer);
     return layer;
   }
@@ -100,15 +112,24 @@ export function createTitleScreen(options = {}) {
 
       // -- the frame: deep sky bands, then near-black silhouettes --
       const sky = makeSection(doc, instance, "sky", { "aria-hidden": "true" });
-      skyBand(doc, sky, "zenith", "sky.zenith");
-      skyBand(doc, sky, "upper", "sky.upper");
-      skyBand(doc, sky, "mid", "sky.mid");
-      skyBand(doc, sky, "lower", "sky.lower");
-      skyBand(doc, sky, "horizon", "sky.horizon");
+      setStyle(sky, "position", "absolute");
+      setStyle(sky, "left", "0");
+      setStyle(sky, "right", "0");
+      setStyle(sky, "top", "0");
+      setStyle(sky, "bottom", "0");
+      setStyle(sky, "borderStyle", "none");
+      skyBand(doc, sky, "zenith", "sky.zenith", 0);
+      skyBand(doc, sky, "upper", "sky.upper", 20);
+      skyBand(doc, sky, "mid", "sky.mid", 40);
+      skyBand(doc, sky, "lower", "sky.lower", 60);
+      skyBand(doc, sky, "horizon", "sky.horizon", 80);
       const sun = doc.createElement("div");
       sun.setAttribute("id", instance.id("sun"));
       sun.setAttribute("data-sky-layer", "sunCore");
       setTokenStyle(sun, "backgroundColor", "sky.sunCore");
+      setStyle(sun, "position", "absolute");
+      setStyle(sun, "left", "50%");
+      setStyle(sun, "top", "58%");
       setStyle(sun, "width", "48px");
       setStyle(sun, "height", "48px");
       sky.appendChild(sun);
@@ -117,13 +138,25 @@ export function createTitleScreen(options = {}) {
       const silhouettes = makeSection(doc, instance, "silhouettes", {
         "aria-hidden": "true",
       });
-      silhouetteLayer(doc, silhouettes, "far", "fill.far");
-      silhouetteLayer(doc, silhouettes, "mid", "fill.mid");
-      silhouetteLayer(doc, silhouettes, "near", "fill.near");
+      setStyle(silhouettes, "position", "absolute");
+      setStyle(silhouettes, "left", "0");
+      setStyle(silhouettes, "right", "0");
+      setStyle(silhouettes, "top", "0");
+      setStyle(silhouettes, "bottom", "0");
+      setStyle(silhouettes, "borderStyle", "none");
+      silhouetteLayer(doc, silhouettes, "far", "fill.far", "38%");
+      silhouetteLayer(doc, silhouettes, "mid", "fill.mid", "24%");
+      silhouetteLayer(doc, silhouettes, "near", "fill.near", "12%");
       root.appendChild(silhouettes);
 
       // -- the wordmark and the menu --
       const header = makeSection(doc, instance, "menu-panel");
+      // The menu panel is the foreground: it sits over the sky and the
+      // ridges, which are the background.
+      setStyle(header, "position", "relative");
+      setStyle(header, "zIndex", "2");
+      setStyle(header, "backgroundColor", "transparent");
+      setStyle(header, "borderStyle", "none");
       header.appendChild(makeHeading(doc, instance, "heading", t("app.title")));
       const tagline = doc.createElement("p");
       tagline.setAttribute("id", instance.id("tagline"));

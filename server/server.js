@@ -198,7 +198,10 @@ function attachGameSocket(httpServer, game) {
 export const DEFAULT_HOST = "127.0.0.1";
 export const DEFAULT_PORT = 8788;
 
-const CLIENT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..", "client");
+const REPO_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const CLIENT_DIR = resolve(REPO_DIR, "client");
+const SHARED_DIR = resolve(REPO_DIR, "shared");
+const ART_DIR = resolve(REPO_DIR, "art");
 
 const CONTENT_TYPES = Object.freeze({
   ".html": "text/html; charset=utf-8",
@@ -246,9 +249,30 @@ function json(res, status, body) {
 function serveStatic(req, res) {
   const urlPath = decodeURIComponent((req.url || "/").split("?")[0]);
   const rel = urlPath === "/" ? "index.html" : urlPath.replace(/^\/+/, "");
-  const full = resolve(CLIENT_DIR, rel);
-  // Path-traversal guard: everything served must live under client/.
-  if (full !== CLIENT_DIR && !full.startsWith(CLIENT_DIR + sep)) {
+  // The client's modules import "../shared/*.js" and "../../art/src/*.js",
+  // so the browser asks for /shared/protocol.js and /art/src/palette.js —
+  // and those directories live OUTSIDE client/. They are served from the
+  // repository's shared/ and art/ directories, and nothing else is:
+  // server/, tools/, queue/ and docs/ stay private.
+  // Three named mounts, and nothing else: the client's own files at the
+  // root of the URL space, the shared modules under /shared/, and the art
+  // lane's modules under /art/ — because the client imports them.
+  const MOUNTS = [
+    ["shared/", SHARED_DIR],
+    ["art/", ART_DIR],
+  ];
+  const mount = MOUNTS.find(([prefix]) => rel === prefix.slice(0, -1) || rel.startsWith(prefix));
+  const base = mount ? mount[1] : CLIENT_DIR;
+  const sub = mount ? rel.slice(mount[0].length) : rel;
+  if (sub === "") {
+    json(res, 404, { status: "error", error: "not found" });
+    return;
+  }
+  const full = resolve(base, sub);
+  // Path-traversal guard: everything served must live under client/ or
+  // shared/ — never above them, and never anywhere else in the repository.
+  const roots = [CLIENT_DIR, SHARED_DIR, ART_DIR];
+  if (!roots.some((root) => full === root || full.startsWith(root + sep))) {
     json(res, 403, { status: "error", error: "forbidden" });
     return;
   }
@@ -309,31 +333,6 @@ export function createHostServer(options = {}) {
   return server;
 }
 
-// Direct execution (`node server/server.js`, as the systemd unit runs it):
-// bind from the environment and serve. Tests import createHostServer.
-const invokedDirectly =
-  process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
-
-if (invokedDirectly) {
-  const argv = process.argv.slice(2);
-  const argOf = (name) => {
-    const i = argv.indexOf(name);
-    return i >= 0 && argv[i + 1] ? argv[i + 1] : undefined;
-  };
-  const host = argOf("--host");
-  const port = argOf("--port");
-  const server = createHostServer({
-    ...(host !== undefined ? { host } : {}),
-    ...(port !== undefined ? { port: Number(port) } : {}),
-  });
-  server.listen(server.port, server.host, () => {
-    const addr = server.address();
-    console.log(`mjolnir listening on http://${addr.address}:${addr.port}`);
-  });
-  const shutdown = () => process.exit(0);
-  process.on("SIGTERM", shutdown);
-  process.on("SIGINT", shutdown);
-}
 
 export class GameServer {
   constructor({ room = null } = {}) {
@@ -634,3 +633,29 @@ export class GameServer {
 }
 
 export default GameServer;
+
+// Direct execution (`node server/server.js`, as the systemd unit runs it):
+// bind from the environment and serve. Tests import createHostServer.
+const invokedDirectly =
+  process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (invokedDirectly) {
+  const argv = process.argv.slice(2);
+  const argOf = (name) => {
+    const i = argv.indexOf(name);
+    return i >= 0 && argv[i + 1] ? argv[i + 1] : undefined;
+  };
+  const host = argOf("--host");
+  const port = argOf("--port");
+  const server = createHostServer({
+    ...(host !== undefined ? { host } : {}),
+    ...(port !== undefined ? { port: Number(port) } : {}),
+  });
+  server.listen(server.port, server.host, () => {
+    const addr = server.address();
+    console.log(`mjolnir listening on http://${addr.address}:${addr.port}`);
+  });
+  const shutdown = () => process.exit(0);
+  process.on("SIGTERM", shutdown);
+  process.on("SIGINT", shutdown);
+}
