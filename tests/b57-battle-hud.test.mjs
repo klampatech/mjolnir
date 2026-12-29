@@ -154,8 +154,10 @@ test("B57.1 the HUD panels sit at the design boxes: moon, wind, timer, turn orde
   assertBox(wind, 540, 16, 200, 90, "wind panel");
   assertBox(timer, 1100, 16, 156, 90, "timer panel");
   assertBox(order, 24, 536, 250, 166, "turn order");
-  assertBox(angle, 286, 536, 160, 166, "angle gauge");
-  assertBox(power, 458, 536, 610, 166, "power panel");
+  // B77: the angle gauge is 344px wide (320px track + 12px padding each side)
+  // and the power panel moves to 640 so the gauge is not under it.
+  assertBox(angle, 286, 536, 344, 166, "angle gauge");
+  assertBox(power, 640, 536, 610, 166, "power panel");
 
   assert.match(allText(moon), /Moon disk/);
   assert.match(allText(moon), /Shifts in 2 turns/);
@@ -198,7 +200,8 @@ test("B57.1 the HUD panels sit at the design boxes: moon, wind, timer, turn orde
 test("B57.2 B45's placement assertions moved to the design boxes (and the other proof assertions remain)", () => {
   const b45Test = readFileSync(join(REPO, "tests", "b45-battle-frame.test.mjs"), "utf8");
   const b45Probe = readFileSync(join(REPO, "tests", "browser", "b45_probe.py"), "utf8");
-  assert.match(b45Test, /458px/);
+  // B77: the power panel moved to 640px.
+  assert.match(b45Test, /640px/);
   assert.match(b45Test, /286px/);
   assert.match(b45Test, /540px/);
   assert.match(b45Probe, /data-panel="angle-gauge"/);

@@ -218,7 +218,9 @@ export function createAimWidget(options = {}) {
       "data-state": inBand ? "in-band" : "out-of-band",
       "aria-label": `aim ${a} degrees, power ${p}`,
     });
-    live.readout.textContent = `${a}°`;
+    // B77: the readout shows the angle AND the clamp range so the player
+    // can see what is allowed.
+    live.readout.textContent = `${a}° (${clampBand.min}-${clampBand.max})`;
     live.bandState.textContent = bandStateFor(a);
     setTokenStyle(live.bandState, "color", markerToken);
     setAttrs(live.marker, {
@@ -353,18 +355,18 @@ export function createAimWidget(options = {}) {
         "data-in-band": String(!isFalseAngle(mobile, shot, currentAngle)),
         "data-penalty": penaltyFor(mobile, shot, currentAngle),
         "data-state": !isFalseAngle(mobile, shot, currentAngle) ? "in-band" : "out-of-band",
-        "data-degenerate": String(degenerate),
+        // B77: the aim widget does not report itself as degenerate.
         "data-rear-facing": String(rearFacing),
         role: "group",
         "aria-label": `aim ${currentAngle} degrees, power ${currentPower}`,
       });
 
-      // The readout: integer degrees, and the band state.
+      // The readout: integer degrees AND the clamp range (B77).
       const readout = makeElement(
         target,
         "span",
         instance.id("readout"),
-        `${currentAngle}°`,
+        `${currentAngle}° (${clampBand.min}-${clampBand.max})`,
       );
       setAttrs(readout, { "data-role": "angle" });
       setTokenStyle(readout, "color", tokens.text);
@@ -550,6 +552,16 @@ export function createAimWidget(options = {}) {
       track.addEventListener("pointermove", (e) => pointerAngle(e, track));
       track.addEventListener("pointerdown", (e) => pointerAngle(e, track));
       track.addEventListener("click", (e) => pointerAngle(e, track));
+      // B77: keyboard support — left/right arrows adjust the angle by 1 degree.
+      track.addEventListener("keydown", (event) => {
+        if (event.key === "ArrowLeft") {
+          event.preventDefault();
+          setAim(Math.max(clampBand.min, currentAngle - 1), currentPower);
+        } else if (event.key === "ArrowRight") {
+          event.preventDefault();
+          setAim(Math.min(clampBand.max, currentAngle + 1), currentPower);
+        }
+      });
 
       // Power: 0..100, a SEGMENTED bar with the same pointer discipline.
       // B76: the readout shows just the number; the panel heading carries the label.
@@ -572,8 +584,9 @@ export function createAimWidget(options = {}) {
       setTokenStyle(powerTrack, "backgroundColor", tokens.track);
       setStyle(powerTrack, "backgroundImage", "none");
       setStyle(powerTrack, "position", "relative");
+      // B77: the power track is 28px tall so it can be grabbed with a finger.
       setStyle(powerTrack, "width", `${ARC_GEOMETRY.width}px`);
-      setStyle(powerTrack, "height", "18px");
+      setStyle(powerTrack, "height", "28px");
       setStyle(powerTrack, "cursor", "pointer");
       setStyle(powerTrack, "touchAction", "none");
 
@@ -630,6 +643,16 @@ export function createAimWidget(options = {}) {
       powerTrack.addEventListener("pointermove", (e) => pointerPower(e, powerTrack));
       powerTrack.addEventListener("pointerdown", (e) => pointerPower(e, powerTrack));
       powerTrack.addEventListener("click", (e) => pointerPower(e, powerTrack));
+      // B77: keyboard support — up/down arrows adjust power by 1 percent.
+      powerTrack.addEventListener("keydown", (event) => {
+        if (event.key === "ArrowUp") {
+          event.preventDefault();
+          setAim(currentAngle, Math.min(POWER_RANGE.max, currentPower + 1));
+        } else if (event.key === "ArrowDown") {
+          event.preventDefault();
+          setAim(currentAngle, Math.max(POWER_RANGE.min, currentPower - 1));
+        }
+      });
 
       const fireButton = makeElement(
         target,

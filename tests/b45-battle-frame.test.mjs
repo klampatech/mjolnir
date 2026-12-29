@@ -419,7 +419,8 @@ test("B45.3 the HUD is an instrument: tank panel, wind dial, turn order and aim 
   // B57: the old tank-panel placement moved into the design's power panel.
   const tank = findByAttr(root, "data-instrument", "tank-panel");
   assert.ok(tank, "tank panel rendered");
-  assert.equal(tank.style.left, "458px");
+  // B77: the power panel moved to 640 so the 344px angle gauge is not under it.
+  assert.equal(tank.style.left, "640px");
   assert.equal(tank.style.top, "536px");
   assert.equal(tank.style.width, "610px");
   assert.equal(tank.style.height, "166px");
@@ -487,9 +488,11 @@ test("B45.3 the HUD is an instrument: tank panel, wind dial, turn order and aim 
   assert.ok(angleGauge);
   assert.equal(angleGauge.style.left, "286px");
   assert.equal(angleGauge.style.top, "536px");
-  assert.equal(angleGauge.style.width, "160px");
+  // B77: the angle gauge is 344px wide (320px track + padding) and the
+  // power panel moved to 640 so the gauge is not under it.
+  assert.equal(angleGauge.style.width, "344px");
   assert.equal(angleGauge.style.height, "166px");
-  assert.equal(findByAttr(root, "data-panel", "power").style.left, "458px");
+  assert.equal(findByAttr(root, "data-panel", "power").style.left, "640px");
   const arc = findByAttr(aimWrap, "data-role", "angle-arc");
   assert.ok(arc, "angle arc instrument rendered");
   const band = findByAttr(aimWrap, "data-role", "arc-band");
@@ -739,8 +742,9 @@ test("B45.7 the browser probe runs against the real servers, plays a shot and ca
       box(wind, 540, 16, 200, 90, "wind panel");
       box(timer, 1100, 16, 156, 90, "timer panel");
       box(order, 24, 536, 250, 166, "turn-order panel");
-      box(angle, 286, 536, 160, 166, "angle gauge");
-      box(power, 458, 536, 610, 166, "power panel");
+      // B77: the angle gauge is 344px wide and the power panel moved to 640.
+      box(angle, 286, 536, 344, 166, "angle gauge");
+      box(power, 640, 536, 610, 166, "power panel");
 
       // Instrument details: portrait, delay cells, wind dial, roster bars.
       assert.equal(hud.panes.tankPortrait.text.length >= 0, true);

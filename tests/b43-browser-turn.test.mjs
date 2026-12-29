@@ -284,7 +284,8 @@ test("B43: a human can take a turn in headless Chromium (title, HUD on the frame
       const aim = report.aim_after_pointer;
       assert.equal(aim.angle, String(report.target_angle), "the pointer drove the angle");
       assert.equal(aim.power, "60", "the pointer drove the power");
-      assert.equal(aim.readout, `${report.target_angle}°`);
+      // B77: the readout shows the angle AND the clamp range.
+      assert.match(aim.readout, new RegExp(`^${report.target_angle}° \\(\\d+-\\d+\\)$`));
       // B76: the power readout shows just the number (the heading carries the label).
       assert.equal(aim.powerReadout, "60");
       assert.equal(aim.local.angle, report.target_angle, "boot received the aim change");
