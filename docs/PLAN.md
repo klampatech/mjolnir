@@ -604,7 +604,7 @@ carries the selected state (`data-active`/`aria-pressed`) and is reachable by
 Enter/Space. Proved by `tests/b80-shot-type-buttons.test.mjs` and the live
 headless-Chromium probe `tests/browser/b80_probe.py` (each of the three
 buttons clicked in a live match; the server-resolved shot follows). Gate green
-509/509.
+522/522.
 
 
 **B03 and B10 can start on the same day.** That is the parallel work Kyle

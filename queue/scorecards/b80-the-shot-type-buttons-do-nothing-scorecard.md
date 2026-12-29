@@ -18,9 +18,9 @@ verify, not proof. A row that names a tool is checked WITH that tool.
 | 7 | a test clicks each of the three buttons in a live match and asserts the aim widget's shot, the clamp and the shot the server resolved all follow | PASS | `tests/b80-shot-type-buttons.test.mjs` B80.4 runs `tests/browser/b80_probe.py` in headless Chromium (fail-closed if Chromium cannot launch) against two live clients; it clicks S1, S2 and SS with real mouse clicks, asserts the aim widget's `data-shot`/clamp/band/penalty against `shared/aim.js`/the table, and asserts the server's resolved shot event is S1/S2/SS with the aimed angle. |
 | 8 | the gate is green | PASS | `./scripts/gate.sh` — GATE GREEN, 509/509 unit tests plus table invariants, spec layout, watchdog drift, law and syntax. |
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** #202
+**Merge sha:** ac279fba4df617e373fbd7aef187e66a12bce14a
+**Verdict:** ☑ closed
 
 ## Decisions taken
 
