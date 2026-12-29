@@ -80,5 +80,10 @@ to verify, not proof. A row that names a tool is checked WITH that tool.
   them), not by the scripts.** `.gitignore` un-ignores exactly
   `docs/playtest/matrix.md`, `screenshot-verdicts.md` and the four
   evidence PNGs; other captures (after-shot.png) stay untracked.
+- **The remaining red rows are now B50's declared dependencies.** The
+  brief's `**Depends on:**` lists B52, B53 and B59–B65 (the beads filed
+  from this sweep), so the infra watchdog holds B50 as waiting on other
+  lanes rather than re-dispatching the sweep while those beads are open;
+  when they land the sweep re-runs and the remaining rows close.
 - **The merge sha is recorded in a follow-up chore PR** (the repo's
   established mechanism, as with B47/B58) rather than pushed to main.

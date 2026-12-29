@@ -354,7 +354,9 @@ malformed frame, same-name clients, the in-flight tab close, the look row).
 The remaining red rows are filed: B52 (exit), B53 (restart), B59 (title menu
 overflow), B60 (help close), B61 (credits), B62 (power adapter: opponents
 unreachable), B63 (wind), B64 (items), B65 (ready-room layout). The hand-over
-bar does not fire on this state.
+bar does not fire on this state; B50's brief now declares those filed beads
+(B52, B53, B59–B65) as its dependencies, so the lane is held waiting on
+them rather than re-sweeping an unchanged build.
 
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.
