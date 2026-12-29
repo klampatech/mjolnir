@@ -21,9 +21,9 @@ to verify, not proof. A row that names a tool is checked WITH that tool.
 hard-refresh, and a guess about whether the running host is the merged
 one. The host is not supervised, and nothing watches it.
 
-**PR:** *(recorded in the follow-up docs commit — the merge sha cannot exist in the commit that precedes the merge)*
-**Merge sha:** *(recorded in the follow-up docs commit)*
-**Verdict:** *(recorded in the follow-up docs commit)*
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/114
+**Merge sha:** `2bdd75bfe85de2f0200ffabfffd8d4d5f21e1382`
+**Verdict:** ☑ closed — criteria 1–8 PASS; `./scripts/gate.sh` green at PR head `dd8b804ce3a7f8c6af53e6ebe99fad3aa4919058` (317/317); merged with a merge commit.
 
 **Decisions taken:**
 - **The gate covers the machine-checkable part; the whole-path claims are the evidence run.** Criterion 1's own test spec is the dead-port non-zero path (B48.1). The happy-path verdict (1), the server-shot proof (2) and the render budget (7) are proven by running `./scripts/playtest.sh` itself — the evidence run recorded above — and the harness's internal assertions (a failing step exits non-zero with no JSON). The browser probe is fail-closed: with no Chromium it exits non-zero and prints nothing (never skips).
