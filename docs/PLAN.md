@@ -191,6 +191,23 @@ logic lane cannot start until the harness exists — see §6.
 | **P7** | Oracle and unknowns | logic | B30–B31 | the open unknowns are closed or labelled adaptations |
 | **P8** | Ship | infra | B28 | the public host is up, the tailnet is the dev host |
 
+### The bar is the playtest (2026-12-29)
+
+**The old bar — "B45, B46, B47, B49 and B50 are closed" — was wrong.** It fired on a
+game that could not be played: a flat-line battlefield, a turn that hung on
+timeout, no movement, no weather, no teams. **A ticked scorecard is a claim;
+a playtest is the proof.**
+
+The bar now needs **all** of:
+
+- the simulation conformance matrix (`docs/playtest/conformance-matrix.md`) at
+  **zero violations**;
+- the browser playtest matrix (`docs/playtest/playtest-matrix.md`) at **zero
+  false propositions**;
+- both reports computed against the **deployed** build's sha, and the deployed
+  build proven to be current main;
+- every gameplay bead closed — **B68–B78**.
+
 **P1 and P2 overlap deliberately** — that is the parallel work. P7 can also
 run early and in parallel: the oracle work does not touch the game.
 
@@ -331,6 +348,17 @@ and `B4x`–`B5x` = art, `B3x` = research, `B5x`+ = the new UI design.
 | B65 | the ready room overlaps and clips at 1280x720 | art | 2 | B55 |
 | B66 | the lobby's Join button does not sit on the count | art | 2 | B55 |
 | B67 | the battle HUD's panels do not collide | art | 2 | B57 |
+| B68 | the battlefield is a level | logic | 2 | B42, B46 |
+| B69 | the battlefield is drawn, not a slab | art | 2 | B58, B68 |
+| B70 | the turn window expires and the turn passes | logic | 2 | B43 |
+| B71 | you can move | logic | 2 | B43, B16 |
+| B72 | the weather happens | logic | 2 | B16, B43 |
+| B73 | the room lets you pick a team | art | 2 | B40, B55 |
+| B74 | the player list is the original's list | art | 2 | B45, B57 |
+| B75 | a shot that leaves the map carves no crater | logic | 2 | B43, B51 |
+| B76 | the battle HUD has no empties and no doubled labels | art | 2 | B57, B67 |
+| B77 | the aim control is playable | art | 2 | B57 |
+| B78 | the definition of done is the playtest | infra | 2 | B50, B68-B77 |
 
 **B54–B58 are the new UI design** (Kyle's mockups, 2026-12-29). The design of
 record is [`docs/design/2026-12-29-ui-mockups.md`](design/2026-12-29-ui-mockups.md);
