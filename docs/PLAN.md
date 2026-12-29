@@ -291,6 +291,15 @@ Bead ids are stable. `B0x` = infrastructure, `B1x`/`B2x` = logic, `B2x`–`B27` 
 | B28 | the public host and the tailnet dev host | infra | 4 | B23, B26 |
 | B30 | the oracle: run the original client | infra | 2 | B01 |
 | B31 | close the remaining unknowns | logic | 3 | B30 |
+| B32 | the browser build loads | infra | 3 | B01 |
+| B33 | a match plays in a browser | logic | 3 | B32 |
+| B34 | the renderer drops position and lit side | art | 2 | B24 |
+| B35 | the accent becomes a detail of the model | art | 2 | B03, B34 |
+| B36 | the lighting separates the shapes | art | 2 | B35, B24 |
+| B37 | the credential is solved; the client runs | infra | 1 | B30 |
+| B38 | mine the decompilation | logic | 1 | B03 |
+| B39 | the original server binary | infra | 1 | B38 |
+| B40 | the complete UI | art | 3 | B26, B27, B28 |
 
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.
