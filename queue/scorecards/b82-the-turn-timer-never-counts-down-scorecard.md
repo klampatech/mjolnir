@@ -16,9 +16,9 @@ verify, not proof. A row that names a tool is checked WITH that tool.
 | 5 | a test watches a live turn and asserts the rendered countdown decreases and then resets on the new turn | PASS | `tests/b82-turn-timer.test.mjs` B82.2 runs `tests/browser/b82_probe.py` in headless Chromium (fail-closed if Chromium cannot launch) against two live clients: it watches the rendered timer text/ticks decrease over two seconds (0:20 → 0:19 → 0:18) and then, after the active player fires a pass shot, asserts the timer resets to the full window on the new server turn on both clients. |
 | 6 | the gate is green | PASS | `./scripts/gate.sh` — GATE GREEN, 528/528 unit tests plus table invariants, spec layout, watchdog drift, law and syntax. |
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** #207
+**Merge sha:** 00c3e55fe12d04eeaf6bc5781249930a9409f35c
+**Verdict:** ☑ closed
 
 ## Decisions taken
 
