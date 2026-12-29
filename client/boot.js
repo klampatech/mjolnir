@@ -311,6 +311,28 @@ export async function boot(options = {}) {
         ? localAim.itemId
         : null;
     if (localAim.itemId !== selectedItemId) localAim.itemId = selectedItemId;
+    // B88: the active mobile's rendered world position, so the HUD's name
+    // plate attaches to the mobile itself (not a fixed sky point).
+    let mobileAnchor = null;
+    try {
+      const frame = buildRenderState(s);
+      const list = Array.isArray(frame.mobiles) ? frame.mobiles : [];
+      const match =
+        (active?.id !== undefined && list.find((m) => m.id === active.id)) ||
+        list.find((m) => m.typeId === mobile) ||
+        list[0] ||
+        null;
+      if (match) {
+        mobileAnchor = {
+          x: match.x,
+          y: match.y,
+          facing: match.facing ?? null,
+          typeId: match.typeId ?? null,
+        };
+      }
+    } catch (err) {
+      mobileAnchor = null;
+    }
     // B80: the mobile's shot delay costs for the shot-type buttons (table
     // values, bound for display — the HUD renders what it is given).
     let shotDelays = null;
@@ -336,6 +358,7 @@ export async function boot(options = {}) {
       items: activeItems,
       itemId: selectedItemId,
       shotDelays,
+      mobileAnchor,
       forecast: active?.forecast ?? null,
       players,
       activeSlot: activeSlot ?? null,

@@ -23,7 +23,7 @@ export const mobile = Object.freeze({
     Object.freeze({
       tag: "bore",
       role: "silhouette",
-      path: "M54 20 L61 22 L61 26 L54 28 Z",
+      path: "M50 17 L61 20 L61 28 L50 31 Z",
       fill: "fill.near",
       fillRule: "nonzero",
     }),
