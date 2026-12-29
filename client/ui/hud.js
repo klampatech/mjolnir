@@ -994,16 +994,28 @@ export function createHud(state = {}, handlers = {}) {
         } catch {
           rowData = null;
         }
-        const hp = Number.isInteger(player?.hp) ? player.hp : rowData ? rowData.hp : null;
+        // B81: the server's HP can be fractional (damage is a float). The
+        // roster binds the SERVER's value — never falling back to the
+        // mobile's table HP just because the number is not an integer.
+        // The data attribute keeps the exact server HP; the text shows a
+        // whole number; the bar shows the exact fraction.
+        const hp = Number.isFinite(player?.hp)
+          ? player.hp
+          : rowData
+            ? rowData.hp
+            : null;
         const hpMax =
-          Number.isInteger(player?.maxHp)
+          Number.isFinite(player?.maxHp)
             ? player.maxHp
             : rowData
               ? rowData.hp
               : null;
+        const hpDisplay = hp === null ? null : Math.round(hp);
         const hpFraction =
           hp !== null && hpMax && hpMax > 0 ? clamp(hp / hpMax, 0, 1) : 0;
-        const delayValue = player?.delay ?? null;
+        // B81: the roster's delay is the server's own delay — never zeroed
+        // and never a table default.
+        const delayValue = Number.isFinite(player?.delay) ? player.delay : null;
         const slot = player?.slot ?? index;
         const name = player?.displayName ?? player?.name ?? player?.id ?? `Slot ${slot}`;
         const team = player?.team ?? "—";
@@ -1049,7 +1061,7 @@ export function createHud(state = {}, handlers = {}) {
             : delayState === "behind"
               ? "design.ember"
               : tokens.text;
-        const fullText = `${name} · ${team} · ${rowData ? rowData.ourName : "—"} · HP ${hp === null ? "—" : hp} · ${delayText}${isActive ? " · now" : ""}`;
+        const fullText = `${name} · ${team} · ${rowData ? rowData.ourName : "—"} · HP ${hpDisplay === null ? "—" : hpDisplay} · ${delayText}${isActive ? " · now" : ""}`;
         const entry = makeElement(
           target,
           "div",
@@ -1063,8 +1075,10 @@ export function createHud(state = {}, handlers = {}) {
           "data-player-type-id": Number.isInteger(typeId) ? String(typeId) : "",
           "data-active": String(isActive),
           "data-hp": hp === null ? "" : String(hp),
+          "data-hp-display": hpDisplay === null ? "" : String(hpDisplay),
           "data-hp-max": hpMax === null ? "" : String(hpMax),
           "data-delay": delayValue === null ? "" : String(delayValue),
+          "aria-label": fullText,
         });
         setTokenStyle(entry, "color", tokens.text);
         setTokenStyle(entry, "backgroundColor", isActive ? tokens.panelEdge : "fill.near");
