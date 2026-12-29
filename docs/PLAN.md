@@ -338,6 +338,13 @@ drop shadow) and is closed; B55 (the out-of-match screens) is closed; B56 (the
 shop, results and settings) is closed; B57 (the battle HUD) is closed; B58
 (the battle scene) is closed — B54–B58 are all closed.
 
+**B59 is closed too** (2026-12-29): the title menu's nav was forced into a
+column by stale stylesheet rules inside its 780×84 cut-paper panel; it is now
+one horizontal row with all six items (Play, Store, Settings, Help, Credits,
+Exit) inside the panel, hit-testable and clickable by a real pointer at
+1280×720, and `docs/playtest/title.png` was regenerated and re-examined YES.
+Help's close (B60), Credits' re-render (B61) and Exit (B52) remain filed.
+
 **B47 is closed too** (2026-12-29): its criterion 7 (a live match reaches the
 results screen) was re-proven in headless Chromium after B51 landed the
 server's `result` event, and `boot.js` now passes that payload into the
