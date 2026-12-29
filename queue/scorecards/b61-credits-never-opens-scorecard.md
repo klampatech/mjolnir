@@ -2,7 +2,7 @@
 
 **Bead:** `queue/b61-credits-never-opens.md`
 bead: B61
-**Lane:** client · **Filed by:** B50 (the playtest sweep)
+**Lane:** art · **Filed by:** B50 (the playtest sweep)
 
 | # | Criterion | Status | Evidence |
 |---|---|---|---|

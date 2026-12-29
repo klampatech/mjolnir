@@ -1,6 +1,6 @@
 # B60 — the Help close control does not return to the title
 
-**Lane:** client · **Tier:** 2 · **Depends on:** B40 (complete UI), B47 (flow)
+**Lane:** art · **Tier:** 2 · **Depends on:** B40 (complete UI), B47 (flow)
 **Scorecard:** `queue/scorecards/b60-help-close-does-not-return-to-the-title-scorecard.md`
 **Filed by:** B50 (the playtest sweep) — a genuine flow gap found by the sweep.
 
