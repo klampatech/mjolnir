@@ -1,6 +1,6 @@
 # B50 — the playtest sweep: every scenario, before Kyle sees it
 
-**Lane:** infra · **Tier:** 2 · **Depends on:** B45, B46, B47, B49, B52, B53, B59, B60, B61, B62, B63, B64, B65
+**Lane:** infra · **Tier:** 2 · **Depends on:** B45, B46, B47, B49, B52, B53, B59, B60, B61, B62, B63, B64, B65, B66, B67
 **Scorecard:** `queue/scorecards/b50-the-playtest-sweep-scorecard.md`
 
 ## Goal

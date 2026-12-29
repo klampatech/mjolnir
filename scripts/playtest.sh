@@ -248,6 +248,17 @@ else:
     )
 matrix.append((31, SCENARIOS[31], r31, ev31))
 
+# Row 31 is part of the whole matrix: while it is red, no engine's
+# whole-matrix row can be PASS (a row that fails is a failure).
+if r31 != "PASS":
+    for i, (n, scenario, result, evidence) in enumerate(matrix):
+        if n in (27, 28, 29) and result == "PASS":
+            matrix[i] = (
+                n, scenario, "FAIL",
+                f"{evidence} But matrix row 31 (the screenshot verdict) is FAIL, so the "
+                "whole matrix is not green in this engine.",
+            )
+
 matrix.sort(key=lambda r: r[0])
 passed = sum(1 for _, _, r, _ in matrix if r == "PASS")
 failed = [(n, e) for n, _, r, e in matrix if r != "PASS"]
