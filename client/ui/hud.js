@@ -84,6 +84,15 @@ const DELAY_RANGE_MAX = VALUE_BAR_PRESETS.delay.range.max;
 // before the window expires (the spec's tick-400 warning stays data-warning).
 const TIME_WARNING_SECONDS = 5;
 const TIME_WARNING_TICKS = TIME_WARNING_SECONDS * TICK_HZ;
+// B88: the B69 mobile draw box in world coordinates — the 64×48 viewBox at
+// MOBILE_RENDER_SCALE (2.5) is 160×120 px, its top at anchor y − 100.
+// The mobile label is anchored to that box instead of a fixed sky position.
+const MOBILE_DRAW_WIDTH = 160;
+const MOBILE_DRAW_TOP_OFFSET = -100;
+const MOBILE_LABEL_WIDTH = 130;
+const MOBILE_LABEL_HEIGHT = 48;
+const MOBILE_LABEL_GAP = 6;
+const MOBILE_LABEL_STEM_HEIGHT = 28;
 
 function svgElement(doc, tag) {
   if (typeof doc.createElementNS === "function") {
@@ -191,6 +200,7 @@ export function createHud(state = {}, handlers = {}) {
     turnOrder = null,
     selfSlot = null,
     shotDelays = null,
+    mobileAnchor = null,
     source = "state",
   } = state;
   const {
@@ -454,17 +464,70 @@ export function createHud(state = {}, handlers = {}) {
       timerPanel.appendChild(turnReadout);
       root.appendChild(timerPanel);
 
-      // ── the mobile label (270, 180) 130 × 48 ──
+      // ── the mobile label: attached to the active mobile's drawn box ──
+      // B88: when the render state names the active mobile's position, the
+      // plate sits directly above that mobile's silhouette with a short
+      // stem, instead of floating at a fixed point in the sky.
+      const anchorX = Number.isFinite(mobileAnchor?.x) ? mobileAnchor.x : null;
+      const anchorY = Number.isFinite(mobileAnchor?.y) ? mobileAnchor.y : null;
+      const labelAttached = anchorX !== null && anchorY !== null;
+      let labelLeft = 270;
+      let labelTop = 180;
+      if (labelAttached) {
+        const mobileTop = anchorY + MOBILE_DRAW_TOP_OFFSET;
+        const mobileCenter = anchorX + MOBILE_DRAW_WIDTH / 2;
+        labelLeft = Math.round(
+          clamp(
+            mobileCenter - MOBILE_LABEL_WIDTH / 2,
+            8,
+            1280 - MOBILE_LABEL_WIDTH - 8,
+          ),
+        );
+        labelTop = Math.round(
+          clamp(
+            mobileTop - MOBILE_LABEL_HEIGHT - MOBILE_LABEL_GAP,
+            8,
+            720 - MOBILE_LABEL_HEIGHT - 8,
+          ),
+        );
+      }
       const mobileLabel = makePanel("mobileLabel", "mobile-label", {
         position: "absolute",
-        left: "270px",
-        top: "180px",
-        width: "130px",
-        height: "48px",
+        left: `${labelLeft}px`,
+        top: `${labelTop}px`,
+        width: `${MOBILE_LABEL_WIDTH}px`,
+        height: `${MOBILE_LABEL_HEIGHT}px`,
         padding: "8px 12px",
       });
       mobileLabel.setAttribute("data-panel", "mobile-label");
+      if (labelAttached) {
+        setAttrs(mobileLabel, {
+          "data-attached": "true",
+          "data-anchor-x": String(anchorX),
+          "data-anchor-y": String(anchorY),
+          "data-anchor-facing": String(mobileAnchor?.facing ?? ""),
+        });
+      }
       root.appendChild(mobileLabel);
+      if (labelAttached) {
+        const labelStem = makeElement(
+          target,
+          "div",
+          instance.id("mobileLabelStem"),
+        );
+        setAttrs(labelStem, {
+          "data-role": "mobile-label-stem",
+          "aria-hidden": "true",
+        });
+        setStyle(labelStem, "position", "absolute");
+        setStyle(labelStem, "left", `${labelLeft + MOBILE_LABEL_WIDTH / 2 - 1}px`);
+        setStyle(labelStem, "top", `${labelTop + MOBILE_LABEL_HEIGHT}px`);
+        setStyle(labelStem, "width", "2px");
+        setStyle(labelStem, "height", `${MOBILE_LABEL_STEM_HEIGHT}px`);
+        setStyle(labelStem, "backgroundColor", resolve("design.ember"));
+        setStyle(labelStem, "pointerEvents", "none");
+        root.appendChild(labelStem);
+      }
 
       // ── the chat line (360, 478) 330 × 48 ──
       const chatLines = Array.isArray(state.chatLines)

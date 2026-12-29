@@ -651,6 +651,17 @@ with `client/app.js` render overrides. Proved by
 `tests/b84-fall-death.test.mjs` (including two live WebSocket clients) and
 `tests/browser/b84_probe.py` in headless Chromium. The conformance matrix's
 §10 row 6 cell now PASSes.
+**B88 (the mobiles are unreadable) is closed** (2026-12-29): the nine weak
+barrel shapes in `art/mobiles/*.json` were reshaped and rebuilt so every
+mobile's hull and barrel are distinguishable (bore protrudes ≥ 7.5 px and is
+≥ 25 px thick at the 2.5× draw scale); B69's 2.5× size (75–107 px tall) and
+the sunlit rim copy stay, and the HUD's mobile name plate is now attached to
+the active mobile (boot passes `mobileAnchor`; the plate sits 6 px above the
+mobile with an ember stem). Proved by `tests/b88-mobiles-readable.test.mjs`
+and the live headless-Chromium probe `tests/browser/b88_probe.py` (101/107 px
+mobiles, measured barrels/rim/contrast, attached plate); `battle.png` was
+regenerated and re-examined. Gate green 533/533.
+
 
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.
