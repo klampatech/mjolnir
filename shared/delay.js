@@ -2,8 +2,9 @@
 //
 // Owned by: B11 — the delay economy.
 //
-// delay = baseDelay + seconds * perSecond + shotCost + itemTerm
-//   (spec.md §2, Prov asm, Verdict fact)
+// delay = 10 x (base + seconds * perSecond + shotCost + itemTerm)
+//   (spec.md §2, Prov asm, Verdict fact; B79 adds the x10 stored scale and
+//   the timer term; the table's baseDelay is the original's 480-550 base)
 //
 // The turn order is re-sorted ascending by accumulated delay, every tick,
 // by a selection/exchange sort that swaps ORDER entries only, never the
@@ -36,6 +37,9 @@ export const CONSUMED_DELAY = 0xffffffff;
 /** Delay cells are unsigned 32-bit words: valid values are 0 .. 2^32 - 1. */
 export const DELAY_CELL_LIMIT = 0x100000000;
 export const MAX_DELAY_CELL = 0xffffffff;
+
+/** B79: the stored delay is 10 x the displayed delay (spec.md §2). */
+export const DELAY_SCALE = 10;
 
 /** Is a value a valid delay cell — a non-negative integer below 2^32? */
 export function isValidDelayCell(value) {
@@ -93,6 +97,62 @@ export function deductDelay(delays, player, cost) {
 }
 
 /**
+ * B79: charge a shot's delay cost by ADDING it to the player's accumulated
+ * delay cell, saturating at the 32-bit cell ceiling (never wrapping). A
+ * higher cell sorts later in the ascending turn order, so the shooter falls
+ * down the order instead of moving up it.
+ */
+export function addDelay(delays, player, cost) {
+  if (!Array.isArray(delays)) {
+    throw new TypeError("addDelay: delays must be an array");
+  }
+  if (!Number.isInteger(player) || player < 0 || player >= delays.length) {
+    throw new RangeError(
+      `addDelay: invalid player slot ${JSON.stringify(player)}`,
+    );
+  }
+  if (!Number.isInteger(cost) || cost < 0) {
+    throw new RangeError(
+      `addDelay: cost must be a non-negative integer (got ${JSON.stringify(cost)})`,
+    );
+  }
+  const current = delays[player];
+  if (!isValidDelayCell(current) || current === CONSUMED_DELAY) {
+    throw new RangeError(
+      `addDelay: player slot ${JSON.stringify(player)} has an invalid delay ${JSON.stringify(current)}`,
+    );
+  }
+  const next = Math.min(MAX_DELAY_CELL, current + cost);
+  delays[player] = next;
+  return next;
+}
+
+/** The delay added by one shot: 10 x (wholeSeconds * perSecond + shotCost + itemTerm). */
+export function delayIncrement(typeId, shot, seconds = 0, itemTerm = 0) {
+  const mobile = mobileByTypeId(typeId);
+  if (!SHOTS.has(shot)) {
+    throw new RangeError(
+      `delayIncrement: unknown shot type ${JSON.stringify(shot)} (expected S1, S2 or SS)`,
+    );
+  }
+  if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds < 0) {
+    throw new RangeError(
+      `delayIncrement: seconds must be a finite non-negative number (got ${JSON.stringify(seconds)})`,
+    );
+  }
+  if (typeof itemTerm !== "number" || !Number.isFinite(itemTerm)) {
+    throw new RangeError(
+      `delayIncrement: itemTerm must be a finite number (got ${JSON.stringify(itemTerm)})`,
+    );
+  }
+  const wholeSeconds = Math.trunc(seconds);
+  return (
+    DELAY_SCALE *
+    (wholeSeconds * mobile.perSecond + mobile.shotCost[shot] + Math.trunc(itemTerm))
+  );
+}
+
+/**
  * Compute a mobile's turn delay:
  *   baseDelay + seconds * perSecond + shotCost + itemTerm
  *
@@ -120,10 +180,8 @@ export function delay(typeId, shot, seconds = 0, itemTerm = 0) {
     );
   }
   return (
-    mobile.baseDelay +
-    seconds * mobile.perSecond +
-    mobile.shotCost[shot] +
-    itemTerm
+    DELAY_SCALE * mobile.baseDelay +
+    delayIncrement(typeId, shot, seconds, itemTerm)
   );
 }
 

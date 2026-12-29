@@ -558,6 +558,16 @@ an opponent deals no damage and leaves the terrain untouched; in-bounds shot
 carves at its hit column/row); B49's live probe was updated to expect no
 crater for the off-map shot.
 
+**B79 (firing charges the shooter's delay) is closed** (2026-12-29):
+`shared/delay.js` now computes the spec's `10 x (base + ((400 - timer)/20) x
+perSecond + shotCost + itemTerm)` (`DELAY_SCALE`, whole-second timer term,
+`delayIncrement`, saturating `addDelay`); cells start at `10 x baseDelay` and
+`Room.applyShotDelay` ADDS the shot cost (timer seconds from `windowTick`), so
+the shooter falls down the ascending order and a duel alternates;
+`turn:state` displays the cell at the roster's /10 scale. The spec's §2 table
+records the base reconciliation (table `baseDelay` 480-550, presets displayed,
+cell stored x10). Proved by `tests/b79-firing-charges-the-shooters-delay.test.mjs`.
+
 
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.
