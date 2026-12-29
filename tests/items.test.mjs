@@ -87,8 +87,8 @@ test("items affect delay and never shot power", () => {
       const withItem = delay(mobile.typeId, "S1", 0, itemDelayTerm(item));
       assert.equal(
         withItem - base,
-        item.delay,
-        `${item.ourName} must add exactly ${item.delay} delay to typeId ${mobile.typeId}`,
+        10 * item.delay,
+        `${item.ourName} must add exactly 10 x ${item.delay} (stored scale) delay to typeId ${mobile.typeId}`,
       );
     }
   }

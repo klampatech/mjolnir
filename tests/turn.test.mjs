@@ -426,16 +426,17 @@ test("B44: a shot whose cost exceeds the cell leaves the delay at 0, never 42949
   }
   assert.equal(shotDelayCost(5, "S1"), 250);
 
-  // The live path: slot 1 (Boomer, 480 cells) fires SS (cost 800) -> 0.
+  // B79: firing now ADDS the shot's cost to the accumulated (x10) cell.
   const game = startTwoPlayerMatch();
-  assert.equal(game.room.delays[1], 480);
+  assert.equal(game.room.delays[1], 4800);
   assert.equal(game.activeSlot(), 1);
   fireShot(game, "c2", "SS");
-  assert.equal(game.room.delays[1], 0);
+  assert.equal(game.room.delays[1], 4800 + 8000, "SS adds 10 x 800 to the stored cell");
+  assert.ok(game.room.delays[1] > 4800);
   assert.notEqual(game.room.delays[1], 0xffffffff);
   assert.notEqual(game.room.delays[1], -1);
   const state = game.stateMessage();
-  assert.equal(state.players.find((p) => p.slot === 1).delay, 0);
+  assert.equal(state.players.find((p) => p.slot === 1).delay, 1280);
   assert.ok(!state.players.some((p) => p.delay === 0xffffffff || p.delay < 0));
 });
 
@@ -492,7 +493,7 @@ test("B44: every delay cell is a non-negative integer below 2^32 at every point 
 test("B44: the lower delay fires first and a player at 0 cells does not starve", () => {
   const game = startTwoPlayerMatch();
   // Slot 0 joins first with 520; slot 1 is Boomer with 480. Differing cells.
-  assert.deepEqual(game.room.delays, [520, 480]);
+  assert.deepEqual(game.room.delays, [5200, 4800]);
   assert.equal(game.activeSlot(), 1);
 
   const room = new Room();
@@ -503,9 +504,7 @@ test("B44: the lower delay fires first and a player at 0 cells does not starve",
   room.tick();
   assert.deepEqual(room.order, [1, 0], "the lower cell fires first");
 
-  // Drive the live match: the first actor spends 250 from 480 and saturates
-  // to 0; the other player still gets their turn, and the 0-cell player is
-  // not marked consumed forever — it comes back first next round.
+  // B79: firing charges the shooter's delay so the turn alternates.
   const activeSequence = [];
   for (let i = 0; i < 8; i += 1) {
     const slot = game.activeSlot();
@@ -515,12 +514,11 @@ test("B44: the lower delay fires first and a player at 0 cells does not starve",
   }
   assert.ok(activeSequence.includes(0), "slot 0 gets turns");
   assert.ok(activeSequence.includes(1), "slot 1 gets turns");
-  assert.equal(game.room.delays[1], 0, "slot 1 saturated at 0");
-  assert.ok(
-    activeSequence.slice(2).includes(1),
-    "a player at 0 cells still takes turns (does not starve)",
-  );
-  assert.notEqual(activeSequence[0], activeSequence[1], "the two players alternate");
+  assert.equal(activeSequence[0], 1, "slot 1 (lower base) goes first");
+  for (let i = 1; i < activeSequence.length; i += 1) {
+    assert.notEqual(activeSequence[i], activeSequence[i - 1], "the two players alternate");
+  }
+  assert.ok(game.room.delays[1] > 4800, "slot 1's delay was charged up, never down");
 
   // A pure 0-cell tie: the 0 is first, never sorted behind as a sentinel.
   const zeroRoom = new Room();
@@ -579,12 +577,12 @@ function findTestNode(root, name, value) {
 
 test("B44: the HUD renders the server's delay verbatim and computes none of its own", () => {
   const game = startTwoPlayerMatch();
-  fireShot(game, "c2", "S1"); // slot 1: 480 - 250 = 230; slot 0 is now active
+  fireShot(game, "c2", "S1"); // slot 1: cell 4800 + 2500 = 7300 (display 730); slot 0 active
   const state = game.stateMessage();
   const active = state.players.find((p) => p.slot === state.activeSlot);
   assert.equal(state.activeSlot, 0);
   assert.equal(active.delay, 520);
-  assert.equal(state.players.find((p) => p.slot === 1).delay, 230);
+  assert.equal(state.players.find((p) => p.slot === 1).delay, 730);
 
   const renderHudFromServerState = (serverState) => {
     const activePlayer = serverState.players.find(
@@ -621,15 +619,15 @@ test("B44: the HUD renders the server's delay verbatim and computes none of its 
   }
 
   // A second server state renders a different value verbatim — bound, not
-  // computed. (slot 0 fires: 520 - 250 = 270; slot 1's 230 is now active)
+  // computed. (slot 0 fires: cell 5200 + 2500 = 7700; slot 1's 730 is active)
   fireShot(game, "c1", "S1");
   const state2 = game.stateMessage();
   const active2 = state2.players.find((p) => p.slot === state2.activeSlot);
-  assert.equal(active2.delay, 230);
+  assert.equal(active2.delay, 730);
   const root2 = renderHudFromServerState(state2);
   const readout2 = findTestNode(root2, "data-element", "delayReadout");
-  assert.equal(readout2.textContent, "230");
-  assert.equal(readout2.attributes["data-delay"], "230");
+  assert.equal(readout2.textContent, "730");
+  assert.equal(readout2.attributes["data-delay"], "730");
 
   // The client delay display does no arithmetic of its own.
   const hudSrc = readFileSync(join(ROOT, "client", "ui", "hud.js"), "utf8");
@@ -847,11 +845,7 @@ test("B44: a real browser plays shots and the HUD's delay is sane after every tu
 
       if (step.shot === 3) {
         const shooter = state.players.find((p) => p.slot === step.fired_from_slot);
-        assert.equal(
-          shooter.delay,
-          0,
-          "the third shot's cost (250) exceeded the 230-cell and saturated at 0",
-        );
+        assert.ok(shooter.delay > 0, "the third shot charged the shooter's delay upward (B79)");
       }
     }
 
