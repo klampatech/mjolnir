@@ -11,7 +11,13 @@
 // on its own state) changes it. A client-supplied counter is ignored.
 
 import { mobiles } from "../shared/data.js";
-import { consumeTurn } from "../shared/delay.js";
+import {
+  CONSUMED_DELAY,
+  consumeTurn,
+  deductDelay,
+  isValidDelayCell,
+  shotDelayCost,
+} from "../shared/delay.js";
 import {
   MATCH_TURN_LIMIT,
   TURN_WINDOW_TICKS,
@@ -50,6 +56,7 @@ export class Room {
     this.teams = { cinder: [], tide: [] };
     this.order = []; // player slot numbers
     this.delays = []; // per-slot accumulated delay cells (B11)
+    this.consumed = []; // per-slot: has this slot taken its turn this round? (B44)
     this.itemLocked = false;
     this.ready = false;
     this.activeWeather = null; // set by the server's weather owner, never by item lock
@@ -75,6 +82,7 @@ export class Room {
       teams: { cinder: [...this.teams.cinder], tide: [...this.teams.tide] },
       order: [...this.order],
       delays: [...this.delays],
+      consumed: [...this.consumed],
       itemLocked: this.itemLocked,
       ready: this.ready,
       activeWeather: this.activeWeather,
@@ -129,6 +137,7 @@ export class Room {
     this.teams[team].push(id);
     this.order.push(slot);
     this.delays[slot] = 0;
+    this.consumed[slot] = false;
     return player;
   }
 
@@ -154,6 +163,8 @@ export class Room {
       .filter((slot) => slot !== gone.slot)
       .map((slot) => (slot > gone.slot ? slot - 1 : slot));
     this.delays.splice(gone.slot, 1);
+    this.consumed.splice(gone.slot, 1);
+    this._resetRoundIfComplete();
     this.ready = this.players.length > 0 && this.players.every((p) => p.ready);
     return gone;
   }
@@ -223,10 +234,14 @@ export class Room {
     return this.itemLocked;
   }
 
-  /** Set a player's accumulated delay cell (B11's array is per-slot). */
+  /** Set a player's accumulated delay cell (B11's array is per-slot).
+   * A cell is an unsigned 32-bit integer — never negative, never wrapping. */
   setDelay(playerId, delayValue) {
-    if (typeof delayValue !== "number" || !Number.isFinite(delayValue)) {
-      throw new RoomError("room: delay must be a finite number", "INVALID_DELAY");
+    if (!isValidDelayCell(delayValue)) {
+      throw new RoomError(
+        "room: delay must be an integer in [0, 2^32)",
+        "INVALID_DELAY",
+      );
     }
     const player = this.player(playerId);
     this.delays[player.slot] = delayValue;
@@ -237,6 +252,31 @@ export class Room {
   consumePlayerTurn(playerId) {
     const player = this.player(playerId);
     return consumeTurn(this.delays, player.slot);
+  }
+
+  /**
+   * Apply a shot's table delay cost to the shooter's cell with saturating
+   * subtraction (B44): the cell never goes below zero, so a shot that costs
+   * more than the player carries leaves the delay at 0 rather than wrapping
+   * to 0xffffffff. The shot also consumes the shooter's turn for this round.
+   */
+  applyShotDelay(playerId, typeId, shot) {
+    const player = this.player(playerId);
+    const cost = shotDelayCost(typeId, shot);
+    const next = deductDelay(this.delays, player.slot, cost);
+    this.consumed[player.slot] = true;
+    this._resetRoundIfComplete();
+    return next;
+  }
+
+  /** When every player has taken their turn this round, a new round begins
+   * with the numeric cells still sorted ascending. Zero cells stay eligible,
+   * so a player at 0 does not starve. */
+  _resetRoundIfComplete() {
+    if (this.players.length === 0) return;
+    if (this.players.every((p) => this.consumed[p.slot] === true)) {
+      this.consumed = this.players.map(() => false);
+    }
   }
 
   setPreviewGuards(guardA, guardB) {
@@ -268,7 +308,13 @@ export class Room {
     const localPlayer = this.pendingShot
       ? this.players.find((p) => p.id === this.pendingShot.playerId)
       : null;
-    sortTurnOrderWithPreview(this.order, this.delays, {
+    // A player whose turn is consumed this round sorts last — the same
+    // ordering the 0xffffffff sentinel represents — without writing the
+    // sentinel into the numeric delay cell the HUD displays (B44).
+    const sortDelays = this.delays.map((value, slot) =>
+      this.consumed[slot] ? CONSUMED_DELAY : value,
+    );
+    sortTurnOrderWithPreview(this.order, sortDelays, {
       roomExists: true,
       guardA: this.previewGuardA,
       guardB: this.previewGuardB,

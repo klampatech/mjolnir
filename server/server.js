@@ -592,7 +592,9 @@ export class GameServer {
     };
     this.lastShot = { clientId, ...outcome };
 
-    this.room.consumePlayerTurn(clientId);
+    // The shot costs the table's delay (shotCost): deduct it from the
+    // shooter's cell, saturating at 0 — never wrapping to 0xffffffff (B44).
+    this.room.applyShotDelay(clientId, message.typeId, message.shot);
     this.advanceTurn();
     this.room.tick();
 

@@ -21,7 +21,7 @@
 // seeded PRNG; it never reads a clock or a random source.
 // See tests/README.md, 'The layout rule'.
 
-import { sortTurnOrder } from "./delay.js";
+import { MAX_DELAY_CELL, sortTurnOrder } from "./delay.js";
 
 export const TICK_HZ = 20;
 export const TICKS_PER_SECOND = TICK_HZ;
@@ -100,7 +100,12 @@ export function sortTurnOrderWithPreview(order, delays, options = {}) {
   }
 
   const original = delays[localSlot];
-  delays[localSlot] = original + pendingDelay;
+  // The preview is still a delay cell: keep it a non-negative integer below
+  // 2^32 so a provisional subtraction cannot underflow or wrap (B44).
+  delays[localSlot] = Math.max(
+    0,
+    Math.min(MAX_DELAY_CELL, Math.trunc(original + pendingDelay)),
+  );
   try {
     return sortTurnOrder(order, delays);
   } finally {
