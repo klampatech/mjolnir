@@ -81,6 +81,8 @@ mjolnir/
 ├── art/
 │   ├── palette.json           the style bible's palette, as data
 │   ├── mobiles/               our 16 designs
+│   ├── pack/                  the silhouette pack — the art's source (B89)
+│   │   └── roster-2026-12-29/  the sixteen SVGs, the mobile data, the themes
 │   ├── terrain/               tiles and silhouettes
 │   ├── ui/                    the UI kit
 │   └── icons/                 the item icons
@@ -333,6 +335,8 @@ and `B4x`–`B5x` = art, `B3x` = research, `B5x`+ = the new UI design.
 | B38 | mine the decompilation | logic | 1 | B03 |
 | B39 | the original server binary | infra | 1 | B38 |
 | B40 | the complete UI | art | 3 | B26, B27, B28 |
+| B41 | the client logs in | infra | 1 | B37 |
+| B42 | the target ruleset is pinned | logic | 1 | B03 |
 | B43 | a human can take a turn | art | 2 | B26, B27, B40 |
 | B44 | the delay must not underflow | logic | 2 | B11 |
 | B45 | the battle frame reads like Thor's Hammer | art | 2 | B03, B24, B26, B36, B43 |
@@ -379,6 +383,19 @@ and `B4x`–`B5x` = art, `B3x` = research, `B5x`+ = the new UI design.
 | B86 | the stage hazards are in the table and not in the game | logic | 2 | B48 |
 | B87 | the spawn slot table's y is stale | logic | 2 | B68 |
 | B88 | the mobiles are unreadable | art | 2 | B69 |
+| B89 | the 16 character designs land 1:1 | art | 2 | — |
+| B90 | the six level themes paint the scene | art | 2 | B89 |
+| B91 | the shot is the server's: a path to play, from the right place | logic | 2 | B89 |
+| B92 | every mobile fires its own animated projectile | art | 2 | B89, B91 |
+| B93 | the playtest matrix covers the roster's projectiles | infra | 2 | B92 |
+
+**B89–B93 are the roster pack** (Kyle's silhouette pack, 2026-12-29, in
+`art/pack/roster-2026-12-29/`). The pack is the art's design of record: the
+sixteen silhouettes, their rig, the six level themes and the per-level drop
+shadow. B89 lands the characters 1:1, B90 paints the levels from the themes,
+B91 gives the shot a path to play and a measured launch origin, B92 gives
+every mobile its own animated projectile, and B93 folds the projectile play
+test into the matrix.
 
 **B54–B58 are the new UI design** (Kyle's mockups, 2026-12-29). The design of
 record is [`docs/design/2026-12-29-ui-mockups.md`](design/2026-12-29-ui-mockups.md);

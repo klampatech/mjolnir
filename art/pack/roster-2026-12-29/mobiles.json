@@ -1,0 +1,290 @@
+[
+ {
+  "name": "Bastion",
+  "color": "#ff3b3b",
+  "rearFacing": false,
+  "barrel": {
+   "pivot": [
+    134,
+    80
+   ],
+   "restAngle": 0,
+   "width": 14,
+   "muzzleDistance": 48
+  },
+  "groundAnchor": [
+   105,
+   128
+  ]
+ },
+ {
+  "name": "Sable",
+  "color": "#c264ff",
+  "rearFacing": false,
+  "barrel": {
+   "pivot": [
+    100,
+    66
+   ],
+   "restAngle": 0,
+   "width": 8,
+   "muzzleDistance": 64
+  },
+  "groundAnchor": [
+   105,
+   128
+  ]
+ },
+ {
+  "name": "Antipode",
+  "color": "#21e0d0",
+  "rearFacing": true,
+  "barrel": {
+   "pivot": [
+    66,
+    90
+   ],
+   "restAngle": 180,
+   "width": 12,
+   "muzzleDistance": 42
+  },
+  "groundAnchor": [
+   105,
+   128
+  ]
+ },
+ {
+  "name": "Thicket",
+  "color": "#62e04a",
+  "rearFacing": false,
+  "barrel": {
+   "pivot": [
+    122,
+    96
+   ],
+   "restAngle": 0,
+   "width": 11,
+   "muzzleDistance": 46
+  },
+  "groundAnchor": [
+   105,
+   128
+  ]
+ },
+ {
+  "name": "Cairn",
+  "color": "#ffc21c",
+  "rearFacing": false,
+  "barrel": {
+   "pivot": [
+    130,
+    94
+   ],
+   "restAngle": 0,
+   "width": 13,
+   "muzzleDistance": 44
+  },
+  "groundAnchor": [
+   105,
+   128
+  ]
+ },
+ {
+  "name": "Sweep",
+  "color": "#19c29a",
+  "rearFacing": false,
+  "barrel": {
+   "pivot": [
+    138,
+    76
+   ],
+   "restAngle": -8,
+   "width": 11,
+   "muzzleDistance": 36
+  },
+  "groundAnchor": [
+   105,
+   128
+  ]
+ },
+ {
+  "name": "Marshal",
+  "color": "#e8263c",
+  "rearFacing": false,
+  "barrel": {
+   "pivot": [
+    118,
+    82
+   ],
+   "restAngle": 0,
+   "width": 12,
+   "muzzleDistance": 48
+  },
+  "groundAnchor": [
+   105,
+   128
+  ]
+ },
+ {
+  "name": "Zephyr",
+  "color": "#36b8ff",
+  "rearFacing": false,
+  "barrel": {
+   "pivot": [
+    144,
+    54
+   ],
+   "restAngle": 0,
+   "width": 8,
+   "muzzleDistance": 36
+  },
+  "groundAnchor": [
+   105,
+   128
+  ]
+ },
+ {
+  "name": "Lance",
+  "color": "#ff7a1a",
+  "rearFacing": false,
+  "barrel": {
+   "pivot": [
+    112,
+    72
+   ],
+   "restAngle": -6,
+   "width": 10,
+   "muzzleDistance": 66
+  },
+  "groundAnchor": [
+   105,
+   128
+  ]
+ },
+ {
+  "name": "Vesper",
+  "color": "#ff3fae",
+  "rearFacing": false,
+  "barrel": {
+   "pivot": [
+    146,
+    90
+   ],
+   "restAngle": 0,
+   "width": 9,
+   "muzzleDistance": 40
+  },
+  "groundAnchor": [
+   105,
+   128
+  ]
+ },
+ {
+  "name": "Hoarfrost",
+  "color": "#9fe8ff",
+  "rearFacing": false,
+  "barrel": {
+   "pivot": [
+    134,
+    96
+   ],
+   "restAngle": 0,
+   "width": 15,
+   "muzzleDistance": 46
+  },
+  "groundAnchor": [
+   105,
+   128
+  ]
+ },
+ {
+  "name": "Carapace",
+  "color": "#c8e62e",
+  "rearFacing": false,
+  "barrel": {
+   "pivot": [
+    134,
+    70
+   ],
+   "restAngle": -25,
+   "width": 10,
+   "muzzleDistance": 42
+  },
+  "groundAnchor": [
+   105,
+   128
+  ]
+ },
+ {
+  "name": "Maw",
+  "color": "#ff5470",
+  "rearFacing": false,
+  "barrel": {
+   "pivot": [
+    144,
+    66
+   ],
+   "restAngle": -10,
+   "width": 11,
+   "muzzleDistance": 36
+  },
+  "groundAnchor": [
+   105,
+   128
+  ]
+ },
+ {
+  "name": "Wyrm",
+  "color": "#2fe889",
+  "rearFacing": false,
+  "barrel": {
+   "pivot": [
+    108,
+    54
+   ],
+   "restAngle": -12,
+   "width": 10,
+   "muzzleDistance": 46
+  },
+  "groundAnchor": [
+   105,
+   128
+  ]
+ },
+ {
+  "name": "Vanguard",
+  "color": "#3f7dff",
+  "rearFacing": false,
+  "barrel": {
+   "pivot": [
+    124,
+    68
+   ],
+   "restAngle": 0,
+   "width": 9,
+   "muzzleDistance": 50
+  },
+  "groundAnchor": [
+   105,
+   128
+  ]
+ },
+ {
+  "name": "Backdraft",
+  "color": "#ff6a00",
+  "rearFacing": true,
+  "barrel": {
+   "pivot": [
+    70,
+    80
+   ],
+   "restAngle": 180,
+   "width": 13,
+   "muzzleDistance": 46
+  },
+  "groundAnchor": [
+   105,
+   128
+  ]
+ }
+]

@@ -1,0 +1,86 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mjölnir Silhouette Roster</title>
+<meta name="claude:search" content="Sixteen animated game mobiles drawn as black sunset silhouettes, each with one signature color. Legs, wheels and treads move, and barrels aim and fire when tapped. Character art sheet for an artillery game.">
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);--bg:#2a1220;--ink:#ffe9c7;color-scheme:dark}
+*{box-sizing:inherit}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Trebuchet MS",sans-serif;padding:16px}
+select{font:inherit;background:var(--bg);color:var(--ink);border:1px solid #ffc75a88;border-radius:8px;padding:5px}small{position:absolute;right:10px;bottom:6px;opacity:.75}section{max-width:65ch;margin-top:24px}h2{color:#ffc75a;font-size:20px}li{margin-bottom:8px}header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}h1{margin:0 auto 0 0;font-size:30px;color:#ffc75a}
+button{font:inherit;cursor:pointer;color:var(--ink);background:none;border:1px solid #ffc75a88;border-radius:20px;padding:6px 16px}
+button:focus-visible{outline:3px solid #fff}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.card{padding:0;border:0;border-radius:8px;overflow:hidden;position:relative;background:var(--sky)}
+svg{display:block;width:100%}
+.name{position:absolute;left:10px;bottom:4px;font-weight:bold;font-size:17px}.name i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;background:var(--c)}
+.k{fill:var(--k,#140806)}.c{fill:var(--c)}.halo{stroke:var(--c);stroke-width:4;stroke-opacity:.28}.ring{fill:none;stroke:var(--c);stroke-width:1.8}
+.spin{animation:spin 1.4s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.tread{fill:none;stroke:var(--c);stroke-width:2;stroke-dasharray:6 4;animation:roll .6s linear infinite}@keyframes roll{to{stroke-dashoffset:-20}}
+.thigh{animation:thigh 1.2s ease-in-out infinite}@keyframes thigh{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(12deg)}}
+.shin{animation:shin 1.2s ease-in-out infinite}@keyframes shin{0%,50%,100%{transform:none}75%{transform:rotate(-30deg)}}
+.shin.fwd{animation-name:shinf}@keyframes shinf{0%,50%,100%{transform:none}75%{transform:rotate(30deg)}}
+.bob{animation:bob .45s ease-in-out infinite alternate}@keyframes bob{to{transform:translateY(-2.5px)}}
+.aim{animation:aim 4s ease-in-out infinite alternate}@keyframes aim{from{transform:rotate(5deg)}to{transform:rotate(-12deg)}}
+.rec{animation:rec 3.2s var(--d) infinite}@keyframes rec{0%,6%{transform:translateX(-9px)}20%,100%{transform:none}}
+.kick{transform-origin:105px 110px;animation:kick 3.2s var(--d) infinite}@keyframes kick{0%,22%,100%{transform:none}5%{transform:translateX(var(--kx)) rotate(var(--kr))}}
+.shot{opacity:0;animation:shot 3.2s var(--d) infinite}@keyframes shot{0%{opacity:1;transform:none}14%{opacity:0;transform:translateX(34px)}100%{opacity:0}}
+.idle .spin,.idle .tread,.idle .thigh,.idle .shin,.idle .bob{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){svg *{animation:none!important}}
+</style></head><body>
+<header><h1>Mjölnir</h1><label>Level <select id="theme"></select></label><button id="drive" aria-pressed="true">Stop moving</button><button id="all">Fire all</button></header>
+<main></main>
+<section><h2>Design notes</h2><ul>
+<li><b>Silhouette first.</b> The black shape is the character. Each mobile gets one signature color, a thin contour seam and a few small details.</li>
+<li><b>Drop shadow.</b> A hard-edged copy of the silhouette, offset 2.5 units up and right. Its color belongs to the level, not the character.</li>
+<li><b>Connected legs and wheels.</b> Hips, struts and chassis start inside the hull, so moving parts never float.</li>
+<li><b>Barrels.</b> They sit behind the hull in the same black, with a slim color band at the muzzle to show where shots come from.</li>
+<li><b>Knees.</b> Bend direction varies by character to give each walk its own personality.</li>
+</ul></section>
+<script>
+const K='var(--k,#140806)',P=(d,c='k')=>`<path class="${c}" d="${d}"/>`,O=(x,y,r,c='c')=>`<circle class="${c}" cx="${x}" cy="${y}" r="${r}"/>`;
+const strut=(x,a,b,w=10)=>`<path d="M${x} ${a}V${b}" style="stroke:${K}" stroke-width="${w}"/>`;
+const wheel=(x,r,top=92)=>strut(x,top,128-r)+`<g transform="translate(${x},${128-r})"><g class="spin">${O(0,0,r,'k')}<circle class="ring" r="${r*.55}" stroke-dasharray="${r*.8} ${r*.35}"/></g>${O(0,0,2.5)}</g>`;
+const tread=(a,b)=>`<path class="k" d="M${a+14} 98H${b-14}L${b-6} 112H${a+6}Z"/><rect class="k" x="${a}" y="106" width="${b-a}" height="22" rx="11"/><path class="tread" d="M${a+11} 123H${b-11}"/>`+[.18,.5,.82].map(f=>`<g transform="translate(${a+(b-a)*f},116)"><g class="spin"><circle class="ring" r="4.5" stroke-dasharray="9 5"/></g></g>`).join('');
+const legs=(hips,dir=-1)=>hips.map(([x,y],i)=>{const h=124-y,ky=h*.5,kx=dir*9,d=`style="animation-delay:${i%2?-.6:0}s"`;return `<g transform="translate(${x},${y})"><g class="thigh" ${d}><path class="k" d="M-7 -3L7 -3L${kx+5} ${ky}L${kx-4} ${ky+1}Z"/><g transform="translate(${kx},${ky})"><g class="shin ${dir>0?'fwd':''}" ${d}><path class="k" d="M-4 -2L5 0L${-kx+3} ${h-ky}L${-kx+10} ${h-ky+4}H${-kx-5}L${-kx-3} ${h-ky}Z"/>${O(0,0,4.5,'k')}${O(0,0,2)}</g></g></g></g>`}).join('');
+// name, color, mobility, hull, [gun x, y, length, width, angle], inlay zone, details
+const M=[
+['Bastion','#ff3b3b',tread(48,148),'M52 68L72 48H128L150 68V92L130 110H66L52 94Z',[134,80,48,14,0],'M40 30H160V72H40Z','M106 79H134L130 85H110ZM72 79H96L92 85H76Z'],
+['Sable','#c264ff',legs([[80,76],[98,76]],1),'M70 44L94 22L112 58L104 70L92 100L74 76Z',[100,66,64,8,0],'M60 10H92V110H60Z','M92 48L101 62L92 78L85 62Z'],
+['Antipode','#21e0d0',wheel(70,16)+wheel(136,16),'M46 100Q52 54 104 48Q148 50 158 100L142 112H66Z',[66,90,42,12,180],'M30 30H180V92H30Z','M80 96L86 76H92L86 96ZM102 96V74H108V96ZM124 96L118 76H124L131 96Z'],
+['Thicket','#62e04a',legs([[82,96],[100,96],[116,96]]),'M100 14L122 48H112L134 76H122L142 104H58L78 76H66L88 48H78Z',[122,96,46,11,0],'M40 0H160V96H40Z','M100 56l6 9-6 9-6-9Z'],
+['Cairn','#ffc21c',tread(40,156),'M44 108L60 80H82L86 60L94 36H112L118 60L122 80H142L156 108Z',[130,94,44,13,0],'M30 20H170V84H30Z','M102 46L95 61H101L98 76L110 56H104L108 46Z'],
+['Sweep','#19c29a',legs([[58,90],[138,78]]),'M46 100Q48 44 100 38Q146 40 156 80L138 98Q124 66 100 66Q80 68 66 102Z',[138,76,36,11,-8],'M30 20H180V92H30Z',O(100,52,5)],
+['Marshal','#e8263c',legs([[88,94],[112,94]]),'M78 104V66L52 46L78 42L90 50L94 26H112L114 48L146 38L130 64L126 104Z',[118,82,48,12,0],'M40 10H170V66H40Z','M89 68L103 75L117 68V73L103 81L89 73Z'],
+['Zephyr','#36b8ff',wheel(66,18,94)+legs([[110,76]],1),'M56 100L96 56L132 36L164 52L122 64L94 104Z',[144,54,36,8,0],'M30 20H180V80H30Z','M134 46L148 49.5L134 53Z'],
+['Lance','#ff7a1a',P('M52 100L84 84L120 68L134 76L130 116H62Z')+wheel(62,13)+wheel(94,13)+wheel(122,11),'M40 108L50 80L112 62L134 76L96 90L76 112H48Z',[112,72,66,10,-6],'M30 50H145V100H30Z','M78.5 88.5l18-9v5l-18 9Z'],
+['Vesper','#ff3fae',legs([[86,90],[110,88]]),'M30 82L76 68L92 40H116L132 66L172 80L156 104L124 92H86L52 106Z',[146,90,40,9,0],'M20 20H190V84H20Z','M94 56l10 5-10 2ZM116 56l-10 5 10 2Z'],
+['Hoarfrost','#9fe8ff',tread(52,146),'M56 108V76L70 48L68 20L88 36L98 28L108 8L116 32L128 36L148 24L138 52L146 72L148 108Z',[134,96,46,15,0],'M30 0H180V64H30Z','M102 64L114 84L102 104L90 84Z'],
+['Carapace','#c8e62e',legs([[62,94],[82,94],[112,94],[132,94]]),'M42 98L58 76L78 46L112 36L136 48L150 80L166 88V102L134 110L100 100L76 112Z',[134,70,42,10,-25],'M30 20H180V88H30Z','M84 66L98 56L106 70L92 80ZM112 56L128 62L124 78L112 72Z'],
+['Maw','#ff5470',legs([[74,76],[108,80]],1),'M38 52L70 62L112 58L164 68L168 80L118 82L162 82L150 98L112 90L92 88L68 84Z',[144,66,36,11,-10],'M20 40H180V71H20Z','M124 82l5 7 5-7 5 7 5-7 5 6 5-6ZM110 67l10-1-2 6Z'],
+['Wyrm','#2fe889',legs([[60,94],[88,94],[124,96]]),'M36 108L58 90V66L74 60L64 30L86 42L94 20L106 36L120 56L112 66L132 80L158 78L166 100L140 110L112 96L86 114H50Z',[108,54,46,10,-12],'M20 10H180V90H20Z','M88 45L102 48L94 54Z'],
+['Vanguard','#3f7dff',wheel(86,17)+wheel(116,17),'M42 72L78 58L90 24H112L120 56L146 66L122 78L112 112H90L80 80L90 36L52 36L64 26L52 14L90 24L78 58Z',[124,68,50,9,0],'M20 0H180V66H20Z','M101 60l11 12-11 12-11-12Z'],
+['Backdraft','#ff6a00',wheel(76,15,88)+wheel(134,19,90),'M50 82L66 54L92 38L112 48L140 36L142 40Q150 8 164 22Q160 30 178 26Q166 40 172 52L164 56L166 68L158 110L132 98L84 108L64 94Z',[70,80,46,13,180],'M30 36H180V72H30Z','M90 76H134L130 81H94ZM96 87H128L124 92H100Z']];
+const main=document.querySelector('main');
+M.forEach(([n,c,m,h,[x,y,l,w,a],z,det],i)=>{
+const gun=`<g transform="translate(${x},${y}) rotate(${a})"><g class="${a==180?'':'aim'}"><g class="rec"><rect class="k" x="-8" y="${-w/2}" width="${l+8}" height="${w}" rx="2"/><rect class="k" x="${l-9}" y="${-w/2-2}" width="9" height="${w+4}"/><rect class="c" x="${l-6}" y="${-w/2-1}" width="2.5" height="${w+2}"/></g><g class="shot">${O(l+7,0,w*.8)}<circle fill="#fff3b0" cx="${l+7}" r="${w*.35}"/></g></g></g>`;
+const sil=`${m}<g class="bob"><g class="kick">${gun}${P(h)}</g></g>`;
+const glow=det.startsWith('<')?det:`<path class="c halo" d="${det}"/><path class="c" d="${det}"/>`;
+const seam=(o,n)=>`<path d="${h}" fill="none" stroke="${c}" stroke-width="${o}"/><path d="${h}" fill="none" stroke="#140806" stroke-width="${n}"/>`;
+main.insertAdjacentHTML('beforeend',`<button class="card" data-i="${i}" style="--kx:${a==180?3.5:-3.5}px;--kr:${a==180?2:-2}deg;--c:${c};--d:${(i%8)*.4}s" aria-label="Fire ${n}"><svg viewBox="0 0 210 156" aria-hidden="true"><defs><clipPath id="h${i}"><path d="${h}"/></clipPath><clipPath id="z${i}"><path d="${z}"/></clipPath></defs><circle cx="40" cy="112" r="30" style="fill:var(--sun)" opacity=".85"/><path d="M0 124l20-14 14 14M170 124l12-26 10 8 14 18" style="fill:var(--hill)"/><path class="k" d="M0 128H210V156H0Z"/><g transform="translate(2.5 -2.5)" style="--k:var(--s);--c:var(--s)">${sil}</g>${sil}<g class="bob"><g class="kick"><g clip-path="url(#h${i})"><g clip-path="url(#z${i})">${seam(13,9.5)}</g>${glow}</g></g></g></svg><span class="name"><i></i>${n}</span><small></small></button>`)});
+// name, sky (horizon at 80%), sun or moon, hills, drop shadow
+const T=[['Sunset dock','#8d6f8f,#e8805a 55%,#ffb054 79%,#b9472f 80%,#6e2420','#ffe27a','#6b2a26','#ffd978'],
+['Moonlit jungle','#0d1d3f,#1d4a63 55%,#3f8f8a 79%,#1f5450 80%,#0f2c30','#e8fbff','#123a3c','#6ff0e0'],
+['Glacier','#5f8fc4,#a9d3ea 55%,#e9f8ff 79%,#9cc4dc 80%,#6b93b3','#ffffff','#6f9bc0','#ffffff'],
+['Lava cavern','#1b0710,#4a0f16 55%,#a32a12 79%,#ff7a18 80%,#7a1d0c','#ffb020','#2d0a0c','#ff5a1f'],
+['Toxic swamp','#1f2a22,#55702e 55%,#b9c94a 79%,#56702a 80%,#27361c','#efff9a','#2c3d20','#d4ff3d'],
+['Neon dusk','#1a0b33,#57207a 55%,#d9468f 79%,#3b1457 80%,#1d0a30','#ff9ad5','#2a0f45','#ff4fd8']];
+const sel=document.getElementById('theme');
+sel.innerHTML=['Mixed',...T.map(t=>t[0])].map((n,i)=>`<option value="${i-1}">${n}</option>`).join('');
+const paint=()=>main.querySelectorAll('.card').forEach(k=>{const [n,sky,sun,hill,sh]=T[sel.value<0?k.dataset.i%T.length:sel.value];
+for(const [p,v] of [['--sky',`linear-gradient(${sky})`],['--sun',sun],['--hill',hill],['--s',sh]])k.style.setProperty(p,v);
+k.querySelector('small').textContent=n});
+sel.onchange=paint;paint();
+const fire=el=>el.getAnimations({subtree:true}).filter(a=>['rec','shot','kick'].includes(a.animationName)).forEach(a=>{a.currentTime=a.effect.getTiming().delay});
+main.onclick=e=>{const k=e.target.closest('.card');k&&fire(k)};
+document.getElementById('all').onclick=()=>fire(main);
+document.getElementById('drive').onclick=e=>{const s=main.classList.toggle('idle');e.target.textContent=s?'Start moving':'Stop moving';e.target.setAttribute('aria-pressed',!s)};
+</script></body></html>

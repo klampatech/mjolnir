@@ -1,0 +1,68 @@
+[
+ {
+  "level": "Sunset dock",
+  "shadow": "#ffd978",
+  "sky": "#8d6f8f,#e8805a 55%,#ffb054 79%,#b9472f 80%,#6e2420",
+  "sun": "#ffe27a",
+  "hills": "#6b2a26",
+  "shadowOffset": [
+   2.5,
+   -2.5
+  ]
+ },
+ {
+  "level": "Moonlit jungle",
+  "shadow": "#6ff0e0",
+  "sky": "#0d1d3f,#1d4a63 55%,#3f8f8a 79%,#1f5450 80%,#0f2c30",
+  "sun": "#e8fbff",
+  "hills": "#123a3c",
+  "shadowOffset": [
+   2.5,
+   -2.5
+  ]
+ },
+ {
+  "level": "Glacier",
+  "shadow": "#ffffff",
+  "sky": "#5f8fc4,#a9d3ea 55%,#e9f8ff 79%,#9cc4dc 80%,#6b93b3",
+  "sun": "#ffffff",
+  "hills": "#6f9bc0",
+  "shadowOffset": [
+   2.5,
+   -2.5
+  ]
+ },
+ {
+  "level": "Lava cavern",
+  "shadow": "#ff5a1f",
+  "sky": "#1b0710,#4a0f16 55%,#a32a12 79%,#ff7a18 80%,#7a1d0c",
+  "sun": "#ffb020",
+  "hills": "#2d0a0c",
+  "shadowOffset": [
+   2.5,
+   -2.5
+  ]
+ },
+ {
+  "level": "Toxic swamp",
+  "shadow": "#d4ff3d",
+  "sky": "#1f2a22,#55702e 55%,#b9c94a 79%,#56702a 80%,#27361c",
+  "sun": "#efff9a",
+  "hills": "#2c3d20",
+  "shadowOffset": [
+   2.5,
+   -2.5
+  ]
+ },
+ {
+  "level": "Neon dusk",
+  "shadow": "#ff4fd8",
+  "sky": "#1a0b33,#57207a 55%,#d9468f 79%,#3b1457 80%,#1d0a30",
+  "sun": "#ff9ad5",
+  "hills": "#2a0f45",
+  "shadowOffset": [
+   2.5,
+   -2.5
+  ]
+ }
+]
