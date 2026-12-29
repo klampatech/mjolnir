@@ -19,6 +19,6 @@ bead: B62
 - **B47's real-browser match plan was translated through the adapter.** `tests/browser/b47_probe.py`'s 19-shot Sable self-splash plan now carries the inverse adapter percent (e.g. old native P 100 → 22%, old P 1 → 0%); the server simulation reproduces the same 19-shot finish and B47.7 passes in Chromium.
 - **B50's matrix row 11 is infra-owned evidence and was not edited here.** `docs/playtest/matrix.md` still records row 11 FAIL from the sweep run before B62; B62's criterion 2 is proven by its own real-browser test, and the infra lane can re-run the sweep to refresh the matrix.
 
-**PR:** ☑ merged — (filled after merge)
-**Merge sha:** (filled after merge)
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/148
+**Merge sha:** `1bd61f1702c0c310f8681961d1e71b39cbdfd5db`
 **Verdict:** ☑ all criteria PASS; B62 closed.
