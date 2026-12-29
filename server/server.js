@@ -22,7 +22,7 @@ import {
   mobileByTypeId,
 } from "../shared/protocol.js";
 import { Room } from "./room.js";
-import { MATCH_TURN_LIMIT } from "../shared/turn.js";
+import { MATCH_TURN_LIMIT, TICK_HZ, TURN_WINDOW_TICKS } from "../shared/turn.js";
 import { defaultDbPath } from "./db.js";
 import { validateAim } from "../shared/aim.js";
 import {
@@ -120,6 +120,15 @@ function attachGameSocket(httpServer, game) {
   const sockets = new Map();
   let seq = 0;
 
+  const broadcast = (messages) => {
+    for (const message of messages) {
+      const frame = encodeWsFrame(encodeMessage(message));
+      for (const peer of sockets.values()) {
+        if (!peer.destroyed && peer.writable) peer.write(frame);
+      }
+    }
+  };
+
   httpServer.on("upgrade", (req, socket) => {
     const path = (req.url || "/").split("?")[0];
     const key = req.headers["sec-websocket-key"];
@@ -143,14 +152,6 @@ function attachGameSocket(httpServer, game) {
 
     const sendFrame = (payload, opcode = 0x1) => {
       if (!socket.destroyed && socket.writable) socket.write(encodeWsFrame(payload, opcode));
-    };
-    const broadcast = (messages) => {
-      for (const message of messages) {
-        const frame = encodeWsFrame(encodeMessage(message));
-        for (const peer of sockets.values()) {
-          if (!peer.destroyed && peer.writable) peer.write(frame);
-        }
-      }
     };
     const deliver = (text) => {
       try {
@@ -259,6 +260,9 @@ function attachGameSocket(httpServer, game) {
     }, PING_INTERVAL_MS);
     if (typeof heartbeat.unref === "function") heartbeat.unref();
   });
+  // B70: the host's turn clock broadcasts the tick's timeout-pass messages
+  // to every connected client.
+  return broadcast;
 }
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -415,7 +419,24 @@ export function createHostServer(options = {}) {
   server.port = port;
   // B33: the same host carries the live match over `/ws`.
   server.game = game;
-  attachGameSocket(server, game);
+  const broadcast = attachGameSocket(server, game);
+  // B70: the server owns the turn clock at 20 Hz. A turn whose 20 s window
+  // expires is passed by GameServer.tick() and the resulting messages go to
+  // every connected client. `server.tick()` is the same step, exposed so
+  // tests can drive it without sleeping 20 s. The timer is unref'd so it
+  // never holds a test process open, and stops when the host closes.
+  server.tick = () => {
+    const result = game.tick();
+    if (result && Array.isArray(result.messages) && result.messages.length > 0) {
+      broadcast(result.messages);
+    }
+    return result;
+  };
+  if (options.turnClock !== false) {
+    const turnTimer = setInterval(server.tick, Math.max(1, Math.floor(1000 / TICK_HZ)));
+    if (typeof turnTimer.unref === "function") turnTimer.unref();
+    server.on("close", () => clearInterval(turnTimer));
+  }
   return server;
 }
 
@@ -645,7 +666,17 @@ export class GameServer {
     return turn;
   }
 
-  /** One server tick (room's per-tick re-sort + turn-window warning). */
+  /**
+   * One server tick (room's per-tick re-sort + turn-window warning).
+   *
+   * B70: before a match starts the window does not run (lobby time is not
+   * turn time). When the window reaches TURN_WINDOW_TICKS in a live match,
+   * the server passes the turn to the next player: the retiring head's turn
+   * is consumed per spec U6 (the 0xffffffff sentinel, no additive delay),
+   * the turn and wind advance, no shot is fired on the player's behalf, and
+   * the returned `messages` (turn:order + turn:state) tell every client the
+   * new active player. The live host broadcasts those messages.
+   */
   tick() {
     // B51: once the match is declared, the queue stops ticking.
     if (this.matchEnded) {
@@ -656,7 +687,27 @@ export class GameServer {
         stopped: true,
       };
     }
-    return this.room.tick();
+    if (!this.matchStarted) {
+      return {
+        warning: false,
+        windowTick: this.room.windowTick,
+        turnExpired: false,
+      };
+    }
+    const result = this.room.tick();
+    if (result.turnExpired === true && result.windowTick >= TURN_WINDOW_TICKS) {
+      const expiredSlot = this.room.expireTurn();
+      this.advanceTurn();
+      return {
+        ...result,
+        turnExpired: true,
+        passed: true,
+        expiredSlot,
+        nextSlot: this.activeSlot(),
+        messages: [this.orderMessage(), this.stateMessage()],
+      };
+    }
+    return result;
   }
 
   snapshot() {

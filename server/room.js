@@ -305,10 +305,54 @@ export class Room {
   }
 
   /**
+   * B70: expire the active player's turn when the 20 s window runs out.
+   *
+   * Spec U6 (asm/fact, unknowns.md U6 closed): when the countdown reaches 0
+   * the queue head is popped and its delay cell is written with the consumed
+   * sentinel 0xffffffff — which sorts last — and NO additive delay penalty
+   * is added. B44 keeps numeric cells never equal to 0xffffffff (the HUD
+   * reads them verbatim), so the sentinel is represented by the per-round
+   * `consumed` flag on the retiring head (the same representation shots
+   * use); the sort key is CONSUMED_DELAY and the numeric delay cell is left
+   * untouched. The order is sorted before any full-round reset so the
+   * expired slot moves behind the next player even on the round's last turn.
+   * Returns the expired slot, or null when there is no queue head.
+   */
+  expireTurn() {
+    if (this.order.length === 0) return null;
+    const expiredSlot = this.order[0];
+    if (
+      !Number.isInteger(expiredSlot) ||
+      expiredSlot < 0 ||
+      expiredSlot >= this.players.length
+    ) {
+      return null;
+    }
+    // Pop the queue head and place it at the tail: the sentinel sorts last,
+    // and even when another slot is already consumed (a tie on the sentinel)
+    // the retiring head still moves behind the next player.
+    this.order.shift();
+    this.order.push(expiredSlot);
+    this.consumed[expiredSlot] = true;
+    const sortDelays = this.delays.map((value, slot) =>
+      this.consumed[slot] ? CONSUMED_DELAY : value,
+    );
+    sortTurnOrderWithPreview(this.order, sortDelays, {
+      roomExists: true,
+      guardA: this.previewGuardA,
+      guardB: this.previewGuardB,
+      localSlot: -1,
+      pendingDelay: 0,
+    });
+    this._resetRoundIfComplete();
+    return expiredSlot;
+  }
+
+  /**
    * One tick of the turn loop: re-sort the order by accumulated delay
    * (guarded pending-shot preview if both flags are set), advance the turn
    * window tick, and fire the time warning exactly at tick 400.
-   * The timeout/pass cost is still unknowns.md U6: no penalty is invented.
+   * Expiry is read by GameServer.tick(), which passes the turn per U6.
    */
   tick() {
     const localPlayer = this.pendingShot
@@ -335,7 +379,7 @@ export class Room {
       this.events.push({ type: "turn-warning", tick: this.windowTick });
     }
     if (this.windowTick >= TURN_WINDOW_TICKS) {
-      this.turnExpired = true; // explicit expiry; timeout cost remains U6 (none invented)
+      this.turnExpired = true; // read by GameServer.tick() -> pass per U6
     }
     return { warning, windowTick: this.windowTick, turnExpired: this.turnExpired };
   }

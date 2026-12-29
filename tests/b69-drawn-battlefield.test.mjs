@@ -310,7 +310,7 @@ test("B69.6 a crater carved into the terrain is visible in the drawn ground and 
 // ── 7. the live frame in a real browser ───────────────────────────────────
 
 async function startGameServer() {
-  const server = createHostServer({ host: "127.0.0.1", port: 0 });
+  const server = createHostServer({ host: "127.0.0.1", port: 0, turnClock: false });
   await new Promise((resolveStart, reject) => {
     server.once("error", reject);
     server.listen(0, "127.0.0.1", resolveStart);

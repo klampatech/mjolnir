@@ -13,8 +13,10 @@
 // delay before sorting and removes it after, and only when the room object
 // exists and two guarded flags are set.
 //
-// unknowns.md U6: the timeout/pass cost is STILL OPEN. This module implements
-// the window and the warning and does not invent a timeout penalty.
+// unknowns.md U6 is CLOSED (asm/fact): the timeout pass writes the consumed
+// sentinel 0xffffffff into the retiring head's delay cell (sorts last) and
+// adds no delay penalty. This module implements the window and the warning;
+// Room.expireTurn()/GameServer.tick() apply that pass.
 //
 // The simulation is DETERMINISTIC and RENDERER-AGNOSTIC: it must stay
 // importable in plain node, with no DOM, no canvas and no network. It takes a
