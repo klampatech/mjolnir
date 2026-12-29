@@ -186,9 +186,15 @@ export function createHud(state = {}, handlers = {}) {
     activeSlot = null,
     turnOrder = null,
     selfSlot = null,
+    shotDelays = null,
     source = "state",
   } = state;
-  const { onAimChange = null, onFire = null, onItemSelect = null } = handlers;
+  const {
+    onAimChange = null,
+    onFire = null,
+    onItemSelect = null,
+    onShotSelect = null,
+  } = handlers;
 
   const row = resolveMobile(mobile);
   const signedWind = signedWindForce(wind);
@@ -1398,21 +1404,45 @@ export function createHud(state = {}, handlers = {}) {
         { key: "SS", label: "SS" },
       ];
       for (const def of shotDefs) {
-        const btn = makeElement(target, "button", instance.id(`shot-${def.key}`), def.label);
+        const active = shot === def.key;
+        // B80: the shot buttons show the table delay cost passed in the
+        // state (bound, not computed here — the HUD owns no delay rule).
+        const cost =
+          shotDelays && shotDelays[def.key] !== undefined
+            ? shotDelays[def.key]
+            : undefined;
+        // Show the shot's own delay cost beside its label so the player
+        // can see what each shot costs before choosing it.
+        const label = cost === undefined ? def.label : `${def.label} · ${cost}`;
+        const btn = makeElement(target, "button", instance.id(`shot-${def.key}`), label);
         setAttrs(btn, {
           type: "button",
           tabindex: "0",
           "data-role": "shot-type",
           "data-shot": def.key,
-          "data-active": String(shot === def.key),
+          "data-active": String(active),
+          "aria-pressed": String(active),
+          "data-cost": cost === undefined ? "" : String(cost),
+          "aria-label": cost === undefined
+            ? `${def.key} shot`
+            : `${def.key} shot, delay cost ${cost}`,
         });
-        setStyle(btn, "padding", "2px 8px");
+        setStyle(btn, "padding", "2px 6px");
         setStyle(btn, "borderWidth", "0px");
         setStyle(btn, "clipPath", "polygon(3% 8%, 97% 0, 100% 90%, 0 100%)");
-        setTokenStyle(btn, "backgroundColor", shot === def.key ? "design.sun" : "ui.emberDeep");
-        setTokenStyle(btn, "color", shot === def.key ? "design.night" : "design.sand");
+        setTokenStyle(btn, "backgroundColor", active ? "design.sun" : "ui.emberDeep");
+        setTokenStyle(btn, "color", active ? "design.night" : "design.sand");
         setStyle(btn, "fontFamily", `var(--mjolnir-font-display, "${FONT_FAMILIES.display}")`);
         setStyle(btn, "fontSize", "10px");
+        setStyle(btn, "cursor", "pointer");
+        const activateShot = (event) => {
+          if (event && typeof event.preventDefault === "function") event.preventDefault();
+          if (typeof onShotSelect === "function") onShotSelect(def.key);
+        };
+        btn.addEventListener("click", activateShot);
+        btn.addEventListener("keydown", (event) => {
+          if (event && (event.key === "Enter" || event.key === " ")) activateShot(event);
+        });
         shotRow.appendChild(btn);
       }
       powerPanel.appendChild(shotRow);
@@ -1423,7 +1453,9 @@ export function createHud(state = {}, handlers = {}) {
         "data-count": String(slotItems.length),
       });
       setStyle(itemButtons, "position", "absolute");
-      setStyle(itemButtons, "left", "140px");
+      // B80: the shot buttons now show their cost, so the item buttons start
+      // after the wider shot row (the browser probe proves they do not collide).
+      setStyle(itemButtons, "left", "204px");
       setStyle(itemButtons, "top", "124px");
       setStyle(itemButtons, "display", "flex");
       setStyle(itemButtons, "gap", "4px");

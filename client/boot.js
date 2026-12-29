@@ -19,7 +19,8 @@ import {
 } from "./app.js";
 import { NetClient, websocketUrl } from "./net.js";
 import { createMessage } from "../shared/protocol.js";
-import { getAimClamp } from "../shared/aim.js";
+import { getAimClamp, SHOTS } from "../shared/aim.js";
+import { shotDelayCost } from "../shared/delay.js";
 import { TOKENS } from "../art/src/palette.js";
 
 /**
@@ -281,6 +282,18 @@ export async function boot(options = {}) {
         ? localAim.itemId
         : null;
     if (localAim.itemId !== selectedItemId) localAim.itemId = selectedItemId;
+    // B80: the mobile's shot delay costs for the shot-type buttons (table
+    // values, bound for display — the HUD renders what it is given).
+    let shotDelays = null;
+    try {
+      shotDelays = {
+        S1: shotDelayCost(mobile, "S1"),
+        S2: shotDelayCost(mobile, "S2"),
+        SS: shotDelayCost(mobile, "SS"),
+      };
+    } catch (err) {
+      shotDelays = null;
+    }
     return {
       mobile,
       shot,
@@ -293,6 +306,7 @@ export async function boot(options = {}) {
       item: active?.item ?? null,
       items: activeItems,
       itemId: selectedItemId,
+      shotDelays,
       forecast: active?.forecast ?? null,
       players,
       activeSlot: activeSlot ?? null,
@@ -327,6 +341,31 @@ export async function boot(options = {}) {
     onItemSelect: (entry) => {
       const id = entry && (entry.id ?? entry.itemId);
       localAim.itemId = typeof id === "string" && id.length > 0 ? id : null;
+      return requestSync();
+    },
+    // B80: clicking a HUD shot-type button changes the selected shot. The
+    // HUD re-renders so the aim widget's shot, clamp and true-angle band
+    // follow the selection, and the next Fire intent carries it.
+    onShotSelect: (nextShot) => {
+      if (!SHOTS.includes(nextShot)) return undefined;
+      if (localAim.shot === nextShot) return requestSync();
+      localAim.shot = nextShot;
+      // Keep the aim legal for the new shot: preserve the current angle when
+      // it is inside the new clamp, otherwise clamp it into the new band.
+      const mobile = localAim.mobile ?? 0;
+      let clamp;
+      try {
+        clamp = getAimClamp(mobile, nextShot);
+      } catch (err) {
+        clamp = getAimClamp(0, nextShot);
+      }
+      if (localAim.angle === null) {
+        localAim.angle = clamp.min + Math.floor((clamp.max - clamp.min) / 2);
+      } else if (localAim.angle < clamp.min) {
+        localAim.angle = clamp.min;
+      } else if (localAim.angle > clamp.max) {
+        localAim.angle = clamp.max;
+      }
       return requestSync();
     },
   };

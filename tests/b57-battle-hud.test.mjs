@@ -18,6 +18,7 @@ import { createHud, HUD_ELEMENTS, signedWindForce, windDirection } from "../clie
 import { createAimWidget } from "../client/ui/aim.js";
 import { createBattleScreen } from "../client/ui/battle.js";
 import { getTrueAngleBand, getAimClamp } from "../shared/aim.js";
+import { shotDelayCost } from "../shared/delay.js";
 import { getItem } from "../shared/items.js";
 import { resolve as resolveToken } from "../art/src/palette.js";
 
@@ -119,6 +120,12 @@ function hudState(overrides = {}) {
     shot: "S1",
     angle: 50,
     power: 60,
+    // B80: the HUD binds the mobile's shot delay costs from the state.
+    shotDelays: {
+      S1: shotDelayCost(5, "S1"),
+      S2: shotDelayCost(5, "S2"),
+      SS: shotDelayCost(5, "SS"),
+    },
     tick: 100,
     turn: 3,
     delay: 480,
@@ -318,7 +325,8 @@ test("B57.6 the power panel carries the segmented bar, shot buttons, item button
   assert.equal(fill.style.width, "73%");
   assert.equal(findAllByAttr(power, "data-role", "power-segment").length, 10);
   const shots = findAllByAttr(power, "data-role", "shot-type");
-  assert.deepEqual(shots.map((b) => b.textContent), ["1", "2", "SS"]);
+  // B80: each shot button shows its own delay cost from the mobile's table row.
+  assert.deepEqual(shots.map((b) => b.textContent), ["1 · 250", "2 · 400", "SS · 800"]);
   assert.deepEqual(
     shots.filter((b) => b.attributes["data-active"] === "true").map((b) => b.attributes["data-shot"]),
     ["SS"],

@@ -593,6 +593,20 @@ the shooter falls down the ascending order and a duel alternates;
 records the base reconciliation (table `baseDelay` 480-550, presets displayed,
 cell stored x10). Proved by `tests/b79-firing-charges-the-shooters-delay.test.mjs`.
 
+**B80 (the shot-type buttons do nothing) is closed** (2026-12-29): the battle
+HUD's shot-type buttons are wired — clicking or keyboard-activating S1/S2/SS
+calls `onShotSelect`, `client/boot.js` updates the selected shot and clamps
+the aim into the selected shot's clamp, the HUD re-renders so the aim widget's
+`data-shot`, clamp, true-angle band and false-angle penalty follow, and the
+next Fire intent carries the selected shot to the server. Each button shows
+the active mobile's table delay cost (bound from `shotDelayCost` in boot),
+carries the selected state (`data-active`/`aria-pressed`) and is reachable by
+Enter/Space. Proved by `tests/b80-shot-type-buttons.test.mjs` and the live
+headless-Chromium probe `tests/browser/b80_probe.py` (each of the three
+buttons clicked in a live match; the server-resolved shot follows). Gate green
+509/509.
+
+
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.
 

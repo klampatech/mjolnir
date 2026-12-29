@@ -32,6 +32,7 @@ export function createBattleScreen(options = {}) {
     onAimChange: options.onAimChange,
     onFire: options.onFire,
     onItemSelect: options.onItemSelect,
+    onShotSelect: options.onShotSelect,
   });
 
   return {
