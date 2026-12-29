@@ -1,6 +1,7 @@
 # B48 scorecard — the playtest harness and the live host
 
 **Bead:** `queue/b48-the-playtest-harness-and-the-live-host.md`
+bead: B48
 **Lane:** infra
 
 Every row must be PASS, or FAIL with the reason. A ticked row is a claim

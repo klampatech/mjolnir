@@ -1,6 +1,7 @@
 # B50 scorecard — the-playtest-sweep
 
 **Bead:** `queue/b50-the-playtest-sweep.md`
+bead: B50
 **Lane:** infra
 
 Every row must be PASS, or FAIL with the reason. A ticked row is a claim
