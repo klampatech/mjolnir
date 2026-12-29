@@ -18,6 +18,6 @@ verify, not proof. A row that names a tool is checked WITH that tool.
 | 7 | a test measures the rendered boxes of the angle track, the power track and the readout and asserts the minimums | PASS | `tests/b77-aim-playable.test.mjs` + `tests/browser/b77_probe.py` measure the live boxes (getBoundingClientRect) and assert width ≥320, height ≥28, readout format. |
 | 8 | the gate is green | PASS | `./scripts/gate.sh` GATE GREEN (490/490 unit tests). |
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** #193
+**Merge sha:** ddcf9612f60ef673695abded7718ddbf94d24d35
+**Verdict:** ☑ closed
