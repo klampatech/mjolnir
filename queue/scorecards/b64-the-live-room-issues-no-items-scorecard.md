@@ -20,6 +20,6 @@ bead: B64
 - **B43/B45 live HUD count assertions were updated** from "no live items → 0 slots / 3 empty" to compare the mounted HUD's item slots to the active player's server-owned `items` (no assertion weakened; they now check the live value).
 - **B50's matrix row 16 is infra-owned evidence and was not edited here.** The probe's pre-B64 marker `[data-role="item"]` now exists on the item bar; the infra sweep rerun can exercise the live item path and refresh the matrix.
 
-**PR:** ☑ merged — (filled after merge)
-**Merge sha:** (filled after merge)
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/159
+**Merge sha:** `44f6d94ee7a443d5a9edcf09bc5c1dd54b091a86`
 **Verdict:** ☑ all criteria PASS; B64 closed.
