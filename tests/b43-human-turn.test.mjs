@@ -357,7 +357,8 @@ test("B43.3 the aim widget takes pointer angle and power, clamps to the mobile, 
   // Pointer move over the power track drives power independently.
   fire(powerTrack, "pointermove", { clientX: 200 + 200 * 0.6 });
   assert.equal(root.attributes["data-power"], "60");
-  assert.equal(findByAttr(root, "data-role", "power-readout").textContent, "Power 60");
+  // B76: the power readout shows just the number (the heading carries the label).
+  assert.equal(findByAttr(root, "data-role", "power-readout").textContent, "60");
   assert.equal(findByAttr(root, "data-role", "power-fill").style.width, "60%");
   assert.equal(changes.at(-1).power, 60);
   assert.equal(changes.at(-1).angle, 90);

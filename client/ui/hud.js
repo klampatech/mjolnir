@@ -333,11 +333,17 @@ export function createHud(state = {}, handlers = {}) {
         state.moonShiftsIn ??
         state.moonShifts ??
         null;
+      // B76: the moon panel shows the number of turns until the moon shifts,
+      // or states plainly that there is none — never an em-dash.
+      const moonShiftsText =
+        moonShiftsValue === null
+          ? "No moon shift"
+          : `Shifts in ${moonShiftsValue} turns`;
       const moonShifts = makeElement(
         target,
         "div",
         instance.id("moon-shifts"),
-        `Shifts in ${moonShiftsValue === null ? "—" : moonShiftsValue} turns`,
+        moonShiftsText,
       );
       setAttrs(moonShifts, {
         "data-role": "moon-shifts",
@@ -472,6 +478,10 @@ export function createHud(state = {}, handlers = {}) {
       chatLine.setAttribute("data-line-count", String(chatLines.length));
       chatLine.setAttribute("tabindex", "0");
       chatLine.textContent = chatLineText;
+      // B76: the chat line is never an opaque box over the battlefield — its
+      // background is transparent so the scene shows through.
+      setStyle(chatLine, "backgroundColor", "transparent");
+      setStyle(chatLine, "backgroundImage", "none");
       setStyle(chatLine, "fontFamily", `var(--mjolnir-font-body, "${FONT_FAMILIES.body}")`);
       setStyle(chatLine, "fontSize", "13px");
       setStyle(chatLine, "color", resolve("design.sand"));
@@ -592,7 +602,8 @@ export function createHud(state = {}, handlers = {}) {
       if (hasShield) {
         shieldBar.appendChild(shieldBarComp.render(doc));
       } else {
-        shieldBar.textContent = "—";
+        // B76: the shield bar states plainly that there is none — never an em-dash.
+        shieldBar.textContent = "No shield";
         setTokenStyle(shieldBar, "color", tokens.absent);
       }
       tankPanel.appendChild(shieldBar);
@@ -757,12 +768,13 @@ export function createHud(state = {}, handlers = {}) {
           itemSlots.appendChild(slotWrap);
         });
       } else {
+        // B76: empty item slots render as empty boxes (no em-dash text).
         for (let i = 0; i < 3; i += 1) {
           const empty = makeElement(
             target,
             "span",
             instance.id(`itemSlotEmpty${i}`),
-            "—",
+            "",
           );
           setAttrs(empty, {
             "data-role": "item-slot",
@@ -793,11 +805,13 @@ export function createHud(state = {}, handlers = {}) {
         padding: "6px 12px",
       });
       windPanel.setAttribute("data-panel", "wind");
+      // B76: the wind heading is just "Wind" (no force); the bar below carries
+      // the signed force, so the force is not printed twice.
       const windHeading = makeElement(
         target,
         "div",
         instance.id("wind-heading"),
-        `Wind ${wind?.force ?? 0}`,
+        "Wind",
       );
       setAttrs(windHeading, {
         "data-role": "wind-heading",
@@ -838,6 +852,12 @@ export function createHud(state = {}, handlers = {}) {
       setStyle(windBarEl, "gap", "2px");
       setStyle(windBarEl, "height", "16px");
       setStyle(windBarEl, "fontSize", "10px");
+      // B76: hide the bar's "Wind" label span so the heading is the only place
+      // the label appears; the bar carries the signed force value.
+      const windBarLabel = windBarEl.children ? windBarEl.children[0] : null;
+      if (windBarLabel) {
+        setStyle(windBarLabel, "display", "none");
+      }
       const windBarTrack = windBarEl.children ? windBarEl.children[2] : null;
       if (windBarTrack) {
         setStyle(windBarTrack, "minWidth", "34px");
