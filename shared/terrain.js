@@ -30,6 +30,86 @@ export const GRID_COLS = Math.floor(WORLD_WIDTH / CELL_SIZE);
 export const GRID_ROWS = Math.floor(WORLD_HEIGHT / CELL_SIZE);
 
 const DEFAULT_SURFACE_ROW = Math.floor(GRID_ROWS * 0.56);
+// B68: the default map's seed. Kept at module scope so createTerrain() can
+// generate the default level's profile without touching MAPS during module
+// initialisation.
+const DEFAULT_MAP_SEED = 104729;
+/** Distance in pixels between the surface and a mobile's standing y. */
+export const MOBILE_GROUND_OFFSET = 12;
+
+// ── B68: seeded level profiles ──────────────────────────────────────────
+
+const PROFILE_KNOTS = 9;
+const PROFILE_MIN_ROW = 26;
+const PROFILE_MAX_ROW = 56;
+const PROFILE_BASE_ROW = 40;
+const PROFILE_ROLLING_DAMP = 0.7;
+// Ground falls away toward the middle of every level (a valley, with the
+// spawn plateaus standing higher on the sides) so an arc threads over it.
+const PROFILE_VALLEY_DEPTH = 7;
+
+/**
+ * Generate a deterministic, non-flat surface-height profile for a seed.
+ *
+ * The profile is smooth rolling ground built from seeded control heights
+ * joined by smoothstep interpolation across the 128 columns. A hill and a
+ * dip are always forced into the control points, so no map can generate a
+ * flat slab. Same seed -> byte-identical array; there is no clock and no
+ * global random source.
+ *
+ * @param {number} seed
+ * @returns {number[]} 128 integer surface rows
+ */
+export function generateHeights(seed) {
+  if (!Number.isInteger(seed)) {
+    throw new RangeError(
+      `terrain: seed must be an integer (got ${JSON.stringify(seed)})`,
+    );
+  }
+  const rand = mulberry32(seed >>> 0);
+  const control = [];
+  for (let i = 0; i < PROFILE_KNOTS; i += 1) {
+    control.push(33 + Math.floor(rand() * 13)); // 33..45
+  }
+  // Guarantee a hill and a dip somewhere in the profile: every map is a
+  // level, never a flat line.
+  const peakIndex = Math.floor(rand() * PROFILE_KNOTS);
+  let dipIndex = Math.floor(rand() * (PROFILE_KNOTS - 1));
+  if (dipIndex >= peakIndex) dipIndex += 1;
+  control[peakIndex] = 44 + Math.floor(rand() * 7); // 44..50
+  control[dipIndex] = 28 + Math.floor(rand() * 6); // 28..33
+
+  const heights = new Array(GRID_COLS);
+  const span = GRID_COLS - 1;
+  const halfSpan = span / 2;
+  for (let col = 0; col < GRID_COLS; col += 1) {
+    const pos = (col / span) * (PROFILE_KNOTS - 1);
+    const i = Math.min(PROFILE_KNOTS - 2, Math.floor(pos));
+    const t = pos - i;
+    const smooth = t * t * (3 - 2 * t);
+    const rolling = control[i] + (control[i + 1] - control[i]) * smooth;
+    // A broad valley in the middle: positive row offset means lower ground.
+    const u = (col - halfSpan) / halfSpan;
+    const valley = PROFILE_VALLEY_DEPTH * (1 - u * u);
+    const value =
+      PROFILE_BASE_ROW + (rolling - PROFILE_BASE_ROW) * PROFILE_ROLLING_DAMP + valley;
+    heights[col] = Math.max(
+      PROFILE_MIN_ROW,
+      Math.min(PROFILE_MAX_ROW, Math.round(value)),
+    );
+  }
+  return heights;
+}
+
+/** The pixel y of a mobile standing on the surface of a column. */
+export function surfaceYAtColumn(heights, col) {
+  if (!Number.isInteger(col) || col < 0 || col >= GRID_COLS) {
+    throw new RangeError(
+      `terrain: column ${JSON.stringify(col)} is outside 0..${GRID_COLS - 1}`,
+    );
+  }
+  return Math.max(0, heights[col] * CELL_SIZE - MOBILE_GROUND_OFFSET);
+}
 
 function assertGridCell(terrain, col, row) {
   if (!Number.isInteger(col) || col < 0 || col >= terrain.cols) {
@@ -51,7 +131,7 @@ function assertGridCell(terrain, col, row) {
  * @param {{ surfaceRow?: number, heights?: number[] }} [options]
  */
 export function createTerrain(options = {}) {
-  const { surfaceRow = DEFAULT_SURFACE_ROW, heights } = options;
+  const { surfaceRow, heights } = options;
   let values;
   if (heights !== undefined) {
     if (!Array.isArray(heights) || heights.length !== GRID_COLS) {
@@ -67,13 +147,17 @@ export function createTerrain(options = {}) {
       }
       return h;
     });
-  } else {
+  } else if (surfaceRow !== undefined) {
     if (!Number.isInteger(surfaceRow) || surfaceRow < 0 || surfaceRow > GRID_ROWS) {
       throw new RangeError(
         `terrain: surfaceRow must be an integer in 0..${GRID_ROWS} (got ${JSON.stringify(surfaceRow)})`,
       );
     }
     values = new Array(GRID_COLS).fill(surfaceRow);
+  } else {
+    // B68: a bare createTerrain() is the default map's seeded level profile,
+    // never a flat slab. Explicit surfaceRow/heights still make fixtures.
+    values = generateHeights(DEFAULT_MAP_SEED);
   }
   return {
     cols: GRID_COLS,
@@ -233,7 +317,7 @@ export function spawnVariantFor(playerCount) {
   return playerCount < SMALL_MODE.belowPlayers ? SMALL_MODE : NORMAL_MODE;
 }
 
-function generateSpawnTable(seed, width, height) {
+function generateSpawnTable(seed, width, height, heights) {
   const rand = mulberry32((seed ^ 0x9e3779b9) >>> 0);
   const halfWidth = width / 2;
   const band = halfWidth / SLOTS_PER_SIDE;
@@ -258,11 +342,15 @@ function generateSpawnTable(seed, width, height) {
         x_min + 8,
         Math.round(sideMax - 4),
       );
-      const y = clamp(
-        Math.round(height * 0.62 + (rand() * 2 - 1) * 40),
-        80,
-        height - 80,
+      // B68: the slot's y is the generated surface under its centre. Keep the
+      // old PRNG draw so the B04 x_min/x_max slots stay where they were.
+      rand();
+      const centerCol = clamp(
+        Math.floor(Math.round((x_min + x_max) / 2) / CELL_SIZE),
+        0,
+        GRID_COLS - 1,
       );
+      const y = surfaceYAtColumn(heights, centerCol);
       slots.push({ side, slotIndex, x_min, x_max, y });
     }
   }
@@ -277,7 +365,7 @@ function generateSpawnTable(seed, width, height) {
 // The eleven map configurations (legal-stance.md §4.3 names; dimensions and
 // seeds match the B04 art lane's generated maps so the spawn tables agree).
 const MAP_SOURCES = [
-  { id: "hollow", name: "Hollow", mapIndex: 0, width: 1280, height: 720, seed: 104729 },
+  { id: "hollow", name: "Hollow", mapIndex: 0, width: 1280, height: 720, seed: DEFAULT_MAP_SEED },
   { id: "harbour-town", name: "Harbour Town", mapIndex: 1, width: 1280, height: 720, seed: 130363 },
   { id: "serenity", name: "Serenity", mapIndex: 2, width: 1280, height: 720, seed: 155921 },
   { id: "skyline", name: "Skyline", mapIndex: 3, width: 1280, height: 720, seed: 181081 },
@@ -299,10 +387,17 @@ function deepFreeze(value) {
 }
 
 export const MAPS = deepFreeze(
-  MAP_SOURCES.map((source) => ({
-    ...source,
-    spawn: generateSpawnTable(source.seed, source.width, source.height),
-  })),
+  MAP_SOURCES.map((source) => {
+    // B68: each map's height profile is generated from its seed once, here,
+    // and carried on the map so the renderer and the simulation read the
+    // same level.
+    const heights = generateHeights(source.seed);
+    return {
+      ...source,
+      heights,
+      spawn: generateSpawnTable(source.seed, source.width, source.height, heights),
+    };
+  }),
 );
 
 export const MAP_BY_ID = deepFreeze(
@@ -314,6 +409,17 @@ export const MAP_BY_NAME = deepFreeze(
 );
 
 export const DEFAULT_MAP = MAPS[0];
+
+/** Create a fresh terrain grid carrying a map's seeded height profile. */
+export function createTerrainForMap(mapId = DEFAULT_MAP.id) {
+  const map = MAP_BY_ID[mapId];
+  if (!map) {
+    throw new RangeError(
+      `terrain: unknown map ${JSON.stringify(mapId)}`,
+    );
+  }
+  return createTerrain({ heights: map.heights });
+}
 
 export const SPAWN_SLOTS = DEFAULT_MAP.spawn.slots;
 export const SPAWN_SLOTS_LEFT = Object.freeze(
@@ -389,6 +495,12 @@ export function assignSpawnPositions(mapId, playerCount, mode = "ordered", seed 
       x = side === "left" ? slot.x_max : slot.x_min;
     }
     x = Math.max(slot.x_min, Math.min(slot.x_max, Math.round(x)));
+    // B68: the placement stands on the generated surface beneath its final x.
+    const col = Math.max(
+      0,
+      Math.min(GRID_COLS - 1, Math.floor(x / CELL_SIZE)),
+    );
+    const y = surfaceYAtColumn(map.heights, col);
 
     placements.push(
       Object.freeze({
@@ -396,7 +508,7 @@ export function assignSpawnPositions(mapId, playerCount, mode = "ordered", seed 
         side,
         slotIndex: slot.slotIndex,
         x,
-        y: slot.y,
+        y,
       }),
     );
   }

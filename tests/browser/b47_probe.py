@@ -12,9 +12,10 @@ is, until the server declares a winner. The probe then asserts the client
 entered the RESULTS screen on its own and renders the server's payload.
 
 The match finishes by the server's rules: Sable's effective HP is 950 and
-each player's in-band self-splash plan (10 aimed shots each, the same
-sequence a person could dial in on the angle and power tracks) brings one
-of them to 0 HP; B51 emits the `result` event and the client's flow enters
+the two sides' aimed plan (slot 0's in-band shots land on slot 1's side of
+the level, slot 1's rightward shots leave the map as harmless passes — the
+same sequence a person could dial in on the angle and power tracks) brings
+slot 1 to 0 HP; B51 emits the `result` event and the client's flow enters
 `results`. Both sides fire. Zero console errors, page errors, unhandled
 rejections or failed requests are allowed.
 
@@ -29,25 +30,22 @@ from playwright.sync_api import sync_playwright
 
 TANK = 1  # Sable — hp 730, shield 220 (950 effective)
 
-# The two sides' aim plans, one (angle, power) per own shot. Both are
-# inside Sable's S1 clamp (15..50) and each lands inside the 120 px blast
-# radius of the shooter's own position, so the server's blast rule damages
-# the shooter; the craters shift later landings, which the plans account
-# for. 10 shots each is lethal to Sable's 950 effective HP.
-#
-# B62: `power` is the UI 0..100 percent; the server converts it to native
-# P with nativePower(percent, forceMaxFor(1) = 45). The plans were written
-# for a server that treated the percent as native P, so each power is the
-# inverse adapter of the old native P (e.g. old P 100 -> 22% = P 99,
-# old P 1 -> 0% = P 1). The 19-shot match and its craters are unchanged.
+# The two sides' aim plans, one (angle, power) per own shot, re-dialled for
+# the B68 generated terrain (2026-12-29). Both are inside Sable's S1 clamp
+# (15..50) and powers are the UI 0..100 percent (the server converts them
+# with nativePower(percent, forceMaxFor(1) = 45)). Slot 0 crosses the level
+# and lands inside the 120 px blast radius of slot 1's spawn; slot 1's
+# rightward shots leave the map as harmless passes. The craters shift later
+# landings, which the plans account for; 10 hits is lethal to Sable's 950
+# effective HP and the match ends in 20 shots.
 PLANS = {
     0: [
-        (46, 16), (15, 0), (38, 22), (25, 1), (39, 22),
-        (50, 11), (38, 16), (15, 0), (26, 18), (15, 0),
+        (44, 52), (45, 53), (23, 55), (29, 49), (35, 55),
+        (41, 50), (30, 53), (36, 47), (42, 45), (32, 54),
     ],
     1: [
-        (41, 16), (15, 0), (42, 20), (15, 2), (46, 22),
-        (41, 18), (20, 18), (15, 0), (50, 20), (15, 2),
+        (45, 60), (45, 60), (45, 60), (45, 60), (45, 60),
+        (45, 60), (45, 60), (45, 60), (45, 60), (45, 60),
     ],
 }
 
@@ -124,18 +122,35 @@ def point(page, role, current, target, span):
         x = box["x"] + box["width"] - 1.0
     y = box["y"] + box["height"] / 2.0
     value = current
-    for _ in range(8):
+
+    def nudge(px):
         page.mouse.move(box["x"] + 2.0, y)
-        page.mouse.move(x, y)
+        page.mouse.move(px, y)
         page.mouse.down()
         page.mouse.up()
         page.wait_for_timeout(25)
         now = read_aim(page)
-        value = now["angle"] if role == "clamp-track" else now["power"]
+        return now, (now["angle"] if role == "clamp-track" else now["power"])
+
+    # The track is laid out in fractional CSS pixels and the pointer reports
+    # integer clientX, so the exact angle can sit between two whole-pixel
+    # positions; try the nearest pixels before falling back to feedback.
+    seen = []
+    for offset in (0.0, 1.0, -1.0, 2.0, -2.0, 0.5, -0.5, 3.0, -3.0, 4.0, -4.0, 5.0, -5.0, 6.0, -6.0):
+        now, value = nudge(x + offset)
+        seen.append((offset, value))
         if value == target:
             return now
+    for _ in range(8):
         x += (target - value) * step
-    return read_aim(page)
+        now, value = nudge(x)
+        seen.append(("f", value))
+        if value == target:
+            return now
+    raise AssertionError(
+        f"{role}: target {target} not reachable from {current} "
+        f"(box={box}, step={step}, seen={seen})"
+    )
 
 
 def drive_aim(page, angle, power):

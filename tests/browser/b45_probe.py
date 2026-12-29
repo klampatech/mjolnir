@@ -311,8 +311,12 @@ def canvas_scene_metrics(page):
             }
           }
           let terrainRim = 0;
+          // Follow the generated surface column by column: each column's
+          // rim sits at its own height, so a level is sampled along its slope.
           for (let x = 0; x < 640; x += 1) {
-            for (let y = Math.max(0, hover - 5); y <= Math.min(H - 1, hover + 5); y += 1) {
+            const col = Math.min(heights.length - 1, Math.floor(x / 10));
+            const surface = heights[col] * 10;
+            for (let y = Math.max(0, surface - 5); y <= Math.min(H - 1, surface + 5); y += 1) {
               if (dist(px(x, y), [255, 204, 95]) < 26) terrainRim += 1;
             }
           }
@@ -323,6 +327,8 @@ def canvas_scene_metrics(page):
               String(m.seatColor).toUpperCase() === '#FF3B5C';
             const isBlueSeat = String(m.seatColor).toUpperCase() === '#4DA6FF' ||
               String(m.seatColor).toUpperCase() === '#4C8DFF';
+            const mCol = Math.max(0, Math.min(heights.length - 1, Math.floor(m.x / 10)));
+            const mSurface = heights[mCol] * 10;
             let dark = 0;
             let aboveDark = 0;
             let accent = 0;
@@ -338,7 +344,7 @@ def canvas_scene_metrics(page):
                 const isDarkPx = c[0] < 90 && c[1] < 90 && c[2] < 90;
                 if (isDarkPx) {
                   dark += 1;
-                  if (y < hover) aboveDark += 1;
+                  if (y < mSurface) aboveDark += 1;
                 }
                 const red = c[0] > 200 && c[1] < 140 && c[2] < 140 && c[0] - c[1] > 100;
                 const blue = c[2] > 180 && c[0] < 140 && c[2] - c[0] > 80;
@@ -408,16 +414,17 @@ def screenshot_metrics(page, path, canvas_rect, rendered_mobiles):
             c = img.getpixel((x, y))
             if c[0] < 90 and c[1] < 90 and c[2] < 90:
                 dark += 1
-        # The horizon in screenshot coordinates (the server's surface row 40
-        # at 10 px cells → y = 400 in the 1280×720 frame).
-        horizon_y = cr["y"] + (400.0 / 720.0) * cr["h"]
-        # Mobile boxes in screenshot coordinates.
+        # The horizon in screenshot coordinates: each mobile stands on the
+        # generated surface under it (its standing y is the surface minus the
+        # 12 px ground offset), so compare against that local surface rather
+        # than one flat row.
         boxes = []
         for m in rendered_mobiles:
             bx0 = int(round(m["rect"]["x"]))
             by0 = int(round(m["rect"]["y"]))
             bx1 = int(round(m["rect"]["x"] + m["rect"]["w"]))
             by1 = int(round(m["rect"]["y"] + m["rect"]["h"]))
+            horizon_y = cr["y"] + ((m["y"] + 12.0) / 720.0) * cr["h"]
             seat = str(m["seatColor"]).upper()
             is_red = seat in ("#FF4D4D", "#FF3B5C")
             is_blue = seat in ("#4DA6FF", "#4C8DFF")
