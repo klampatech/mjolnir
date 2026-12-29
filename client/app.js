@@ -200,7 +200,7 @@ export function createShellState(overrides = {}) {
     connection: "disconnected",
     roomId: null,
     players: [],
-    teams: { left: [], right: [] },
+    teams: { cinder: [], tide: [] },
     ready: {},
     turnOrder: [],
     turn: 0,
@@ -239,11 +239,11 @@ export function applyServerMessage(state, message) {
       const players = Array.isArray(message.players)
         ? message.players.map((player) => ({ ...player }))
         : [];
-      const teams = { left: [], right: [] };
+      const teams = { cinder: [], tide: [] };
       const ready = {};
       for (const player of players) {
         const id = player.id ?? String(player.slot);
-        const team = player.team === "right" ? "right" : "left";
+        const team = player.team === "tide" ? "tide" : "cinder";
         teams[team].push(id);
         ready[id] = Boolean(player.ready);
         if (player.ready !== undefined) player.ready = Boolean(player.ready);
@@ -368,7 +368,7 @@ export function buildRenderState(state = {}) {
       typeId: Number.isInteger(player.typeId) ? player.typeId : player.slot ?? 0,
       x: placement.x,
       y: heights[col] * cellSize - 12,
-      seatColor: player.team === "right" ? "#4DA6FF" : "#FF4D4D",
+      seatColor: player.team === "tide" ? "#4DA6FF" : "#FF4D4D",
     };
   });
   return {

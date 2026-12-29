@@ -130,7 +130,7 @@ test("it is server-authoritative by construction: directions and fields", () => 
 test("every message type round-trips; unknown type and truncated payload throw named errors", () => {
   const fixtures = [
     ["room:join", { roomId: "r-1", displayName: "Tester" }],
-    ["room:team", { team: "left" }],
+    ["room:team", { team: "cinder" }],
     ["room:ready", { ready: true }],
     ["room:itemLock", { locked: true }],
     ["room:tankSelect", { typeId: 2 }],
