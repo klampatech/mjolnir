@@ -275,13 +275,25 @@ def aim_click_state(page, angle):
 
 def canvas_scene_metrics(page):
     return page.evaluate(
-        """() => {
+        """async () => {
+          const palette = await import('/art/src/palette.js');
+          const lighting = await import('/render/lighting.js');
           const canvas = document.getElementById('game-canvas');
           const ctx = canvas.getContext('2d');
           const W = canvas.width;
           const H = canvas.height;
           const data = ctx.getImageData(0, 0, W, H).data;
           const rendered = window.__mjolnir.getLastRendered();
+          const hexRgb = (hex) => {
+            const n = parseInt(hex.slice(1), 16);
+            return [(n >> 16) & 0xff, (n >> 8) & 0xff, n & 0xff];
+          };
+          // The rim is the key light's colour: warm in clear weather, the
+          // weathered light when the server says weather is active (B36).
+          const keyRgb = hexRgb(lighting.keyColorFor(rendered.weather));
+          const mobileRimRgb = lighting.isWeatherActive(rendered.weather)
+            ? keyRgb
+            : hexRgb(palette.resolve('design.rim'));
           const px = (x, y) => {
             const i = (y * W + x) * 4;
             return [data[i], data[i + 1], data[i + 2]];
@@ -317,7 +329,7 @@ def canvas_scene_metrics(page):
             const col = Math.min(heights.length - 1, Math.floor(x / 10));
             const surface = heights[col] * 10;
             for (let y = Math.max(0, surface - 5); y <= Math.min(H - 1, surface + 5); y += 1) {
-              if (dist(px(x, y), [255, 204, 95]) < 26) terrainRim += 1;
+              if (dist(px(x, y), keyRgb) < 26) terrainRim += 1;
             }
           }
           // Mobile boxes: dark body, the seat-colour accent, and the warm
@@ -352,7 +364,7 @@ def canvas_scene_metrics(page):
                   accent += 1;
                   accentColours.add(c.join(','));
                 }
-                if (dist(c, [255, 204, 95]) < 32) rim += 1;
+                if (dist(c, mobileRimRgb) < 32) rim += 1;
               }
             }
             return {
@@ -394,6 +406,19 @@ def screenshot_metrics(page, path, canvas_rect, rendered_mobiles):
         from PIL import Image
 
         img = Image.open(path).convert("RGB")
+        # The mobile rim is the key light's colour for the live weather.
+        rim_hex = page.evaluate(
+            """async () => {
+              const lighting = await import('/render/lighting.js');
+              const palette = await import('/art/src/palette.js');
+              const rendered = window.__mjolnir.getLastRendered();
+              return lighting.isWeatherActive(rendered.weather)
+                ? lighting.keyColorFor(rendered.weather)
+                : palette.resolve('design.rim');
+            }"""
+        )
+        rim_n = int(rim_hex.lstrip("#"), 16)
+        rim_rgb = ((rim_n >> 16) & 255, (rim_n >> 8) & 255, rim_n & 255)
         cr = canvas_rect
         # A clear vertical strip of sky: left of the top strip, right of the
         # tank panel, away from the heading.
@@ -440,7 +465,7 @@ def screenshot_metrics(page, path, canvas_rect, rendered_mobiles):
                     blue = c[2] > 180 and c[0] < 140 and c[2] - c[0] > 80
                     if (is_red and red) or (is_blue and blue):
                         accent += 1
-                    if math.hypot(c[0] - 255, c[1] - 204, c[2] - 95) < 32:
+                    if math.hypot(c[0] - rim_rgb[0], c[1] - rim_rgb[1], c[2] - rim_rgb[2]) < 32:
                         rim += 1
             boxes.append({
                 "id": m["id"],

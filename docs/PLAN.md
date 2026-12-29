@@ -536,6 +536,19 @@ stamina without touching delay/order/turn, carries `x`/`y`/`stamina`/
 `client/ui/hud.js` shows the stamina budget/readout. Proved by
 `tests/b71-you-can-move.test.mjs`. Gate green 492/492.
 
+**B72 (the weather happens) is closed** (2026-12-29): `server/server.js` now
+owns the weather round through `shared/weather.js` — `startMatch()` seeds
+round 1 from a per-match `weatherSeed`, `advanceTurn()` advances it once per
+turn so a new round begins every `ROUND_LENGTH_TURNS` (2) turns with a
+`FORECAST_LENGTH` (4) forecast, the forecast promotes its second entry to
+active and appends a fresh weighted draw, `turn:state` carries the real
+`weatherMask` and the forecast on each player row, and Nightsong's 8%-of-maxHp
+heal takes effect when active. Per-map weights (`weatherWeightsForMap`) decide
+the roll and the sequence is deterministic for a given seed. Proved by
+`tests/b72-the-weather.test.mjs` (including a live headless-Chromium probe
+`tests/browser/b72_probe.py` that reads the mounted forecast strip).
+
+
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.
 
