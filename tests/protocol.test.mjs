@@ -147,6 +147,7 @@ test("every message type round-trips; unknown type and truncated payload throw n
         order: [2, 0, 1],
         players: [{ slot: 2, hp: 900, delay: 800 }],
         weatherMask: 1 << 13,
+        wind: { force: 9, angle: 180 },
       },
     ],
     ["battle:damage", { events: [{ slot: 0, damage: 50 }] }],

@@ -32,6 +32,12 @@ import {
   stepProjectile,
 } from "../shared/ballistics.js";
 import {
+  WIND_CONSTANTS,
+  advanceWind,
+  initialWind,
+} from "../shared/wind.js";
+import { createSeededRng } from "../shared/weather.js";
+import {
   DAMAGE_CONSTANTS,
   applyDamage,
   createCombatant,
@@ -57,6 +63,10 @@ import { goldAwardFor } from "./meta.js";
 
 const WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 const CRATER_RADIUS = 4; // cells — our adaptation (spec.md §9)
+// B63: the live wind is seeded per match (deterministic: same seed, same
+// wind sequence). The seed is fixed; tests may construct GameServer with
+// another seed to pin a different wind sequence.
+const DEFAULT_WIND_SEED = 9;
 
 function wsAccept(key) {
   return createHash("sha1").update(key + WS_GUID).digest("base64");
@@ -380,7 +390,7 @@ export function createHostServer(options = {}) {
 
 
 export class GameServer {
-  constructor({ room = null } = {}) {
+  constructor({ room = null, windSeed = DEFAULT_WIND_SEED } = {}) {
     this.room = room ?? new Room({ turnLimit: MATCH_TURN_LIMIT });
     this.clients = new Map();
     this.outbox = [];
@@ -394,6 +404,34 @@ export class GameServer {
     this.damageDealt = new Map(); // shooter player id -> damage dealt to opponents
     this.matchEnded = false;
     this.result = null;
+    // B63: the server owns the wind. Before a match starts it is calm; the
+    // seeded per-match wind is rolled in startMatch() and advanced once per
+    // turn through shared/wind.js.
+    this.windSeed = windSeed;
+    this.windRng = null;
+    this.windTurn = 0;
+    this.wind = initialWind(0, 90);
+  }
+
+  /** B63: roll the match's initial wind from the seeded PRNG (shared/wind.js). */
+  _seedWind() {
+    this.windRng = createSeededRng(this.windSeed);
+    const { min, max } = WIND_CONSTANTS.initialForce;
+    const force = Math.min(max, min + Math.floor(this.windRng() * (max - min + 1)));
+    const angle = Math.floor(this.windRng() * 360);
+    this.wind = initialWind(force, angle);
+    this.windTurn = 0;
+  }
+
+  /** B63: advance the wind one step through shared/wind.js (one per turn). */
+  _advanceWind() {
+    if (!this.windRng) return;
+    const next = advanceWind(this.wind, {
+      turnIndex: this.windTurn,
+      rng: this.windRng,
+    });
+    this.windTurn += 1;
+    this.wind = Object.freeze({ force: next.force, angle: next.angle });
   }
 
   /** The spawn placements for the room's current player count (deterministic). */
@@ -524,7 +562,10 @@ export class GameServer {
   advanceTurn() {
     // B51: once the match is decided the turn queue has stopped.
     if (this.matchEnded) return this.room.turn;
-    return this.room.advanceTurn();
+    const turn = this.room.advanceTurn();
+    // B63: the wind advances once per turn; the next shot uses the new wind.
+    this._advanceWind();
+    return turn;
   }
 
   /** One server tick (room's per-tick re-sort + turn-window warning). */
@@ -574,6 +615,7 @@ export class GameServer {
       order: [...this.room.order],
       players,
       weatherMask: 0,
+      wind: { force: this.wind.force, angle: this.wind.angle },
     });
   }
 
@@ -612,6 +654,7 @@ export class GameServer {
       this.room.setDelay(player.id, mobile.baseDelay);
     }
     this._syncCombatants();
+    this._seedWind();
     this.room.tick();
     return this.orderMessage();
   }
@@ -646,7 +689,7 @@ export class GameServer {
       theta: message.angle,
       power,
       position: { x: launchX, y: launchY },
-      wind: { force: 0, angle: 90 },
+      wind: { force: this.wind.force, angle: this.wind.angle },
     });
 
     let landing = null;

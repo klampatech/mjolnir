@@ -17,6 +17,7 @@ import { fileURLToPath } from "node:url";
 import { createHostServer } from "../server/server.js";
 import { createTerrain } from "../shared/terrain.js";
 import { mobiles } from "../shared/data.js";
+import { signedWindForce, windDirection } from "../client/ui/hud.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, "..");
@@ -240,12 +241,17 @@ test("B43: a human can take a turn in headless Chromium (title, HUD on the frame
       assert.equal(hud.delayAttr, String(active.delay));
       assert.equal(hud.delay, String(active.delay));
 
-      // Wind with its direction: the server's state carries no wind field
-      // (clear weather, mask 0), so the gauge renders the calm state it is
-      // given — never a client-side roll.
-      assert.equal(hud.windForce, "0");
-      assert.equal(hud.windDirection, "calm");
-      assert.equal(hud.windDirectionText, "calm");
+      // B63: the wind is the server's per-turn state (a seeded wind owned
+      // by the live server), rendered verbatim — never a client-side roll.
+      assert.ok(state.wind && Number.isInteger(state.wind.force) && Number.isInteger(state.wind.angle),
+        "the server's turn:state carries the wind");
+      assert.equal(hud.windForce, String(state.wind.force));
+      assert.equal(hud.windDirection, windDirection(state.wind));
+      assert.equal(hud.windDirectionText, windDirection(state.wind));
+      assert.ok(
+        signedWindForce(state.wind) === 0 || ["left", "right"].includes(windDirection(state.wind)),
+        "a non-zero wind has a direction",
+      );
 
       // HP: the active player's mobile row (server-authoritative table).
       const activeRow = mobileByTypeId[active.typeId];

@@ -205,7 +205,7 @@ function eventsOf(messages) {
  * return the landing point, using the same launch/terrain logic as the
  * server (independent of the server's adapter call).
  */
-function expectedLanding({ typeId, angle, nativeP, launchX }) {
+function expectedLanding({ typeId, angle, nativeP, launchX, wind = { force: 0, angle: 90 } }) {
   const terrain = createTerrain();
   const cell = terrain.cellSize;
   const col = Math.max(0, Math.min(terrain.cols - 1, Math.floor(launchX / cell)));
@@ -215,7 +215,7 @@ function expectedLanding({ typeId, angle, nativeP, launchX }) {
     theta: angle,
     power: nativeP,
     position: { x: launchX, y: launchY },
-    wind: { force: 0, angle: 90 },
+    wind: { force: wind.force, angle: wind.angle },
   });
   for (let i = 0; i < 4000; i += 1) {
     stepProjectile(projectile);
@@ -258,6 +258,9 @@ test("B62.1 the server converts the UI percent to native P before createProjecti
   const typeId = 0;
   const nativeP = nativePower(missPower, forceMaxFor(typeId));
   assert.equal(nativeP, 230, "50% on Bastion (forceMax 46) is native P 230");
+  // B63: the live server now uses its seeded per-turn wind; pin the wind the
+  // shot was fired in so the landing comparison stays exact.
+  const shotWind = { force: game.wind.force, angle: game.wind.angle };
   const miss = fire(game, "c1", typeId, 10, missPower);
   const missShot = eventsOf(miss).find((e) => e.type === "shot");
   const placements = assignSpawnPositions(DEFAULT_MAP.id, 2, "ordered", 0).placements;
@@ -266,6 +269,7 @@ test("B62.1 the server converts the UI percent to native P before createProjecti
     angle: 10,
     nativeP,
     launchX: placements[0].x,
+    wind: shotWind,
   });
   assert.ok(
     Math.abs(missShot.landing.x - expected.x) < 0.01 &&
@@ -278,6 +282,7 @@ test("B62.1 the server converts the UI percent to native P before createProjecti
     angle: 10,
     nativeP: missPower,
     launchX: placements[0].x,
+    wind: shotWind,
   });
   assert.ok(
     Math.hypot(missShot.landing.x - rawExpected.x, missShot.landing.y - rawExpected.y) > 50,
