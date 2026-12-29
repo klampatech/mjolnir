@@ -327,8 +327,9 @@ and `B4x`–`B5x` = art, `B3x` = research, `B5x`+ = the new UI design.
 record is [`docs/design/2026-12-29-ui-mockups.md`](design/2026-12-29-ui-mockups.md);
 the mockups themselves are in `docs/design/mockups/`. B54 builds the system
 (the palette, the type, the cut-paper panel, the menu background, the inverted
-drop shadow) and is closed; B55 (the out-of-match screens) is closed; B56–B58
-apply the system to the remaining screens and the battle frame.
+drop shadow) and is closed; B55 (the out-of-match screens) is closed; B56 (the
+shop, results and settings) is closed; B57–B58 apply the system to the battle
+HUD and scene.
 
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.

@@ -96,7 +96,8 @@ export async function boot(options = {}) {
     onQuickJoin: () => navigate(() => flow.go("readyRoom")),
     onCreate: () => navigate(() => flow.go("readyRoom")),
     onLeave: () => navigate(() => flow.go("roomList")),
-    onPlayAgain: () => navigate(() => flow.go("title")),
+    onPlayAgain: () => navigate(() => flow.go("readyRoom")),
+    onReturnToLobby: () => navigate(() => flow.go("roomList")),
     onCredits: () => {},
     onSignIn: () => {},
     onSend: () => {},
@@ -255,6 +256,12 @@ export async function boot(options = {}) {
         if (shellState.turnTime !== undefined) serverExtras.turnTime = shellState.turnTime;
         if (Array.isArray(shellState.items)) serverExtras.items = shellState.items;
         if (Array.isArray(shellState.chat)) serverExtras.chat = shellState.chat;
+      }
+      if (id === "store") {
+        if (shellState.gold !== undefined) serverExtras.gold = shellState.gold;
+        if (shellState.pearls !== undefined) serverExtras.pearls = shellState.pearls;
+        if (shellState.catalogue !== undefined) serverExtras.catalogue = shellState.catalogue;
+        serverExtras.onBack = () => navigate(() => flow.go("roomList"));
       }
       const screen = await instantiateScreen(id, {
         state,
