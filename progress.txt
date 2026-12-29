@@ -637,6 +637,18 @@ memory of how the last iteration got here.*
 
 - **B67: a panel's inner layout is the bug when its outer box is right — measure every text rect live and hit-test it.** The battle HUD's panels stayed on B57's design boxes while their children overlapped: `hud.js` positioned the power heading/readout/bar/scale/buttons with mixed absolute offsets and `roomList`-style absolute joins, the wind panel stacked heading+phrase+gauge+dial past 90 px, the kit's `itemSlot` CSS forced a 36×36 tile into a text chip, and the empty chat fell back to a lone `—`. Give every row explicit absolute top/left offsets inside the panel's padding box (remember `top/left` on an abs child are relative to the panel's padding box, `bottom` shifts by the 3 px top border), restyle kit children inline when a panel needs a compact variant, and make the scale separate spans joined by `·` in a flex `space-between` row so B57's `allText` regex still passes. A live probe should walk `TreeWalker(SHOW_TEXT)` over every `[data-panel]`, collect `Range.getClientRects()`, assert the pairwise overlap list is empty, each rect inside its panel, and `elementFromPoint` at each centre resolves to the text's own parent (nothing under another element). Early browser-only bug: `Array.isArray(el.children)` is false for a real `HTMLCollection` — use `el.children ? el.children[i] : null`.
 
+- **A sweep that hard-codes a defect as an unconditional failure goes false-red
+  when the defect is fixed (B50).** After the filed gaps landed (B52/B53/B59–B65),
+  the old `tests/browser/b50_sweep_probe.py` still raised unconditionally on
+  row 11/16 and assumed the clipped title menu, dead Help close, missing Exit
+  and Store back→title. Re-express each row as a real assertion of the current
+  runtime surface (B62 live hit/miss, B63 per-turn wind in `turn:state`, B64
+  Empower item use in a clean match, B53 honest notice, B52 hosted-tab exit
+  notice, B56 Store back→lobby). Reuse B47's match plans with the power column
+  converted to UI percent under B62. A still-red human screenshot verdict
+  (e.g. battle HUD collisions, B67) keeps row 31 red and forces rows 27–29 red
+  through `scripts/playtest.sh` while the per-engine probe rows are all green;
+  after B67 landed the sweep went 31/31 PASS.
 ## 2026-12-28 — bead 00j — the 1:1 spec, the tables, the unknowns, the law
 
 **What was built**

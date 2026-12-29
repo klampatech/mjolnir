@@ -313,7 +313,7 @@ and `B4x`–`B5x` = art, `B3x` = research, `B5x`+ = the new UI design.
 | B47 | the game plays and navigates 1:1 | art | 2 | B40, B43 |
 | B48 | the playtest harness and the live host | infra | 2 | B28 |
 | B49 | online multiplayer | logic | 2 | B19, B44 |
-| B50 | the playtest sweep | infra | 2 | B45, B46, B47, B49 |
+| B50 | the playtest sweep | infra | 2 | B45, B46, B47, B49, B52, B53, B59-B67 |
 | B51 | the match declares a winner | logic | 2 | B20, B49 |
 | B52 | the exit closes the tab | art | 2 | B40 |
 | B53 | the client recovers on server restart | logic | 2 | B23 |
@@ -429,20 +429,16 @@ radius (proved in a real headless Chromium probe: hit drops HP, miss deals
 no damage). The B47 Sable plan and B51's self-splash tests were re-expressed
 in percent under the adapter.
 
-**B50 (the playtest sweep) was re-run and remains split** (2026-12-29): the
-sweep is now a real three-engine Playwright run (`./scripts/playtest.sh`,
-`tests/browser/b50_sweep_probe.py`) that generates `docs/playtest/matrix.md`
-and commits the four evidence screenshots with recorded verdicts. 17/31
-matrix rows are PASS (the whole flow through results to the lobby, the
-server's shot, two-player turns, the angle band, the delay cells, craters,
-the winner/results screen, the full room, mid-match join, departure, reload,
-malformed frame, same-name clients, the in-flight tab close, the look row).
-The remaining red rows are filed: B52 (exit), B53 (restart), B59 (title menu
-overflow), B60 (help close), B61 (credits), B62 (power adapter: opponents
-unreachable), B63 (wind), B64 (items), B65 (ready-room layout). The hand-over
-bar does not fire on this state; B50's brief now declares those filed beads
-(B52, B53, B59–B65) as its dependencies, so the lane is held waiting on
-them rather than re-sweeping an unchanged build.
+**B50 (the playtest sweep) is closed** (2026-12-29): after B52, B53, B56 and
+B59–B67 landed, the probe was re-expressed against the fixed build (every
+old-defect assertion became a real assertion: live hit/miss under B62,
+per-turn wind under B63, Empower item use under B64, honest restart notice
+under B53, hosted-tab exit notice under B52, and the B47 match plan in UI
+percent). All 28 per-engine rows are PASS in Chromium, WebKit and Firefox and
+all **31/31 matrix rows PASS** (`./scripts/playtest.sh` exits 0); the four
+evidence screenshots were re-captured and re-examined YES — title, room,
+battle (B67 fixed the HUD text collisions) and results — and `lobby.png` is
+YES after B66 (PR #166), with B67 landed as PR #168. The hand-over bar fires.
 
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.
