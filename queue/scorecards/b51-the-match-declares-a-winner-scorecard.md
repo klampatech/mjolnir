@@ -17,7 +17,7 @@ to verify, not proof. A row that names a tool is checked WITH that tool.
 **The gap being closed:** `server/server.js` never calls `winnerOf` and never emits a `result` frame, so a match is never decided and the results screen is never reached live (B50 #1/#7/#17/#18/#31).
 
 **Gate:** `./scripts/gate.sh` — PASS green (unit suite 355/355 incl. `tests/b51-match-winner.test.mjs` 3/3; table invariants 36/36; spec layout; watchdog drift; law; syntax)
-**PR:** opened as this branch's PR; link recorded before merge.
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/126
 **Merge sha:** recorded in the follow-up docs commit.
 **Verdict:** ☑ closed — criteria 1–4 PASS; merged with a merge commit.
 
