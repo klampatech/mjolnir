@@ -18,8 +18,8 @@ to verify, not proof. A row that names a tool is checked WITH that tool.
 
 **Gate:** `./scripts/gate.sh` — PASS green (unit suite 355/355 incl. `tests/b51-match-winner.test.mjs` 3/3; table invariants 36/36; spec layout; watchdog drift; law; syntax)
 **PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/126
-**Merge sha:** recorded in the follow-up docs commit.
-**Verdict:** ☑ closed — criteria 1–4 PASS; merged with a merge commit.
+**Merge sha:** `57277570d1a0c152e52691134c450e09e7bdbc4f`
+**Verdict:** ☑ closed — criteria 1–4 PASS; `./scripts/gate.sh` green at PR head `99b82143dfd464e0f4d9a57c607c723bda1830af` (355/355); merged with a merge commit.
 
 ## Decisions taken
 
