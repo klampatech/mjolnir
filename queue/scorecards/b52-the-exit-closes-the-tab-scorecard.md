@@ -1,6 +1,7 @@
 # B52 scorecard — the-exit-closes-the-tab
 
 **Bead:** `queue/b52-the-exit-closes-the-tab.md`
+bead: B52
 **Lane:** client · **Filed by:** B50 (the playtest sweep)
 
 Every row must be PASS, or FAIL with the reason. A ticked row is a claim

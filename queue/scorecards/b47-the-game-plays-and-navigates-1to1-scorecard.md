@@ -1,6 +1,7 @@
 # B47 scorecard — the-game-plays-and-navigates-1to1
 
 **Bead:** `queue/b47-the-game-plays-and-navigates-1to1.md`
+bead: B47
 **Lane:** art
 
 Every row must be PASS, or FAIL with the reason. A ticked row is a claim

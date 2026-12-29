@@ -1,0 +1,74 @@
+Mjolnir
+
+A turn-based artillery game with a cut-paper silhouette look: warm, beachy and cozy. Light picks characters out of the dark. Menus are calm and consistent; each battle stage has its own scene.
+
+Principles
+Silhouette first
+Flat near-black shapes that read by outline. One red accent per character.
+Light is painted
+Hard-edged rims from a clear source. No soft glows or spotlight blobs.
+Slow and cozy
+Ambient motion stays gentle and never competes with play.
+Color
+Night
+#1c0d10
+Silhouettes
+Sand
+#ffe6c4
+Text
+Sun
+#f7bb3d
+Primary action
+Coral
+#c4161c
+Commit action
+Rim
+#ffd56a
+Character light
+Ember
+#ee7a2a
+Panel edge
+Dusk
+#3b3462
+Menu gradient
+Plum
+#8a3440
+Menu gradient
+Clay
+#c65a26
+Menu gradient
+Sky
+#625d8c
+Stage 1
+Team red
+#8f1d1a
+Name plate
+Team violet
+#453e70
+Name plate
+Type
+Rowdies: titles and buttons
+Titles 110 and 30, section heads 24, buttons 20
+Figtree: body, labels and chat. 16 px by default.
+Components
+Primary
+Commit
+Secondary
+Panel: torn-paper edge, 93% Night
+Inverted drop shadow
+Without: lost in the dark
+With: rim toward the light
+Recipe
+Rim-colored copy behind the shape, offset about 3% up and toward the light. No blur. Mirror it when the character faces the other way.
+Motion
+Scenery
+Palm 7s, ship 6s, water 5s, fireflies 8s
+Menus
+Watermark drift 12s, gradient rotation 48s
+Play and UI
+Idle bob 2.8s, aim arc 1.6s, Ready 3s, hover lift 0.2s. Reduced motion stops loops.
+Backgrounds and audio
+Menu watermarks
+Hammer: log in. Globe: servers. Chat: lobby. Flag: ready room. Hat: shop. Trophy: results. Gear: settings.
+Audio (suggested)
+Mellow ukulele and marimba in menus, surf in battle, wooden clicks.

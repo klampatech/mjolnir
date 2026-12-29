@@ -1,0 +1,33 @@
+Avatar shop
+4,210 gold, 30 pearls
+Your look
+Back to lobby
+Head
+Body
+Eyes
+Flag
+Pets
+Straw captain hat
+1200 gold
+Attack +3
+Buy
+Shell helmet
+1500 gold
+Defense +4
+Buy
+Red sash
+900 gold
+Delay -2
+Buy
+Leaf cape
+2100 gold
+Move +3
+Buy
+Spyglass
+1700 gold
+Angle guide +1
+Buy
+Parrot pet
+3000 gold
+Gold +5%
+Buy

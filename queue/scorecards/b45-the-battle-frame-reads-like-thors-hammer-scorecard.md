@@ -1,6 +1,7 @@
 # B45 scorecard — the battle frame reads like Thor's Hammer
 
 **Bead:** `queue/b45-the-battle-frame-reads-like-thors-hammer.md`
+bead: B45
 **Lane:** art
 
 Every row must be PASS, or FAIL with the reason. A ticked row is a claim

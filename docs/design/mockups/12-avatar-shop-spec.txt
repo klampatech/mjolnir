@@ -1,0 +1,51 @@
+Avatar shop
+4,210 gold, 30 pearls
+Your look
+Back to lobby
+Head
+Body
+Eyes
+Flag
+Pets
+Straw captain hat
+1200 gold
+Attack +3
+Buy
+Shell helmet
+1500 gold
+Defense +4
+Buy
+Red sash
+900 gold
+Delay -2
+Buy
+Leaf cape
+2100 gold
+Move +3
+Buy
+Spyglass
+1700 gold
+Angle guide +1
+Buy
+Parrot pet
+3000 gold
+Gold +5%
+Buy
+1
+2
+3
+4
+5
+6
+Avatar preview
+Placeholder mobile art. Final art keeps the gold rim on the sunset side; 2.8s idle bob. Updates when an item is tried on.
+Item cards
+Placeholder for item art; names, prices and stats are sample data.
+Buy
+Confirm first, then coin sound.
+Background
+Placeholder dusk gradient and icon pattern; pattern streams diagonally (12s loop) while the gradient rotates slowly (48s). Icon: hat..
+Audio (suggested)
+Menu theme: mellow ukulele and marimba with surf. Soft wooden click on buttons.
+Inverted drop shadow
+A warm gold (#ffd56a) copy of the silhouette sits behind the black shape, offset about 3% up toward the light. Hard edge, no blur. Mirror it when a character faces the other way. Applies to every in-game character.
