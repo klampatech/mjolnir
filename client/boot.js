@@ -17,6 +17,7 @@ import {
   selectRenderer,
 } from "./app.js";
 import { NetClient, websocketUrl } from "./net.js";
+import { getAimClamp } from "../shared/aim.js";
 import { TOKENS } from "../art/src/palette.js";
 
 /**
@@ -68,7 +69,7 @@ export async function boot(options = {}) {
   function navigate(change) {
     change();
     reconcile();
-    return syncScreens();
+    return requestSync();
   }
 
   const handlers = {
@@ -109,6 +110,94 @@ export async function boot(options = {}) {
 
   const mounted = { screen: null, overlay: null };
 
+  // ── the battle frame: the canvas with the HUD layered on top ──────────────
+  //
+  // The battle screen used to mount below the canvas, in normal flow, so
+  // the frame a player saw was the canvas alone. B43 wraps the canvas in a
+  // positioned stage and mounts the battle HUD into an overlay over it.
+  let battleOverlay = null;
+  if (doc && canvas && typeof doc.createElement === "function") {
+    const parent = canvas.parentNode ?? (doc.getElementById ? doc.getElementById("app") : null);
+    if (parent && typeof parent.insertBefore === "function" && typeof parent.appendChild === "function") {
+      const stage = doc.createElement("div");
+      stage.setAttribute("id", "battle-stage");
+      stage.style.position = "relative";
+      stage.style.display = "inline-block";
+      stage.style.maxWidth = "100%";
+      stage.style.lineHeight = "0";
+      parent.insertBefore(stage, canvas);
+      stage.appendChild(canvas);
+      battleOverlay = doc.createElement("div");
+      battleOverlay.setAttribute("id", "battle-overlay");
+      battleOverlay.style.position = "absolute";
+      battleOverlay.style.left = "0";
+      battleOverlay.style.top = "0";
+      battleOverlay.style.width = "100%";
+      battleOverlay.style.height = "100%";
+      battleOverlay.style.pointerEvents = "none";
+      battleOverlay.style.lineHeight = "normal";
+      stage.appendChild(battleOverlay);
+    }
+  }
+
+  // The player's local aim input and power. These are INPUTS, not outcomes:
+  // the widget clamps the pointer into the mobile's clamp and builds a
+  // turn:shot intent; the server still decides everything that follows.
+  const localAim = { mobile: null, shot: "S1", angle: null, power: 60 };
+
+  function battleState() {
+    const s = shell.getState();
+    const players = Array.isArray(s.players) ? s.players : [];
+    const activeSlot = s.activeSlot;
+    const active =
+      players.find((player) => player.slot === activeSlot) ??
+      players.find((player) => player.slot === s.turnOrder?.[0]) ??
+      players[0] ??
+      null;
+    const mobile = active && Number.isInteger(active.typeId) ? active.typeId : 0;
+    const shot = localAim.shot;
+    if (localAim.mobile !== mobile || localAim.angle === null) {
+      let band;
+      try {
+        band = getAimClamp(mobile, shot);
+      } catch (err) {
+        band = getAimClamp(0, shot);
+      }
+      localAim.mobile = mobile;
+      localAim.angle = band.min + Math.floor((band.max - band.min) / 2);
+    }
+    const wind = active?.wind ?? s.wind ?? { force: 0, angle: 0 };
+    return {
+      mobile,
+      shot,
+      angle: localAim.angle,
+      power: localAim.power,
+      tick: s.tick ?? 0,
+      turn: s.turn ?? 0,
+      delay: active?.delay ?? 0,
+      wind,
+      item: active?.item ?? null,
+      items: Array.isArray(active?.items) ? active.items : null,
+      forecast: active?.forecast ?? null,
+      players,
+      activeSlot: activeSlot ?? null,
+      hp: active?.hp,
+      shield: active?.shield,
+      source: "server",
+    };
+  }
+
+  const battleHandlers = {
+    onAimChange: ({ angle, power }) => {
+      localAim.angle = angle;
+      localAim.power = power;
+    },
+    onFire: (message) => {
+      if (net && typeof net.sendIntent === "function") net.sendIntent(message);
+      return message;
+    },
+  };
+
   /**
    * The room's state as the screens read it: the players with the names
    * the room screen shows, and the local player's slot. Every number of
@@ -129,8 +218,13 @@ export async function boot(options = {}) {
     };
   }
 
-  async function mountInto(containerId, id, state) {
-    const container = doc?.getElementById ? doc.getElementById(containerId) : null;
+  async function mountInto(containerId, id, state, extra = {}) {
+    const container =
+      id === "battle" && battleOverlay
+        ? battleOverlay
+        : doc?.getElementById
+          ? doc.getElementById(containerId)
+          : null;
     if (!container || !id) return;
     try {
       const screen = await instantiateScreen(id, {
@@ -140,8 +234,15 @@ export async function boot(options = {}) {
         flow,
         shell,
         ...handlers,
+        ...extra,
       });
       const element = screen.render(doc);
+      if (id === "battle" && element?.style) {
+        element.style.position = "absolute";
+        element.style.left = "0";
+        element.style.top = "0";
+        element.style.height = "100%";
+      }
       container.replaceChildren(element);
     } catch (err) {
       // A screen that cannot be built must not take the page down with it.
@@ -172,18 +273,35 @@ export async function boot(options = {}) {
 
   async function syncScreens() {
     const flowState = flow.getState();
-    if (flowState.screen !== mounted.screen) {
+    const screenChanged = flowState.screen !== mounted.screen;
+    if (screenChanged) {
       mounted.screen = flowState.screen;
-      await mountInto("room-mount", flowState.screen, flowState);
       // The canvas IS the battle's view. Every other screen is the view.
       if (canvas && canvas.style) {
         canvas.style.display = flowState.screen === "battle" ? "block" : "none";
       }
     }
+    // The battle HUD re-renders from the server state on every server
+    // message (turn, delay, HP, roster), not only when the screen changes.
+    if (screenChanged || flowState.screen === "battle") {
+      const battle = flowState.screen === "battle";
+      await mountInto(
+        "room-mount",
+        flowState.screen,
+        battle ? battleState() : flowState,
+        battle ? battleHandlers : {},
+      );
+    }
     if (flowState.overlay !== mounted.overlay) {
       mounted.overlay = flowState.overlay;
       await mountInto("hud-mount", flowState.overlay, flowState);
     }
+  }
+
+  let syncChain = Promise.resolve();
+  function requestSync() {
+    syncChain = syncChain.then(syncScreens, syncScreens);
+    return syncChain;
   }
 
   // The server drives the flow, by the messages it ACTUALLY sends.
@@ -273,7 +391,7 @@ export async function boot(options = {}) {
         if (message?.type === "turn:state") roomKnown = true;
         if (message?.type === "turn:order") matchStarted = true;
         reconcile();
-        syncScreens();
+        requestSync();
         draw();
       },
       onError: () => {
@@ -303,6 +421,7 @@ export async function boot(options = {}) {
     net,
     canvas,
     messages,
+    aim: localAim,
     render: draw,
     getLastRendered: () => lastRendered,
     getLastRenderError: () => lastRenderError,

@@ -128,6 +128,14 @@ export function createValueBar(options = {}) {
       setTokenStyle(root, "backgroundColor", tokens.track);
       setStyle(root, "backgroundImage", "none");
       setStyle(root, "boxShadow", "none");
+      setStyle(root, "display", "flex");
+      setStyle(root, "alignItems", "center");
+      setStyle(root, "gap", "4px");
+      // The stylesheet's 7 px meter height is for the bare track; this
+      // component carries the label and value in the same root, so keep
+      // the text visible and let the track own the bar height.
+      setStyle(root, "height", "auto");
+      setStyle(root, "overflow", "visible");
 
       const label = makeElement(
         target,
@@ -150,6 +158,12 @@ export function createValueBar(options = {}) {
       setTokenStyle(track, "backgroundColor", tokens.track);
       setStyle(track, "backgroundImage", "none");
       setStyle(track, "boxShadow", "none");
+      setStyle(track, "position", "relative");
+      setStyle(track, "height", "7px");
+      setStyle(track, "minWidth", "90px");
+      setStyle(track, "flex", "1 1 90px");
+      setStyle(track, "borderRadius", "999px");
+      setStyle(track, "overflow", "hidden");
 
       const fill = makeElement(target, "div", instance.id("fill"));
       setAttrs(fill, {
@@ -161,6 +175,7 @@ export function createValueBar(options = {}) {
       setStyle(fill, "width", `${(fraction * 100).toFixed(4)}%`);
       setStyle(fill, "backgroundImage", "none");
       setStyle(fill, "boxShadow", "none");
+      setStyle(fill, "height", "100%");
 
       const separator = makeElement(
         target,

@@ -45,6 +45,7 @@ import {
   makeElement,
   requireDocument,
   setAttrs,
+  setStyle,
   setTokenStyle,
 } from "../../art/src/ui/base.js";
 import { createAimWidget } from "./aim.js";
@@ -111,18 +112,24 @@ function resolveMobile(mobile) {
  * @param {object} state - { mobile, shot, angle, tick, turn, delay,
  *   wind: { force, angle }, item, forecast: [active, next, next, next] }
  */
-export function createHud(state = {}) {
+export function createHud(state = {}, handlers = {}) {
   const {
     mobile,
     shot = "S1",
     angle = 0,
+    power = 60,
     tick = 0,
     turn = 0,
     delay = 0,
     wind = { force: 0, angle: 0 },
     item = null,
+    items = null,
     forecast = null,
+    players = [],
+    activeSlot = null,
+    source = "state",
   } = state;
+  const { onAimChange = null, onFire = null } = handlers;
 
   const row = resolveMobile(mobile);
   const signedWind = signedWindForce(wind);
@@ -135,7 +142,7 @@ export function createHud(state = {}) {
   // The component instances are created ONCE, at factory time, with the
   // state bound; render() only draws them. Re-rendering the same HUD
   // therefore reproduces the same id namespace — no duplicate ids.
-  const aim = createAimWidget({ mobile, shot, angle });
+  const aim = createAimWidget({ mobile, shot, angle, power, onAimChange, onFire });
   const windBar = createValueBar({ kind: "wind", value: signedWind });
   const hpBarComp = createValueBar({ kind: "hp", value: state.hp ?? row.hp, max: row.hp });
   const shieldBarComp = hasShield
@@ -143,6 +150,12 @@ export function createHud(state = {}) {
     : null;
   const itemSlot =
     item !== null && item !== undefined ? createItemSlot({ item }) : null;
+  const slotItems = Array.isArray(items)
+    ? items
+    : item !== null && item !== undefined
+      ? [item]
+      : [];
+  const slotItemCount = slotItems.length;
 
   const instance = createInstance("hud");
   const tokens = deepFreeze({
@@ -160,9 +173,33 @@ export function createHud(state = {}) {
       const root = makeElement(target, "div", instance.rootId);
       setAttrs(root, {
         "data-family": "hud",
+        "data-source": source,
         "data-turn": String(turn),
         "data-tick": String(tick),
+        "data-active-slot": activeSlot === null || activeSlot === undefined ? "" : String(activeSlot),
       });
+      setStyle(root, "display", "grid");
+      setStyle(root, "gap", "4px");
+      setStyle(root, "padding", "8px");
+      setTokenStyle(root, "backgroundColor", "fill.near");
+      setTokenStyle(root, "borderColor", "fill.mid");
+      setStyle(root, "borderStyle", "solid");
+      setStyle(root, "borderWidth", "1px");
+
+      // -- turn (the server's turn counter, rendered as text) --
+      const turnReadout = makeElement(
+        target,
+        "div",
+        instance.id("turn"),
+        `Turn ${turn}`,
+      );
+      setAttrs(turnReadout, {
+        "data-role": "turn",
+        "data-turn": String(turn),
+        "data-source": source,
+      });
+      setTokenStyle(turnReadout, "color", tokens.text);
+      root.appendChild(turnReadout);
 
       // -- wind gauge (signed force + direction; the audio-off path) --
       const windGauge = makeElement(target, "div", instance.id("windGauge"));
@@ -172,9 +209,30 @@ export function createHud(state = {}) {
         "data-direction": windDirection(wind),
       });
       windGauge.appendChild(windBar.render(doc));
+      const windDirEl = makeElement(
+        target,
+        "span",
+        instance.id("wind-direction"),
+        windDirection(wind),
+      );
+      setAttrs(windDirEl, {
+        "data-role": "wind-direction",
+        "data-direction": windDirection(wind),
+      });
+      setTokenStyle(windDirEl, "color", tokens.text);
+      windGauge.appendChild(windDirEl);
       root.appendChild(windGauge);
 
       // -- delay readout (the authoritative value, itemTerm included) --
+      const delayLabel = makeElement(
+        target,
+        "span",
+        instance.id("delay-label"),
+        "Delay",
+      );
+      setAttrs(delayLabel, { "data-role": "delay-label" });
+      setTokenStyle(delayLabel, "color", tokens.text);
+      root.appendChild(delayLabel);
       const delayReadout = makeElement(
         target,
         "div",
@@ -264,6 +322,132 @@ export function createHud(state = {}) {
         });
       }
       root.appendChild(strip);
+
+      // -- item slots (from server state; empty slots when no item) --
+      const itemSlots = makeElement(target, "div", instance.id("itemSlots"));
+      setAttrs(itemSlots, {
+        "data-role": "item-slots",
+        "data-count": String(slotItemCount),
+        "data-source": source,
+      });
+      const itemSlotsLabel = makeElement(
+        target,
+        "span",
+        instance.id("itemSlots-label"),
+        "Items",
+      );
+      setTokenStyle(itemSlotsLabel, "color", tokens.text);
+      itemSlots.appendChild(itemSlotsLabel);
+      if (slotItems.length > 0) {
+        slotItems.forEach((entry, index) => {
+          const slotWrap = makeElement(
+            target,
+            "div",
+            instance.id(`itemSlotEntry${index}`),
+          );
+          setAttrs(slotWrap, { "data-role": "item-slot", "data-filled": "true" });
+          const icon = makeElement(
+            target,
+            "span",
+            instance.id(`itemSlotIcon${index}`),
+            "◆",
+          );
+          setTokenStyle(icon, "color", tokens.text);
+          const label = makeElement(
+            target,
+            "span",
+            instance.id(`itemSlotName${index}`),
+            String(entry.ourName ?? entry.name ?? "Item"),
+          );
+          setTokenStyle(label, "color", tokens.text);
+          slotWrap.appendChild(icon);
+          slotWrap.appendChild(label);
+          const delayCost = entry.delay ?? entry.delayCost;
+          if (delayCost !== undefined && delayCost !== null) {
+            const delayEl = makeElement(
+              target,
+              "span",
+              instance.id(`itemSlotDelay${index}`),
+              `Delay: ${delayCost}`,
+            );
+            setTokenStyle(delayEl, "color", tokens.text);
+            slotWrap.appendChild(delayEl);
+          }
+          itemSlots.appendChild(slotWrap);
+        });
+      } else {
+        for (let i = 0; i < 3; i += 1) {
+          const empty = makeElement(
+            target,
+            "span",
+            instance.id(`itemSlotEmpty${i}`),
+            "—",
+          );
+          setAttrs(empty, {
+            "data-role": "item-slot",
+            "data-filled": "false",
+            "data-slot": String(i),
+          });
+          setTokenStyle(empty, "color", tokens.text);
+          setStyle(empty, "display", "inline-block");
+          setStyle(empty, "width", "18px");
+          setStyle(empty, "textAlign", "center");
+          setTokenStyle(empty, "borderColor", tokens.absent);
+          setStyle(empty, "borderStyle", "solid");
+          setStyle(empty, "borderWidth", "1px");
+          setStyle(empty, "marginRight", "4px");
+          itemSlots.appendChild(empty);
+        }
+      }
+      root.appendChild(itemSlots);
+
+      // -- roster (every player, exactly as the server's state names them) --
+      const roster = makeElement(target, "div", instance.id("roster"));
+      setAttrs(roster, {
+        "data-role": "roster",
+        "data-count": String(Array.isArray(players) ? players.length : 0),
+        "data-source": source,
+      });
+      const rosterLabel = makeElement(
+        target,
+        "span",
+        instance.id("roster-label"),
+        "Roster",
+      );
+      setTokenStyle(rosterLabel, "color", tokens.text);
+      roster.appendChild(rosterLabel);
+      for (const [index, player] of (Array.isArray(players) ? players : []).entries()) {
+        const typeId = player?.typeId;
+        let row = null;
+        try {
+          row = Number.isInteger(typeId) ? mobileByTypeId(typeId) : null;
+        } catch {
+          row = null;
+        }
+        const hp = Number.isInteger(player?.hp) ? player.hp : row ? row.hp : null;
+        const delayValue = player?.delay ?? null;
+        const slot = player?.slot ?? index;
+        const name = player?.displayName ?? player?.name ?? player?.id ?? `Slot ${slot}`;
+        const team = player?.team ?? "—";
+        const entry = makeElement(
+          target,
+          "div",
+          instance.id(`roster-${index}`),
+          `${name} · ${team} · ${row ? row.ourName : "—"} · HP ${hp === null ? "—" : hp} · Delay ${delayValue === null ? "—" : delayValue}`,
+        );
+        setAttrs(entry, {
+          "data-role": "roster-player",
+          "data-player-slot": String(slot),
+          "data-player-team": String(team),
+          "data-player-type-id": Number.isInteger(typeId) ? String(typeId) : "",
+          "data-active": String(activeSlot !== null && activeSlot !== undefined && slot === activeSlot),
+          "data-hp": hp === null ? "" : String(hp),
+          "data-delay": delayValue === null ? "" : String(delayValue),
+        });
+        setTokenStyle(entry, "color", tokens.text);
+        roster.appendChild(entry);
+      }
+      root.appendChild(roster);
 
       // -- aim widget (clamp + true-angle band, exact) --
       const aimWrap = makeElement(target, "div", instance.id("aimWidget"));
