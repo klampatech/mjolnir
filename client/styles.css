@@ -190,12 +190,38 @@ body {
 
 /* ── the screens ────────────────────────────────────────────────────────── */
 
-#room-mount,
+#room-mount {
+  width: 100%;
+  max-width: 1280px;
+  display: flex;
+  justify-content: center;
+}
+
 #hud-mount {
   width: 100%;
   max-width: 1180px;
   display: flex;
   justify-content: center;
+}
+
+/* B65: the ready room is a 1280×720 stage — no shell padding, no gap above
+ * it, so its design coordinates land on the viewport itself (24 px margins)
+ * with nothing below the fold. The idle canvas stage and an empty HUD mount
+ * must not reserve layout space above it. */
+#app:has(main[data-screen="readyRoom"]) {
+  padding: 0;
+  gap: 0;
+}
+
+#hud-mount:empty {
+  display: none;
+}
+
+/* B65: the ready room moves the old room-engine feature wrappers into the
+ * design panels; their old ::before labels ("Map", "Your tank", "Item
+ * lock", ...) must not bleed over the new panel headings. */
+main[data-screen="readyRoom"] [data-feature]::before {
+  content: none;
 }
 
 main[data-screen] {
