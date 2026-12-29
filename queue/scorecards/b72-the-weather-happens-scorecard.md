@@ -18,9 +18,9 @@ verify, not proof. A row that names a tool is checked WITH that tool.
 | 7 | a test drives a full weather round on a seeded room and asserts the mask changed, the forecast was announced, and the active effect's rule took effect | PASS | PASS — test B72.7 (`tests/b72-the-weather.test.mjs`) starts a seeded room (seed 9, hollow): round 1 is Beacon with mask `1<<13` and forecast `[beacon, nightsong, …]`; it damages c2 to 500 HP, drives two pass shots through the real `handleIntent` shot path (a full `ROUND_LENGTH_TURNS` round), and asserts round 2's mask changed to `1<<18`, the announced effect (`nightsong`) arrived, the 4-entry forecast is announced in `turn:state`, and c2's HP healed by `nightsongHeal(maxHp)` (500 → 580); the healed HP is in the state the client receives. |
 | 8 | the gate is green | PASS | PASS — `./scripts/gate.sh` — GATE GREEN at branch head: unit suite 502/502, table invariants 36/36, spec layout, watchdog drift, law, syntax. |
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/191
+**Merge sha:** `d5f3516623b2c1dc94ae20a91455889827cda748`
+**Verdict:** ☑ closed — criteria 1–8 PASS; `./scripts/gate.sh` green at PR head `dab6ce96a95d1d6f435c18495847889c190393f3` (502/502); merged with a merge commit.
 
 ## Decisions taken
 
