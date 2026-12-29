@@ -17,9 +17,9 @@ verify, not proof. A row that names a tool is checked WITH that tool.
 | 6 | the expired turn does not end the match early — the match continues to the next player | PASS | PASS — B70.4/6 asserts `matchEnded === false`, `result === null`, then fires a real shot as the next active player: the `battle:damage` shot resolves and the match keeps running (`room.turn === 2`). B70.6 proves the pass also holds when the expired turn is the last of the round (all-slots-consumed reset must not leave the expired player at the head). |
 | 7 | the gate is green | PASS | PASS — `./scripts/gate.sh` — GATE GREEN at branch head: unit suite 488/488, table invariants 36/36, spec layout (96 rule rows with Prov/Verdict, 56 layout paths), watchdog drift, law, syntax. |
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/183
+**Merge sha:** `a18aa9b63c36fca78b2caf1a6235100257c2732`
+**Verdict:** ☑ closed — criteria 1–7 PASS; `./scripts/gate.sh` green at PR head `80d5c483300331319f78ebb87680289e479c6b9a` (488/488); merged with a merge commit.
 
 ## Decisions taken
 
