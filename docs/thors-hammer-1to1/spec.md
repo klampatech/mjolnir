@@ -4,6 +4,21 @@
 
 ## The target ruleset — decided 2026-12-28
 
+**The declaration is machine-readable and single-sourced:**
+`target-ruleset.json` carries the target's name, the era's window, the
+decoded roster and item set, the era witness and the client's SHA-256. The
+spec, the tables and the tests read it; where this document or a table
+disagrees with it, that is a bug. The declared target name is
+`Softnyx Korean Thor's Hammer (classic 겜분노)`.
+
+**Provenance (recorded 2026-12-28):** the client artefact set
+(`GunBound.gme` SHA-256
+`4af6283dfd151f5256b9bc0da8d07fff16384950c00da3b2baae825f5fc0fcde`,
+plus `characterdata.dat`, `itemdata.dat`, `specialdata.dat` and
+`stage.dat`), with the 2004 community guide as an **era witness only** —
+never as a source of numbers — and the leaked server catalogue that dates
+`GunBoundServer2.exe` to 2003-12-01.
+
 **We reconstruct the Softnyx Korean *Thor's Hammer* era of roughly
 2003–2004** — the classic *겜분노* ruleset, the one the community's own
 guides of that era describe and the one everybody remembers. Not the later
@@ -244,11 +259,11 @@ The server tells the client which effects are enabled by sending a 4-byte bitmas
 
 | Rule | Value | Prov | Verdict |
 |---|---|---|---|
-| Initial force | 0–25 | remake | adaptation |
-| Force re-rolled by a weather event | 0–26 | remake | adaptation |
-| Wire parameter range | 0–34 | remake | adaptation |
-| Per-turn oscillation cycle, clamped to 0–26 | `[−1,0,+1,0,+1,0,−1,0]` | remake | adaptation |
-| Per-turn disturbance: force −2..+1, angle −3..+2°, **skipped half the time** | — | remake | adaptation |
+| Initial force | 0–25 (OpenBound, Season 2 — the later remake) | remake | adaptation |
+| Force re-rolled by a weather event | 0–26 (OpenBound, Season 2 — the later remake) | remake | adaptation |
+| Wire parameter range | 0–34 (OpenBound, Season 2 — the later remake) | remake | adaptation |
+| Per-turn oscillation cycle, clamped to 0–26 | `[−1,0,+1,0,+1,0,−1,0]` (OpenBound, Season 2 — the later remake) | remake | adaptation |
+| Per-turn disturbance: force −2..+1, angle −3..+2°, **skipped half the time** | — (OpenBound, Season 2 — the later remake) | remake | adaptation |
 | The Moon heals 8 % of max HP | — | asm | fact |
 
 **Two perturbations, not one.** An implementation that only does the oscillation is subtly wrong every other turn.
@@ -257,10 +272,10 @@ The server tells the client which effects are enabled by sending a 4-byte bitmas
 
 | Rule | Value | Prov | Verdict |
 |---|---|---|---|
-| A weather round is 2 total turns | — | remake | adaptation |
-| The forecast shows 4 entries: the active one plus 3 | — | remake | adaptation |
-| Weather weights are per map | — | remake | adaptation |
-| A new type wipes the others | — | remake | adaptation |
+| A weather round is 2 total turns | — (OpenBound, Season 2 — the later remake) | remake | adaptation |
+| The forecast shows 4 entries: the active one plus 3 | — (OpenBound, Season 2 — the later remake) | remake | adaptation |
+| Weather weights are per map | — (OpenBound, Season 2 — the later remake) | remake | adaptation |
+| A new type wipes the others | — (OpenBound, Season 2 — the later remake) | remake | adaptation |
 
 Full table, with every row's provenance: `tables/weather.json`.
 

@@ -1,0 +1,154 @@
+{
+  "schema": "mjolnir/thors-hammer-1to1/target-ruleset/1",
+  "name": "Softnyx Korean Thor's Hammer (classic 겜분노)",
+  "era": {
+    "label": "Softnyx Korean Thor's Hammer",
+    "window": {
+      "from": "2003",
+      "to": "2004",
+      "text": "roughly 2003–2004"
+    },
+    "serverBinary": {
+      "name": "GunBoundServer2.exe",
+      "buildDate": "2003-12-01",
+      "note": "Documented as supporting a range of Thor's Hammer versions whose window ends right after Aduka got updated; the roster ending in Aduka is ours. The 2006 Season 1 and 2007 Season 2 server binaries belong to the later Western World Champion clients."
+    }
+  },
+  "decision": {
+    "date": "2026-12-28",
+    "recordedIn": "docs/thors-hammer-1to1/spec.md",
+    "provenance": [
+      "one artefact set: the decompiled GunBound.gme (sha256 4af6283dfd151f5256b9bc0da8d07fff16384950c00da3b2baae825f5fc0fcde) and the characterdata.dat / itemdata.dat / stage.dat beside it",
+      "era witness: the GunBound FAQ, GameFAQs, v1.2, August 2004 lists the same sixteen names — witness of which era, never a source of numbers",
+      "the leaked server catalogue dates GunBoundServer2.exe to 2003-12-01 and places it in the Thor's Hammer window"
+    ],
+    "reason": "The target is not a preference: it is the client we already have. Every number comes from that one artefact set, and its decoded roster is character-for-character the roster the 2004 community guide lists. Later generations (World Champion / Season 1 / Season 2, and the Western reskins) are a different, re-balanced game."
+  },
+  "client": {
+    "name": "GunBound.gme",
+    "sha256": "4af6283dfd151f5256b9bc0da8d07fff16384950c00da3b2baae825f5fc0fcde"
+  },
+  "dataFiles": {
+    "characterdata.dat": "b7278385d6ea60af3cdcbccbf6df15a74e857f196adbb87e5e99bea6a0feecaf",
+    "itemdata.dat": "de6f4d3c424df046d344c4f952542255a1eeb2898457eac74ff6379051b48523",
+    "specialdata.dat": "9cc0d99f87e4fff6fd56160c3737fb966546ab9bb77a6a33374cb4642233e086",
+    "stage.dat": "103c2b488977e1721becf8cb90496f95477302ec24141f94116d5214a3e6cfca"
+  },
+  "roster": [
+    { "typeId": 0, "originalName": "Armor" },
+    { "typeId": 1, "originalName": "Mage" },
+    { "typeId": 2, "originalName": "Nak" },
+    { "typeId": 3, "originalName": "Trico" },
+    { "typeId": 4, "originalName": "Bigfoot" },
+    { "typeId": 5, "originalName": "Boomer" },
+    { "typeId": 6, "originalName": "Raon" },
+    { "typeId": 7, "originalName": "Lightning" },
+    { "typeId": 8, "originalName": "JD" },
+    { "typeId": 9, "originalName": "ASate" },
+    { "typeId": 10, "originalName": "Ice" },
+    { "typeId": 11, "originalName": "Turtle" },
+    { "typeId": 12, "originalName": "Grub" },
+    { "typeId": 13, "originalName": "Dragon" },
+    { "typeId": 14, "originalName": "Knight" },
+    { "typeId": 15, "originalName": "Aduka" }
+  ],
+  "items": [
+    { "recordIndex": 0, "originalName": "Dual" },
+    { "recordIndex": 1, "originalName": "Teleport" },
+    { "recordIndex": 2, "originalName": "Dual+" },
+    { "recordIndex": 4, "originalName": "Blood" },
+    { "recordIndex": 5, "originalName": "Energy up 1" },
+    { "recordIndex": 6, "originalName": "Energy up 2" },
+    { "recordIndex": 7, "originalName": "Team Teleport" },
+    { "recordIndex": 8, "originalName": "Change Wind" },
+    { "recordIndex": 9, "originalName": "Power up" },
+    { "recordIndex": 10, "originalName": "Thunder" },
+    { "recordIndex": 11, "originalName": "Bunge shot" },
+    { "recordIndex": 12, "originalName": "1" }
+  ],
+  "witness": {
+    "role": "era witness only — cited evidence of which era this is, never a source of numbers",
+    "citation": "GunBound FAQ, GameFAQs, v1.2, August 2004",
+    "roster": [
+      "Armor",
+      "Mage",
+      "Nak",
+      "Trico",
+      "Bigfoot",
+      "Boomer",
+      "Raon",
+      "Lightning",
+      "JD",
+      "Asate",
+      "Ice",
+      "Turtle",
+      "Grub",
+      "Aduka",
+      "Dragon",
+      "Knight"
+    ],
+    "items": [
+      "Dual",
+      "Dual+",
+      "Teleport",
+      "Team Teleport",
+      "Energy Up 1",
+      "Energy Up 2",
+      "Blood",
+      "Change Wind",
+      "Power Up",
+      "Thunder",
+      "Bunge Shot"
+    ],
+    "unnamedItemRecord": {
+      "recordIndex": 12,
+      "originalName": "1",
+      "note": "The twelfth populated record carries no usable name in this asset set; it is not an era item named by the guide. It stays in the decoded table as the known unnamed slot."
+    }
+  },
+  "laterVersions": [
+    {
+      "id": "openbound-season-2",
+      "name": "OpenBound",
+      "version": "Season 2",
+      "versionLabel": "Season 2",
+      "provenanceTag": "remake",
+      "status": "later",
+      "kind": "third-party C# MonoGame remake of the later Season-2 game, inherited by the faithful rewrite",
+      "note": "Numbers inherited from OpenBound are the later Season-2 remake's, never the target's. Any row carrying one must say which version it is."
+    },
+    {
+      "id": "world-champion-season-1",
+      "name": "GunBoundServ3.exe (2006-01-02)",
+      "version": "Season 1",
+      "versionLabel": "Season 1",
+      "status": "later",
+      "kind": "later Western World Champion client/server",
+      "note": "Not the target: the later World Champion balance is a different game."
+    },
+    {
+      "id": "world-champion-season-2",
+      "name": "GunBoundServ3.exe (2007-02-05)",
+      "version": "Season 2",
+      "versionLabel": "Season 2",
+      "status": "later",
+      "kind": "later Western World Champion client/server",
+      "note": "Not the target: the later World Champion balance is a different game."
+    }
+  ],
+  "laterClientMarkers": [
+    "remake",
+    "openbound",
+    "season 1",
+    "season 2",
+    "world champion",
+    "gunbound revolution",
+    "gunbound europe",
+    "later client",
+    "later version",
+    "later balance"
+  ],
+  "provenanceVersions": {
+    "remake": "OpenBound (Season 2)"
+  }
+}
