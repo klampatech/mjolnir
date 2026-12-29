@@ -176,7 +176,14 @@ function attachGameSocket(httpServer, game) {
       }
     });
 
-    const cleanup = () => sockets.delete(clientId);
+    const cleanup = () => {
+      sockets.delete(clientId);
+      try {
+        broadcast(game.leave(clientId));
+      } catch {
+        // A departure must never take the socket down with it.
+      }
+    };
     socket.on("close", cleanup);
     socket.on("error", cleanup);
   });
@@ -596,6 +603,24 @@ export class GameServer {
       this.orderMessage(),
       this.stateMessage(),
     ];
+  }
+
+  /**
+   * A client disconnected: drop it from the room and tell the others.
+   *
+   * Without this the player record stayed in the room forever and the
+   * match could never start — one closed tab could hold the whole room
+   * hostage.
+   */
+  leave(clientId) {
+    const slot = this.clients.get(clientId);
+    this.clients.delete(clientId);
+    if (slot === undefined) return [];
+    this.room.leave(clientId);
+    if (this.room.players.length === 0) {
+      this.matchStarted = false;
+    }
+    return [this.stateMessage()];
   }
 
   /**

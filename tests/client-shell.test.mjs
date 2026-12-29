@@ -104,8 +104,8 @@ test("the client connects, sends room:join from shared/protocol.js on open, and 
     activeSlot: 0,
     order: [0, 1],
     players: [
-      { id: "a", slot: 0, team: "left", ready: true },
-      { id: "b", slot: 1, team: "right", ready: false },
+      { id: "a", slot: 0, team: "cinder", ready: true },
+      { id: "b", slot: 1, team: "tide", ready: false },
     ],
     weatherMask: 0,
   });
@@ -188,8 +188,8 @@ test("a client fire intent changes nothing until a server state message arrives"
     activeSlot: 1,
     order: [1, 0],
     players: [
-      { id: "a", slot: 0, team: "left", ready: true },
-      { id: "b", slot: 1, team: "right", ready: true },
+      { id: "a", slot: 0, team: "cinder", ready: true },
+      { id: "b", slot: 1, team: "tide", ready: true },
     ],
     weatherMask: 1 << 13,
   });
@@ -215,14 +215,14 @@ test("a room state message populates players, teams, ready flags and turn order;
     activeSlot: 0,
     order: [1, 0],
     players: [
-      { id: "a", slot: 0, name: "Bastion", team: "left", ready: true },
-      { id: "b", slot: 1, name: "Sable", team: "right", ready: false },
+      { id: "a", slot: 0, name: "Bastion", team: "cinder", ready: true },
+      { id: "b", slot: 1, name: "Sable", team: "tide", ready: false },
     ],
     weatherMask: 0,
   });
   const state = applyServerMessage(createShellState(), message);
   assert.deepEqual(state.players, message.players);
-  assert.deepEqual(state.teams, { left: ["a"], right: ["b"] });
+  assert.deepEqual(state.teams, { cinder: ["a"], tide: ["b"] });
   assert.deepEqual(state.ready, { a: true, b: false });
   assert.deepEqual(state.turnOrder, [1, 0]);
 
@@ -231,14 +231,14 @@ test("a room state message populates players, teams, ready flags and turn order;
     turn: 3,
     activeSlot: 1,
     order: [1],
-    players: [{ id: "b", slot: 1, name: "Sable", team: "right", ready: true }],
+    players: [{ id: "b", slot: 1, name: "Sable", team: "tide", ready: true }],
     weatherMask: 0,
   });
   const next = applyServerMessage(state, nextMessage);
   assert.equal(next.players.length, 1);
   assert.equal(next.players[0].id, "b");
   assert.ok(!next.players.some((p) => p.id === "a"));
-  assert.deepEqual(next.teams, { left: [], right: ["b"] });
+  assert.deepEqual(next.teams, { cinder: [], tide: ["b"] });
   assert.equal(Object.prototype.hasOwnProperty.call(next.ready, "a"), false);
   assert.deepEqual(next.turnOrder, [1]);
 });
