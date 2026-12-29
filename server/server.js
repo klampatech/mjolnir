@@ -25,7 +25,12 @@ import { Room } from "./room.js";
 import { MATCH_TURN_LIMIT } from "../shared/turn.js";
 import { defaultDbPath } from "./db.js";
 import { validateAim } from "../shared/aim.js";
-import { createProjectile, stepProjectile } from "../shared/ballistics.js";
+import {
+  createProjectile,
+  forceMaxFor,
+  nativePower,
+  stepProjectile,
+} from "../shared/ballistics.js";
 import {
   DAMAGE_CONSTANTS,
   applyDamage,
@@ -631,10 +636,15 @@ export class GameServer {
       this.terrain.heights[launchCol] * cell - 12,
     );
 
+    // B62: the client's aim power is the UI 0..100 percent; the ballistics
+    // integrator takes the native integer P. Convert through the B13 adapter
+    // (nativePower(percent, forceMaxFor(typeId))) — never pass the percent
+    // straight in as P (max reach ~120 px, far short of the ~650 px gap).
+    const power = nativePower(message.power, forceMaxFor(message.typeId));
     const projectile = createProjectile({
       typeId: message.typeId,
       theta: message.angle,
-      power: message.power,
+      power,
       position: { x: launchX, y: launchY },
       wind: { force: 0, angle: 90 },
     });
