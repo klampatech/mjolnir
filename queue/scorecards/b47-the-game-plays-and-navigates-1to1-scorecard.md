@@ -24,9 +24,15 @@ path (title -> lobby -> room -> battle -> results -> lobby) into the
 runtime and asserts each screen.
 
 **Gate:** `./scripts/gate.sh` — PASS green (unit suite incl. 6 B47 tests; table invariants 36/36; spec layout; watchdog drift; law; syntax)
-**PR:** ☐ opened, url: (recorded after opening)
-**Merge sha:** ☐ pending
-**Verdict:** ☐ pending — recorded with the merge sha.
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/120
+**Merge sha:** `1048378f25d8ea05620ecb405e7ee896f41bff93`
+**Verdict:** merged with a merge commit — criteria 1–6 and 8 PASS; criterion 7
+FAIL with the reason recorded (the server never emits a `result` event;
+declaring a winner is a RULES change in `server/`, the logic lane's file,
+outside B47's art-lane ownership boundary). `./scripts/gate.sh` green at PR
+head `448064ee16942d05bfef06e037306531c6ad12ff`. The client side is wired
+(`enterResults` on the `result` event), so the results screen is reached
+the moment a server emits one; the emission is not this lane's to add.
 
 **Decisions taken:**
 - **C7 FAILs with the reason recorded, not skipped.** The results screen
