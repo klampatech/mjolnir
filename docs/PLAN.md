@@ -206,7 +206,7 @@ The bar now needs **all** of:
   false propositions**;
 - both reports computed against the **deployed** build's sha, and the deployed
   build proven to be current main;
-- every gameplay bead closed — **B68–B78**.
+- every gameplay bead closed — **B68–B88**.
 
 **P1 and P2 overlap deliberately** — that is the parallel work. P7 can also
 run early and in parallel: the oracle work does not touch the game.
@@ -359,6 +359,16 @@ and `B4x`–`B5x` = art, `B3x` = research, `B5x`+ = the new UI design.
 | B76 | the battle HUD has no empties and no doubled labels | art | 2 | B57, B67 |
 | B77 | the aim control is playable | art | 2 | B57 |
 | B78 | the definition of done is the playtest | infra | 2 | B50, B68-B77 |
+| B79 | firing charges the shooter's delay | logic | 2 | B11, B44, B43 |
+| B80 | the shot-type buttons do nothing | art | 2 | B57, B43 |
+| B81 | the roster shows the table HP, not the real HP | art | 2 | B74, B51 |
+| B82 | the turn timer never counts down | art | 2 | B57, B70 |
+| B83 | the damage formula is not the spec's | logic | 2 | B51, B46 |
+| B84 | falling into a crater does not kill | logic | 2 | B51, B68 |
+| B85 | the super shot has no lock | logic | 2 | B43, B11 |
+| B86 | the stage hazards are in the table and not in the game | logic | 2 | B48 |
+| B87 | the spawn slot table's y is stale | logic | 2 | B68 |
+| B88 | the mobiles are unreadable | art | 2 | B69 |
 
 **B54–B58 are the new UI design** (Kyle's mockups, 2026-12-29). The design of
 record is [`docs/design/2026-12-29-ui-mockups.md`](design/2026-12-29-ui-mockups.md);

@@ -29,6 +29,7 @@ Open a URL and play. No install, no launcher, no download.
 | Art & UI | **built** — 16 mobile silhouettes, 12 item icons, the UI kit, the HUD, the aim widget, the room and account screens |
 | **Playable in a browser** | **partly** — a human aims, fires and the server resolves the shot (`B43`), the navigation bar is 1:1 (`B47`) and the match declares a winner (`B51`), **but the battlefield is a flat line, the turn hangs on timeout, and there is no movement, weather or teams** (`B68`–`B78`) |
 | **The new UI design** | **done** — `B54`–`B58`: the design system, the menus, the shop/results/settings, the battle HUD and the battle scene |
+| **The playtest harness** | **two layers** — a simulation conformance matrix over every mobile x shot x angle x power x wind x weather (`docs/playtest/conformance-matrix.md`, 1880 cells) and a browser harness that plays real matches through the real UI and decides 32 propositions (`docs/playtest/playtest-matrix.md`) |
 | **The definition of done** | **the playtest, not the scorecard** — the bar fires only when the conformance matrix has zero violations, the browser playtest has zero false propositions, both are computed against the deployed build, and every gameplay bead (`B68`–`B78`) is closed |
 | **Fidelity to the original** | **in progress** — the client is runnable (`B37`), the decompilation is being mined (`B38`), the original server binary is being sought (`B39`) |
 

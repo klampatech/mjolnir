@@ -4,30 +4,28 @@
 **Scorecard:** `queue/scorecards/b69-the-battlefield-is-drawn-not-a-slab-scorecard.md`
 **Filed by:** Evo, after playing the live game on 2026-12-29 and measuring it.
 
-## The gap
+**The ground is a flat black fill.**
 
-The live battle frame is a flat brown rectangle from the horizon to the
-bottom of the screen.
+B68 generated the terrain, so the battlefield's SHAPE is real now: rolling
+ridges, a valley, a plateau, a horizon of layered hills. But the live frame
+after B68 landed still has the lower 40% of the screen as **one flat black
+silhouette** with a thin orange rim along the top edge. Nothing is inside
+it: no body, no material, no second layer, no depth cue, no texture.
 
-Measured on 2026-12-29 in the running game at 1280x720: the sky layers (the
-dusk gradient, the sun, the palm, the ship, the satellite) render above the
-horizon, and below the horizon there is **one flat brown fill** with a
-straight top edge and nothing in it — no surface line, no depth, no second
-layer, no texture, no rim. The two mobiles are **small pink smudges** roughly
-20 px tall at the horizon, barely distinguishable from the ground.
+The style bible says *silhouette first, light is painted*. A silhouette is
+the SHAPE of a thing against the light; it is not a black rectangle. The
+ground reads as a hole cut out of the picture.
 
-`docs/style-bible.md` says silhouette first, light is painted, slow and cozy.
-The scene bead (B58) built the sky. The ground was never drawn.
-
+And the mobiles on it are pink specks (B88).
 ## What must be true
 
-1. the ground is drawn as a LANDSCAPE: a surface line that follows the terrain's own height profile, not a straight horizontal edge
-2. the ground has at least two depth layers (a surface and a body behind or below it), so the eye reads distance rather than a slab
+1. the ground is drawn as a LANDSCAPE with a BODY, not a flat black fill: the silhouette is the shape of the ground against the sky, and there is a second, deeper layer behind or below it so the eye reads distance
+2. the drawn silhouette follows the terrain's own height profile column by column — the rim is the surface, and the body below it is the ground
 3. the ground's palette comes from `art/palette.json` and the style bible's rules — no new colours outside the frozen palette
-4. each mobile is drawn at a legible size and clearly separated from the ground behind it — state the minimum height in pixels and hold to it
-5. the mobiles keep the rim-light treatment (the warm rim on the side facing the sun) and read as silhouettes against the sky
-6. a crater carved in the terrain is VISIBLE in the drawn ground — the drawn surface follows the carved profile
-7. a screenshot of the live battle shows a landscape and not a slab, and the surface line visibly follows the terrain profile
+4. the ground carries a MATERIAL — a texture, a strata line, a warm bounce at the surface — so a wide area of it does not read as a hole
+5. a crater carved in the terrain is VISIBLE in the drawn ground: the drawn silhouette follows the carved profile
+6. the horizon (the far ridges) is a separate, paler layer from the near ground, so the two read apart
+7. a screenshot of the live battle shows a landscape with depth, and the ground is not a flat black rectangle
 8. the gate is green
 
 ## Out of scope

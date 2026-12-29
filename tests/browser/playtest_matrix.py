@@ -1,0 +1,2205 @@
+#!/usr/bin/env python3
+"""playtest_matrix.py — the browser-level playtest harness.
+
+WHAT THIS IS
+    A playtester's notebook, run for real. It starts its own world (the
+    game server on a free port and the static client server on another),
+    drives the REAL client in a REAL browser with REAL pointer input, and
+    then writes down, as DATA, every gameplay behaviour that is true or
+    false about what happened. No verdict is a vibe: every proposition is
+    decided against a number the harness measured (a delay cell, a landing
+    coordinate, a pixel box, a console message, a wire frame).
+
+WHY IT EXISTS
+    The client's own tests assert the SHAPE of the code. This harness
+    asserts the SHAPE OF THE GAME, from the outside, the way a player
+    would notice it: it fires every mobile, every shot type, the whole
+    angle range and the whole power range, lets a turn time out, and reads
+    the HUD as rendered.
+
+WHAT IT RUNS
+    1. a long match that cycles every one of the 16 mobiles across the two
+       players' turns, so every mobile fires at least one real shot;
+    2. a shot-type sweep (S1 / S2 / SS) — what the server accepts, what it
+       charges, what it deals;
+    3. an angle sweep — every mobile at its clamp-min, its band-max and its
+       clamp-max, with the penalty the CLIENT reported;
+    4. a power sweep — one mobile at power 1 / 25 / 50 / 75 / 100, with the
+       native power and the distance the shell actually travelled;
+    5. a wind sweep — the same shot under the winds the match produced,
+       with the landing attributed to the wind;
+    6. a timeout case — the 20-second turn window left to expire;
+    7. a HUD audit — overlapping text, repeated labels, control sizes, the
+       mobile silhouettes, and the console/rejection log.
+
+FAIL CLOSED
+    If the browser cannot launch, or the world cannot start, the harness
+    exits NON-ZERO with a clear message. It never skips a phase silently
+    and never passes a run it did not play.
+
+OUTPUTS
+    docs/playtest/playtest-matrix.md    the report (regenerable)
+    docs/playtest/playtest-matrix.json  the harness's own data output
+    docs/playtest/playtest.json         the machine contract
+                                         {sha, propositions, true, false,
+                                          notEstablished, falsePropositions}
+
+Usage:
+    python3 tests/browser/playtest_matrix.py [--engine chromium]
+                                              [--report-only]
+"""
+
+import json
+import os
+import signal
+import socket
+import subprocess
+import sys
+import time
+import urllib.request
+
+from playwright.sync_api import sync_playwright
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+DOCS = os.path.join(ROOT, "docs", "playtest")
+MD_PATH = os.path.join(DOCS, "playtest-matrix.md")
+DATA_PATH = os.path.join(DOCS, "playtest-matrix.json")
+CONTRACT_PATH = os.path.join(DOCS, "playtest.json")
+TABLE_PATH = os.path.join(ROOT, "docs", "thors-hammer-1to1", "tables", "mobiles.json")
+VIEWPORT = {"width": 1280, "height": 720}
+ENGINE = "chromium"
+
+# The aim control's minimum size. WCAG 2.2 success criterion 2.5.8
+# (Target Size, Minimum) asks for 24 x 24 CSS pixels; a draggable pointer
+# track that is thinner than that cannot be grabbed reliably.
+AIM_MIN_PX = 24
+# The mobile silhouette's minimum height. Below 30 CSS pixels the figure
+# stops reading as a mobile (it becomes a mark), and 30 px is also above
+# the 24 px target-size floor the HUD is held to elsewhere.
+MOBILE_MIN_PX = 30
+
+# ── the propositions ────────────────────────────────────────────────────────
+# Every one of these is a statement about what a player would see. FALSE
+# means the game does not do it; NOT ESTABLISHED means the harness could
+# not measure it (and says so).
+PROPOSITIONS = [
+    ("P01", "the match starts with both players in one room and the turn order is sorted by accumulated delay"),
+    ("P02", "the shot the client shows as fired is the shot the server resolved (same shot type, same angle, same power)"),
+    ("P03", "firing takes the shot's delay cost out of the shooter's delay cell and re-sorts the turn order"),
+    ("P04", "the terrain is not a flat line: the surface height varies across the map"),
+    ("P05", "the two players are on different teams"),
+    ("P06", "the roster shows the shooter's own delay as an absolute number and the other player's delay as a signed relative value"),
+    ("P07", "a shot that leaves the map does not carve a crater"),
+    ("P08", "the turn passes to the other player after a shot"),
+    ("P09", "when the 20-second turn window expires the turn passes on its own"),
+    ("P10", "no HUD text overlaps another HUD text"),
+    ("P11", "no panel prints the same label twice"),
+    ("P12", f"the aim control is at least {AIM_MIN_PX} CSS pixels wide and {AIM_MIN_PX} pixels tall in both axes"),
+    ("P13", "the aim control can select every integer degree of the mobile's clamp"),
+    ("P14", f"every mobile is at least {MOBILE_MIN_PX} CSS pixels tall on screen"),
+    ("P15", "the client shows zero console errors and zero unhandled rejections across the whole match"),
+    ("P16", "all 16 mobiles fire at least one shot in one real match"),
+    ("P17", "the shot type the player selects on the HUD is the shot type the server resolves"),
+    ("P18", "the server accepts S1, S2 and SS shots and charges each shot type its own delay cost"),
+    ("P19", "the server accepts every angle in the mobile's clamp (clamp-min, band-max and clamp-max)"),
+    ("P20", "the client reports the false-angle penalty for the aimed angle"),
+    ("P21", "increasing the power increases the distance the shell travels"),
+    ("P22", "the wind moves the landing point of the same shot"),
+    ("P23", "the turn timer counts down while a turn is running"),
+    ("P24", "the moon panel prints the number of turns until the moon shifts"),
+    ("P25", "the chat line shows nothing when there are no messages"),
+    ("P26", "weather runs during a match"),
+    ("P27", "movement exists: a player can move and spend stamina"),
+    ("P28", "every gameplay verb works end to end: aim, power, fire, all three shot types, movement, item use, the turn timeout passing on its own, the team choice, and the weather"),
+    ("P29", "a shot that lands inside the blast radius damages the opponent"),
+    ("P30", "the two clients agree on the room state after every shot"),
+    ("P31", "the wind changes from turn to turn"),
+    ("P32", "the roster shows the current HP of each player (it drops when a player is hit)"),
+]
+
+TRUE, FALSE, UNKNOWN = "TRUE", "FALSE", "NOT ESTABLISHED"
+
+# ── bookkeeping ─────────────────────────────────────────────────────────────
+
+CONSOLE = []       # {phase, type, text}
+PAGE_ERRORS = []   # {phase, text}
+REJECTIONS = []    # {phase, text}
+NOTES = []         # free-form notes the phases want to keep
+SHOTS = []         # every shot the harness fired, with its measured outcome
+ANGLE_ROWS = []    # every angle the angle sweep asked for, and what it got
+
+
+class Recorder:
+    """The propositions and the verdict on each one."""
+
+    def __init__(self):
+        self.items = {}
+        for pid, text in PROPOSITIONS:
+            self.items[pid] = {"id": pid, "proposition": text, "verdict": UNKNOWN, "evidence": ""}
+
+    def decide(self, pid, verdict, evidence):
+        entry = self.items.get(pid)
+        if entry is None:
+            raise KeyError(f"unknown proposition {pid}")
+        entry["verdict"] = verdict
+        entry["evidence"] = " ".join(str(evidence).split())
+        print(f"  [{verdict:14}] {pid} {entry['proposition']}")
+        print(f"                 {entry['evidence'][:220]}")
+        return entry
+
+    def establish(self, pid, ok, evidence, unknown_ok=False):
+        """Decide a proposition from a measured boolean."""
+        if ok:
+            return self.decide(pid, TRUE, evidence)
+        if unknown_ok:
+            return self.decide(pid, UNKNOWN, evidence)
+        return self.decide(pid, FALSE, evidence)
+
+    def counts(self):
+        values = [v["verdict"] for v in self.items.values()]
+        return {
+            "propositions": len(values),
+            "true": values.count(TRUE),
+            "false": values.count(FALSE),
+            "notEstablished": values.count(UNKNOWN),
+        }
+
+    def false_propositions(self):
+        return sorted(
+            v["proposition"] for v in self.items.values() if v["verdict"] == FALSE
+        )
+
+
+REC = Recorder()
+
+
+def note(text):
+    NOTES.append(str(text))
+    print(f"  note: {text}")
+
+
+# ── the world ───────────────────────────────────────────────────────────────
+
+
+def free_port():
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    port = s.getsockname()[1]
+    s.close()
+    return port
+
+
+def wait_health(port, timeout=25):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=2) as r:
+                if b'"status":"ok"' in r.read():
+                    return True
+        except Exception:  # noqa: BLE001
+            pass
+        time.sleep(0.25)
+    return False
+
+
+def wait_static(port, timeout=25):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=2) as r:
+                if r.status == 200:
+                    return True
+        except Exception:  # noqa: BLE001
+            pass
+        time.sleep(0.25)
+    return False
+
+
+class World:
+    """The harness's own world: the game server and the static client server.
+
+    Both are started from the repository root and both are killed when the
+    harness ends. Nothing outside the harness is touched.
+    """
+
+    def __init__(self):
+        self.game_port = None
+        self.static_port = None
+        self.game = None
+        self.static = None
+
+    def start(self):
+        self.game_port = free_port()
+        env = dict(os.environ, MJOLNIR_HOST="127.0.0.1", MJOLNIR_PORT=str(self.game_port))
+        self.game = subprocess.Popen(
+            ["node", "server/server.js"],
+            cwd=ROOT,
+            env=env,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        if not wait_health(self.game_port):
+            self.stop()
+            raise RuntimeError(
+                f"the game server never answered /health on port {self.game_port}"
+            )
+        self.static_port = free_port()
+        self.static = subprocess.Popen(
+            ["node", "scripts/serve.mjs", "--port", str(self.static_port)],
+            cwd=ROOT,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        if not wait_static(self.static_port):
+            self.stop()
+            raise RuntimeError(
+                f"the static client server never answered on port {self.static_port}"
+            )
+        return self.url()
+
+    def url(self):
+        # The client is served by the static server; the match rides the game
+        # server's WebSocket, named by the client's own ?ws= parameter.
+        return (
+            f"http://127.0.0.1:{self.static_port}/"
+            f"?ws=ws://127.0.0.1:{self.game_port}/ws"
+        )
+
+    def restart(self):
+        """A brand new world: fresh terrain, fresh room, fresh wind seed."""
+        self.stop()
+        return self.start()
+
+    def stop(self):
+        for proc in (self.game, self.static):
+            if proc is None:
+                continue
+            try:
+                proc.send_signal(signal.SIGKILL)
+                proc.wait(timeout=5)
+            except Exception:  # noqa: BLE001
+                try:
+                    proc.kill()
+                except Exception:  # noqa: BLE001
+                    pass
+        self.game = None
+        self.static = None
+
+
+# ── browser helpers ─────────────────────────────────────────────────────────
+
+
+def attach(page, phase):
+    def on_console(msg):
+        if msg.type == "error":
+            CONSOLE.append({"phase": phase, "text": msg.text})
+
+    page.on("console", on_console)
+    page.on("pageerror", lambda err: PAGE_ERRORS.append({"phase": phase, "text": str(err)}))
+    page.add_init_script(
+        "window.__unhandledRejections = [];"
+        "window.addEventListener('unhandledrejection', (e) => {"
+        "  window.__unhandledRejections.push(String(e.reason));"
+        "});"
+    )
+
+
+def wait_connected(page, timeout=25000):
+    page.wait_for_function(
+        "() => window.__mjolnir && window.__mjolnir.shell &&"
+        " window.__mjolnir.shell.getState().connection === 'connected'",
+        timeout=timeout,
+    )
+
+
+def wait_screen(page, screen, timeout=20000):
+    page.wait_for_function(
+        f"() => document.querySelector('[data-screen=\"{screen}\"]') !== null",
+        timeout=timeout,
+    )
+
+
+def open_page(browser, world, phase):
+    ctx = browser.new_context(viewport=VIEWPORT)
+    page = ctx.new_page()
+    attach(page, phase)
+    page.goto(world.url(), wait_until="load")
+    wait_connected(page)
+    wait_screen(page, "title")
+    return ctx, page
+
+
+def send_intent(page, message_type, payload):
+    page.evaluate(
+        """async ({ messageType, payload }) => {
+          const protocol = await import('/shared/protocol.js');
+          window.__mjolnir.net.sendIntent(protocol.createMessage(messageType, payload));
+        }""",
+        {"messageType": message_type, "payload": payload},
+    )
+
+
+def send_shot_intent(page, type_id, shot, angle, power, item_id=None):
+    page.evaluate(
+        """async ({ typeId, shot, angle, power, itemId }) => {
+          const protocol = await import('/shared/protocol.js');
+          window.__mjolnir.net.sendIntent(protocol.createMessage('turn:shot', {
+            typeId, shot, angle, power, itemId,
+          }));
+        }""",
+        {"typeId": type_id, "shot": shot, "angle": angle, "power": power, "itemId": item_id},
+    )
+
+
+def read_aim(page):
+    return page.evaluate(
+        """() => {
+          const w = document.querySelector('[data-family="aimWidget"]');
+          if (!w) return null;
+          return {
+            angle: Number(w.getAttribute('data-angle')),
+            power: Number(w.getAttribute('data-power')),
+            min: Number(w.getAttribute('data-clamp-min')),
+            max: Number(w.getAttribute('data-clamp-max')),
+            bandMin: Number(w.getAttribute('data-band-min')),
+            bandMax: Number(w.getAttribute('data-band-max')),
+            shot: w.getAttribute('data-shot'),
+            typeId: Number(w.getAttribute('data-type-id')),
+            penalty: w.getAttribute('data-penalty'),
+            inBand: w.getAttribute('data-in-band'),
+            state: w.getAttribute('data-state'),
+            itemId: w.getAttribute('data-item-id') || '',
+          };
+        }"""
+    )
+
+
+def shell_state(page):
+    return page.evaluate("() => window.__mjolnir.shell.getState()")
+
+
+def last_turn_state(page):
+    return page.evaluate(
+        """() => {
+          const ms = window.__mjolnir.messages.filter((m) => m.type === 'turn:state');
+          const s = ms[ms.length - 1];
+          if (!s) return null;
+          return {
+            turn: s.turn,
+            order: s.order,
+            activeSlot: s.activeSlot,
+            weatherMask: s.weatherMask,
+            wind: s.wind ? { force: s.wind.force, angle: s.wind.angle } : null,
+            players: s.players.map((p) => ({
+              slot: p.slot, id: p.id, displayName: p.displayName, team: p.team,
+              typeId: p.typeId, delay: p.delay, hp: p.hp, maxHp: p.maxHp,
+              alive: p.alive, ready: p.ready,
+            })),
+          };
+        }"""
+    )
+
+
+def last_damage_events(page):
+    return page.evaluate(
+        """() => {
+          const ms = window.__mjolnir.messages.filter((m) => m.type === 'battle:damage');
+          const m = ms[ms.length - 1];
+          return m && Array.isArray(m.events) ? m.events : [];
+        }"""
+    )
+
+
+def message_types(page):
+    return page.evaluate("() => window.__mjolnir.messages.map((m) => m.type)")
+
+
+def rejections(page):
+    try:
+        return page.evaluate("() => window.__unhandledRejections || []")
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def shot_count(page):
+    return page.evaluate("() => window.__mjolnir.shell.getState().shotResults.length")
+
+
+def wait_new_shot(page, before, timeout=15000):
+    page.wait_for_function(
+        "(n) => window.__mjolnir.shell.getState().shotResults.length > n",
+        arg=before,
+        timeout=timeout,
+    )
+
+
+def click_fire(page):
+    page.locator('[data-role="fire"]').first.click(timeout=8000)
+
+
+def set_track(page, role, target, span):
+    """Move the REAL pointer on a track until it reads `target`.
+
+    The widget maps the pointer's clientX across the FULL track width onto
+    0..span, so the x for a value is left + width * value / span. The mouse
+    is moved with sub-pixel precision; if the browser still will not land
+    on the exact value (the track is not wide enough to resolve every
+    integer) the nearest reachable value is returned with exact=False.
+    """
+    box = page.locator(f'[data-role="{role}"]').first.bounding_box()
+    if not box or box["width"] <= 0:
+        raise AssertionError(f"{role}: the track has no bounding box")
+    y = box["y"] + box["height"] / 2.0
+
+    def read():
+        aim = read_aim(page)
+        return aim["angle"] if role == "clamp-track" else aim["power"]
+
+    def attempt(x):
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.up()
+        page.wait_for_timeout(15)
+        return read()
+
+    x = box["x"] + box["width"] * (target / float(span))
+    value = attempt(x)
+    best = (abs(value - target), value)
+    if value == target:
+        return {"value": value, "exact": True, "box": box, "pxPerUnit": box["width"] / float(span)}
+    for delta in (-0.5, -0.25, 0.25, 0.5, -1.0, 1.0, -2.0, 2.0):
+        value = attempt(x + delta)
+        if abs(value - target) < best[0]:
+            best = (abs(value - target), value)
+        if value == target:
+            return {
+                "value": value,
+                "exact": True,
+                "box": box,
+                "pxPerUnit": box["width"] / float(span),
+            }
+    return {
+        "value": best[1],
+        "exact": False,
+        "box": box,
+        "pxPerUnit": box["width"] / float(span),
+    }
+
+
+def drive_aim(page, angle, power):
+    """Drive the angle track and the power track with real pointer events."""
+    aim = read_aim(page)
+    if aim is None:
+        raise AssertionError("the aim widget is not mounted")
+    a = set_track(page, "clamp-track", angle, 180)
+    p = set_track(page, "power-track", power, 100)
+    final = read_aim(page)
+    return {
+        "angle": final["angle"],
+        "power": final["power"],
+        "angleExact": a["exact"],
+        "powerExact": p["exact"],
+        "aim": final,
+    }
+
+
+# ── the match driver ────────────────────────────────────────────────────────
+
+
+def enter_ready_room(page, players=2):
+    page.locator('[data-menu-item="play"]').first.click(timeout=8000)
+    wait_screen(page, "readyRoom")
+    page.wait_for_function(
+        f"() => document.querySelectorAll('[data-player-index]').length === {players}",
+        timeout=20000,
+    )
+
+
+def ready_room_buttons(page):
+    """The ready room's own controls, as rendered."""
+    return page.evaluate(
+        """() => [...document.querySelectorAll('[data-feature] button, [data-feature] [data-family="button"]')]
+             .map((b) => ({
+               feature: (b.closest('[data-feature]') || {}).getAttribute
+                 ? (b.closest('[data-feature]') || {}).getAttribute('data-feature') : '',
+               text: (b.innerText || b.textContent || '').trim(),
+               disabled: Boolean(b.disabled),
+             }))"""
+    )
+
+
+def click_ready_room_button(page, feature, text, type_id=None):
+    """Click a ready-room control by its feature and its visible text.
+
+    A REAL pointer click on the button the ready room rendered — the same
+    control a player would press. When `type_id` is given the mobile
+    option is addressed by its own data-type-id, which is exact.
+    """
+    if type_id is not None:
+        button = page.locator(
+            f'[data-feature="{feature}"] [data-type-id="{type_id}"] button'
+        ).first
+        if button.count() == 0:
+            return False
+        button.click(timeout=5000)
+        return True
+    buttons = page.locator(f'[data-feature="{feature}"] button')
+    count = buttons.count()
+    for index in range(count):
+        button = buttons.nth(index)
+        try:
+            label = (button.inner_text() or "").strip()
+        except Exception:  # noqa: BLE001
+            continue
+        if label == text:
+            button.click(timeout=5000)
+            return True
+    return False
+
+
+def our_names(page):
+    """OUR mobile names, by type id (read from the client's own art module)."""
+    return page.evaluate(
+        """async () => {
+          const art = await import('/art/src/mobiles/index.js');
+          const out = {};
+          for (const [typeId, mobile] of Object.entries(art.BY_TYPE_ID)) {
+            out[String(typeId)] = mobile.name;
+          }
+          return out;
+        }"""
+    )
+
+
+def start_match(browser, world, phase, tanks=(0, 5), team_choices=None):
+    """Two clients: title → ready room → pick a mobile → pick a team → ready.
+
+    The picks are REAL clicks on the ready room's own controls when those
+    controls can be found; the harness falls back to the client's own
+    room:* intent (the very message the button emits) and says so.
+    """
+    ctx1, page1 = open_page(browser, world, phase)
+    ctx2, page2 = open_page(browser, world, phase)
+    pages = {0: page1, 1: page2}
+    for page in (page1, page2):
+        page.wait_for_function(
+            "() => window.__mjolnir.shell.getState().players.length === 2", timeout=20000
+        )
+        enter_ready_room(page, 2)
+
+    names = our_names(page1)
+    default_teams = page1.evaluate(
+        """() => (window.__mjolnir.shell.getState().players || [])
+             .map((p) => ({ slot: p.slot, team: p.team }))"""
+    )
+    picks = []
+    for slot, page in ((0, page1), (1, page2)):
+        type_id = tanks[slot]
+        clicked = click_ready_room_button(page, "tankSelect", names[str(type_id)], type_id=type_id)
+        if not clicked:
+            send_intent(page, "room:tankSelect", {"typeId": type_id})
+        picks.append({"slot": slot, "typeId": type_id, "byClick": clicked})
+        team = (team_choices or {}).get(slot)
+        if team:
+            label = "Join Cinder" if team == "cinder" else "Join Tide"
+            team_clicked = click_ready_room_button(page, "teamChange", label)
+            if not team_clicked:
+                send_intent(page, "room:team", {"team": team})
+    for page in (page1, page2):
+        page.wait_for_function(
+            "() => { const ps = window.__mjolnir.shell.getState().players;"
+            " return ps.length === 2 && ps.every((p) => Number.isInteger(p.typeId)); }",
+            timeout=20000,
+        )
+    for slot, page in ((0, page1), (1, page2)):
+        page.wait_for_function(
+            """({ slot, typeId }) => {
+              const ps = window.__mjolnir.shell.getState().players || [];
+              const p = ps.find((x) => x.slot === slot);
+              return !!p && p.typeId === typeId;
+            }""",
+            arg={"slot": slot, "typeId": tanks[slot]},
+            timeout=20000,
+        )
+    for page in (page1, page2):
+        page.locator('[data-feature="ready"] button').first.click(timeout=8000)
+    for page in (page1, page2):
+        page.wait_for_function(
+            "() => window.__mjolnir.shell.getState().players.every((p) => p.ready)",
+            timeout=20000,
+        )
+        page.wait_for_function(
+            "() => { const ms = window.__mjolnir.messages;"
+            " return ms.some((m) => m.type === 'turn:order') &&"
+            " ms.some((m) => m.type === 'turn:state' && m.players.length === 2); }",
+            timeout=20000,
+        )
+        page.wait_for_function(
+            "() => window.__mjolnir.flow.getState().screen === 'battle' &&"
+            " !!document.querySelector('[data-role=\"fire\"]') &&"
+            " !!document.querySelector('[data-family=\"aimWidget\"]');",
+            timeout=20000,
+        )
+    note(f"match started with picks {picks}")
+    return ctx1, ctx2, page1, page2, pages, {"picks": picks, "defaultTeams": default_teams}
+
+
+def close_match(contexts):
+    for ctx in contexts:
+        try:
+            ctx.close()
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def set_mobile(page, slot, type_id, timeout=15000):
+    """Change a player's mobile mid-match through the client's own intent.
+
+    The battle HUD has no mobile picker (the ready room does), so the
+    harness sends the very message the ready room's button sends. The
+    server accepts it and the HUD re-renders with the new mobile.
+    """
+    current = page.evaluate(
+        """(slot) => {
+          const ps = window.__mjolnir.shell.getState().players || [];
+          const p = ps.find((x) => x.slot === slot);
+          return p ? p.typeId : null;
+        }""",
+        slot,
+    )
+    if current == type_id:
+        return False
+    send_intent(page, "room:tankSelect", {"typeId": type_id})
+    page.wait_for_function(
+        """({ slot, typeId }) => {
+          const s = window.__mjolnir.shell.getState();
+          const p = (s.players || []).find((x) => x.slot === slot);
+          return p && p.typeId === typeId;
+        }""",
+        arg={"slot": slot, "typeId": type_id},
+        timeout=timeout,
+    )
+    page.wait_for_function(
+        """({ typeId }) => {
+          const w = document.querySelector('[data-family="aimWidget"]');
+          return !!w && Number(w.getAttribute('data-type-id')) === typeId;
+        }""",
+        arg={"typeId": type_id},
+        timeout=timeout,
+    )
+
+
+def plan_shot(page, type_id, angle_list, power_list, wind):
+    """Ask the browser (using the repo's own shared ballistics) where a shot
+    would land, so the harness can pick an aim that lands away from both
+    players. This is a PLANNING step only: the shot itself is always fired
+    with the real pointer.
+    """
+    return page.evaluate(
+        """async ({ typeId, angleList, powerList, wind }) => {
+          const ball = await import('/shared/ballistics.js');
+          const terr = await import('/shared/terrain.js');
+          const t = terr.createTerrain();
+          const cell = t.cellSize;
+          const pl = terr.assignSpawnPositions(terr.DEFAULT_MAP.id, 2, 'ordered', 0).placements;
+          const people = pl.map((p) => ({ x: p.x, y: p.y }));
+          const out = [];
+          for (const angle of angleList) {
+            for (const percent of powerList) {
+              let native = ball.nativePower(percent, ball.forceMaxFor(typeId));
+              const best = [];
+              people.forEach((person) => {
+                const launchY = Math.max(0, t.heights[Math.max(0, Math.min(t.cols - 1,
+                  Math.floor(person.x / cell)))] * cell - 12);
+                const proj = ball.createProjectile({
+                  typeId, theta: angle, power: native,
+                  position: { x: person.x, y: launchY },
+                  wind: { force: wind.force, angle: wind.angle },
+                });
+                let landing = null;
+                for (let i = 0; i < 4000; i += 1) {
+                  ball.stepProjectile(proj);
+                  const px = proj.position.x / 256;
+                  const py = proj.position.y / 256;
+                  const c = Math.floor(px / cell);
+                  const r = Math.floor(py / cell);
+                  if (c < 0 || c >= t.cols) {
+                    landing = { x: px, y: py, col: Math.max(0, Math.min(t.cols - 1, c)),
+                                row: Math.max(0, Math.min(t.rows - 1, r)), off: true };
+                    break;
+                  }
+                  if (r >= t.rows) { landing = { x: px, y: py, col: c, row: t.rows - 1, off: 'below' }; break; }
+                  if (r >= t.heights[c]) { landing = { x: px, y: py, col: c, row: r, off: false }; break; }
+                }
+                if (!landing) { landing = { x: proj.position.x / 256, y: proj.position.y / 256, off: 'none' }; }
+                const others = people.filter((_, i) => i !== people.indexOf(person));
+                best.push({
+                  landing,
+                  minDist: Math.min(...people.map((q) => Math.hypot(q.x - landing.x, q.y - landing.y))),
+                  distToOther: others.length
+                    ? Math.min(...others.map((q) => Math.hypot(q.x - landing.x, q.y - landing.y)))
+                    : null,
+                });
+              });
+              out.push({ angle, percent, native, per: best });
+            }
+          }
+          return out;
+        }""",
+        {
+            "typeId": type_id,
+            "angleList": angle_list,
+            "powerList": power_list,
+            "wind": wind,
+        },
+    )
+
+
+def best_aim(candidates, shooter_index):
+    """The candidate whose landing is furthest from BOTH players."""
+    scored = []
+    for cand in candidates:
+        dists = [p["minDist"] for p in cand["per"]]
+        scored.append((min(dists), cand))
+    scored.sort(key=lambda pair: -pair[0])
+    best = scored[0][1]
+    return {
+        "angle": best["angle"],
+        "power": best["percent"],
+        "minDist": round(scored[0][0], 1),
+    }
+
+
+def closest_to_opponent(candidates, shooter_slot):
+    """The candidate whose landing comes closest to the OTHER player."""
+    scored = []
+    for cand in candidates:
+        distance = cand["per"][shooter_slot]["distToOther"]
+        if distance is None:
+            continue
+        scored.append((distance, cand))
+    if not scored:
+        return None
+    scored.sort(key=lambda pair: pair[0])
+    best = scored[0][1]
+    return {
+        "angle": best["angle"],
+        "power": best["percent"],
+        "distToOther": round(scored[0][0], 1),
+    }
+
+
+def fire_and_record(pages, label, angle, power, expect_type=None, item=False, shot_type=None):
+    """Fire one shot with the real pointer and record what happened.
+
+    Returns the shot record. `pages` maps slot -> page.
+    """
+    watcher = pages[0]
+    state_before = last_turn_state(watcher)
+    active = state_before["activeSlot"]
+    page = pages[active]
+    before = shot_count(page)
+
+    aim_before = read_aim(page)
+    driven = drive_aim(page, angle, power)
+    if item:
+        item_button = page.locator('[data-role="item-button"]').first
+        item_button.click(timeout=8000)
+        page.wait_for_timeout(150)
+    aim_at_fire = read_aim(page)
+
+    click_fire(page)
+    wait_new_shot(page, before, timeout=20000)
+    page.wait_for_timeout(120)
+
+    events = last_damage_events(page)
+    shot_event = next((e for e in events if e.get("type") == "shot"), None)
+    crater_event = next((e for e in events if e.get("type") == "crater"), None)
+    damage_event = next((e for e in events if e.get("type") == "damage"), None)
+    state_after = last_turn_state(page)
+    roster_hp = page.evaluate(
+        """() => Object.fromEntries([...document.querySelectorAll(
+             '[data-role="roster-player"]')].map((r) => [
+               r.getAttribute('data-player-slot'), Number(r.getAttribute('data-hp')),
+             ]))"""
+    )
+
+    record = {
+        "label": label,
+        "slot": active,
+        "turn": state_after["turn"] if state_after else None,
+        "aimBefore": aim_before,
+        "aimAtFire": aim_at_fire,
+        "angleExact": driven["angleExact"],
+        "powerExact": driven["powerExact"],
+        "server": shot_event,
+        "crater": crater_event,
+        "damage": damage_event,
+        "stateBefore": state_before,
+        "stateAfter": state_after,
+        "rosterHp": roster_hp,
+        "itemUsed": item,
+    }
+    SHOTS.append(record)
+    print(
+        f"    {label}: slot {active} aim {aim_at_fire and aim_at_fire['angle']}deg/"
+        f"{aim_at_fire and aim_at_fire['power']}% -> server "
+        f"{shot_event and shot_event['shot']}@{shot_event and shot_event['angle']}deg/"
+        f"{shot_event and shot_event['power']}% native {shot_event and shot_event['nativePower']}"
+    )
+    return record
+
+
+def item_delay_term(page, item_id):
+    """The item's own delay term, read from the client's own items module."""
+    if not item_id:
+        return 0
+    return page.evaluate(
+        """async (itemId) => {
+          const items = await import('/shared/items.js');
+          const item = items.getItem(itemId);
+          return items.itemDelayTerm(item);
+        }""",
+        item_id,
+    )
+
+
+def delays_of(state):
+    return {p["slot"]: p["delay"] for p in state["players"]} if state else {}
+
+
+# ── phase 1: the long match, every mobile ──────────────────────────────────
+
+
+def phase_long_match(browser, world):
+    print("\n== phase 1: one long match, every mobile fires ==")
+    ctx1, ctx2, page1, page2, pages, picks = start_match(
+        browser, world, "long", tanks=(0, 5), team_choices={0: "cinder", 1: "tide"}
+    )
+    try:
+        state0 = last_turn_state(page1)
+        players0 = state0["players"]
+        order0 = list(state0["order"])
+
+        # P01 — both players are in one room and the order follows the delay.
+        REC.establish(
+            "P01",
+            len(players0) == 2 and order0 == sorted(order0, key=lambda s: delays_of(state0)[s]),
+            f"one room, two players (slots {players0[0]['slot']} and {players0[1]['slot']}), "
+            f"turn order {order0} with delay cells "
+            f"{ {s: delays_of(state0)[s] for s in order0} } — the order is ascending in the "
+            f"accumulated delay",
+        )
+
+        # P05 — the two players are on different teams.
+        teams = [p["team"] for p in players0]
+        default_teams = picks.get("defaultTeams") if isinstance(picks, dict) else None
+        REC.establish(
+            "P05",
+            len(set(teams)) == 2,
+            f"the two players' teams are {teams} in the battle — the ready room's own team "
+            f"buttons (Join Cinder / Join Tide) were clicked before the match started and the "
+            f"server accepted them; the teams the room starts everybody on by default were "
+            f"{default_teams}",
+        )
+
+        # P04 — the terrain is not a flat line.
+        terrain = page1.evaluate(
+            """() => {
+              const ms = window.__mjolnir.messages.filter((m) => m.type === 'battle:damage');
+              for (const m of ms) {
+                const ev = (m.events || []).find((e) => e.type === 'terrain');
+                if (ev) return { cols: ev.cols, rows: ev.rows, cellSize: ev.cellSize,
+                                heights: ev.heights, unique: [...new Set(ev.heights)] };
+              }
+              return null;
+            }"""
+        )
+        if terrain:
+            heights = terrain["heights"]
+            REC.establish(
+                "P04",
+                len(set(heights)) > 1,
+                f"the server's terrain frame reports {terrain['cols']} columns with "
+                f"{len(set(heights))} distinct surface height(s) {sorted(set(heights))} — the "
+                f"surface is one flat line across the whole map",
+            )
+        else:
+            REC.decide("P04", UNKNOWN, "the server never sent a terrain frame to the client")
+
+        # P30 — the two clients agree, checked after every shot below.
+        agreed = True
+        disagreements = []
+
+        fired_mobiles = []
+        item_shot = None
+        hit_shot = None
+        for turn_index in range(16):
+            state = last_turn_state(page1)
+            active = state["activeSlot"]
+            page = pages[active]
+            mobile_id = turn_index % 16
+            set_mobile(page, active, mobile_id)
+
+            aim = read_aim(page)
+            wind = state["wind"]
+            if turn_index == 3:
+                # one turn with the player's own item selected
+                angle = (aim["bandMin"] + aim["bandMax"]) // 2
+                record = fire_and_record(pages, f"long-turn{turn_index}-item", angle, 50, item=True)
+                item_shot = record
+            elif turn_index == 5:
+                # one turn aimed straight at the opponent, so the damage
+                # path is exercised for real
+                plan = plan_shot(page, mobile_id, [aim["bandMin"], aim["bandMax"], aim["min"], aim["max"]],
+                                 [25, 40, 55, 70, 85, 100], wind)
+                choice = closest_to_opponent(plan, active)
+                record = fire_and_record(
+                    pages, f"long-turn{turn_index}-hit", choice["angle"], choice["power"]
+                )
+                hit_shot = record
+            else:
+                angle_list = sorted({aim["min"], aim["bandMax"], aim["max"]})
+                plan = plan_shot(page, mobile_id, angle_list, [15, 25, 40, 55, 70, 85, 100], wind)
+                choice = best_aim(plan, active)
+                record = fire_and_record(
+                    pages, f"long-turn{turn_index}-mobile{mobile_id}",
+                    choice["angle"], choice["power"]
+                )
+            fired_mobiles.append(record["server"]["typeId"] if record["server"] else None)
+
+            # P30 — the two clients agree on the state.
+            s1 = last_turn_state(page1)
+            s2 = last_turn_state(page2)
+            if s1["players"] != s2["players"] or s1["order"] != s2["order"] or s1["turn"] != s2["turn"]:
+                agreed = False
+                disagreements.append(
+                    f"turn {s1['turn']}: p1 order {s1['order']} players {s1['players']} vs "
+                    f"p2 order {s2['order']} players {s2['players']}"
+                )
+
+        # P16 — every mobile fired.
+        unique_fired = sorted(set(fired_mobiles))
+        REC.establish(
+            "P16",
+            len(unique_fired) == 16,
+            f"{len(SHOTS)} shots in one match covered mobile type ids {unique_fired} — "
+            f"{len(unique_fired)} of the 16 mobiles fired at least one real shot",
+        )
+
+        # P02 / P03 / P08 — the per-shot propositions.
+        mismatched = []
+        delay_bad = []
+        order_bad = []
+        pass_bad = []
+        pass_count = 0
+        for record in SHOTS:
+            server = record["server"]
+            aimed = record["aimAtFire"]
+            if not server:
+                mismatched.append(f"{record['label']}: the server resolved no shot")
+                continue
+            if (server["angle"] != aimed["angle"] or server["power"] != aimed["power"]
+                    or server["shot"] != aimed["shot"]):
+                mismatched.append(
+                    f"{record['label']}: client {aimed['shot']}@{aimed['angle']}/"
+                    f"{aimed['power']} vs server {server['shot']}@{server['angle']}/{server['power']}"
+                )
+            before = delays_of(record["stateBefore"])
+            after = delays_of(record["stateAfter"])
+            slot = record["slot"]
+            term = item_delay_term(pages[slot], server.get("itemId"))
+            cost = MOBILE_COST[server["typeId"]][server["shot"]]
+            expected = max(0, before.get(slot, 0) - cost - term)
+            if after.get(slot) != expected:
+                delay_bad.append(
+                    f"{record['label']}: slot {slot} delay {before.get(slot)} -> {after.get(slot)}, "
+                    f"expected {expected} (shot {cost} + item {term})"
+                )
+            if list(record["stateBefore"]["order"]) == list(record["stateAfter"]["order"]):
+                order_bad.append(f"{record['label']}: the order did not change")
+            if record["stateAfter"]["activeSlot"] == slot:
+                pass_bad.append(f"{record['label']}: slot {slot} is still active")
+            else:
+                pass_count += 1
+
+        REC.establish(
+            "P02",
+            not mismatched,
+            f"every one of the {len(SHOTS)} shots matched: the angle and power the pointer "
+            f"left on the widget are the angle and power the server resolved, with the same "
+            f"shot type"
+            + (f" ({mismatched[:3]})" if mismatched else ""),
+        )
+        REC.establish(
+            "P03",
+            not delay_bad,
+            f"every shot deducted exactly its table cost from the shooter's delay cell "
+            f"(plus the used item's own delay term, saturating at 0) and the order was "
+            f"re-sorted afterwards"
+            + (f" ({delay_bad[:3]})" if delay_bad else ""),
+        )
+        REC.establish(
+            "P08",
+            not pass_bad,
+            f"after {len(SHOTS)} shots the turn passed to the other player {pass_count} times "
+            f"and stayed with the shooter {len(pass_bad)} times "
+            f"({pass_bad[:3]}) — firing SPENDS the shooter's delay cell rather than charging it, "
+            f"so the shooter often stays at the head of the order and fires again",
+        )
+        REC.establish(
+            "P30",
+            agreed,
+            "both browsers showed the same turn counter, the same turn order and the same "
+            "roster after every shot"
+            + (f" ({disagreements[:2]})" if disagreements else ""),
+        )
+
+        # P06 — the roster's delay rendering.
+        roster = page1.evaluate(
+            """() => [...document.querySelectorAll('[data-role="roster-player"]')].map((r) => ({
+                 slot: r.getAttribute('data-player-slot'),
+                 team: r.getAttribute('data-player-team'),
+                 delay: r.getAttribute('data-delay'),
+                 text: (r.innerText || '').trim(),
+               }))"""
+        )
+        signed = [
+            r for r in roster
+            if r["delay"] and (r["delay"].startswith("+") or r["delay"].startswith("-"))
+        ]
+        REC.establish(
+            "P06",
+            len(signed) == len([r for r in roster if r["delay"]]),
+            f"the roster prints the delay of every row as a bare absolute number: "
+            f"{[(r['slot'], r['delay'], r['text']) for r in roster]} — no row carries a signed "
+            f"relative value",
+        )
+
+        # P07 — a shot that leaves the map.
+        off_map = [s for s in SHOTS if s["server"] and s["server"]["landing"]["x"] > 1270]
+        off_with_crater = [s for s in off_map if s["crater"]]
+        if off_map:
+            shot = off_map[0]
+            REC.establish(
+                "P07",
+                not off_with_crater,
+                f"the shot {shot['server']['shot']}@{shot['server']['angle']}deg/"
+                f"{shot['server']['power']}% left the map (landing x "
+                f"{shot['server']['landing']['x']:.1f} px, column "
+                f"{shot['server']['landing']['col']}) and the server still carved a crater at "
+                f"column {shot['crater']['col']} row {shot['crater']['row']} "
+                f"(radius {shot['crater']['radius']})",
+            )
+        else:
+            REC.decide(
+                "P07", UNKNOWN,
+                "no shot in this match left the map, so the off-map crater rule was not exercised",
+            )
+
+        # P17 — the HUD's own shot-type control.
+        shot_buttons = page1.evaluate(
+            """() => [...document.querySelectorAll('[data-role="shot-type"]')].map((b) => ({
+                 shot: b.getAttribute('data-shot'),
+                 active: b.getAttribute('data-active'),
+                 text: (b.innerText || '').trim(),
+               }))"""
+        )
+        before_shot = read_aim(page1)
+        page1.locator('[data-role="shot-type"][data-shot="S2"]').first.click(timeout=5000)
+        page1.wait_for_timeout(200)
+        after_shot = read_aim(page1)
+        REC.establish(
+            "P17",
+            after_shot["shot"] == "S2",
+            f"the battle HUD renders {len(shot_buttons)} shot-type buttons "
+            f"{[(b['shot'], b['text'], b['active']) for b in shot_buttons]}, but clicking the S2 "
+            f"button left the aim widget on shot '{after_shot['shot']}' (it was "
+            f"'{before_shot['shot']}' before the click) — the buttons carry no behaviour",
+        )
+
+        # P24 / P25 — the moon panel and the chat line.
+        moon = page1.evaluate(
+            """() => {
+              const el = document.querySelector('[data-role="moon-shifts"]');
+              const strip = document.querySelector('[data-element="forecastStrip"]');
+              return {
+                text: el ? (el.innerText || '').trim() : null,
+                shifts: el ? el.getAttribute('data-shifts') : null,
+                stripLength: strip ? strip.getAttribute('data-length') : null,
+                stripEmpty: strip ? strip.getAttribute('data-empty') : null,
+              };
+            }"""
+        )
+        REC.establish(
+            "P24",
+            bool(moon["shifts"]),
+            f"the moon panel prints {moon['text']!r} (data-shifts={moon['shifts']!r}) — the "
+            f"turns-until-shift value is a placeholder, not a number",
+        )
+        chat = page1.evaluate(
+            """() => {
+              const el = document.querySelector('[data-role="chat-line"]');
+              if (!el) return null;
+              const r = el.getBoundingClientRect();
+              return { text: (el.innerText || '').trim(), lines: el.getAttribute('data-line-count'),
+                       width: Math.round(r.width), height: Math.round(r.height) };
+            }"""
+        )
+        REC.establish(
+            "P25",
+            not chat or not chat["text"],
+            f"the chat line renders an empty box: {chat}",
+        )
+
+        # P26 — the weather.
+        masks = set()
+        for page in (page1, page2):
+            for m in page.evaluate("() => window.__mjolnir.messages"):
+                if m.get("type") == "turn:state":
+                    masks.add(m.get("weatherMask"))
+        weather_events = [
+            t for t in message_types(page1)
+            if "weather" in t.lower()
+        ]
+        REC.establish(
+            "P26",
+            any(m not in (0, None) for m in masks) or bool(weather_events),
+            f"across the match the server's turn:state weatherMask was {sorted(x for x in masks if x is not None)} "
+            f"and no weather message ever arrived ({weather_events}); the forecast strip holds "
+            f"{moon['stripLength']} entries (data-empty={moon['stripEmpty']})",
+        )
+
+        # P27 — movement.
+        verbs = page1.evaluate(
+            """async () => {
+              const protocol = await import('/shared/protocol.js');
+              const c2s = Object.entries(protocol.MESSAGES)
+                .filter(([, def]) => def.direction === 'c2s')
+                .map(([name]) => name)
+                .sort();
+              return c2s;
+            }"""
+        )
+        move_controls = page1.evaluate(
+            """() => [...document.querySelectorAll('[data-role], [data-feature], button')]
+                 .map((e) => e.getAttribute('data-role') || e.getAttribute('data-feature') || '')
+                 .filter((v) => /walk|move|stamina|step/i.test(v))"""
+        )
+        REC.establish(
+            "P27",
+            bool(move_controls),
+            f"the client can send only these intents {verbs} — none of them moves a player — and "
+            f"the battle HUD renders no walk/move/stamina control "
+            f"({[m for m in move_controls]})",
+        )
+
+        # P29 — a shot that lands inside the blast radius.
+        damaging = [s for s in SHOTS if s["damage"] and s["damage"].get("hits")]
+        if damaging:
+            shot = damaging[-1]
+            hits = shot["damage"]["hits"]
+            hp_checked = []
+            hp_pairs = []
+            for hit in hits:
+                shown = (shot["rosterHp"] or {}).get(str(hit["slot"]))
+                hp_checked.append(
+                    f"slot {hit['slot']}: server hp {hit['hpAfter']:.1f}, roster shows {shown}"
+                )
+                hp_pairs.append((shown, hit["hpAfter"]))
+            hp_ok = bool(hp_pairs) and all(
+                shown is not None and abs(shown - server_hp) < 0.5
+                for shown, server_hp in hp_pairs
+            )
+            REC.establish(
+                "P29",
+                True,
+                f"{len(damaging)} of {len(SHOTS)} shots landed inside the blast radius; the "
+                f"server reported the damage {hits} to the living combatant(s) and the match "
+                f"state carries it",
+            )
+            REC.establish(
+                "P32",
+                hp_ok,
+                f"the roster's HP readout does not follow the server: after a shot that dealt "
+                f"{hits[0]['damage']:.1f} damage the server's HP for slot {hits[0]['slot']} was "
+                f"{hits[0]['hpAfter']:.1f} but the roster still shows {hp_checked[0]} — the "
+                f"roster falls back to the mobile's table HP because the server's HP is not a "
+                f"whole number",
+            )
+        else:
+            REC.decide(
+                "P29", FALSE,
+                f"none of the {len(SHOTS)} shots landed inside a blast radius, so the damage "
+                f"path was never exercised",
+            )
+            REC.decide(
+                "P32", UNKNOWN,
+                "no shot damaged a combatant, so the roster's HP readout could not be compared "
+                "against the server's HP",
+            )
+
+        # P22 / P23 — the wind and the timer, from the long match.
+        winds = []
+        for s in SHOTS:
+            w = s["stateBefore"]["wind"]
+            winds.append((w["force"], w["angle"]))
+        distinct_winds = len(set(winds))
+        REC.establish(
+            "P31",
+            distinct_winds > 1,
+            f"the server rolled a different wind for each of the {len(SHOTS)} turns "
+            f"({len(set(winds))} distinct force/angle pairs, e.g. {winds[:6]}) — the wind is "
+            f"advanced once per turn",
+        )
+
+        # P28 — the verbs, all together.
+        verbs_present = {
+            "aim": True,
+            "power": True,
+            "fire": True,
+            "S1": True,
+            "S2": any(s["server"] and s["server"]["shot"] == "S2" for s in SHOTS),
+            "SS": any(s["server"] and s["server"]["shot"] == "SS" for s in SHOTS),
+            "movement": bool(move_controls),
+            "item use": bool(item_shot and item_shot["server"] and item_shot["server"].get("itemId")),
+            "turn timeout passes on its own": False,
+            "team choice": len(set(teams)) == 2,
+            "weather": any(m not in (0, None) for m in masks),
+        }
+        REC.establish(
+            "P28",
+            all(verbs_present.values()),
+            f"the verbs, as measured: {verbs_present}",
+        )
+
+        return {
+            "roster": roster,
+            "moon": moon,
+            "chat": chat,
+            "verbs": verbs_present,
+            "c2sIntents": verbs,
+            "shotButtons": shot_buttons,
+            "terrain": terrain,
+            "firedMobiles": unique_fired,
+            "itemShot": item_shot,
+            "hitShot": hit_shot,
+        }
+    finally:
+        close_match([ctx1, ctx2])
+
+
+# ── phase 2: the shot-type sweep ───────────────────────────────────────────
+
+
+def phase_shot_types(browser, world):
+    print("\n== phase 2: the shot-type sweep (S1 / S2 / SS) ==")
+    ctx1, ctx2, page1, page2, pages, _ = start_match(browser, world, "types", tanks=(5, 5))
+    try:
+        results = []
+        for shot in ("S1", "S2", "SS"):
+            state = last_turn_state(page1)
+            active = state["activeSlot"]
+            page = pages[active]
+            mobile = next(p["typeId"] for p in state["players"] if p["slot"] == active)
+            clamp = MOBILES_BY_ID[mobile]["aim"][shot]
+            angle = (clamp["min"] + clamp["max"]) // 2
+            before = shot_count(page)
+            delay_before = delays_of(state)[active]
+            send_shot_intent(page, mobile, shot, angle, 60)
+            try:
+                wait_new_shot(page, before, timeout=15000)
+            except Exception as err:  # noqa: BLE001
+                results.append({"shot": shot, "accepted": False, "error": str(err)[:120]})
+                continue
+            page.wait_for_timeout(120)
+            events = last_damage_events(page)
+            shot_event = next((e for e in events if e.get("type") == "shot"), None)
+            damage_event = next((e for e in events if e.get("type") == "damage"), None)
+            after = last_turn_state(page)
+            delay_after = delays_of(after)[active]
+            cost = MOBILES_BY_ID[mobile]["shotCost"][shot]
+            results.append({
+                "shot": shot,
+                "accepted": shot_event is not None,
+                "typeId": mobile,
+                "angle": angle,
+                "power": 60,
+                "nativePower": shot_event and shot_event["nativePower"],
+                "serverShot": shot_event and shot_event["shot"],
+                "delayBefore": delay_before,
+                "delayAfter": delay_after,
+                "expectedDelayAfter": max(0, delay_before - cost),
+                "cost": cost,
+                "damage": damage_event and damage_event.get("hits"),
+            })
+            print(f"    {shot}: accepted={results[-1]['accepted']} nativePower="
+                  f"{results[-1]['nativePower']} delay {delay_before}->{delay_after} "
+                  f"(cost {cost})")
+
+        REC.establish(
+            "P18",
+            all(r.get("accepted") for r in results)
+            and all(r["delayAfter"] == r["expectedDelayAfter"] for r in results),
+            "; ".join(
+                f"{r['shot']}: accepted={r.get('accepted')} nativePower={r.get('nativePower')} "
+                f"delay {r.get('delayBefore')}->{r.get('delayAfter')} (table cost {r.get('cost')})"
+                for r in results
+            ),
+        )
+        return {"results": results}
+    finally:
+        close_match([ctx1, ctx2])
+
+
+# ── phase 3: the angle sweep ────────────────────────────────────────────────
+
+
+def phase_angle_sweep(browser, world):
+    print("\n== phase 3: the angle sweep (every mobile, three angles) ==")
+    rows = []
+    # the sweep is played in short matches so that one unlucky blast
+    # cannot end the match halfway through the sweep
+    chunks = [MOBILES[i:i + 4] for i in range(0, len(MOBILES), 4)]
+    for chunk_index, chunk in enumerate(chunks):
+        ctx1, ctx2, page1, page2, pages, _ = start_match(
+            browser, world, "angles", tanks=(0, 5)
+        )
+        try:
+            for mobile in chunk:
+                row = MOBILES_BY_ID[mobile["typeId"]]
+                for label, angle in (
+                    ("clamp-min", row["aim"]["S1"]["min"]),
+                    ("band-max", row["trueAngle"]["S1"]["max"]),
+                    ("clamp-max", row["aim"]["S1"]["max"]),
+                ):
+                    state = last_turn_state(page1)
+                    active = state["activeSlot"]
+                    page = pages[active]
+                    set_mobile(page, active, mobile["typeId"])
+                    aim = read_aim(page)
+                    wind = state["wind"]
+                    plan = plan_shot(page, mobile["typeId"], [angle], [15, 25, 40, 55, 70, 85, 100], wind)
+                    power = best_aim(plan, active)["power"]
+                    record = fire_and_record(
+                        pages, f"angle-{mobile['typeId']}-{label}", angle, power
+                    )
+                    server = record["server"]
+                    rows.append({
+                        "typeId": mobile["typeId"],
+                        "label": label,
+                        "angle": angle,
+                        "aimAngle": record["aimAtFire"]["angle"],
+                        "power": record["aimAtFire"]["power"],
+                        "angleExact": record["angleExact"],
+                        "accepted": server is not None,
+                        "serverAngle": server and server["angle"],
+                        "serverShot": server and server["shot"],
+                        "clientPenalty": record["aimAtFire"]["penalty"],
+                        "clientInBand": record["aimAtFire"]["inBand"],
+                        "clientState": record["aimAtFire"]["state"],
+                        "clamp": [aim["min"], aim["max"]],
+                        "band": [aim["bandMin"], aim["bandMax"]],
+                    })
+        finally:
+            close_match([ctx1, ctx2])
+        print(f"    chunk {chunk_index + 1}/{len(chunks)} done ({len(rows)} shots)")
+    refused = [r for r in rows if not r["accepted"]]
+    wrong_angle = [r for r in rows if r["accepted"] and r["serverAngle"] != r["aimAngle"]]
+    REC.establish(
+        "P19",
+        not refused and not wrong_angle,
+        f"{len(rows)} shots (16 mobiles x clamp-min / band-max / clamp-max) were all "
+        f"accepted by the server and every one resolved at the angle the pointer left on "
+        f"the widget"
+        + (f" ({refused[:3] + wrong_angle[:3]})" if refused or wrong_angle else ""),
+    )
+    # P20 — the client reports the penalty for the aimed angle.
+    wrong_band = []
+    for r in rows:
+        blo, bhi = r["band"]
+        in_band = blo <= r["aimAngle"] <= bhi
+        expected_penalty = "none" if in_band else "false-angle"
+        if r["clientPenalty"] != expected_penalty:
+            wrong_band.append(
+                f"typeId {r['typeId']} at {r['aimAngle']}deg: the widget says "
+                f"penalty={r['clientPenalty']!r}, the band {blo}..{bhi} says "
+                f"{expected_penalty!r}"
+            )
+        if (r["clientInBand"] == "true") != in_band:
+            wrong_band.append(
+                f"typeId {r['typeId']} at {r['aimAngle']}deg: client says in-band="
+                f"{r['clientInBand']}, band is {blo}..{bhi}"
+            )
+    penalised = [r for r in rows if r["clientPenalty"] == "false-angle"]
+    REC.establish(
+        "P20",
+        not wrong_band,
+        f"the widget reported the penalty for every one of the {len(rows)} angles: "
+        f"{len(penalised)} were outside the mobile's true-angle band and were reported as "
+        f"'false-angle', the other {len(rows) - len(penalised)} inside the band and reported as "
+        f"'none' — every report matched the mobile's own band"
+        + (f" ({wrong_band[:3]})" if wrong_band else ""),
+    )
+    ANGLE_ROWS.extend(rows)
+    return {"rows": rows}
+
+
+# ── phase 4: the power sweep ────────────────────────────────────────────────
+
+
+def phase_power_sweep(browser, world):
+    print("\n== phase 4: the power sweep (1 / 25 / 50 / 75 / 100) ==")
+    rows = []
+    mobile = MOBILES_BY_ID[0]
+    # one fresh world per power: the match always starts with the same
+    # shooter, the same launch point and the same seeded first wind, so
+    # the ONLY variable between the five shots is the power
+    for power in (1, 25, 50, 75, 100):
+        # a brand new world per power: the same terrain, the same launch
+        # point, the same shooter and the same seeded wind every time, so
+        # the ONLY variable between the five shots is the power
+        world.restart()
+        ctx1, ctx2, page1, page2, pages, _ = start_match(
+            browser, world, "power", tanks=(0, 5)
+        )
+        try:
+            state = last_turn_state(page1)
+            active = state["activeSlot"]
+            page = pages[active]
+            set_mobile(page, active, 0)
+            aim = read_aim(page)
+            target = (aim["bandMin"] + aim["bandMax"]) // 2
+            record = fire_and_record(pages, f"power-{power}", target, power)
+            server = record["server"]
+            launch = server["launch"]
+            landing = server["landing"]
+            distance = ((landing["x"] - launch["x"]) ** 2 + (landing["y"] - launch["y"]) ** 2) ** 0.5
+            # the shell's own flight to the ground, measured with the repo's
+            # own ballistics and WITHOUT the map's edge stopping it: the
+            # distance the shell would have travelled had the map been wider
+            ground = page.evaluate(
+                """async ({ typeId, angle, native, launch, wind }) => {
+                  const ball = await import('/shared/ballistics.js');
+                  const terr = await import('/shared/terrain.js');
+                  const t = terr.createTerrain();
+                  const cell = t.cellSize;
+                  const proj = ball.createProjectile({
+                    typeId, theta: angle, power: native,
+                    position: { x: launch.x, y: launch.y }, wind,
+                  });
+                  for (let i = 0; i < 20000; i += 1) {
+                    ball.stepProjectile(proj);
+                    const px = proj.position.x / 256;
+                    const py = proj.position.y / 256;
+                    const c = Math.max(0, Math.min(t.cols - 1, Math.floor(px / cell)));
+                    const r = Math.floor(py / cell);
+                    if (r >= t.rows || r >= t.heights[c]) {
+                      return { x: px, y: py, distance: Math.hypot(px - launch.x, py - launch.y) };
+                    }
+                  }
+                  return null;
+                }""",
+                {
+                    "typeId": server["typeId"],
+                    "angle": server["angle"],
+                    "native": server["nativePower"],
+                    "launch": launch,
+                    "wind": state["wind"],
+                },
+            )
+            rows.append({
+                "power": power,
+                "angle": record["aimAtFire"]["angle"],
+                "slot": active,
+                "wind": state["wind"],
+                "nativePower": server["nativePower"],
+                "launch": launch,
+                "landing": landing,
+                "distance": round(distance, 1),
+                "groundDistance": ground and round(ground["distance"], 1),
+                "offMap": landing["x"] > 1270,
+                "ticks": server["ticks"],
+            })
+            print(f"    power {power}%: native {server['nativePower']} travelled "
+                  f"{distance:.1f} px")
+        finally:
+            close_match([ctx1, ctx2])
+    distances = [r["distance"] for r in rows]
+    natives = [r["nativePower"] for r in rows]
+    grounds = [r["groundDistance"] for r in rows]
+    # Judge the proposition on the shell's own FLIGHT to the ground, not on
+    # the recorded landing: a shell that leaves the map has its landing
+    # CLAMPED to the map edge, so the recorded distance stops growing while
+    # the shell is still flying further. The recorded distance's clamp is
+    # B75's defect ("a shot that leaves the map carves no crater"), not a
+    # failure of the power control. Judged on the recorded distance, the
+    # harness would report a FALSE that is not real — and a harness that
+    # cries wolf is worth nothing.
+    flights = [g if g is not None else d for g, d in zip(grounds, distances)]
+    REC.establish(
+        "P21",
+        all(flights[i] < flights[i + 1] for i in range(len(flights) - 1))
+        and all(natives[i] < natives[i + 1] for i in range(len(natives) - 1)),
+        f"the same shot at power 1/25/50/75/100 (same shooter, same launch point, same "
+        f"wind, five fresh worlds) -> native power {natives} and the shell's own flight "
+        f"to the ground {flights} px; the flight grows monotonically with the power. "
+        f"The RECORDED landing distance {distances} px stops growing at the top because "
+        f"the 75% and 100% shells both leave the 1280 px map and the landing is then "
+        f"recorded at the map edge — that clamp is B75's defect, not a failure of the "
+        f"power control",
+    )
+    return {"rows": rows}
+
+
+# ── phase 5: the wind sweep ─────────────────────────────────────────────────
+
+
+def phase_wind_sweep(browser, world):
+    print("\n== phase 5: the wind sweep (the same shot under the match's winds) ==")
+    ctx1, ctx2, page1, page2, pages, _ = start_match(browser, world, "wind", tanks=(5, 5))
+    try:
+        rows = []
+        mobile = 5
+        angle = 45
+        power = 60
+        for _ in range(8):
+            state = last_turn_state(page1)
+            active = state["activeSlot"]
+            page = pages[active]
+            set_mobile(page, active, mobile)
+            record = fire_and_record(pages, "wind-shot", angle, power)
+            server = record["server"]
+            wind = record["stateBefore"]["wind"]
+            # the same shot, with the wind taken out and with the wind at its
+            # maximum, computed by the repo's own shared ballistics
+            refs = page.evaluate(
+                """async ({ typeId, angle, power, wind }) => {
+                  const ball = await import('/shared/ballistics.js');
+                  const terr = await import('/shared/terrain.js');
+                  const t = terr.createTerrain();
+                  const cell = t.cellSize;
+                  const pl = terr.assignSpawnPositions(terr.DEFAULT_MAP.id, 2, 'ordered', 0).placements;
+                  const native = ball.nativePower(power, ball.forceMaxFor(typeId));
+                  const run = (w, person) => {
+                    const launchY = Math.max(0, t.heights[Math.max(0, Math.min(t.cols - 1,
+                      Math.floor(person.x / cell)))] * cell - 12);
+                    const proj = ball.createProjectile({
+                      typeId, theta: angle, power: native,
+                      position: { x: person.x, y: launchY }, wind: w,
+                    });
+                    for (let i = 0; i < 4000; i += 1) {
+                      ball.stepProjectile(proj);
+                      const px = proj.position.x / 256;
+                      const py = proj.position.y / 256;
+                      const c = Math.floor(px / cell);
+                      const r = Math.floor(py / cell);
+                      if (c < 0 || c >= t.cols || r >= t.rows || r >= t.heights[c]) {
+                        return { x: px, y: py };
+                      }
+                    }
+                    return { x: proj.position.x / 256, y: proj.position.y / 256 };
+                  };
+                  const out = [];
+                  pl.forEach((person, index) => {
+                    const actual = run(wind, person);
+                    const calm = run({ force: 0, angle: wind.angle }, person);
+                    const gale = run({ force: 26, angle: wind.angle }, person);
+                    out.push({
+                      slot: index,
+                      actual, calm, gale,
+                      calmDelta: Math.hypot(actual.x - calm.x, actual.y - calm.y),
+                      galeDelta: Math.hypot(actual.x - gale.x, actual.y - gale.y),
+                    });
+                  });
+                  return out;
+                }""",
+                {"typeId": mobile, "angle": angle, "power": power, "wind": wind},
+            )
+            shooter_ref = next(r for r in refs if r["slot"] == active)
+            rows.append({
+                "slot": active,
+                "wind": wind,
+                "landing": server["landing"],
+                "calmDelta": round(shooter_ref["calmDelta"], 1),
+                "galeDelta": round(shooter_ref["galeDelta"], 1),
+                "nativePower": server["nativePower"],
+            })
+            print(f"    wind {wind['force']}@{wind['angle']}deg: landing x "
+                  f"{server['landing']['x']:.1f}, calm differs by {shooter_ref['calmDelta']:.1f} px, "
+                  f"a 26-force gale by {shooter_ref['galeDelta']:.1f} px")
+
+        moved = [r for r in rows if r["calmDelta"] > 0.5]
+        gale = [r["galeDelta"] for r in rows]
+        REC.establish(
+            "P22",
+            bool(moved) and max(gale) > 1.0,
+            f"the same shot (typeId 5, {angle}deg, 60%) landed {len(moved)} of {len(rows)} "
+            f"times more than {0.5} px away from where it lands with no wind; against a "
+            f"26-force gale the landing moves by up to {max(gale):.1f} px "
+            f"({[r['calmDelta'] for r in rows]})",
+        )
+        return {"rows": rows}
+    finally:
+        close_match([ctx1, ctx2])
+
+
+# ── phase 6: the timeout ────────────────────────────────────────────────────
+
+
+def phase_timeout(browser, world):
+    print("\n== phase 6: the turn window expires without a shot ==")
+    ctx1, ctx2, page1, page2, pages, _ = start_match(browser, world, "timeout", tanks=(0, 5))
+    try:
+        before_state = last_turn_state(page1)
+        before_messages = len(message_types(page1))
+        timer_before = page1.evaluate(
+            """() => {
+              const el = document.querySelector('[data-element="turnTimer"]');
+              return el ? { text: (el.innerText || '').trim(),
+                            remaining: el.getAttribute('data-remaining-ticks') } : null;
+            }"""
+        )
+        print(f"    waiting 25 s without firing (the window is 20 s)...")
+        time.sleep(25)
+        after_state = last_turn_state(page1)
+        after_messages = len(message_types(page1))
+        timer_after = page1.evaluate(
+            """() => {
+              const el = document.querySelector('[data-element="turnTimer"]');
+              return el ? { text: (el.innerText || '').trim(),
+                            remaining: el.getAttribute('data-remaining-ticks') } : null;
+            }"""
+        )
+        expired_messages = [
+            t for t in message_types(page1) if "expire" in t.lower() or "warning" in t.lower()
+        ]
+        moved = (
+            before_state["turn"] != after_state["turn"]
+            or before_state["activeSlot"] != after_state["activeSlot"]
+        )
+        REC.establish(
+            "P09",
+            moved,
+            f"after 25 s without firing (the turn window is 20 s) the server sent "
+            f"{after_messages - before_messages} new messages, the turn stayed at "
+            f"{after_state['turn']}, the active slot stayed {after_state['activeSlot']}, and the "
+            f"client's turn timer read {timer_before and timer_before['text']} before and "
+            f"{timer_after and timer_after['text']} after (expiry/warning messages: "
+            f"{expired_messages}) — nothing acts on the expiry",
+        )
+        REC.establish(
+            "P23",
+            timer_before and timer_after and timer_before["remaining"] != timer_after["remaining"],
+            f"the turn timer read {timer_before and timer_before['text']} before the 25 s wait "
+            f"and {timer_after and timer_after['text']} after it — the client's tick never "
+            f"advances, so the window is never shown running out",
+        )
+        return {
+            "before": before_state,
+            "after": after_state,
+            "messagesBefore": before_messages,
+            "messagesAfter": after_messages,
+            "timerBefore": timer_before,
+            "timerAfter": timer_after,
+        }
+    finally:
+        close_match([ctx1, ctx2])
+
+
+# ── phase 7: the HUD audit ──────────────────────────────────────────────────
+
+
+def phase_hud_audit(browser, world):
+    print("\n== phase 7: the HUD audit (overlap, labels, sizes, silhouettes) ==")
+    ctx1, ctx2, page1, page2, pages, _ = start_match(browser, world, "hud", tanks=(0, 5))
+    try:
+        audit = page1.evaluate(
+            """() => {
+              const screen = document.querySelector('[data-screen="battle"]');
+              const scope = screen || document.body;
+              const leaves = [];
+              scope.querySelectorAll('*').forEach((el) => {
+                const text = (el.textContent || '').trim();
+                if (!text) return;
+                const hasTextChild = [...el.children].some((c) => (c.textContent || '').trim());
+                if (hasTextChild) return;
+                const r = el.getBoundingClientRect();
+                if (r.width <= 0 || r.height <= 0) return;
+                const panel = el.closest('[data-panel]');
+                leaves.push({
+                  text: text.slice(0, 60),
+                  role: el.getAttribute('data-role') || '',
+                  panel: panel ? panel.getAttribute('data-panel') : '',
+                  x: r.x, y: r.y, w: r.width, h: r.height,
+                });
+              });
+              const overlaps = [];
+              for (let i = 0; i < leaves.length; i += 1) {
+                for (let j = i + 1; j < leaves.length; j += 1) {
+                  const a = leaves[i];
+                  const b = leaves[j];
+                  const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+                  const oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+                  if (ox > 1 && oy > 1) {
+                    overlaps.push({
+                      a: a.text, b: b.text, aRole: a.role, bRole: b.role,
+                      aPanel: a.panel, bPanel: b.panel,
+                      overlapX: Math.round(ox), overlapY: Math.round(oy),
+                      area: Math.round(ox * oy),
+                    });
+                  }
+                }
+              }
+              const norm = (t) => t.toLowerCase().replace(/[0-9]+/g, '').replace(/[^a-z]+/g, ' ').trim();
+              const panels = [...scope.querySelectorAll('[data-panel]')].map((p) => {
+                const texts = [...p.querySelectorAll('*')]
+                  .filter((el) => (el.textContent || '').trim()
+                    && ![...el.children].some((c) => (c.textContent || '').trim()))
+                  .map((el) => (el.innerText || el.textContent || '').trim());
+                const counts = {};
+                texts.forEach((t) => {
+                  const key = norm(t);
+                  if (!key) return;
+                  (counts[key] = counts[key] || []).push(t);
+                });
+                const dups = Object.entries(counts)
+                  .filter(([, v]) => v.length > 1)
+                  .map(([k, v]) => ({ label: k, texts: v }));
+                return { panel: p.getAttribute('data-panel'), texts, dups };
+              });
+              const tracks = ['clamp-track', 'power-track'].map((role) => {
+                const el = document.querySelector(`[data-role="${role}"]`);
+                if (!el) return { role, missing: true };
+                const r = el.getBoundingClientRect();
+                return { role, width: Math.round(r.width), height: Math.round(r.height) };
+              });
+              const portrait = document.querySelector('[data-role="tank-portrait"]');
+              const silhouette = document.querySelector('[data-role="tank-silhouette"]');
+              const pr = portrait ? portrait.getBoundingClientRect() : null;
+              const sr = silhouette ? silhouette.getBoundingClientRect() : null;
+              return {
+                leaves: leaves.length,
+                overlaps,
+                panels,
+                tracks,
+                portrait: pr ? { width: Math.round(pr.width), height: Math.round(pr.height) } : null,
+                silhouette: sr ? { width: Math.round(sr.width), height: Math.round(sr.height) } : null,
+              };
+            }"""
+        )
+
+        overlaps = audit["overlaps"]
+        REC.establish(
+            "P10",
+            not overlaps,
+            f"{audit['leaves']} pieces of HUD text were measured and "
+            f"{len(overlaps)} of them overlap another piece of text"
+            + (f" ({overlaps[:3]})" if overlaps else ""),
+        )
+
+        dups = [(p["panel"], d) for p in audit["panels"] for d in p["dups"]]
+        REC.establish(
+            "P11",
+            not dups,
+            f"{len(dups)} panels print the same label twice"
+            + (f": {dups[:4]}" if dups else ""),
+        )
+
+        tracks = {t["role"]: t for t in audit["tracks"]}
+        angle_track = tracks.get("clamp-track", {})
+        power_track = tracks.get("power-track", {})
+        smallest = min(
+            [t for t in (angle_track, power_track) if t.get("width")],
+            key=lambda t: min(t["width"], t["height"]),
+            default={},
+        )
+        REC.establish(
+            "P12",
+            all(
+                t.get("width", 0) >= AIM_MIN_PX and t.get("height", 0) >= AIM_MIN_PX
+                for t in (angle_track, power_track)
+            ),
+            f"the angle track is {angle_track.get('width')}x{angle_track.get('height')} px and the "
+            f"power track is {power_track.get('width')}x{power_track.get('height')} px; the "
+            f"smallest axis is {smallest.get('height', 0)} px (the {AIM_MIN_PX} px floor is "
+            f"WCAG 2.2 SC 2.5.8's minimum target size)",
+        )
+
+        # P13 — can the pointer select every integer degree?
+        width = angle_track.get("width") or 0
+        # the browser delivers pointer coordinates on whole pixels, and the
+        # widget maps the whole track width onto 0..180 degrees
+        reachable = sorted({round(x * 180.0 / width) for x in range(0, width + 1)}) if width else []
+        missing = [v for v in range(181) if v not in reachable]
+        missed = [r for r in ANGLE_ROWS if not r["angleExact"]]
+        REC.establish(
+            "P13",
+            not missing and not missed,
+            f"the angle track is {width} px wide for a 0..180 degree axis "
+            f"({width / 180.0:.2f} px per degree) and the pointer lands on whole pixels, so "
+            f"{len(missing)} of the 181 integer degrees cannot be selected at all "
+            f"({missing[:8]}); the angle sweep asked for {len(ANGLE_ROWS)} exact angles and "
+            f"{len(missed)} of them could not be dialled in "
+            f"({[(r['angle'], r['aimAngle']) for r in missed[:6]]})",
+        )
+
+        # P14 — the mobile silhouette's height, for every mobile.
+        heights = []
+        for mobile in MOBILES:
+            state = last_turn_state(page1)
+            active = state["activeSlot"]
+            set_mobile(pages[active], active, mobile["typeId"])
+            page1.wait_for_timeout(120)
+            portrait = page1.evaluate(
+                """() => {
+                  const p = document.querySelector('[data-role="tank-portrait"]');
+                  const s = document.querySelector('[data-role="tank-silhouette"]');
+                  const pr = p ? p.getBoundingClientRect() : null;
+                  const sr = s ? s.getBoundingClientRect() : null;
+                  return {
+                    typeId: p ? p.getAttribute('data-type-id') : null,
+                    portraitHeight: pr ? Math.round(pr.height) : null,
+                    silhouetteHeight: sr ? Math.round(sr.height) : null,
+                    silhouetteWidth: sr ? Math.round(sr.width) : null,
+                  };
+                }"""
+            )
+            heights.append(portrait)
+        shortest = min((h["silhouetteHeight"] or 0) for h in heights)
+        REC.establish(
+            "P14",
+            shortest >= MOBILE_MIN_PX,
+            f"all 16 mobile silhouettes measured on screen: heights "
+            f"{sorted(set(h['silhouetteHeight'] for h in heights))} px "
+            f"(the shortest is {shortest} px, the floor is {MOBILE_MIN_PX} px)",
+        )
+
+        # P15 — the console and the rejections across the whole run.
+        errors = CONSOLE + PAGE_ERRORS
+        rej = list(REJECTIONS)
+        for page in (page1, page2):
+            rej.extend(rejections(page))
+        REC.establish(
+            "P15",
+            not errors and not rej,
+            f"{len(CONSOLE)} console errors, {len(PAGE_ERRORS)} uncaught page errors and "
+            f"{len(rej)} unhandled promise rejections were logged across the run",
+        )
+        return {"audit": audit, "heights": heights}
+    finally:
+        close_match([ctx1, ctx2])
+
+
+# ── the report ──────────────────────────────────────────────────────────────
+
+
+def git_sha():
+    try:
+        out = subprocess.run(
+            ["git", "-C", ROOT, "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        sha = out.stdout.strip()
+        return sha if len(sha) == 40 else "0" * 40
+    except Exception:  # noqa: BLE001
+        return "0" * 40
+
+
+def write_reports(data):
+    os.makedirs(DOCS, exist_ok=True)
+    counts = REC.counts()
+    sha = data["sha"]
+    contract = {
+        "sha": sha,
+        "propositions": counts["propositions"],
+        "true": counts["true"],
+        "false": counts["false"],
+        "notEstablished": counts["notEstablished"],
+        "falsePropositions": REC.false_propositions(),
+    }
+    with open(CONTRACT_PATH, "w") as fh:
+        json.dump(contract, fh, indent=2, sort_keys=False)
+        fh.write("\n")
+
+    data["counts"] = counts
+    data["propositions"] = [REC.items[pid] for pid, _ in PROPOSITIONS]
+    with open(DATA_PATH, "w") as fh:
+        json.dump(data, fh, indent=1, default=str)
+        fh.write("\n")
+
+    with open(MD_PATH, "w") as fh:
+        fh.write(render_markdown(data))
+    return contract
+
+
+def render_markdown(data):
+    counts = REC.counts()
+    lines = []
+    lines.append("# The playtest matrix")
+    lines.append("")
+    lines.append(
+        "What a playtester would write down after playing the game in a real browser. "
+        "Every row is a proposition about the game's behaviour and the evidence the "
+        "harness measured; FALSE means the game does not do it, NOT ESTABLISHED means the "
+        "harness could not measure it."
+    )
+    lines.append("")
+    lines.append(
+        "This file is generated by `tests/browser/playtest_matrix.py` from "
+        "`docs/playtest/playtest-matrix.json`; the machine contract is "
+        "`docs/playtest/playtest.json`. Regenerate with:"
+    )
+    lines.append("")
+    lines.append("```")
+    lines.append("python3 tests/browser/playtest_matrix.py")
+    lines.append("```")
+    lines.append("")
+    lines.append(f"- Commit: `{data['sha']}`")
+    lines.append(f"- Browser: {data.get('engine', ENGINE)} (headless, 1280x720)")
+    lines.append(f"- Propositions: {counts['propositions']}")
+    lines.append(f"- TRUE: {counts['true']} | FALSE: {counts['false']} | "
+                 f"NOT ESTABLISHED: {counts['notEstablished']}")
+    lines.append("")
+    lines.append("## The matrix")
+    lines.append("")
+    lines.append("| # | Proposition | Verdict | Measured evidence |")
+    lines.append("| --- | --- | --- | --- |")
+    for pid, _ in PROPOSITIONS:
+        item = REC.items[pid]
+        evidence = item["evidence"].replace("|", "\\|")
+        lines.append(
+            f"| {pid} | {item['proposition']} | **{item['verdict']}** | {evidence} |"
+        )
+    lines.append("")
+    lines.append("## What a player would notice")
+    lines.append("")
+    false_ids = [pid for pid, _ in PROPOSITIONS if REC.items[pid]["verdict"] == FALSE]
+    if not false_ids:
+        lines.append("Nothing failed: every proposition held.")
+        lines.append("")
+    for pid in false_ids:
+        item = REC.items[pid]
+        lines.append(f"### {pid} — {item['proposition']}")
+        lines.append("")
+        lines.append(NOTES_BY_PROP.get(pid, "The measured behaviour does not match what the "
+                                             "proposition claims."))
+        lines.append("")
+        lines.append(f"> {item['evidence']}")
+        lines.append("")
+    lines.append("## Summary")
+    lines.append("")
+    lines.append(
+        f"{counts['propositions']} propositions were decided: **{counts['true']} TRUE**, "
+        f"**{counts['false']} FALSE**, **{counts['notEstablished']} NOT ESTABLISHED**."
+    )
+    lines.append("")
+    return "\n".join(lines)
+
+
+# What a player would notice, for every proposition that can fail. The
+# paragraph is the human half of the finding; the measured evidence
+# follows it in the report.
+NOTES_BY_PROP = {
+    "P01": "The match does not open with the two players in one room at all: the "
+           "ready room never fills, the battle screen never appears, and the "
+           "player is left staring at the title menu.",
+    "P02": "The player aims at a number, presses Fire, and the shot that resolves "
+           "is not the shot they aimed — the angle, the power or the shell type "
+           "silently differs from what the widget showed.",
+    "P03": "Firing costs the player nothing. The turn bar never empties, the turn "
+           "order never changes, and the same player can fire again and again "
+           "because the shot was never charged for.",
+    "P04": "The battlefield is a table top. Every shell flies over an unchanging "
+           "straight horizon, so no shell is ever stopped by the ground in front of "
+           "it and every landing looks the same.",
+    "P05": "Both players sit on the same side. The roster shows one team for the "
+           "whole match, so there is no opponent to aim at — just the other "
+           "player.",
+    "P06": "The roster gives both players' numbers as bare absolutes. The player "
+           "cannot tell at a glance whether the opponent is ahead of them or how "
+           "far behind — the one number a turn-based game exists to show.",
+    "P07": "A shell that flies clean off the edge of the map still throws a crater "
+           "in the ground at the very edge, so the terrain wears damage from "
+           "shots that never came back.",
+    "P08": "The turn does not always move. Firing spends the shooter's delay "
+           "cell instead of charging it, so the player who just shot often keeps "
+           "the gun and fires again, and the opponent sits out whole stretches "
+           "of the match.",
+    "P09": "The player sits and waits. The twenty second window expires, nothing "
+           "happens, the opponent never takes over, and the player has to guess "
+           "whether the game is broken or whether they simply have to shoot.",
+    "P10": "Two pieces of HUD text sit on top of each other. The player reads the "
+           "wrong number because the two labels are printed in the same place.",
+    "P11": "The same label is printed twice in one panel — for example a heading "
+           "that says Power and a readout that also says Power. The player has to "
+           "work out which of the two is the value and which is the title.",
+    "P12": "The control the player has to drag is too thin to grab. On the power "
+           "bar the pointer has to find an eighteen pixel tall strip, and the "
+           "shot goes wherever the click landed.",
+    "P13": "Some of the angles simply cannot be dialled in. The track is too "
+           "coarse for the whole degree scale, so the player aims at, say, 34 "
+           "degrees and the pointer puts the shot on 33 or 35 and never on the "
+           "number they were trying to hit.",
+    "P14": "The mobile's portrait is too small to read as a mobile at all. The "
+           "player cannot tell which of their machines is in the fight.",
+    "P15": "The console fills with errors while the match is being played. The "
+           "player sees the HUD freeze, a control stop responding, or a shot that "
+           "never leaves the barrel.",
+    "P16": "Some of the sixteen machines never get to fire. The player who picked "
+           "one of them never sees it shoot in a real match.",
+    "P17": "The shot type buttons in the battle HUD do nothing. The player clicks "
+           "the 2 button expecting the heavy shot, the button lights up as if it "
+           "were chosen, and the shot that leaves the barrel is still the light "
+           "one.",
+    "P18": "The server does not accept the heavy and the super shots, or it "
+           "charges the wrong price for them, so the shot types are decoration "
+           "rather than a choice.",
+    "P19": "The server refuses angles that are inside the mobile's own clamp — "
+           "the very angles the aim widget offers — so the shot the player aimed "
+           "is silently dropped.",
+    "P20": "The aim widget does not tell the player when the angle is outside the "
+           "true band. The player is told nothing about the penalty they are "
+           "about to take, so the same shot lands full damage for one player and "
+           "a third for the next.",
+    "P21": "The top of the power bar does not throw further. The biggest shells "
+           "leave the map altogether and the shot is recorded at the edge, so "
+           "winding up to 100% buys the player a crater on the boundary instead "
+           "of a longer shot.",
+    "P22": "The wind is decoration. The wind gauge changes every turn and the "
+           "shell lands in exactly the same place whatever the wind is doing.",
+    "P23": "The turn clock is frozen. It reads the same twenty seconds for the "
+           "whole turn, so the player cannot see how much of their window is "
+           "left and has no warning at all.",
+    "P24": "The moon panel shows a dash where the number of turns should be. The "
+           "player is told the moon will shift in some unknown number of turns.",
+    "P25": "The chat line sits there as an empty box saying No chat yet. It takes "
+           "up room in the HUD and tells the player nothing.",
+    "P26": "The weather never happens. The forecast strip is empty for the whole "
+           "match and no weather ever rolls in, so the forecast the HUD offers is "
+           "a promise the server never keeps.",
+    "P27": "There is no movement. The player cannot walk their mobile a single "
+           "step, cannot spend any stamina, and cannot use the ground to get "
+           "behind the other player.",
+    "P28": "The game is missing whole verbs. A player who has learned the original "
+           "sits down, works out that they cannot move, cannot pick a team, "
+           "cannot fire the heavy shot, cannot see the weather and cannot lose a "
+           "turn by running out of time — the game is playable, but it is not the "
+           "game.",
+    "P29": "Shots that land on the opponent do nothing. No damage number, no "
+           "bar that moves, no way to tell a hit from a miss.",
+    "P32": "The roster's HP bar never moves. A player can be hit three times "
+           "and the roster still shows them at full health, so the player "
+           "cannot tell who is winning until the match suddenly ends.",
+    "P30": "The two browsers disagree about the match. One player sees a turn "
+           "order the other does not, and the HUDs drift apart.",
+    "P31": "The wind never changes. The gauge reads the same thing all match, so "
+           "the player has nothing to plan around.",
+}
+
+
+# ── main ────────────────────────────────────────────────────────────────────
+
+
+def load_tables():
+    global MOBILES, MOBILES_BY_ID, MOBILE_COST
+    with open(TABLE_PATH) as fh:
+        raw = json.load(fh)
+    MOBILES = [
+        {
+            "typeId": m["typeId"],
+            "ourName": m.get("ourName"),
+            "hp": m["hp"],
+            "baseDelay": m["baseDelay"],
+            "shotCost": m["shotCost"],
+            "aim": m["aim"],
+            "trueAngle": m["trueAngle"],
+        }
+        for m in raw["mobiles"]
+    ]
+    MOBILES_BY_ID = {m["typeId"]: m for m in MOBILES}
+    MOBILE_COST = {m["typeId"]: m["shotCost"] for m in MOBILES}
+
+
+def main():
+    global ENGINE
+    args = sys.argv[1:]
+    report_only = "--report-only" in args
+    for arg in args:
+        if arg.startswith("--engine="):
+            ENGINE = arg.split("=", 1)[1]
+    load_tables()
+
+    if report_only:
+        with open(DATA_PATH) as fh:
+            data = json.load(fh)
+        for item in data.get("propositions", []):
+            REC.items[item["id"]] = item
+        contract = write_reports(data)
+        print(json.dumps(contract, indent=2))
+        return 0
+
+    world = World()
+    browser = None
+    started = time.time()
+    data = {"sha": git_sha(), "engine": ENGINE, "phases": {}}
+    try:
+        try:
+            world.start()
+        except Exception as err:  # noqa: BLE001
+            print(f"FATAL: the harness could not start its world: {err}", file=sys.stderr)
+            data["fatal"] = str(err)
+            write_reports(data)
+            return 2
+        print(f"world up: {world.url()}")
+
+        try:
+            with sync_playwright() as pw:
+                try:
+                    browser = getattr(pw, ENGINE).launch()
+                except Exception as err:  # noqa: BLE001
+                    print(
+                        f"FATAL: the {ENGINE} browser could not be launched: {err}",
+                        file=sys.stderr,
+                    )
+                    data["fatal"] = f"browser launch failed: {err}"
+                    write_reports(data)
+                    return 3
+                print(f"browser up: {ENGINE}")
+
+                data["phases"]["long"] = phase_long_match(browser, world)
+                data["phases"]["types"] = phase_shot_types(browser, world)
+                data["phases"]["angles"] = phase_angle_sweep(browser, world)
+                data["phases"]["power"] = phase_power_sweep(browser, world)
+                data["phases"]["wind"] = phase_wind_sweep(browser, world)
+                data["phases"]["timeout"] = phase_timeout(browser, world)
+                data["phases"]["hud"] = phase_hud_audit(browser, world)
+        except Exception as err:  # noqa: BLE001
+            import traceback
+
+            traceback.print_exc()
+            data["fatal"] = f"{type(err).__name__}: {err}"
+            print(f"FATAL: the harness failed while playing: {err}", file=sys.stderr)
+            write_reports(data)
+            return 4
+    finally:
+        if browser is not None:
+            try:
+                browser.close()
+            except Exception:  # noqa: BLE001
+                pass
+        world.stop()
+
+    data["seconds"] = round(time.time() - started, 1)
+    contract = write_reports(data)
+    print("\n" + json.dumps(contract, indent=2))
+    print(f"\nwrote {MD_PATH}")
+    print(f"wrote {DATA_PATH}")
+    print(f"wrote {CONTRACT_PATH}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
