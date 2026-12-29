@@ -44,6 +44,12 @@ import {
 } from "../shared/wind.js";
 import { createSeededRng } from "../shared/weather.js";
 import {
+  advanceWeatherTurn,
+  applyNightsongHeal,
+  beginWeatherRound,
+  weatherEffect,
+} from "../shared/weather.js";
+import {
   applyItem,
   createItemState,
   getItem,
@@ -80,6 +86,10 @@ const CRATER_RADIUS = 4; // cells — our adaptation (spec.md §9)
 // wind sequence). The seed is fixed; tests may construct GameServer with
 // another seed to pin a different wind sequence.
 const DEFAULT_WIND_SEED = 9;
+// B72: the live weather is seeded per match too (deterministic: the same
+// seed rolls the same weather sequence, so a match can be replayed). The
+// default seed's hollow forecast keeps Nightsong out of the early rounds.
+const DEFAULT_WEATHER_SEED = 17;
 // B64: every live player is issued one starter item at match start. Empower
 // is a single-use per-shot item whose declared effect is a turn power bonus
 // (+33%) and whose table delay term (150) joins the shot's delay cost — it
@@ -451,6 +461,7 @@ export class GameServer {
   constructor({
     room = null,
     windSeed = DEFAULT_WIND_SEED,
+    weatherSeed = DEFAULT_WEATHER_SEED,
     mapId = DEFAULT_MAP.id,
   } = {}) {
     this.room = room ?? new Room({ turnLimit: MATCH_TURN_LIMIT });
@@ -476,6 +487,12 @@ export class GameServer {
     this.windRng = null;
     this.windTurn = 0;
     this.wind = initialWind(0, 90);
+    // B72: the server owns the weather round (shared/weather.js). Before a
+    // match starts there is no weather; startMatch() seeds the first round
+    // and advanceTurn() advances it once per turn.
+    this.weatherSeed = weatherSeed;
+    this.weatherRng = null;
+    this.weather = null;
     // B64: player id -> owned item ids (issued at match start).
     this.inventories = new Map();
     // B71: player id -> remaining stamina for the match.
@@ -534,6 +551,51 @@ export class GameServer {
     });
     this.windTurn += 1;
     this.wind = Object.freeze({ force: next.force, angle: next.angle });
+  }
+
+  /** B72: seed the match's first weather round from the seeded PRNG. */
+  _seedWeather() {
+    this.weatherRng = createSeededRng(this.weatherSeed);
+    this.weather = beginWeatherRound({
+      mapId: this.mapId,
+      rng: this.weatherRng,
+      round: 1,
+    });
+    this._applyWeatherEffect(this.weather.active);
+  }
+
+  /** B72: advance the weather one turn (a new round every ROUND_LENGTH_TURNS). */
+  _advanceWeather() {
+    if (!this.weatherRng || !this.weather) return;
+    const previousRound = this.weather.round;
+    const next = advanceWeatherTurn(this.weather, this.weatherRng);
+    this.weather = next;
+    if (next.round !== previousRound) {
+      this._applyWeatherEffect(next.active);
+    }
+  }
+
+  /**
+   * B72: apply the active effect's own rule from shared/weather.js.
+   *
+   * shared/weather.js defines one stateful per-effect rule: Nightsong heals
+   * every living combatant 8% of maxHp (the Moon fact, applyNightsongHeal).
+   * The other effects' rules in the module are the mask bit, the single
+   * active effect, the forecast and the per-map weights — all carried by the
+   * weather state the server advances and the mask/forecast it transmits.
+   */
+  _applyWeatherEffect(effectId) {
+    if (effectId === "nightsong") {
+      for (const combatant of this.combatants.values()) {
+        if (isAlive(combatant)) applyNightsongHeal(combatant);
+      }
+    }
+  }
+
+  /** B72: the client receives the server's real weather mask. */
+  weatherMask() {
+    if (!this.weather) return 0;
+    return weatherEffect(this.weather.active).mask;
   }
 
   /** The spawn placements for the room's current player count (deterministic). */
@@ -684,6 +746,9 @@ export class GameServer {
     const turn = this.room.advanceTurn();
     // B63: the wind advances once per turn; the next shot uses the new wind.
     this._advanceWind();
+    // B72: the weather advances once per turn; a new round starts every
+    // ROUND_LENGTH_TURNS turns.
+    this._advanceWeather();
     return turn;
   }
 
@@ -766,6 +831,10 @@ export class GameServer {
         // renders item + items verbatim).
         item: items.length > 0 ? items[0] : null,
         items,
+        // B72: the server's weather forecast (active effect first, then the
+        // announced upcoming effects) — the HUD's forecast strip renders it
+        // verbatim. It rides on each player row the HUD already reads.
+        forecast: this.weather ? [...this.weather.forecast] : null,
       };
     });
     return createMessage("turn:state", {
@@ -774,7 +843,7 @@ export class GameServer {
       order: [...this.room.order],
       players,
       mapId: this.mapId,
-      weatherMask: 0,
+      weatherMask: this.weatherMask(),
       wind: { force: this.wind.force, angle: this.wind.angle },
     });
   }
@@ -822,6 +891,7 @@ export class GameServer {
     }
     this._syncCombatants();
     this._seedWind();
+    this._seedWeather();
     this.room.tick();
     return this.orderMessage();
   }
@@ -1072,6 +1142,8 @@ export class GameServer {
       this.damageDealt.clear();
       this.inventories.clear();
       this.stamina.clear();
+      this.weather = null;
+      this.weatherRng = null;
     } else if (this.matchStarted) {
       this._syncCombatants();
     }

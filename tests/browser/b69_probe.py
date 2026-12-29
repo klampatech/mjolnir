@@ -37,6 +37,7 @@ VIEWPORT = {"width": 1280, "height": 720}
 SCENE_JS = """
 async () => {
   const palette = await import('/art/src/palette.js');
+  const lighting = await import('/render/lighting.js');
   const canvas = document.getElementById('game-canvas');
   const ctx = canvas.getContext('2d');
   const W = canvas.width;
@@ -121,7 +122,12 @@ async () => {
   const isDark = (c) => dist(c, near) <= 14;
   // The rim token `design.rim` (#ffd56a) through the 8 % haze band — not
   // the warmer water/glint orange, which also has high red.
-  const rimColour = blend(haze, hexRgb(palette.resolve('design.rim')), 0.08);
+  // The rim is the key light: design.rim in clear weather, the weathered
+  // light when the live server's weather is active (B36/B72).
+  const rimToken = lighting.isWeatherActive(rendered.weather)
+    ? lighting.keyColorFor(rendered.weather)
+    : palette.resolve('design.rim');
+  const rimColour = blend(haze, hexRgb(rimToken), 0.08);
   const isGold = (c) => dist(c, rimColour) <= 32;
   const stage = (await import('/art/src/stage-art.js')).stageFor(rendered.stage);
   const sunX = stage.sunX;

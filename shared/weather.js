@@ -233,7 +233,10 @@ export function beginWeatherRound({ mapId, rng, round = 1 }) {
 
 /**
  * Advance the weather by one turn: after a full 2-turn round a new round
- * begins (with a fresh 4-entry forecast chosen from the PRNG).
+ * begins. The forecast is a promise: the effect that was forecast second
+ * (`forecast[1]`) becomes the new active effect, and one fresh effect is
+ * drawn from the map's weights to keep the forecast at FORECAST_LENGTH
+ * entries — so the effect is named before it arrives.
  */
 export function advanceWeatherTurn(state, rng) {
   if (!state || typeof state !== "object") {
@@ -244,10 +247,23 @@ export function advanceWeatherTurn(state, rng) {
   }
   const nextTurn = state.turnInRound + 1;
   if (nextTurn >= WEATHER_RULES.roundLengthTurns) {
-    return beginWeatherRound({
+    const weights = weatherWeightsForMap(state.mapId);
+    const forecast = [];
+    for (let i = 1; i < WEATHER_RULES.forecastLength; i += 1) {
+      forecast.push(state.forecast[i] ?? "beacon");
+    }
+    forecast.push(chooseWeightedEffect(weights, rng));
+    const frozenForecast = Object.freeze(forecast);
+    const active = frozenForecast[0];
+    return Object.freeze({
       mapId: state.mapId,
-      rng,
       round: state.round + 1,
+      turnInRound: 0,
+      roundLengthTurns: WEATHER_RULES.roundLengthTurns,
+      forecast: frozenForecast,
+      active,
+      upcoming: Object.freeze(frozenForecast.slice(1)),
+      activeEffects: Object.freeze([active]),
     });
   }
   return Object.freeze({

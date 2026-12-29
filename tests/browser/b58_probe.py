@@ -158,14 +158,20 @@ def scene_metrics(page):
           }
           const isDark = (c) => c[0] < 80 && c[1] < 80 && c[2] < 80;
           const palette = await import('/art/src/palette.js');
+          const lighting = await import('/render/lighting.js');
           const hexRgb = (hex) => {
             const n = parseInt(hex.slice(1), 16);
             return [(n >> 16) & 0xff, (n >> 8) & 0xff, n & 0xff];
           };
           const blend = (fg, bg, a) => fg.map((v, i) => Math.round(v * a + bg[i] * (1 - a)));
+          // The mobile rim is the key light: design.rim in clear weather,
+          // the weathered light when the live server's weather is active.
+          const rimToken = lighting.isWeatherActive(rendered.weather)
+            ? lighting.keyColorFor(rendered.weather)
+            : palette.resolve('design.rim');
           const rimColour = blend(
             hexRgb(palette.resolve('fill.haze')),
-            hexRgb(palette.resolve('design.rim')),
+            hexRgb(rimToken),
             0.08,
           );
           const distC = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -181,18 +187,36 @@ def scene_metrics(page):
             let goldX = 0;
             const darkBox = [W, H, -1, -1];
             const goldBox = [W, H, -1, -1];
+            const darkSet = new Set();
             for (let y = y0; y <= y1; y += 1) {
               for (let x = x0; x <= x1; x += 1) {
                 const c = px(x, y);
                 if (isDark(c)) {
                   dark += 1;
                   darkX += x;
+                  darkSet.add(x + "," + y);
                   if (x < darkBox[0]) darkBox[0] = x;
                   if (y < darkBox[1]) darkBox[1] = y;
                   if (x > darkBox[2]) darkBox[2] = x;
                   if (y > darkBox[3]) darkBox[3] = y;
                 }
-                if (isGold(c)) {
+              }
+            }
+            // The rim hugs the black silhouette: count only key-light pixels
+            // beside the dark body, so a backdrop of the same colour cannot
+            // be mistaken for the rim.
+            const nearDark = (x, y) => {
+              for (let dy = -5; dy <= 5; dy += 1) {
+                for (let dx = -5; dx <= 5; dx += 1) {
+                  if (darkSet.has((x + dx) + "," + (y + dy))) return true;
+                }
+              }
+              return false;
+            };
+            for (let y = y0; y <= y1; y += 1) {
+              for (let x = x0; x <= x1; x += 1) {
+                const c = px(x, y);
+                if (isGold(c) && nearDark(x, y)) {
                   gold += 1;
                   goldX += x;
                   if (x < goldBox[0]) goldBox[0] = x;

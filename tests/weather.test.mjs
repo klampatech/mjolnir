@@ -184,6 +184,31 @@ test("a weather round is 2 turns and the forecast has 4 entries with the active 
   assert.equal(nextRound.active, nextRound.forecast[0]);
 });
 
+// ---------------------------------------------------------------- 4b. forecast is a promise
+test("the forecast names the next effect before it arrives: forecast[1] becomes the next active", () => {
+  const rng = createSeededRng(2026);
+  const state = beginWeatherRound({ mapId: "hollow", rng, round: 1 });
+  // The three announced entries stay at the head of the next forecast in
+  // order, and one fresh entry is drawn to keep the length at 4.
+  let current = state;
+  for (let round = 0; round < 5; round += 1) {
+    const forecast = current.forecast;
+    assert.equal(forecast.length, FORECAST_LENGTH);
+    const turn1 = advanceWeatherTurn(current, rng);
+    assert.equal(turn1.active, current.active, "same active effect during the round");
+    const next = advanceWeatherTurn(turn1, rng);
+    assert.equal(next.active, forecast[1], "the forecast's second entry arrives next");
+    assert.deepEqual(
+      [...next.forecast.slice(0, 3)],
+      [forecast[1], forecast[2], forecast[3]],
+      "the announced entries stay at the head of the new forecast in order",
+    );
+    assert.equal(next.forecast.length, FORECAST_LENGTH, "one fresh entry appends");
+    assert.equal(next.forecast[0], next.active);
+    current = next;
+  }
+});
+
 // ---------------------------------------------------------------- 5. per-map weights + wipe
 test("weights are per map and activating a new effect wipes the previous one", () => {
   const a = weatherWeightsForMap("hollow");
