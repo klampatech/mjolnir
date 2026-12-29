@@ -159,7 +159,8 @@ test("B57.1 the HUD panels sit at the design boxes: moon, wind, timer, turn orde
 
   assert.match(allText(moon), /Moon disk/);
   assert.match(allText(moon), /Shifts in 2 turns/);
-  assert.match(allText(wind), /Wind 9/);
+  // B76: the wind heading is just "Wind" (the bar carries the signed force).
+  assert.match(allText(wind), /Wind/);
   assert.match(allText(timer), /0:15/);
   assert.ok(findByAttr(wind, "data-element", "windGauge"));
   assert.ok(findByAttr(timer, "data-element", "turnTimer"));
@@ -344,8 +345,9 @@ test("B57.7 the moon and the wind change when the server's turn changes", () => 
 
   const windA = findByAttr(a, "data-panel", "wind");
   const windB = findByAttr(b, "data-panel", "wind");
-  assert.match(allText(windA), /Wind 14/);
-  assert.match(allText(windB), /Wind 5/);
+  // B76: the wind heading is just "Wind"; the bar carries the signed force.
+  assert.match(allText(windA), /Wind/);
+  assert.match(allText(windB), /Wind/);
   assert.notEqual(
     findByAttr(windA, "data-element", "windGauge").attributes["data-direction"],
     findByAttr(windB, "data-element", "windGauge").attributes["data-direction"],

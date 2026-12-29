@@ -273,9 +273,10 @@ test("B67.1 real browser: no HUD text overlaps, every text is inside its panel, 
     }
     assert.equal(power.controls.powerLabel.text, "Power", "Power heading");
     assert.equal(power.controls.itemsLabel.text, "Items", "Items heading");
+    // B76: the power readout is just the number (the heading carries the label).
     assert.ok(
-      report.texts.some((t) => t.panel === "power" && /^Power \d+$/.test(t.text)),
-      "the power readout is in the power panel",
+      report.texts.some((t) => t.panel === "power" && /^\d+$/.test(t.text)),
+      "the power readout (just the number) is in the power panel",
     );
     assert.equal(power.segments, 10, "the segmented bar has ten segments");
     assert.deepEqual(
@@ -332,8 +333,9 @@ test("B67.1 real browser: no HUD text overlaps, every text is inside its panel, 
     );
 
     // Criterion 4: the wind panel reads and the dial stays off the text.
+    // B76: the wind heading is just "Wind" (the bar carries the signed force).
     const wind = report.wind;
-    assert.equal(wind.heading, "Wind 5", "Wind 5 heading");
+    assert.equal(wind.heading, "Wind", "Wind heading");
     assert.equal(wind.phrase, "Blowing east", "Blowing east");
     assert.equal(wind.direction, "right", "direction right");
     assert.ok(wind.bar, "the force bar is rendered");

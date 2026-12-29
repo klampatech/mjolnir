@@ -245,7 +245,9 @@ export function createAimWidget(options = {}) {
       "cy": my.toFixed(3),
       "fill": resolve(markerToken),
     });
-    live.powerReadout.textContent = `Power ${p}`;
+    // B76: the power readout shows just the number; the panel heading
+    // carries the "Power" label, so the label is not printed twice.
+    live.powerReadout.textContent = String(p);
     setAttrs(live.powerFill, {
       "data-role": "power-fill",
       "data-power": String(p),
@@ -550,11 +552,12 @@ export function createAimWidget(options = {}) {
       track.addEventListener("click", (e) => pointerAngle(e, track));
 
       // Power: 0..100, a SEGMENTED bar with the same pointer discipline.
+      // B76: the readout shows just the number; the panel heading carries the label.
       const powerReadout = makeElement(
         target,
         "span",
         instance.id("power-readout"),
-        `Power ${currentPower}`,
+        String(currentPower),
       );
       setAttrs(powerReadout, { "data-role": "power-readout" });
       setTokenStyle(powerReadout, "color", tokens.text);

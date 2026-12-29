@@ -34,11 +34,15 @@ export async function boot(options = {}) {
     WebSocketImpl = globalThis.WebSocket,
     search = loc?.search ?? "",
     roomId = "lobby",
-    displayName = "Player",
     url = websocketUrl(loc),
     loaders = {},
     connect = true,
   } = options;
+  // B76: the display name defaults to "Player" unless the query string
+  // carries ?name= (used by the B76 test to drive two distinct-named clients
+  // so the roster nameplates do not duplicate).
+  const searchParams = new URLSearchParams(search);
+  const displayName = options.displayName ?? searchParams.get("name") ?? "Player";
 
   // The stylesheet reads the SAME palette the components do: art/palette.json
   // is published as CSS custom properties, so a colour has one home and the
