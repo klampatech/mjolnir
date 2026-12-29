@@ -421,6 +421,15 @@ re-examined YES, so B50's screenshot row 31 is now PASS (title and room both
 YES). The B50 sweep itself is still awaiting a re-run; Exit (B52) and the
 logic beads B63/B64 remain filed.
 
+**B73 is closed too** (2026-12-29): the ready room now offers a Cinder/Tide
+team control with the player's own team selected, the `Team Cinder vs Team
+Tide` line names the real teams, and the server's `room:team` decides every
+change; the client sends a deterministic balance intent so two players can no
+longer default to the same team, the ready room re-renders on server state,
+and the battle name plate and results screen both show each player's team
+(resolved from the last server `turn:state`; no server files edited). Verified
+by B73.1–B73.5 including two real clients in headless Chromium.
+
 **B47 is closed too** (2026-12-29): its criterion 7 (a live match reaches the
 results screen) was re-proven in headless Chromium after B51 landed the
 server's `result` event, and `boot.js` now passes that payload into the

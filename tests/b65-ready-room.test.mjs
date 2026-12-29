@@ -165,7 +165,7 @@ test("B65.1 real browser: the live two-player ready room at 1280×720 has no ove
       assert.ok(texts.includes(mobile.name), `mobile name "${mobile.name}" is fully rendered`);
     }
     for (const required of [
-      "Team red vs team violet",
+      "Team Cinder vs Team Tide",
       "Stage: Hollow",
       "Your mobile",
       "Chat",

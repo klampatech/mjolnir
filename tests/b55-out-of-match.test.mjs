@@ -545,7 +545,7 @@ test("B55.6 the ready room is the design's: 4x2 slots, team-coloured name plates
   const titleBar = findAllByAttr(root, "data-panel", "title-bar")[0];
   assertBox(titleBar, 24, 18, 1232, 64, "ready title bar");
   assert.match(allText(titleBar), /Room 14: Driftwood/);
-  assert.match(allText(titleBar), /Team red vs team violet/);
+  assert.match(allText(titleBar), /Team Cinder vs Team Tide/);
 
   const grid = findAllByAttr(root, "data-panel", "slots")[0];
   assertBox(grid, 24, 96, 836, 380, "slot grid container");
