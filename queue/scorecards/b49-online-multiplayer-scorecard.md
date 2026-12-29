@@ -1,7 +1,8 @@
 # B49 scorecard — online-multiplayer
 
 **Bead:** `queue/b49-online-multiplayer.md`
-**Lane:** logic
+bead: B49
+**Lane:** logic · **Status:** closed
 
 Every row must be PASS, or FAIL with the reason. A ticked row is a claim
 to verify, not proof. A row that names a tool is checked WITH that tool.
