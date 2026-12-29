@@ -202,5 +202,15 @@
       "hex": "#ffffff",
       "role": "white mark"
     }
+  },
+  "scene": {
+    "keyline": {
+      "hex": "#0B0810",
+      "role": "mobile keyline"
+    },
+    "weatheredLight": {
+      "hex": "#5A4A6A",
+      "role": "cool key light under weather"
+    }
   }
 }

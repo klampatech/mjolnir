@@ -29,18 +29,16 @@ import {
   buildFrame,
   init as initRenderer,
   skyRampFor,
-  TITLE_BACKDROP_OFFSET,
 } from "../client/render/canvas2d.js";
 import { createHud, HUD_ELEMENTS, signedWindForce, windDirection } from "../client/ui/hud.js";
 import { createAimWidget, arcPathFor, arcPoint } from "../client/ui/aim.js";
 import { resolve } from "../art/src/palette.js";
 import {
-  SKY_BANDS,
-  TITLE_CLOUDS,
-  TITLE_HAZE,
-  TITLE_KEY_LIGHT,
-  TITLE_SILHOUETTES,
-} from "../art/src/title-art.js";
+  SCENE_LOOPS,
+  SKY_STOP_OFFSETS,
+  STAGE1_SKY,
+  SUN_RADIUS,
+} from "../art/src/stage-art.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, "..");
@@ -301,63 +299,55 @@ function parseReport(stdout) {
 
 // ── unit-level composition assertions (the live checks are in the probe) ───
 
-test("B45.1 the scene uses title-art.js's composition: gradient sky, ridges with lit rims, haze, moving parallax, the terrain's own silhouette", () => {
+test("B45.1 the scene uses the design's sunset composition: gradient sky, sun disc, water, far ridge, palm and ship as parallax layers, the terrain's own silhouette", () => {
   const frame = buildFrame(fixture({ progress: 0 }));
-  // The five sky bands are the title screen's own SKY_BANDS, as gradients
-  // from each token to the next (the horizon closes on the key light).
-  assert.equal(frame.skyBands, SKY_BANDS);
-  assert.equal(frame.keyLightToken, TITLE_KEY_LIGHT);
+  // B58: the battle scene is the 2026-12-29 design's sunset (the old five
+  // flat title-art bands are gone): one vertical gradient with the design's
+  // three tokens at the design's three offsets.
   const sky = frame.passes[0].commands.filter((c) => c.kind === "gradient");
-  assert.equal(sky.length, 5, "five gradient sky bands");
-  assert.deepEqual(sky.map((c) => c.band), SKY_BANDS.map((b) => b.key));
-  for (const [i, band] of SKY_BANDS.entries()) {
-    assert.equal(sky[i].from.toLowerCase(), resolve(band.token).toLowerCase(), `${band.key} starts at its token`);
-    const expectedTo = band.keyLight ? resolve(TITLE_KEY_LIGHT) : resolve(band.to);
-    assert.equal(sky[i].to.toLowerCase(), expectedTo.toLowerCase(), `${band.key} blends to ${band.to}`);
-    assert.equal(sky[i].y0, (band.top / 100) * 720);
-    assert.equal(sky[i].y1, ((band.top + band.height) / 100) * 720);
-  }
-  // The sky separates by value: the title ramp's zenith is darker than its horizon.
-  assert.ok(luma(resolve("sky.zenith")) < luma(resolve("sky.horizon")));
-  // The title's cloud bands are reused at their own haze opacities.
-  const clouds = frame.passes[0].commands.filter((c) => c.cloud);
-  assert.deepEqual(clouds.map((c) => c.cloud), TITLE_CLOUDS.map((c) => c.name));
-  assert.deepEqual(clouds.map((c) => c.alpha), TITLE_CLOUDS.map((c) => c.opacity));
-  for (const [i, cloud] of TITLE_CLOUDS.entries()) {
-    assert.equal(clouds[i].path, cloud.path);
-  }
-
-  // The title's shaped ridges stand on layers 1 (far) and 2 (mid) with
-  // their lit rims in the key light's colour.
-  assert.equal(TITLE_BACKDROP_OFFSET, frame.backdropOffset);
-  for (const [key, layerIndex] of [["far", 1], ["mid", 2]]) {
-    const titleLayer = TITLE_SILHOUETTES.find((l) => l.key === key);
-    const cmds = frame.passes[layerIndex].commands.filter(
-      (c) => c.titleSilhouette === key,
+  assert.equal(sky.length, 1, "one sunset sky gradient, not five flat bands");
+  assert.equal(sky[0].sceneRole, "sky-gradient");
+  assert.deepEqual(sky[0].stops.map((stop) => stop.token), [...STAGE1_SKY]);
+  assert.deepEqual(sky[0].stops.map((stop) => stop.offset), [...SKY_STOP_OFFSETS]);
+  for (const [i, token] of STAGE1_SKY.entries()) {
+    assert.equal(
+      sky[0].stops[i].color.toLowerCase(),
+      resolve(token).toLowerCase(),
+      `stage 1 sky stop ${i} is ${token}`,
     );
-    const fills = cmds.filter((c) => c.kind === "fill");
-    const rims = cmds.filter((c) => c.kind === "stroke");
-    assert.equal(fills.length, titleLayer.shapes.length, `${key} shapes reused`);
-    assert.equal(rims.length, titleLayer.rims.length, `${key} lit rims reused`);
-    for (const fill of fills) {
-      assert.equal(fill.fill, resolve(titleLayer.fill));
-      assert.deepEqual(fill.at, [0, TITLE_BACKDROP_OFFSET]);
-    }
-    for (const rim of rims) {
-      assert.equal(rim.stroke, "#FFD166", `${key} rim is the key light's colour`);
-      assert.ok(rim.width >= 1 && rim.width <= 2);
-    }
   }
-
-  // The title's haze treatment: same keys, heights and opacities, re-framed.
-  assert.equal(frame.titleHaze.length, 3);
-  for (const [i, band] of TITLE_HAZE.entries()) {
-    assert.equal(frame.titleHaze[i].key, band.key);
-    assert.equal(frame.titleHaze[i].opacity, band.opacity);
-    assert.equal(frame.titleHaze[i].height, band.height);
-    assert.equal(frame.titleHaze[i].y, band.y + TITLE_BACKDROP_OFFSET);
-    assert.ok(band.opacity >= 0.12 && band.opacity <= 0.2);
-  }
+  assert.equal(sky[0].stops[0].color, resolve("design.sky"));
+  assert.equal(resolve("design.sky"), "#625d8c", "stage 1 sky is the design's #625d8c");
+  // The sky separates by value: the cool top is darker than the warm horizon.
+  const luma = (hex) => {
+    const n = parseInt(hex.slice(1), 16);
+    return (
+      0.2126 * ((n >> 16) & 0xff) +
+      0.7152 * ((n >> 8) & 0xff) +
+      0.0722 * (n & 0xff)
+    );
+  };
+  assert.ok(luma(sky[0].stops[0].color) < luma(sky[0].stops[2].color));
+  // The sun is a hard lit disc on the horizon (no soft glow).
+  const sun = frame.passes[0].commands.find((c) => c.sceneRole === "sun");
+  assert.ok(sun, "the sun disc is drawn");
+  assert.equal(sun.kind, "fill");
+  assert.equal(sun.fill, resolve("design.sun"));
+  assert.equal(sun.cx, 680);
+  assert.equal(sun.cy, 340);
+  assert.equal(sun.r, SUN_RADIUS);
+  // The stage's place: water, far ridge (layer 1), palm (layer 2), ship (layer 4).
+  const roleLayer = (role) => {
+    for (const pass of frame.passes) {
+      if (pass.commands.some((c) => c.sceneRole === role)) return pass.index;
+    }
+    return -1;
+  };
+  assert.equal(roleLayer("water"), 1, "the water sits on the far layer");
+  assert.equal(roleLayer("far-ridge"), 1, "the far ridge sits on the far layer");
+  assert.equal(roleLayer("palm"), 2, "the palm sits on the mid layer");
+  assert.equal(roleLayer("ship"), 4, "the ship sits on the near layer");
+  assert.ok(roleLayer("satellite") >= 0, "the satellite is drawn");
 
   // The terrain silhouette is the terrain's own heightmap, not a flat rect.
   const rolling = new Array(128).fill(40);
@@ -365,8 +355,12 @@ test("B45.1 the scene uses title-art.js's composition: gradient sky, ridges with
   rolling[11] = 26;
   rolling[80] = 30;
   const withRolling = buildFrame(fixture({ terrain: { heights: rolling } }));
-  const rollingBody = withRolling.passes[3].commands.find((c) => c.kind === "fill" && c.gameplay);
-  const flatBody = frame.passes[3].commands.find((c) => c.kind === "fill" && c.gameplay);
+  const rollingBody = withRolling.passes[3].commands.find(
+    (c) => c.kind === "fill" && c.gameplay && c.sceneRole === "terrain",
+  );
+  const flatBody = frame.passes[3].commands.find(
+    (c) => c.kind === "fill" && c.gameplay && c.sceneRole === "terrain",
+  );
   assert.notEqual(rollingBody.path, flatBody.path, "terrain path follows the heightmap");
   assert.ok(rollingBody.path.includes("L100 220"), "the surface uses heights[10] = 22 cells");
   assert.ok(rollingBody.path.includes("L800 300"), "the surface uses heights[80] = 30 cells");
@@ -386,31 +380,31 @@ test("B45.1 the scene uses title-art.js's composition: gradient sky, ridges with
     f.passes.map((p) => p.commands.map((c) => c.path).join("|"));
   assert.deepEqual(pathsOf(moved), pathsOf(frame), "parallax geometry is static");
 
-  // The sky drifts over the match (same pure ramp as B24).
+  // The sky drifts over the match (progress darkens the stage's stops).
   const later = buildFrame(fixture({ progress: 0.75 }));
   const laterSky = later.passes[0].commands.filter((c) => c.kind === "gradient");
-  assert.notEqual(laterSky[0].from, sky[0].from, "the sky drifts with match progress");
+  assert.notEqual(laterSky[0].stops[0].color, sky[0].stops[0].color, "the sky drifts with match progress");
   assert.deepEqual(skyRampFor(0), skyRampFor(0));
 });
 
-test("B45.6 one art direction: canvas2d reuses art/src/title-art.js and does not fork it", () => {
+test("B45.6 one art direction: canvas2d reuses art/src/stage-art.js and does not fork it", () => {
   const src = readSource("client/render/canvas2d.js");
-  assert.match(src, /from\s+["']\.\.\/\.\.\/art\/src\/title-art\.js["']/);
-  assert.ok(src.includes("SKY_BANDS"));
-  assert.ok(src.includes("TITLE_HAZE"));
-  assert.ok(src.includes("TITLE_CLOUDS"));
-  assert.ok(src.includes("TITLE_SILHOUETTES"));
-  assert.ok(!/const\s+SKY_BANDS\s*=/.test(src), "do not fork SKY_BANDS");
-  assert.ok(!/const\s+TITLE_HAZE\s*=/.test(src), "do not fork TITLE_HAZE");
-  // B55: the title screen was reskinned to the 2026-12-29 design (the
-  // battle frame and the renderer still share title-art.js as the scene's
-  // one art direction); the title no longer uses the old title composition.
+  assert.match(src, /from\s+["']\.\.\/\.\.\/art\/src\/stage-art\.js["']/);
+  assert.ok(src.includes("SCENE_LOOPS"));
+  assert.ok(src.includes("stageFor"));
+  assert.ok(!/const\s+SCENE_LOOPS\s*=/.test(src), "do not fork SCENE_LOOPS");
+  assert.ok(!/const\s+STAGE1_SKY\s*=/.test(src), "do not fork the stage sky");
+  // B55: the title screen was reskinned to the 2026-12-29 design; the
+  // battle scene uses the stage-art module and its palette tokens.
   const titleSource = readSource("client/ui/title.js");
   assert.match(titleSource, /createMenuBackground/);
   assert.ok(!/const\s+SKY_BANDS\s*=/.test(titleSource), "title does not fork SKY_BANDS");
   const frame = buildFrame(fixture());
-  assert.equal(frame.skyBands, SKY_BANDS);
-  assert.equal(frame.keyLightToken, TITLE_KEY_LIGHT);
+  assert.equal(frame.sceneLoops, SCENE_LOOPS);
+  assert.deepEqual(
+    frame.sky.stops.map((s) => s.token),
+    [...STAGE1_SKY],
+  );
 });
 
 test("B45.3 the HUD is an instrument: tank panel, wind dial, turn order and aim gauges are rendered in their frame positions", () => {

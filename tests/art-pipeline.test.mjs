@@ -60,8 +60,8 @@ test("art/palette.json holds exactly the style-bible §3 colours", () => {
 
   assert.deepEqual(
     Object.keys(palette).sort(),
-    ["accent", "design", "fill", "rules", "sky", "ui"],
-    "palette.json holds the scene categories, the rules and B54's design/ui tokens",
+    ["accent", "design", "fill", "rules", "scene", "sky", "ui"],
+    "palette.json holds the scene categories, the rules and B54's design/ui tokens (and B58's scene tokens)",
   );
 
   const expectedSky = {
@@ -124,10 +124,12 @@ test("art/palette.json holds exactly the style-bible §3 colours", () => {
   visit(palette);
   const designHexes = Object.values(palette.design).map((t) => t.hex);
   const uiHexes = Object.values(palette.ui).map((t) => t.hex);
+  const sceneHexes = Object.values(palette.scene).map((t) => t.hex);
   assert.equal(designHexes.length, 12, "twelve design tokens");
   assert.equal(uiHexes.length, 14, "fourteen ui tokens");
-  for (const hex of [...designHexes, ...uiHexes]) allowed.add(hex);
-  assert.equal(found.length, 15 + 12 + 14, "the scene, design and ui colour tokens");
+  assert.equal(sceneHexes.length, 2, "two scene render tokens (B58)");
+  for (const hex of [...designHexes, ...uiHexes, ...sceneHexes]) allowed.add(hex);
+  assert.equal(found.length, 15 + 12 + 14 + 2, "the scene, design and ui colour tokens");
   for (const hex of found) {
     assert.match(hex, /^#[0-9A-Fa-f]{6}$/, `hex ${hex} is #RRGGBB`);
     assert.ok(allowed.has(hex), `stray colour ${hex}`);
@@ -208,6 +210,7 @@ test("art/src/palette.js resolves every token from the frozen palette", async ()
     ...sceneTokens,
     ...Object.keys(palette.design).map((name) => `design.${name}`),
     ...Object.keys(palette.ui).map((name) => `ui.${name}`),
+    ...Object.keys(palette.scene).map((name) => `scene.${name}`),
   ].sort();
 
   assert.deepEqual(Object.keys(mod.TOKENS).sort(), expectedTokens);
@@ -329,7 +332,10 @@ test("built output modules have no hex literals and resolve fills via the palett
   }
   assert.ok(shapes.length > 0);
   const sceneTokenNames = mod.TOKEN_NAMES.filter(
-    (token) => !token.startsWith("design.") && !token.startsWith("ui."),
+    (token) =>
+      !token.startsWith("design.") &&
+      !token.startsWith("ui.") &&
+      !token.startsWith("scene."),
   );
   assert.deepEqual([...fills].sort(), sceneTokenNames.sort());
 });

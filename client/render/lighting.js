@@ -15,15 +15,18 @@
 // carried so canvas2d can re-light the key's colour when the weather
 // changes (overcast, storm, eclipse) without a redraw.
 
+import { resolve } from "../../art/src/palette.js";
+
 /** The key is the dominant light; the fill is strictly weaker. */
 export const KEY_INTENSITY = 1.0;
 export const FILL_INTENSITY = 0.35;
 
 /** The key light's colour: warm neutral in clear weather, cool under
  * active weather (overcast, storm, eclipse). THE RIM CARRIES THE LIGHT,
- * NEVER A SEAT COLOUR (style-bible §3.3). */
-export const KEY_COLOR_CLEAR = "#FFD166";
-export const KEY_COLOR_WEATHERED = "#5A4A6A";
+ * NEVER A SEAT COLOUR (style-bible §3.3). Both resolve from the palette —
+ * the scene keeps one colour home (B58). */
+export const KEY_COLOR_CLEAR = resolve("accent.neutral");
+export const KEY_COLOR_WEATHERED = resolve("scene.weatheredLight");
 
 /** True when the weather mask/name means the scene is re-lit (overcast,
  * storm, eclipse). The renderer receives the protocol weather mask as a

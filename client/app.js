@@ -370,16 +370,37 @@ export function buildRenderState(state = {}) {
       typeId: Number.isInteger(player.typeId) ? player.typeId : player.slot ?? 0,
       x: placement.x,
       y: heights[col] * cellSize - 12,
+      facing: placement.side === "left" ? "right" : "left",
       seatColor: player.team === "tide" ? "#4DA6FF" : "#FF4D4D",
     };
   });
+  // B58: the trajectory is the SERVER's last shot payload (its launch,
+  // landing and angle), never a local aim guess. The client computes no
+  // flight path; it draws the arc the server reported.
+  const shots = Array.isArray(state.shotResults) ? state.shotResults : [];
+  const lastShot = shots.length > 0 ? shots[shots.length - 1] : null;
+  const trajectory =
+    lastShot && lastShot.launch && lastShot.landing
+      ? {
+          typeId: lastShot.typeId,
+          shot: lastShot.shot,
+          angle: lastShot.angle,
+          power: lastShot.power,
+          launch: { ...lastShot.launch },
+          landing: { ...lastShot.landing },
+          ticks: lastShot.ticks,
+          timeSeconds: lastShot.timeSeconds,
+        }
+      : null;
   return {
     camera: { x: 0, y: 0 },
     progress: Math.max(0, Math.min(1, (state.turn ?? 0) / MATCH_TURN_LIMIT)),
     weather: state.weatherMask ?? 0,
+    stage: state.mapId ?? state.serverState?.mapId ?? DEFAULT_MAP.id,
     terrain: { heights },
     mobiles,
     projectiles: [],
+    trajectory,
   };
 }
 
