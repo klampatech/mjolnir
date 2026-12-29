@@ -122,6 +122,7 @@ export function createRoomScreen(state = {}, handlers = {}) {
   });
 
   const localPlayer = players[localSlot];
+  const localTeam = localPlayer?.team ?? null;
   const localReady = Boolean(localPlayer && localPlayer.ready);
 
   // The component instances are created ONCE at factory time (the B05
@@ -145,12 +146,18 @@ export function createRoomScreen(state = {}, handlers = {}) {
     createButton({ label: map.name }), // OUR map name (legal-stance §4.3)
   );
 
-  const teamButtons = TEAM_IDS.map((team) =>
-    createButton({
-      label: `Join ${team === "cinder" ? "Cinder" : "Tide"}`,
-      onActivate: () => changeTeam(team),
-    }),
-  );
+  const teamButtons = TEAM_IDS.map((team) => {
+    const teamName = team === "cinder" ? "Cinder" : "Tide";
+    const selected = localTeam === team;
+    return {
+      team,
+      selected,
+      button: createButton({
+        label: selected ? `${teamName} ✓` : teamName,
+        onActivate: () => changeTeam(team),
+      }),
+    };
+  });
 
   const itemLockButton = createButton({
     label: itemLock ? "Item lock: locked" : "Item lock: unlocked",
@@ -256,8 +263,15 @@ export function createRoomScreen(state = {}, handlers = {}) {
 
       // -- team change (intents; the reply re-renders the roster) --
       const changeWrap = wrapper("teamChange");
-      for (const button of teamButtons) {
-        changeWrap.appendChild(button.render(doc));
+      for (const { team, selected, button } of teamButtons) {
+        const el = button.render(doc);
+        setAttrs(el, {
+          "data-team-control": team,
+          "data-team": team,
+          "data-selected": String(selected),
+          "aria-pressed": String(selected),
+        });
+        changeWrap.appendChild(el);
       }
       root.appendChild(changeWrap);
 

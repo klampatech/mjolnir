@@ -18,6 +18,7 @@ import {
   selectRenderer,
 } from "./app.js";
 import { NetClient, websocketUrl } from "./net.js";
+import { createMessage } from "../shared/protocol.js";
 import { getAimClamp } from "../shared/aim.js";
 import { TOKENS } from "../art/src/palette.js";
 
@@ -61,6 +62,53 @@ export async function boot(options = {}) {
   // nothing else. So the title screen — the first thing a player sees —
   // was never on the page.
   const flow = createScreenFlow();
+
+  // B73: which player in the server's turn:state is US. The server never
+  // echoes a client id, but the state caused by our own join lists us last;
+  // a unique display name also identifies us. The ready room uses this to
+  // mark our own team as selected, and the team balance uses it to choose
+  // exactly one client to emit the room:team intent.
+  let ownSlot = null;
+  let lastBalanceKey = null;
+  const TEAM_ORDER = ["cinder", "tide"];
+
+  function localSlotOf(players) {
+    if (!Array.isArray(players) || players.length === 0) return 0;
+    const matches = [];
+    players.forEach((player, index) => {
+      if (player?.displayName === displayName) matches.push(index);
+    });
+    if (matches.length === 1) return matches[0];
+    if (ownSlot !== null && ownSlot < players.length) return ownSlot;
+    return matches.length > 0 ? matches[0] : 0;
+  }
+
+  // B73: two players cannot end up on the same team by accident. The
+  // server's room:team is the authority (it applies every change and
+  // broadcasts turn:state); when the server's state leaves one team a
+  // player short, the highest-slot player on the larger team's client asks
+  // the server to move them. Every client computes the same mover, so only
+  // one room:team is ever sent and the server replies with the new state.
+  function balanceTeamIntent(players) {
+    if (!Array.isArray(players) || players.length < 2) return null;
+    const byTeam = new Map(TEAM_ORDER.map((team) => [team, []]));
+    for (const player of players) {
+      const bucket = byTeam.get(player?.team);
+      if (bucket) bucket.push(player);
+    }
+    const [first, second] = TEAM_ORDER;
+    const larger = byTeam.get(first).length >= byTeam.get(second).length ? first : second;
+    const smaller = larger === first ? second : first;
+    if (byTeam.get(larger).length - byTeam.get(smaller).length <= 1) return null;
+    const mover = [...byTeam.get(larger)].sort(
+      (a, b) => (a?.slot ?? 0) - (b?.slot ?? 0),
+    )[byTeam.get(larger).length - 1];
+    const moverSlot = Number.isInteger(mover?.slot)
+      ? mover.slot
+      : players.length - 1;
+    if (localSlotOf(players) !== moverSlot) return null;
+    return createMessage("room:team", { team: smaller });
+  }
 
   // Every flow change repaints the page.
   //
@@ -284,13 +332,10 @@ export async function boot(options = {}) {
       ...player,
       name: player.displayName ?? player.name ?? "?",
     }));
-    const localSlot = players.findIndex(
-      (player) => player.displayName === displayName,
-    );
     return {
       ...shellState,
       players,
-      localSlot: localSlot >= 0 ? localSlot : 0,
+      localSlot: localSlotOf(players),
     };
   }
 
@@ -453,9 +498,18 @@ export async function boot(options = {}) {
       flowState.screen === "title" && titleExited !== mounted.titleExited;
     // The battle HUD re-renders from the server state on every server
     // message (turn, delay, HP, roster), not only when the screen changes.
-    // The title re-renders when its Credits panel toggles (B61) and when
-    // Exit shows the exit notice (B52).
-    if (screenChanged || flowState.screen === "battle" || titleCreditsChanged || titleExitedChanged) {
+    // B73: the ready room re-renders from the server's turn:state too — a
+    // room:team pick (or the balance intent) changes the roster, the team
+    // line and the selected team control for both players. The title
+    // re-renders when its Credits panel toggles (B61) and when Exit shows
+    // the exit notice (B52).
+    if (
+      screenChanged ||
+      flowState.screen === "readyRoom" ||
+      flowState.screen === "battle" ||
+      titleCreditsChanged ||
+      titleExitedChanged
+    ) {
       if (flowState.screen === "title") {
         mounted.titleCreditsOpen = titleCreditsOpen;
         mounted.titleExited = titleExited;
@@ -574,7 +628,37 @@ export async function boot(options = {}) {
         messages.push(message);
         shell.receive(message);
         publishConnection();
-        if (message?.type === "turn:state") roomKnown = true;
+        if (message?.type === "turn:state") {
+          if (
+            ownSlot === null &&
+            Array.isArray(message.players) &&
+            message.players.length > 0
+          ) {
+            const last = message.players[message.players.length - 1];
+            ownSlot = Number.isInteger(last?.slot)
+              ? last.slot
+              : message.players.length - 1;
+          }
+          roomKnown = true;
+          if (!matchStarted && net && typeof net.sendIntent === "function") {
+            const intent = balanceTeamIntent(message.players);
+            if (intent) {
+              const key = message.players
+                .map((p) => `${p?.id ?? p?.slot}:${p?.team}`)
+                .join("|");
+              if (key !== lastBalanceKey) {
+                lastBalanceKey = key;
+                try {
+                  net.sendIntent(intent);
+                } catch {
+                  /* not connected any more */
+                }
+              }
+            } else {
+              lastBalanceKey = null;
+            }
+          }
+        }
         if (message?.type === "turn:order") matchStarted = true;
         reconcile();
         requestSync();

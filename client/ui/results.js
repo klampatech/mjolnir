@@ -73,6 +73,8 @@ export function readServerResult(payload) {
   return {
     hasPayload: true,
     winner: winnerNameOf(payload),
+    winnerId: typeof payload.winnerId === "string" ? payload.winnerId : null,
+    winnerTeam: typeof payload.winnerTeam === "string" ? payload.winnerTeam : null,
     scores,
     score: Array.isArray(payload.scores) ? null : asInteger(payload.score),
     goldEarned: asInteger(payload.goldEarned) ?? asInteger(payload.gold),
@@ -110,7 +112,53 @@ export function createResultsScreen(options = {}) {
   const language = normalizeLanguage(options.language ?? "en");
   const payload = options.payload ?? null;
   const view = readServerResult(payload);
+  const payloadScores = Array.isArray(payload?.scores) ? payload.scores : [];
   const t = (key, vars) => translate(language, key, vars);
+  // B73: the server's result payload carries name/score rows; the players'
+  // teams are the last turn:state's (passed in as roomState). The server
+  // stays the source — no team is invented locally.
+  const roomState = options.roomState ?? options.state ?? null;
+  const roomPlayers = Array.isArray(roomState?.players)
+    ? roomState.players
+    : Array.isArray(options.players)
+      ? options.players
+      : [];
+  const teamFor = (name, explicit, index = null, playerId = null) => {
+    if (typeof explicit === "string" && explicit.length > 0) return explicit;
+    if (typeof playerId === "string" && playerId.length > 0) {
+      const byId = roomPlayers.find((p) => p?.id === playerId);
+      if (byId) return typeof byId.team === "string" ? byId.team : null;
+    }
+    const matches = roomPlayers.filter(
+      (p) => (p?.displayName ?? p?.name ?? p?.id) === name || p?.name === name,
+    );
+    if (matches.length === 1) {
+      return typeof matches[0]?.team === "string" ? matches[0].team : null;
+    }
+    // Two default clients share the display name "Player"; the server's
+    // score rows are in room order, so the same index identifies the row.
+    if (
+      matches.length > 1 &&
+      Number.isInteger(index) &&
+      roomPlayers[index] &&
+      matches.includes(roomPlayers[index])
+    ) {
+      const team = roomPlayers[index].team;
+      return typeof team === "string" ? team : null;
+    }
+    return null;
+  };
+  const teamLabel = (team) => {
+    if (team === "cinder") return t("team.cinder");
+    if (team === "tide") return t("team.tide");
+    return team ? String(team) : t("results.none");
+  };
+  const teamToken = (team) =>
+    team === "tide"
+      ? "design.teamViolet"
+      : team === "cinder"
+        ? "design.teamRed"
+        : "fill.mid";
 
   const playAgainButton = createButton({
     label: t("results.again"),
@@ -219,7 +267,7 @@ export function createResultsScreen(options = {}) {
       const scores = doc.createElement("div");
       scores.setAttribute("id", instance.id("scores"));
       scores.setAttribute("data-field", "scores");
-      const makeRow = (name, scoreValue, detail, index) => {
+      const makeRow = (name, scoreValue, detail, index, team = null) => {
         const row = doc.createElement("div");
         row.setAttribute("id", instance.id(`score-row-${index}`));
         setStyle(row, "display", "flex");
@@ -235,6 +283,7 @@ export function createResultsScreen(options = {}) {
         setStyle(left, "color", resolve("design.sand"));
         setStyle(left, "fontFamily", `var(--mjolnir-font-body, "${FONT_FAMILIES.body}")`);
         setStyle(left, "fontSize", `var(${TYPE_SCALE_VARS.body})`);
+        setStyle(left, "order", "0");
         row.appendChild(left);
         const right = doc.createElement("span");
         right.setAttribute("id", instance.id(`score-${index}`));
@@ -249,15 +298,51 @@ export function createResultsScreen(options = {}) {
         setStyle(right, "color", resolve("design.sun"));
         setStyle(right, "fontFamily", `var(--mjolnir-font-body, "${FONT_FAMILIES.body}")`);
         setStyle(right, "fontSize", `var(${TYPE_SCALE_VARS.body})`);
+        setStyle(right, "order", "2");
+        setStyle(right, "marginLeft", "auto");
         row.appendChild(right);
+        if (team) {
+          const teamEl = doc.createElement("span");
+          teamEl.setAttribute("id", instance.id(`score-${index}-team`));
+          teamEl.setAttribute("data-role", "result-team-plate");
+          teamEl.setAttribute("data-team", team);
+          teamEl.setAttribute("data-for-player", name);
+          teamEl.textContent = teamLabel(team);
+          setTokenStyle(teamEl, "backgroundColor", teamToken(team));
+          setTokenStyle(teamEl, "color", "design.sand");
+          setStyle(teamEl, "order", "1");
+          setStyle(teamEl, "padding", "0px 6px");
+          setStyle(teamEl, "borderRadius", "2px");
+          setStyle(teamEl, "fontWeight", "700");
+          setStyle(teamEl, "fontFamily", `var(--mjolnir-font-body, "${FONT_FAMILIES.body}")`);
+          setStyle(teamEl, "fontSize", `var(${TYPE_SCALE_VARS.body})`);
+          row.appendChild(teamEl);
+        }
         return row;
       };
 
       if (view.score !== null) {
-        scores.appendChild(makeRow(view.winner ?? t("results.player"), view.score, null, 0));
+        scores.appendChild(
+          makeRow(
+            view.winner ?? t("results.player"),
+            view.score,
+            null,
+            0,
+            teamFor(view.winner, view.winnerTeam, 0, view.winnerId),
+          ),
+        );
       } else if (view.scores.length > 0) {
         view.scores.forEach((row, index) => {
-          scores.appendChild(makeRow(row.name, row.score, null, index));
+          const explicit = payloadScores[index]?.team ?? null;
+          scores.appendChild(
+            makeRow(
+              row.name,
+              row.score,
+              null,
+              index,
+              teamFor(row.name, explicit, index),
+            ),
+          );
         });
       } else {
         const none = doc.createElement("span");
@@ -299,6 +384,26 @@ export function createResultsScreen(options = {}) {
       cash.setAttribute("data-cash-earned", view.cashEarned === null ? "" : String(view.cashEarned));
       cash.textContent = `${t("results.cash")}: ${view.cashEarned ?? t("results.none")}`;
       summary.appendChild(cash);
+
+      // B73: the winner's team, read from the last server turn:state (or an
+      // explicit payload field), never computed locally.
+      const winnerTeam = view.hasPayload
+        ? teamFor(view.winner, view.winnerTeam, null, view.winnerId)
+        : null;
+      const teamLine = doc.createElement("div");
+      teamLine.setAttribute("id", instance.id("winner-team"));
+      teamLine.setAttribute("data-field", "winnerTeam");
+      teamLine.setAttribute("data-team", winnerTeam ?? "");
+      teamLine.textContent = `${t("results.team")}: ${winnerTeam ? teamLabel(winnerTeam) : t("results.none")}`;
+      if (winnerTeam) {
+        setTokenStyle(teamLine, "backgroundColor", teamToken(winnerTeam));
+        setTokenStyle(teamLine, "color", "design.sand");
+        setStyle(teamLine, "padding", "0px 6px");
+        setStyle(teamLine, "borderRadius", "2px");
+      } else {
+        setTokenStyle(teamLine, "color", "design.sand");
+      }
+      summary.appendChild(teamLine);
 
       panel.appendChild(summary);
 

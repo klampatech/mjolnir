@@ -36,6 +36,7 @@ import { normalizeLanguage, translate } from "../../art/src/ui/i18n.js";
 import { resolve } from "../../art/src/palette.js";
 import { MAPS } from "../../shared/terrain.js";
 import { BY_TYPE_ID, MOBILES } from "../../art/src/mobiles/index.js";
+import { TEAM_IDS } from "../../art/src/ui/rosterList.js";
 import { createRoomScreen, ROOM_FEATURES } from "./room.js";
 
 export const SCREEN_ID = "readyRoom";
@@ -245,7 +246,15 @@ export function createReadyRoomScreen(options = {}) {
       barRow.appendChild(title);
       const teamVs = doc.createElement("span");
       teamVs.setAttribute("id", instance.id("team-vs"));
-      teamVs.textContent = t("readyRoom.teamVs");
+      // B73: the "Team X vs team Y" line names the room's real teams
+      // (cinder vs tide), not the design's static red/violet placeholder.
+      teamVs.setAttribute("data-role", "team-vs");
+      teamVs.setAttribute("data-team-a", TEAM_IDS[0]);
+      teamVs.setAttribute("data-team-b", TEAM_IDS[1]);
+      teamVs.textContent = t("readyRoom.teamVs", {
+        teamA: t(`team.${TEAM_IDS[0]}`),
+        teamB: t(`team.${TEAM_IDS[1]}`),
+      });
       setStyle(teamVs, "fontFamily", `var(--mjolnir-font-body, "${FONT_FAMILIES.body}")`);
       setStyle(teamVs, "fontSize", `var(${TYPE_SCALE_VARS.body})`);
       setStyle(teamVs, "color", resolve("design.sand"));
@@ -301,7 +310,7 @@ export function createReadyRoomScreen(options = {}) {
           rowEls.forEach((row, index) => {
             const player = players[index] ?? {};
             const team = player.team === "tide" ? "tide" : "cinder";
-            const slotIndex = Number(row.attributes["data-player-index"]);
+            const slotIndex = Number(attrOf(row, "data-player-index"));
             setAttrs(row, {
               "data-ready-slot": "occupied",
               "data-slot-index": String(slotIndex),
@@ -545,6 +554,26 @@ export function createReadyRoomScreen(options = {}) {
         setStyle(changeWrap, "gap", "4px");
         setStyle(changeWrap, "marginTop", "4px");
         compactButtons(changeWrap);
+        // B73: the team control shows the player's own team as selected —
+        // the selected control wears the team's plate colour, the other one
+        // stays a dark secondary.
+        for (const node of allNodes(changeWrap)) {
+          const team = attrOf(node, "data-team-control");
+          if (!team) continue;
+          const selected = attrOf(node, "data-selected") === "true";
+          const plateToken = team === "tide" ? "design.teamViolet" : "design.teamRed";
+          setStyle(node, "borderStyle", "solid");
+          setStyle(node, "borderWidth", "1px");
+          if (selected) {
+            setTokenStyle(node, "backgroundColor", plateToken);
+            setTokenStyle(node, "color", "design.sand");
+            setTokenStyle(node, "borderColor", "design.sand");
+          } else {
+            setTokenStyle(node, "backgroundColor", "design.night");
+            setTokenStyle(node, "color", "design.sand");
+            setTokenStyle(node, "borderColor", plateToken);
+          }
+        }
         turnPanel.appendChild(changeWrap);
       }
       root.appendChild(turnPanel);

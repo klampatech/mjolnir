@@ -934,11 +934,12 @@ export function createHud(state = {}, handlers = {}) {
         const team = player?.team ?? "—";
         const isActive =
           activeSlot !== null && activeSlot !== undefined && slot === activeSlot;
+        const metaText = `${rowData ? rowData.ourName : "—"} · HP ${hp === null ? "—" : hp} · Delay ${delayValue === null ? "—" : delayValue}${isActive ? " · now" : ""}`;
+        const fullText = `${name} · ${team} · ${metaText}`;
         const entry = makeElement(
           target,
           "div",
           instance.id(`roster-${index}`),
-          `${name} · ${team} · ${rowData ? rowData.ourName : "—"} · HP ${hp === null ? "—" : hp} · Delay ${delayValue === null ? "—" : delayValue}${isActive ? " · now" : ""}`,
         );
         if (isActive) entry.setAttribute("data-now", "true");
         setAttrs(entry, {
@@ -960,6 +961,62 @@ export function createHud(state = {}, handlers = {}) {
         setStyle(entry, "padding", "4px 6px");
         setStyle(entry, "marginTop", "4px");
         setStyle(entry, "fontSize", "11px");
+        // B73: the battle frame's player name plate carries the team — the
+        // name with the team's plate colour and label, both bound from the
+        // server's turn:state (never a client guess).
+        const namePlate = makeElement(target, "span", instance.id(`rosterName${index}`));
+        setAttrs(namePlate, {
+          "data-role": "name-plate",
+          "data-player-slot": String(slot),
+          "data-player-team": String(team),
+        });
+        const playerName = makeElement(
+          target,
+          "span",
+          instance.id(`rosterPlayerName${index}`),
+          name,
+        );
+        setTokenStyle(playerName, "color", tokens.text);
+        namePlate.appendChild(playerName);
+        const teamPlate = makeElement(
+          target,
+          "span",
+          instance.id(`rosterTeam${index}`),
+          team === "cinder" ? "Cinder" : team === "tide" ? "Tide" : String(team),
+        );
+        setAttrs(teamPlate, {
+          "data-role": "team-plate",
+          "data-team": String(team),
+          "data-player-slot": String(slot),
+        });
+        setTokenStyle(
+          teamPlate,
+          "backgroundColor",
+          team === "tide"
+            ? "design.teamViolet"
+            : team === "cinder"
+              ? "design.teamRed"
+              : "fill.mid",
+        );
+        setTokenStyle(teamPlate, "color", tokens.sand);
+        setStyle(teamPlate, "display", "inline-block");
+        setStyle(teamPlate, "padding", "0px 4px");
+        setStyle(teamPlate, "marginLeft", "4px");
+        setStyle(teamPlate, "borderRadius", "2px");
+        setStyle(teamPlate, "fontWeight", "700");
+        namePlate.appendChild(teamPlate);
+        entry.appendChild(namePlate);
+        const meta = makeElement(
+          target,
+          "span",
+          instance.id(`rosterMeta${index}`),
+          ` ${metaText}`,
+        );
+        setTokenStyle(meta, "color", tokens.text);
+        entry.appendChild(meta);
+        // Fake-DOM tests read row.textContent directly; a real DOM derives
+        // the text from the children appended above.
+        if (Array.isArray(entry.children)) entry.textContent = fullText;
         const bar = makeElement(target, "div", instance.id(`rosterBar${index}`));
         setAttrs(bar, {
           "data-role": "roster-bar",
