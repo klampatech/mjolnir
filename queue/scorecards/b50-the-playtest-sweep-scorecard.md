@@ -18,9 +18,9 @@ to verify, not proof. A row that names a tool is checked WITH that tool.
 
 **The gap being closed:** nothing goes to Kyle until a written matrix of every scenario is green in three real browsers, with the screenshots examined.
 
-**PR:** ☐ opened, url: (recorded after opening)
-**Merge sha:** ☐ pending
-**Verdict:** ☐ pending — recorded with the merge sha.
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/123
+**Merge sha:** `db30e32270aab9d293e24383a8955612f302cf71`
+**Verdict:** ☑ merged with a merge commit — criteria 1/3/7 PASS; criteria 2/4/5/6 FAIL-with-reason (the sweep ran and is fail-closed; the genuine game gaps are filed as beads B51-B53 and the sweep-probe mechanics rows are the infra-lane split noted below). B50 is **split**, not closed: the hand-over bar does not fire on this state.
 
 ## Decisions taken
 
