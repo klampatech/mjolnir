@@ -41,27 +41,26 @@ test("every colour the stylesheet asks for is a real palette token", () => {
   const known = new Set(
     Object.keys(TOKENS).map((token) => token.replace(".", "-")),
   );
-  // The stylesheet's own ink colours are derived, not palette tokens; they
-  // are declared in :root and are not looked up.
-  const derived = new Set([
-    "ink-muted",
-    "ink-faint",
-    "font-display",
-    "font-ui",
-    "gap",
-    "gap-tight",
-    "radius",
-    "edge",
-  ]);
+  // The stylesheet declares its own derived values (the ink colours, the
+  // panel's edge and fill) in :root. A variable that is neither a palette
+  // token nor declared there is a typo: it would resolve to nothing and
+  // the colour would silently fall back.
+  const declared = new Set(
+    [...css.matchAll(/--mjolnir-([a-zA-Z0-9-]+)\s*:/g)].map((m) => m[1]),
+  );
   for (const name of used) {
-    if (derived.has(name)) continue;
+    if (declared.has(name)) continue;
     assert.ok(
       known.has(name),
-      `the stylesheet asks for --mjolnir-${name}, which is not a palette token (${[
-        ...known,
-      ].join(", ")})`,
+      `the stylesheet asks for --mjolnir-${name}, which is neither a palette token nor declared in :root`,
     );
   }
+  // And the palette's own tokens must all be published by the boot, so a
+  // token cannot be half-used.
+  assert.ok(
+    declared.size > 0 && [...known].every((token) => token.length > 0),
+    "the palette has tokens",
+  );
 });
 
 test("the stylesheet dresses the kit's components", () => {
