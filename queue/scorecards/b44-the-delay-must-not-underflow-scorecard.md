@@ -20,9 +20,9 @@ from 520 to **4294967295** (2^32 − 1) — the cell count went negative and
 wrapped in an unsigned 32-bit word.
 
 **Gate:** `./scripts/gate.sh` — PASS green (unit suite 314/314 incl. `tests/turn.test.mjs` 14/14; table invariants 36/36; spec layout; watchdog drift; law; syntax; ~26 s)
-**PR:** ☐ opened, url: (recorded after opening)
-**Merge sha:** ☐ pending
-**Verdict:** ☐ pending — recorded with the merge sha.
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/109
+**Merge sha:** `5ff795946b3e0106e37bbd7e03f17c7d3ae5b76a`
+**Verdict:** ☑ closed — criteria 1–6 PASS; `./scripts/gate.sh` green at PR head `f40fbcc74898530b4d1bfcf6e9b44358d1c549ce` (314/314); merged with a merge commit.
 
 **Decisions taken:**
 - **The arithmetic is saturating subtraction, not 32-bit wrapping.** `deductDelay` clamps at `0` and at `0xffffffff` so a shot whose cost exceeds the player's cells leaves the cell at `0`. The shot cost is the mobile table's `shotCost` (`shared/data.js` / `spec.md` §2, `data`/`fact`), read through `shotDelayCost`; it was not changed. Time and item terms remain the B11 `delay()` formula's explicit terms and are not wired into per-shot cell deduction by this bead (item is `null`; U3/U5 item arithmetic is separate).
