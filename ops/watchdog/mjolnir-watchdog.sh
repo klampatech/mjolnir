@@ -513,7 +513,14 @@ case "$quota_rc" in
       log "held: the local model is busy with the $(lock_owner | cut -d' ' -f1) lane — waiting for it"
       exit 0
     fi
-    if macmini_can_serve; then
+    if [ "$CUR_ROUTE" = "macmini" ]; then
+      # Already on the local model. The route is established and the agent
+      # may be mid-session against it, so DO NOT PROBE: a probe issued while
+      # our own turn is in flight queues behind it, times out, and the lane
+      # would park itself as "no model" - the contention wearing its own
+      # hat. The lease is all that is needed to stay here.
+      NEW_ROUTE=macmini
+    elif macmini_can_serve; then
       NEW_ROUTE=macmini
     else
       # No model after all: give the lease back, or a lane that cannot work
