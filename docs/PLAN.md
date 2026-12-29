@@ -315,8 +315,8 @@ and `B4x`–`B5x` = art, `B3x` = research, `B5x`+ = the new UI design.
 | B49 | online multiplayer | logic | 2 | B19, B44 |
 | B50 | the playtest sweep | infra | 2 | B45, B46, B47, B49 |
 | B51 | the match declares a winner | logic | 2 | B20, B49 |
-| B52 | the exit closes the tab | client | 2 | B40 |
-| B53 | the client recovers on server restart | client | 2 | B23 |
+| B52 | the exit closes the tab | art | 2 | B40 |
+| B53 | the client recovers on server restart | logic | 2 | B23 |
 | B54 | the UI design system | art | 2 | B02, B05, B45 |
 | B55 | the out-of-match screens | art | 2 | B54, B27, B40, B47 |
 | B56 | the shop, the results and the settings | art | 2 | B54, B40, B47 |
@@ -329,6 +329,8 @@ and `B4x`–`B5x` = art, `B3x` = research, `B5x`+ = the new UI design.
 | B63 | the wind never changes between turns | logic | 2 | B16, B49 |
 | B64 | the live room issues no items | logic | 2 | B18, B22, B49 |
 | B65 | the ready room overlaps and clips at 1280x720 | art | 2 | B55 |
+| B66 | the lobby's Join button does not sit on the count | art | 2 | B55 |
+| B67 | the battle HUD's panels do not collide | art | 2 | B57 |
 
 **B54–B58 are the new UI design** (Kyle's mockups, 2026-12-29). The design of
 record is [`docs/design/2026-12-29-ui-mockups.md`](design/2026-12-29-ui-mockups.md);

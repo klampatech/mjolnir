@@ -36,3 +36,4 @@ docs/playtest/*
 !docs/playtest/room.png
 !docs/playtest/battle.png
 !docs/playtest/results.png
+!docs/playtest/lobby.png

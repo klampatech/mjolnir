@@ -23,12 +23,12 @@ Open a URL and play. No install, no launcher, no download.
 |---|---|
 | **Spec + tables + unknowns + law** | **done** — bead `00j`, [PR #1](https://github.com/klampatech/mjolnir/pull/1) |
 | **Art direction** | **decided** — [`docs/style-bible.md`](docs/style-bible.md) (the technique) and [`docs/design/2026-12-29-ui-mockups.md`](docs/design/2026-12-29-ui-mockups.md) (the interface, 2026-12-29) |
-| **Plan, roadmap, 57 beads** | **written** — [`docs/PLAN.md`](docs/PLAN.md) |
+| **Plan, roadmap, 67 beads** | **written** — [`docs/PLAN.md`](docs/PLAN.md) |
 | Engine | **built** — server, room, protocol, turn loop, ballistics, terrain, rendering, UI, audio |
 | Rules implementation | **built** — 90 spec rows, 260 gate assertions |
 | Art & UI | **built** — 16 mobile silhouettes, 12 item icons, the UI kit, the HUD, the aim widget, the room and account screens |
-| **Playable in a browser** | **yes** — a human aims, fires and the server resolves the shot (`B43`); the 1:1 navigation bar is still open (`B47`) |
-| **The new UI design** | **in flight** — `B54`–`B58`: the design system, the menus, the shop/results/settings, the battle HUD and the battle scene |
+| **Playable in a browser** | **yes** — a human aims, fires and the server resolves the shot (`B43`), the navigation bar is 1:1 (`B47`), and the match declares a winner (`B51`) |
+| **The new UI design** | **done** — `B54`–`B58`: the design system, the menus, the shop/results/settings, the battle HUD and the battle scene |
 | **Fidelity to the original** | **in progress** — the client is runnable (`B37`), the decompilation is being mined (`B38`), the original server binary is being sought (`B39`) |
 
 ## Where things are

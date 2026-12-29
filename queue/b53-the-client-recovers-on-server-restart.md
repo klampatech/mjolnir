@@ -1,6 +1,6 @@
 # B53 — the client recovers or fails honestly on a server restart
 
-**Lane:** client · **Tier:** 2 · **Depends on:** B23 (network layer)
+**Lane:** logic · **Tier:** 2 · **Depends on:** B23 (network layer)
 **Scorecard:** `queue/scorecards/b53-the-client-recovers-on-server-restart-scorecard.md`
 **Filed by:** B50 (the playtest sweep) — a genuine gap found by the sweep.
 
