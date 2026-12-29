@@ -541,6 +541,20 @@ memory of how the last iteration got here.*
   re-dispatched every tick forever. Edit the helper in `ops/watchdog/`, sync
   the deployed copy with `./scripts/sync-watchdog.sh` (the gate checks drift),
   and test it in `tests/ops-watchdog.test.mjs`.
+- **Delay cells are unsigned 32-bit budgets; deducting a shot cost saturates at
+  0 (B44).** `shared/delay.js` exports `deductDelay(delays, slot, cost)` (clamped
+  to `[0, 0xffffffff]`, integer-validated) and `shotDelayCost(typeId, shot)` from
+  the mobile table's `shotCost` — the rule stays the table's numbers. A
+  consumed turn still writes `0xffffffff` via `consumeTurn` for B11/the timeout
+  path, but a shot resolution must NOT write that sentinel into the cell the
+  HUD displays: `server/room.js` now keeps a per-round `consumed` array, sorts
+  consumed slots last with the sentinel only as a temporary key, and resets the
+  round when every player has consumed so a 0-cell player is first again and
+  does not starve. Never let `0xffffffff` reach `turn:state`/the HUD; the HUD
+  renders the server's `delay` verbatim and computes nothing. The B44 browser
+  proof lives in `tests/browser/b44_probe.py` + `tests/turn.test.mjs` (three real
+  shots through the mounted Fire control, server-state/HUD equality every turn,
+  zero console errors).
 
 ## 2026-12-28 — bead 00j — the 1:1 spec, the tables, the unknowns, the law
 

@@ -301,6 +301,7 @@ Bead ids are stable. `B0x` = infrastructure, `B1x`/`B2x` = logic, `B2x`–`B27` 
 | B39 | the original server binary | infra | 1 | B38 |
 | B40 | the complete UI | art | 3 | B26, B27, B28 |
 | B43 | a human can take a turn | art | 2 | B26, B27, B40 |
+| B44 | the delay must not underflow | logic | 2 | B11 |
 
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.

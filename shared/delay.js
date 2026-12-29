@@ -33,6 +33,65 @@ const SHOTS = new Set(["S1", "S2", "SS"]);
 /** The delay cell value written when a turn is consumed (spec.md §2). */
 export const CONSUMED_DELAY = 0xffffffff;
 
+/** Delay cells are unsigned 32-bit words: valid values are 0 .. 2^32 - 1. */
+export const DELAY_CELL_LIMIT = 0x100000000;
+export const MAX_DELAY_CELL = 0xffffffff;
+
+/** Is a value a valid delay cell — a non-negative integer below 2^32? */
+export function isValidDelayCell(value) {
+  return Number.isInteger(value) && value >= 0 && value < DELAY_CELL_LIMIT;
+}
+
+/** The shot's own delay cost from the mobile's table row (spec.md §2:
+ * shotCost S1 = 250, S2 = 300..440, SS = 800/840; data/fact). */
+export function shotDelayCost(typeId, shot) {
+  const mobile = mobileByTypeId(typeId);
+  if (!SHOTS.has(shot)) {
+    throw new RangeError(
+      `shotDelayCost: unknown shot type ${JSON.stringify(shot)} (expected S1, S2 or SS)`,
+    );
+  }
+  return mobile.shotCost[shot];
+}
+
+/**
+ * Deduct a turn's delay cost from a player's delay cell with saturating
+ * subtraction: the cell never goes below zero and never wraps. The result
+ * is always an integer in [0, 2^32 - 1].
+ *
+ * This is deliberately NOT `cell - cost` in a 32-bit word: a cost larger
+ * than the cell leaves the cell at 0, not 0xffffffff (B44).
+ *
+ * @param {number[]} delays - per-player accumulated delay cells
+ * @param {number} player - the player's slot index
+ * @param {number} cost - non-negative integer delay cost
+ * @returns {number} the new cell value (0 .. 2^32 - 1)
+ */
+export function deductDelay(delays, player, cost) {
+  if (!Array.isArray(delays)) {
+    throw new TypeError("deductDelay: delays must be an array");
+  }
+  if (!Number.isInteger(player) || player < 0 || player >= delays.length) {
+    throw new RangeError(
+      `deductDelay: invalid player slot ${JSON.stringify(player)}`,
+    );
+  }
+  if (!Number.isInteger(cost) || cost < 0) {
+    throw new RangeError(
+      `deductDelay: cost must be a non-negative integer (got ${JSON.stringify(cost)})`,
+    );
+  }
+  const current = delays[player];
+  if (!isValidDelayCell(current)) {
+    throw new RangeError(
+      `deductDelay: player slot ${JSON.stringify(player)} has an invalid delay ${JSON.stringify(current)}`,
+    );
+  }
+  const next = Math.max(0, Math.min(MAX_DELAY_CELL, current - cost));
+  delays[player] = next;
+  return next;
+}
+
 /**
  * Compute a mobile's turn delay:
  *   baseDelay + seconds * perSecond + shotCost + itemTerm
