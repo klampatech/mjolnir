@@ -118,9 +118,10 @@ function heading(doc, suffix, text, sizeVar = TYPE_SCALE_VARS.sectionHead) {
 function compactButtons(root) {
   for (const node of allNodes(root)) {
     if (attrOf(node, "data-family") !== "button") continue;
-    setStyle(node, "padding", "2px 6px");
+    setStyle(node, "padding", "2px 4px");
     setStyle(node, "minHeight", "20px");
     setStyle(node, "fontSize", "11px");
+    setStyle(node, "whiteSpace", "nowrap");
   }
 }
 
@@ -206,7 +207,7 @@ export function createReadyRoomScreen(options = {}) {
         "data-background-icon": BACKGROUND_ICON,
       });
       setStyle(root, "position", "relative");
-      setStyle(root, "minHeight", "720px");
+      setStyle(root, "minHeight", "100vh");
       setStyle(root, "overflow", "hidden");
       setStyle(root, "padding", "0px");
 
@@ -236,6 +237,7 @@ export function createReadyRoomScreen(options = {}) {
           : t("readyRoom.roomFallback"));
       title.textContent = roomLabel;
       setStyle(title, "margin", "0");
+      setStyle(title, "whiteSpace", "nowrap");
       setStyle(title, "fontFamily", `var(--mjolnir-font-display, "${FONT_FAMILIES.display}")`);
       setStyle(title, "fontWeight", String(FONT_WEIGHTS.display));
       setStyle(title, "fontSize", `var(${TYPE_SCALE_VARS.panelTitle})`);
@@ -247,6 +249,8 @@ export function createReadyRoomScreen(options = {}) {
       setStyle(teamVs, "fontFamily", `var(--mjolnir-font-body, "${FONT_FAMILIES.body}")`);
       setStyle(teamVs, "fontSize", `var(${TYPE_SCALE_VARS.body})`);
       setStyle(teamVs, "color", resolve("design.sand"));
+      setStyle(teamVs, "whiteSpace", "nowrap");
+      setStyle(teamVs, "flexShrink", "0");
       barRow.appendChild(teamVs);
       titleBar.appendChild(barRow);
       root.appendChild(titleBar);
@@ -421,37 +425,24 @@ export function createReadyRoomScreen(options = {}) {
       stagePanel.setAttribute("data-panel", "stage");
       cutPaper(stagePanel);
       place(stagePanel, 876, 96, 380, 200);
-      stagePanel.appendChild(
-        heading(doc, "stage-title", t("readyRoom.stage", { stage: stageName })),
-      );
+      const stageTitle = heading(doc, "stage-title", t("readyRoom.stage", { stage: stageName }));
+      setStyle(stageTitle, "margin", "0 0 4px");
+      stagePanel.appendChild(stageTitle);
       const thumb = doc.createElement("div");
       thumb.setAttribute("id", instance.id("stage-thumbnail"));
       thumb.setAttribute("data-role", "stage-thumbnail");
-      setStyle(thumb, "height", "58px");
+      setStyle(thumb, "height", "50px");
       setStyle(thumb, "backgroundColor", resolve("design.sky"));
       setStyle(thumb, "clipPath", PANEL_POLYGON);
       stagePanel.appendChild(thumb);
       if (mapWrap) {
         setStyle(mapWrap, "display", "flex");
         setStyle(mapWrap, "flexWrap", "wrap");
-        setStyle(mapWrap, "gap", "4px");
-        setStyle(mapWrap, "marginTop", "6px");
+        setStyle(mapWrap, "alignItems", "flex-start");
+        setStyle(mapWrap, "gap", "3px");
+        setStyle(mapWrap, "marginTop", "4px");
         compactButtons(mapWrap);
         stagePanel.appendChild(mapWrap);
-      }
-      if (teamsWrap) {
-        setStyle(teamsWrap, "display", "flex");
-        setStyle(teamsWrap, "gap", "10px");
-        setStyle(teamsWrap, "marginTop", "4px");
-        setStyle(teamsWrap, "fontSize", "11px");
-        stagePanel.appendChild(teamsWrap);
-      }
-      if (changeWrap) {
-        setStyle(changeWrap, "display", "flex");
-        setStyle(changeWrap, "gap", "4px");
-        setStyle(changeWrap, "marginTop", "4px");
-        compactButtons(changeWrap);
-        stagePanel.appendChild(changeWrap);
       }
       root.appendChild(stagePanel);
 
@@ -467,9 +458,8 @@ export function createReadyRoomScreen(options = {}) {
       if (tankWrap) {
         setStyle(tankWrap, "display", "grid");
         setStyle(tankWrap, "gridTemplateColumns", "repeat(4, 1fr)");
-        setStyle(tankWrap, "gap", "4px");
-        setStyle(tankWrap, "maxHeight", "142px");
-        setStyle(tankWrap, "overflow", "hidden");
+        setStyle(tankWrap, "gap", "3px");
+        setStyle(tankWrap, "marginTop", "2px");
         compactButtons(tankWrap);
         mobilePanel.appendChild(tankWrap);
       }
@@ -484,7 +474,7 @@ export function createReadyRoomScreen(options = {}) {
       chatPanel.appendChild(heading(doc, "chat-title", t("readyRoom.chat")));
       const log = doc.createElement("div");
       log.setAttribute("id", instance.id("chat-log"));
-      setStyle(log, "maxHeight", "140px");
+      setStyle(log, "maxHeight", "128px");
       setStyle(log, "overflowY", "auto");
       if (chat.length === 0) {
         const none = doc.createElement("p");
@@ -532,6 +522,31 @@ export function createReadyRoomScreen(options = {}) {
       setStyle(turnValue, "fontSize", `var(${TYPE_SCALE_VARS.sectionHead})`);
       setStyle(turnValue, "color", resolve("design.sun"));
       turnPanel.appendChild(turnValue);
+      if (teamsWrap) {
+        setStyle(teamsWrap, "gridTemplateColumns", "1fr 1fr");
+        setStyle(teamsWrap, "gap", "6px");
+        setStyle(teamsWrap, "marginTop", "6px");
+        for (const node of allNodes(teamsWrap)) {
+          if (node === teamsWrap) continue;
+          if (node.tagName === "DIV") {
+            setStyle(node, "display", "flex");
+            setStyle(node, "flexDirection", "column");
+            setStyle(node, "gap", "2px");
+          } else {
+            setStyle(node, "fontSize", "11px");
+            setStyle(node, "lineHeight", "1.25");
+          }
+        }
+        turnPanel.appendChild(teamsWrap);
+      }
+      if (changeWrap) {
+        setStyle(changeWrap, "display", "flex");
+        setStyle(changeWrap, "flexWrap", "wrap");
+        setStyle(changeWrap, "gap", "4px");
+        setStyle(changeWrap, "marginTop", "4px");
+        compactButtons(changeWrap);
+        turnPanel.appendChild(changeWrap);
+      }
       root.appendChild(turnPanel);
 
       // -- items strip (with the item lock moved in) --
@@ -541,14 +556,18 @@ export function createReadyRoomScreen(options = {}) {
       cutPaper(itemsPanel);
       place(itemsPanel, 24, 586, 600, 114);
       setStyle(itemsPanel, "zIndex", "2");
-      itemsPanel.appendChild(
-        heading(doc, "items-title", t("readyRoom.items", { count: ITEM_SLOT_COUNT })),
+      const itemsTitle = heading(
+        doc,
+        "items-title",
+        t("readyRoom.items", { count: ITEM_SLOT_COUNT }),
       );
+      setStyle(itemsTitle, "margin", "0 0 2px");
+      itemsPanel.appendChild(itemsTitle);
       const strip = doc.createElement("div");
       strip.setAttribute("id", instance.id("items-strip"));
       setStyle(strip, "display", "flex");
       setStyle(strip, "gap", "6px");
-      setStyle(strip, "marginTop", "6px");
+      setStyle(strip, "marginTop", "4px");
       for (let index = 0; index < ITEM_SLOT_COUNT; index += 1) {
         const label = itemLabel(items[index]);
         const slot = doc.createElement("div");
@@ -559,7 +578,7 @@ export function createReadyRoomScreen(options = {}) {
         });
         slot.textContent = label ?? t("readyRoom.emptyItem");
         setStyle(slot, "width", "86px");
-        setStyle(slot, "height", "50px");
+        setStyle(slot, "height", "40px");
         setStyle(slot, "boxSizing", "border-box");
         setStyle(slot, "display", "flex");
         setStyle(slot, "alignItems", "center");
@@ -576,7 +595,7 @@ export function createReadyRoomScreen(options = {}) {
       if (lockWrap) {
         setStyle(lockWrap, "position", "absolute");
         setStyle(lockWrap, "right", "18px");
-        setStyle(lockWrap, "top", "8px");
+        setStyle(lockWrap, "top", "6px");
         compactButtons(lockWrap);
         itemsPanel.appendChild(lockWrap);
       }
