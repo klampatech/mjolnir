@@ -405,7 +405,7 @@ test("B74.5 eight players: every row renders with the full structure and the sta
 // ── 6. the live frame ─────────────────────────────────────────────────────
 
 async function startGameServer() {
-  const server = createHostServer({ host: "127.0.0.1", port: 0 });
+  const server = createHostServer({ host: "127.0.0.1", port: 0, turnClock: false });
   await new Promise((resolve, reject) => {
     server.once("error", reject);
     server.listen(0, "127.0.0.1", resolve);

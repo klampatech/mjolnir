@@ -353,7 +353,7 @@ test("B73.4 the team is shown on the battle frame's name plate and on the result
 // ── Criterion 5 — two real clients, a pick, the server's different teams ──
 
 async function startGameServer() {
-  const server = createHostServer({ host: "127.0.0.1", port: 0 });
+  const server = createHostServer({ host: "127.0.0.1", port: 0, turnClock: false });
   await new Promise((resolve, reject) => {
     server.once("error", reject);
     server.listen(0, "127.0.0.1", resolve);

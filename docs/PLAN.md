@@ -514,6 +514,17 @@ surface (`surfaceYAtColumn`), and craters remove the ground below them. Proved
 by `tests/b68-battlefield-level.test.mjs`; the B45/B47 real-browser probes were
 re-expressed for the level. Gate green 458/458.
 
+**B70 (the turn window expires and the turn passes) is closed** (2026-12-29):
+`Room.expireTurn()` pops the queue head, marks its turn consumed with the U6
+`0xffffffff` sentinel (the per-round `consumed` flag B44 established, so the
+HUD cell stays a sane number) and charges no additive delay; `GameServer.tick()`
+passes the turn on the 400-tick expiry, advances turn and wind, emits no shot
+and returns `turn:order` + `turn:state`; `createHostServer` runs the 20 Hz turn
+clock (unref'd, cleared on close) and broadcasts the pass to both clients.
+Proved by `tests/b70-turn-expiry.test.mjs` (server's own tick to expiry, live
+host clock + two real WebSocket clients, client shell/HUD active-player check,
+no shot, match continues, round-last tie). Gate green 488/488.
+
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.
 

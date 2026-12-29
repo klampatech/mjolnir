@@ -220,7 +220,7 @@ test("B54.3 @font-face rules for Rowdies and Figtree fetch over the real server 
     assert.ok(existsSync(join(FONTS_DIR, src.slice("/fonts/".length))), `${src} exists in client/fonts/`);
   }
 
-  const server = createHostServer({ host: "127.0.0.1", port: 0 });
+  const server = createHostServer({ host: "127.0.0.1", port: 0, turnClock: false });
   await new Promise((ok, fail) => {
     server.once("error", fail);
     server.listen(0, "127.0.0.1", ok);

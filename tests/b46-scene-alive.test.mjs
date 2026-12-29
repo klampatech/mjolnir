@@ -150,7 +150,7 @@ async function stopStaticServer(server) {
 }
 
 async function startGameServer() {
-  const server = createHostServer({ host: "127.0.0.1", port: 0 });
+  const server = createHostServer({ host: "127.0.0.1", port: 0, turnClock: false });
   await new Promise((resolveListen, reject) => {
     server.once("error", reject);
     server.listen(0, "127.0.0.1", resolveListen);
