@@ -809,8 +809,12 @@ test("B45.7 the browser probe runs against the real servers, plays a shot and ca
       assert.equal(hud.windSigned, String(signedWindForce(state.wind)));
       assert.equal(hud.hp, String(active.hp ?? activeRow.hp));
       assert.equal(hud.hpMax, String(activeRow.hp));
-      assert.equal(hud.itemSlotsCount, "0");
-      assert.equal(hud.itemSlotsEmpty, 3);
+      // B64: the live server issues an item; the HUD renders the active
+      // player's server-owned item inventory verbatim.
+      const activeItems = Array.isArray(active.items) ? active.items : [];
+      assert.ok(activeItems.length > 0, "the server's turn:state carries the active player's item");
+      assert.equal(hud.itemSlotsCount, String(activeItems.length));
+      assert.equal(hud.itemSlotsEmpty, activeItems.length > 0 ? 0 : 3);
       assert.equal(hud.portraitTypeId, String(active.typeId));
       assert.equal(hud.portraitMobile, activeRow.ourName);
       assert.equal(hud.roster.length, state.players.length);

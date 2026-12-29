@@ -31,6 +31,7 @@ export function createBattleScreen(options = {}) {
   const hud = createHud(state, {
     onAimChange: options.onAimChange,
     onFire: options.onFire,
+    onItemSelect: options.onItemSelect,
   });
 
   return {

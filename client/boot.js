@@ -161,7 +161,7 @@ export async function boot(options = {}) {
   // The player's local aim input and power. These are INPUTS, not outcomes:
   // the widget clamps the pointer into the mobile's clamp and builds a
   // turn:shot intent; the server still decides everything that follows.
-  const localAim = { mobile: null, shot: "S1", angle: null, power: 60 };
+  const localAim = { mobile: null, shot: "S1", angle: null, power: 60, itemId: null };
 
   function battleState() {
     const s = shell.getState();
@@ -185,6 +185,16 @@ export async function boot(options = {}) {
       localAim.angle = band.min + Math.floor((band.max - band.min) / 2);
     }
     const wind = active?.wind ?? s.wind ?? { force: 0, angle: 0 };
+    const activeItems = Array.isArray(active?.items) ? active.items : null;
+    // B64: a selected item is one-shot input for the next Fire; drop it if
+    // the server no longer says the active player owns it.
+    const selectedItemId =
+      localAim.itemId &&
+      Array.isArray(activeItems) &&
+      activeItems.some((entry) => (entry.id ?? entry.itemId) === localAim.itemId)
+        ? localAim.itemId
+        : null;
+    if (localAim.itemId !== selectedItemId) localAim.itemId = selectedItemId;
     return {
       mobile,
       shot,
@@ -195,7 +205,8 @@ export async function boot(options = {}) {
       delay: active?.delay ?? 0,
       wind,
       item: active?.item ?? null,
-      items: Array.isArray(active?.items) ? active.items : null,
+      items: activeItems,
+      itemId: selectedItemId,
       forecast: active?.forecast ?? null,
       players,
       activeSlot: activeSlot ?? null,
@@ -212,7 +223,16 @@ export async function boot(options = {}) {
     },
     onFire: (message) => {
       if (net && typeof net.sendIntent === "function") net.sendIntent(message);
+      // B64: the selected item rides this one shot intent; clear the local
+      // selection so it cannot leak to the next turn.
+      if (message.itemId) localAim.itemId = null;
       return message;
+    },
+    // B64: clicking a HUD item button selects it for the next Fire intent.
+    onItemSelect: (entry) => {
+      const id = entry && (entry.id ?? entry.itemId);
+      localAim.itemId = typeof id === "string" && id.length > 0 ? id : null;
+      return requestSync();
     },
   };
 

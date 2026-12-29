@@ -38,6 +38,12 @@ import {
 } from "../shared/wind.js";
 import { createSeededRng } from "../shared/weather.js";
 import {
+  applyItem,
+  createItemState,
+  getItem,
+  itemDelayTerm,
+} from "../shared/items.js";
+import {
   DAMAGE_CONSTANTS,
   applyDamage,
   createCombatant,
@@ -67,6 +73,23 @@ const CRATER_RADIUS = 4; // cells — our adaptation (spec.md §9)
 // wind sequence). The seed is fixed; tests may construct GameServer with
 // another seed to pin a different wind sequence.
 const DEFAULT_WIND_SEED = 9;
+// B64: every live player is issued one starter item at match start. Empower
+// is a single-use per-shot item whose declared effect is a turn power bonus
+// (+33%) and whose table delay term (150) joins the shot's delay cost — it
+// exercises both halves of the item-use path without inventing a rule.
+const DEFAULT_MATCH_ITEMS = Object.freeze(["empower"]);
+
+/** The public, display-safe item summary from shared/items.js (no originalName). */
+function publicItemSummary(item) {
+  return {
+    id: item.id,
+    ourName: item.ourName,
+    delay: item.delay,
+    iconId: item.iconId,
+    recordIndex: item.recordIndex,
+    effectKind: item.effectKind,
+  };
+}
 
 function wsAccept(key) {
   return createHash("sha1").update(key + WS_GUID).digest("base64");
@@ -411,6 +434,41 @@ export class GameServer {
     this.windRng = null;
     this.windTurn = 0;
     this.wind = initialWind(0, 90);
+    // B64: player id -> owned item ids (issued at match start).
+    this.inventories = new Map();
+  }
+
+  /** B64: a fresh list of the default match item ids for a player. */
+  _issueDefaultItems(playerId) {
+    this.inventories.set(playerId, [...DEFAULT_MATCH_ITEMS]);
+  }
+
+  /** B64: public item summaries owned by a player, in issue order. */
+  _inventoryItems(playerId) {
+    const ids = this.inventories.get(playerId) ?? [];
+    return ids.map((id) => publicItemSummary(getItem(id)));
+  }
+
+  /** B64: consume one owned item after it is used on a shot. */
+  _consumeItem(playerId, itemId) {
+    const ids = this.inventories.get(playerId) ?? [];
+    const index = ids.indexOf(itemId);
+    if (index < 0) return false;
+    ids.splice(index, 1);
+    return true;
+  }
+
+  /** B64: does this player own the item id? Returns the resolved catalogue row or null. */
+  _ownedItem(playerId, itemId) {
+    if (typeof itemId !== "string" || itemId.length === 0) return null;
+    let item;
+    try {
+      item = getItem(itemId);
+    } catch {
+      return null;
+    }
+    const ids = this.inventories.get(playerId) ?? [];
+    return ids.includes(item.id) ? item : null;
   }
 
   /** B63: roll the match's initial wind from the seeded PRNG (shared/wind.js). */
@@ -511,7 +569,11 @@ export class GameServer {
         this.clients.set(clientId, player.slot);
         // B51: a player who reconnects mid-match gets a combatant from its
         // mobile's table HP/shield (a reload must not leave it without HP).
-        if (this.matchStarted && !this.matchEnded) this._syncCombatants();
+        if (this.matchStarted && !this.matchEnded) {
+          this._syncCombatants();
+          // B64: a mid-match (re)join is issued the starter item as well.
+          if (!this.inventories.has(clientId)) this._issueDefaultItems(clientId);
+        }
         return { type: "room:join", player: { ...player } };
       }
       case "room:team": {
@@ -596,6 +658,7 @@ export class GameServer {
   stateMessage() {
     const players = this.room.players.map((player) => {
       const combatant = this.combatants.get(player.id);
+      const items = this._inventoryItems(player.id);
       return {
         ...player,
         delay: this.room.delays[player.slot] ?? 0,
@@ -607,6 +670,11 @@ export class GameServer {
               alive: combatant.alive,
             }
           : {}),
+        // B63: the server's wind rides once at the top level; B64: each
+        // player's item inventory is authoritative server state (the HUD
+        // renders item + items verbatim).
+        item: items.length > 0 ? items[0] : null,
+        items,
       };
     });
     return createMessage("turn:state", {
@@ -649,6 +717,10 @@ export class GameServer {
     this.result = null;
     this.combatants = new Map();
     this.damageDealt = new Map();
+    this.inventories = new Map();
+    for (const player of this.room.players) {
+      this._issueDefaultItems(player.id);
+    }
     for (const player of this.room.players) {
       const mobile = mobileByTypeId(player.typeId);
       this.room.setDelay(player.id, mobile.baseDelay);
@@ -679,11 +751,29 @@ export class GameServer {
       this.terrain.heights[launchCol] * cell - 12,
     );
 
+    // B64: resolve the selected item on this shot from the player's owned
+    // inventory; its structured effect (shared/items.js) modifies the shot.
+    const item =
+      message.itemId !== null && message.itemId !== undefined
+        ? this._ownedItem(clientId, message.itemId)
+        : null;
+    if (message.itemId !== null && message.itemId !== undefined && !item) {
+      throw new RangeError(
+        `server: player ${clientId} does not own item ${JSON.stringify(message.itemId)}`,
+      );
+    }
+    const itemEffect = item ? applyItem(item, createItemState()) : createItemState();
+
     // B62: the client's aim power is the UI 0..100 percent; the ballistics
     // integrator takes the native integer P. Convert through the B13 adapter
     // (nativePower(percent, forceMaxFor(typeId))) — never pass the percent
     // straight in as P (max reach ~120 px, far short of the ~650 px gap).
-    const power = nativePower(message.power, forceMaxFor(message.typeId));
+    // B64: a power-for-turn item effect scales the native P for this shot.
+    const basePower = nativePower(message.power, forceMaxFor(message.typeId));
+    const power =
+      itemEffect.powerBonusFraction > 0
+        ? Math.max(1, Math.round(basePower * (1 + itemEffect.powerBonusFraction)))
+        : basePower;
     const projectile = createProjectile({
       typeId: message.typeId,
       theta: message.angle,
@@ -743,6 +833,8 @@ export class GameServer {
       shot: message.shot,
       angle: message.angle,
       power: message.power,
+      itemId: message.itemId ?? null,
+      nativePower: power,
       launch: { x: launchX, y: launchY },
       landing: {
         x: landing.x,
@@ -769,12 +861,15 @@ export class GameServer {
         combatant.x - landing.x,
         combatant.y - landing.y,
       );
-      const amount = shotDamage(
+      let amount = shotDamage(
         message.typeId,
         message.shot,
         message.angle,
         distance,
       );
+      if (itemEffect.damageBonusFraction > 0) {
+        amount *= 1 + itemEffect.damageBonusFraction;
+      }
       if (amount <= 0) continue;
       const hpBefore = combatant.hp;
       const shieldBefore = combatant.shield;
@@ -802,9 +897,13 @@ export class GameServer {
       });
     }
 
-    // The shot costs the table's delay (shotCost): deduct it from the
-    // shooter's cell, saturating at 0 — never wrapping to 0xffffffff (B44).
-    this.room.applyShotDelay(clientId, message.typeId, message.shot);
+    // The shot costs the table's delay (shotCost) plus the used item's
+    // delay term (B64; the item's itemTerm joins the shot cost): deduct it
+    // from the shooter's cell, saturating at 0 — never wrapping to
+    // 0xffffffff (B44). The item is single-use and leaves the inventory.
+    const itemTerm = item ? itemDelayTerm(item) : 0;
+    this.room.applyShotDelay(clientId, message.typeId, message.shot, itemTerm);
+    if (item) this._consumeItem(clientId, item.id);
     this.advanceTurn();
     this.room.tick();
 
@@ -868,12 +967,14 @@ export class GameServer {
     this.clients.delete(clientId);
     if (slot === undefined) return [];
     this.room.leave(clientId);
+    this.inventories.delete(clientId);
     if (this.room.players.length === 0) {
       this.matchStarted = false;
       this.matchEnded = false;
       this.result = null;
       this.combatants.clear();
       this.damageDealt.clear();
+      this.inventories.clear();
     } else if (this.matchStarted) {
       this._syncCombatants();
     }
@@ -895,10 +996,15 @@ export class GameServer {
     if (!active || active.id !== clientId) return false;
     try {
       validateAim(message.typeId, message.shot, message.angle);
-      return true;
     } catch {
       return false;
     }
+    // B64: an item on the shot must be owned by this player (the server
+    // keeps the inventory; a forged itemId is refused like a forged shot).
+    if (message.itemId !== null && message.itemId !== undefined) {
+      if (!this._ownedItem(clientId, message.itemId)) return false;
+    }
+    return true;
   }
 
   /**

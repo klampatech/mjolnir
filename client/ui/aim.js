@@ -155,6 +155,7 @@ export function createAimWidget(options = {}) {
     shot = "S1",
     angle = 0,
     power = 60,
+    itemId = null,
     onAimChange = null,
     onFire = null,
     measure = null,
@@ -281,7 +282,7 @@ export function createAimWidget(options = {}) {
       shot,
       angle: currentAngle,
       power: currentPower,
-      itemId: null,
+      itemId,
     });
     if (typeof onFire === "function") onFire(message);
     return message;
@@ -321,6 +322,7 @@ export function createAimWidget(options = {}) {
     shot,
     angle,
     power,
+    itemId,
     clamp: clampBand,
     band,
     degenerate,
@@ -345,6 +347,7 @@ export function createAimWidget(options = {}) {
         "data-band-max": String(band.max),
         "data-angle": String(currentAngle),
         "data-power": String(currentPower),
+        "data-item-id": itemId === null || itemId === undefined ? "" : String(itemId),
         "data-in-band": String(!isFalseAngle(mobile, shot, currentAngle)),
         "data-penalty": penaltyFor(mobile, shot, currentAngle),
         "data-state": !isFalseAngle(mobile, shot, currentAngle) ? "in-band" : "out-of-band",

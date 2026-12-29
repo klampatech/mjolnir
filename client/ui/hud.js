@@ -180,13 +180,14 @@ export function createHud(state = {}, handlers = {}) {
     wind = { force: 0, angle: 0 },
     item = null,
     items = null,
+    itemId = null,
     forecast = null,
     players = [],
     activeSlot = null,
     turnOrder = null,
     source = "state",
   } = state;
-  const { onAimChange = null, onFire = null } = handlers;
+  const { onAimChange = null, onFire = null, onItemSelect = null } = handlers;
 
   const row = resolveMobile(mobile);
   const signedWind = signedWindForce(wind);
@@ -199,7 +200,7 @@ export function createHud(state = {}, handlers = {}) {
   // The component instances are created ONCE, at factory time, with the
   // state bound; render() only draws them. Re-rendering the same HUD
   // therefore reproduces the same id namespace — no duplicate ids.
-  const aim = createAimWidget({ mobile, shot, angle, power, onAimChange, onFire });
+  const aim = createAimWidget({ mobile, shot, angle, power, itemId, onAimChange, onFire });
   const windBar = createValueBar({ kind: "wind", value: signedWind });
   const hpBarComp = createValueBar({ kind: "hp", value: state.hp ?? row.hp, max: row.hp });
   const shieldBarComp = hasShield
@@ -631,7 +632,9 @@ export function createHud(state = {}, handlers = {}) {
       const itemBar = makeElement(target, "div", instance.id("itemBar"));
       setAttrs(itemBar, {
         "data-element": "itemBar",
+        "data-role": "item",
         "data-empty": String(item === null || item === undefined),
+        "data-item-id": item && item.id ? String(item.id) : "",
       });
       if (itemSlot) {
         itemBar.appendChild(itemSlot.render(doc));
@@ -660,7 +663,11 @@ export function createHud(state = {}, handlers = {}) {
             "div",
             instance.id(`itemSlotEntry${index}`),
           );
-          setAttrs(slotWrap, { "data-role": "item-slot", "data-filled": "true" });
+          setAttrs(slotWrap, {
+            "data-role": "item-slot",
+            "data-filled": "true",
+            "data-item-id": String(entry.id ?? entry.itemId ?? ""),
+          });
           const icon = makeElement(
             target,
             "span",
@@ -1086,11 +1093,14 @@ export function createHud(state = {}, handlers = {}) {
       slotItems.forEach((entry, index) => {
         const label = String(entry?.ourName ?? entry?.name ?? "Item");
         const btn = makeElement(target, "button", instance.id(`item-button-${index}`), label);
+        const entryId = String(entry?.id ?? entry?.itemId ?? "");
         setAttrs(btn, {
           type: "button",
           tabindex: "0",
           "data-role": "item-button",
           "data-item-index": String(index),
+          "data-item-id": entryId,
+          "data-selected": String(Boolean(itemId && entryId && itemId === entryId)),
         });
         setStyle(btn, "padding", "2px 8px");
         setStyle(btn, "borderWidth", "0px");
@@ -1098,6 +1108,14 @@ export function createHud(state = {}, handlers = {}) {
         setTokenStyle(btn, "backgroundColor", "ui.emberDeep");
         setTokenStyle(btn, "color", "design.sand");
         setStyle(btn, "fontSize", "10px");
+        const activateItem = (event) => {
+          if (event && typeof event.preventDefault === "function") event.preventDefault();
+          if (typeof onItemSelect === "function") onItemSelect(entry);
+        };
+        btn.addEventListener("click", activateItem);
+        btn.addEventListener("keydown", (event) => {
+          if (event && (event.key === "Enter" || event.key === " ")) activateItem(event);
+        });
         itemButtons.appendChild(btn);
       });
       powerPanel.appendChild(itemButtons);
