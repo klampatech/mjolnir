@@ -294,8 +294,8 @@ test("B67.1 real browser: no HUD text overlaps, every text is inside its panel, 
     assert.deepEqual(power.scaleSeparators, ["·", "·", "·", "·"], "four scale separators between the labels");
     assert.deepEqual(
       power.shotButtons.map((b) => b.text),
-      ["1", "2", "SS"],
-      "the shot buttons read 1, 2, SS",
+      ["1 · 250", "2 · 400", "SS · 800"],
+      "the shot buttons show their label and delay cost",
     );
     assert.ok(power.shotButtons.every((b) => b.inside), "shot buttons inside the panel");
     assert.ok(power.itemButtons.length >= 1, "the live item buttons render");
