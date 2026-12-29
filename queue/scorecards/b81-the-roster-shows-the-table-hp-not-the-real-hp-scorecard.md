@@ -16,9 +16,9 @@ verify, not proof. A row that names a tool is checked WITH that tool.
 | 5 | a test takes a hit and asserts the roster's rendered HP falls to the server's value | PASS | `tests/b81-roster-server-hp.test.mjs` B81.4 runs `tests/browser/b81_probe.py` in headless Chromium (fail-closed if Chromium cannot launch) with two live clients: slot 0 fires a real hit at (25°, 60%) that deals fractional damage to slot 1; both rosters' `data-hp` fall to the server's `hpAfter`, `data-hp-display`/`aria-label` show the whole number, the bar fraction and rendered fill width follow, and the delay follows the server. |
 | 6 | the gate is green | PASS | `./scripts/gate.sh` — GATE GREEN, 526/526 unit tests plus table invariants, spec layout, watchdog drift, law and syntax. |
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** #204
+**Merge sha:** 34e3afa8676dbdcca74496671821e2c45d48d783
+**Verdict:** ☑ closed
 
 ## Decisions taken
 
