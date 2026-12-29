@@ -19,9 +19,9 @@ verify, not proof. A row that names a tool is checked WITH that tool.
 | 8 | a test asserts that in a two-player duel the turn alternates unless the delay arithmetic says otherwise | PASS | PASS — test B79.1 and the updated B44 alternation test drive eight shots in a two-player duel (Sweep 480 base vs Bastion 520 base, S1 each); each shot raises the shooter's cell above the opponent's, so the active slot alternates 1,0,1,0,… and both cells stay valid and grow. |
 | 9 | the gate is green | PASS | PASS — `./scripts/gate.sh` — GATE GREEN at branch head: unit suite 510/510, table invariants 36/36, spec layout, watchdog drift, law, syntax. |
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/198
+**Merge sha:** `13609f883f97c2eaf5a7437b41824bd95041e75c`
+**Verdict:** ☑ closed — criteria 1–9 PASS; `./scripts/gate.sh` green at PR head `735d959141013c9812ac2ff7497acf1f89e48406` (510/510); merged with a merge commit.
 
 ## Decisions taken
 
