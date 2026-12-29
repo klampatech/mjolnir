@@ -250,6 +250,14 @@ def run_scenario(browser, url):
         page1.wait_for_timeout(300)
         title = title_metrics(page1, title_path)
 
+        # A player presses Play (the title waits for the player now), which
+        # brings up the ready room; then the room intents start the match.
+        page1.locator('[data-menu-item="play"]').click()
+        page1.wait_for_function(
+            "() => document.querySelector('[data-screen=\"readyRoom\"]') !== null",
+            timeout=15000,
+        )
+
         page2 = context.new_page()
         attach_events(page2, events)
         page2.goto(url, wait_until="load")
@@ -259,6 +267,11 @@ def run_scenario(browser, url):
                 "() => window.__mjolnir.shell.getState().players.length === 2",
                 timeout=15000,
             )
+        page2.locator('[data-menu-item="play"]').click()
+        page2.wait_for_function(
+            "() => document.querySelector('[data-screen=\"readyRoom\"]') !== null",
+            timeout=15000,
+        )
 
         send_intent(page1, "room:tankSelect", {"typeId": SLOT0_TANK})
         send_intent(page2, "room:tankSelect", {"typeId": SLOT1_TANK})

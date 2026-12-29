@@ -62,11 +62,11 @@ test("the room holds up to 8 players and refuses a ninth with a named error, unc
 // ---------------------------------------------------------------- 2. room features
 test("teams, tank select, team change, ready and item lock are room operations with effects", () => {
   const room = new Room();
-  const p1 = room.join({ id: "p1", team: "left" });
-  const p2 = room.join({ id: "p2", team: "right" });
-  assert.equal(p1.team, "left");
-  assert.equal(p2.team, "right");
-  assert.deepEqual(room.teams, { left: ["p1"], right: ["p2"] });
+  const p1 = room.join({ id: "p1", team: "cinder" });
+  const p2 = room.join({ id: "p2", team: "tide" });
+  assert.equal(p1.team, "cinder");
+  assert.equal(p2.team, "tide");
+  assert.deepEqual(room.teams, { cinder: ["p1"], tide: ["p2"] });
 
   // Tank select.
   room.selectTank("p1", 2);
@@ -76,12 +76,12 @@ test("teams, tank select, team change, ready and item lock are room operations w
   assert.throws(() => room.selectTank("p1", 99), RoomError);
 
   // Team change moves the player between team lists.
-  room.changeTeam("p1", "right");
-  assert.equal(room.player("p1").team, "right");
-  assert.deepEqual(room.teams.left, []);
-  assert.deepEqual([...room.teams.right].sort(), ["p1", "p2"]);
-  room.setTeam("p1", "left");
-  assert.deepEqual(room.teams, { left: ["p1"], right: ["p2"] });
+  room.changeTeam("p1", "tide");
+  assert.equal(room.player("p1").team, "tide");
+  assert.deepEqual(room.teams.cinder, []);
+  assert.deepEqual([...room.teams.tide].sort(), ["p1", "p2"]);
+  room.setTeam("p1", "cinder");
+  assert.deepEqual(room.teams, { cinder: ["p1"], tide: ["p2"] });
 
   // Ready is per-player and independently settable.
   assert.equal(room.player("p1").ready, false);
@@ -332,4 +332,33 @@ test("the pending-shot preview only applies when the room exists and both guarde
   room.tick();
   assert.deepEqual(room.order, [0, 1], "guards on => preview places pending shot first");
   assert.deepEqual(room.delays, [500, 300], "delay values restored after preview tick");
+});
+
+test("a player who leaves is released, and the room can be ready again", () => {
+  // A disconnected player used to stay in the room forever: the socket was
+  // dropped but the player record stayed, so the room could never be
+  // "everyone ready" and no match could ever start.
+  const room = new Room();
+  room.join({ id: "p1" });
+  room.join({ id: "p2" });
+  room.join({ id: "p3" });
+  room.setReady("p1", true);
+  assert.equal(room.ready, false, "not everyone is ready yet");
+
+  const gone = room.leave("p2");
+  assert.equal(gone.id, "p2");
+  assert.equal(room.players.length, 2, "the departed player is out of the roster");
+  assert.deepEqual(room.teams.cinder, ["p1", "p3"], "the departed player is out of the team");
+  assert.deepEqual(room.order, [0, 1], "the turn order is re-indexed");
+  assert.deepEqual(
+    room.players.map((p) => p.slot),
+    [0, 1],
+    "the slots above the gap move down one",
+  );
+
+  room.setReady("p1", true);
+  room.setReady("p3", true);
+  assert.equal(room.ready, true, "the room can be ready again after a departure");
+
+  assert.equal(room.leave("nobody"), null, "leaving is a no-op for a stranger");
 });

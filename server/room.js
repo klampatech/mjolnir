@@ -22,7 +22,7 @@ import {
 } from "../shared/turn.js";
 
 export const MAX_PLAYERS = 8;
-export const TEAMS = Object.freeze(["left", "right"]);
+export const TEAMS = Object.freeze(["cinder", "tide"]);
 
 /** Named room error (capacity, duplicate, bad team/tank, unknown player). */
 export class RoomError extends Error {
@@ -47,7 +47,7 @@ export class Room {
     this.id = id;
     this.turnLimit = turnLimit;
     this.players = [];
-    this.teams = { left: [], right: [] };
+    this.teams = { cinder: [], tide: [] };
     this.order = []; // player slot numbers
     this.delays = []; // per-slot accumulated delay cells (B11)
     this.itemLocked = false;
@@ -72,7 +72,7 @@ export class Room {
       id: this.id,
       turnLimit: this.turnLimit,
       players: this.players.map((p) => ({ ...p })),
-      teams: { left: [...this.teams.left], right: [...this.teams.right] },
+      teams: { cinder: [...this.teams.cinder], tide: [...this.teams.tide] },
       order: [...this.order],
       delays: [...this.delays],
       itemLocked: this.itemLocked,
@@ -95,7 +95,7 @@ export class Room {
     const {
       id,
       displayName = id,
-      team = "left",
+      team = "cinder",
       typeId = 0,
     } = options;
     if (this.players.length >= MAX_PLAYERS) {
@@ -130,6 +130,32 @@ export class Room {
     this.order.push(slot);
     this.delays[slot] = 0;
     return player;
+  }
+
+  /**
+   * Remove a player from the room.
+   *
+   * A player who disconnects used to stay in the room FOREVER: the socket
+   * was dropped but the player record stayed, so the room could never be
+   * "everyone ready" again and no match could ever start.
+   *
+   * Slots are the players' index, so removing one re-indexes the players
+   * above the gap and the turn order and the delay cells with them.
+   */
+  leave(playerId) {
+    const index = this.players.findIndex((p) => p.id === playerId);
+    if (index < 0) return null;
+    const [gone] = this.players.splice(index, 1);
+    this.teams[gone.team] = this.teams[gone.team].filter((id) => id !== playerId);
+    for (let i = index; i < this.players.length; i += 1) {
+      this.players[i].slot = i;
+    }
+    this.order = this.order
+      .filter((slot) => slot !== gone.slot)
+      .map((slot) => (slot > gone.slot ? slot - 1 : slot));
+    this.delays.splice(gone.slot, 1);
+    this.ready = this.players.length > 0 && this.players.every((p) => p.ready);
+    return gone;
   }
 
   player(playerId) {

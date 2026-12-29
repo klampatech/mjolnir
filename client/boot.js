@@ -49,30 +49,52 @@ export async function boot(options = {}) {
   // was never on the page.
   const flow = createScreenFlow();
 
+  // Every flow change repaints the page.
+  //
+  // Without this the title screen's PLAY button moved the flow to
+  // "loading" and NOTHING changed on the page: the screen was only ever
+  // re-mounted when the SERVER sent a message, so a click looked dead.
+  // The flow moves; the page must follow it.
+  function navigate(change) {
+    change();
+    reconcile();
+    return requestSync();
+  }
+
   const handlers = {
-    onPlay: () => flow.go("loading"),
-    onStore: () => flow.go("store"),
-    onSettings: () => flow.go("settings"),
-    onHelp: () => flow.go("help"),
-    onOpenHelp: () => flow.openOverlay("help"),
-    onOpenChat: () => flow.openOverlay("chat"),
-    onOpenSpectator: () => flow.openOverlay("spectator"),
-    onPause: () => flow.openOverlay("pause"),
-    onResume: () => flow.closeOverlay(),
-    onDismiss: () => flow.closeOverlay(),
-    onClose: () => flow.closeOverlay(),
-    onCancel: () => flow.closeOverlay(),
-    onBack: () => (flow.overlay ? flow.closeOverlay() : flow.go("title")),
-    onJoin: () => flow.go("readyRoom"),
-    onCreate: () => flow.go("readyRoom"),
-    onLeave: () => flow.go("roomList"),
-    onPlayAgain: () => flow.go("title"),
+    onPlay: () => navigate(() => flow.go("loading")),
+    onStore: () => navigate(() => flow.go("store")),
+    onSettings: () => navigate(() => flow.go("settings")),
+    onHelp: () => navigate(() => flow.go("help")),
+    onOpenHelp: () => navigate(() => flow.openOverlay("help")),
+    onOpenChat: () => navigate(() => flow.openOverlay("chat")),
+    onOpenSpectator: () => navigate(() => flow.openOverlay("spectator")),
+    onPause: () => navigate(() => flow.openOverlay("pause")),
+    onResume: () => navigate(() => flow.closeOverlay()),
+    onDismiss: () => navigate(() => flow.closeOverlay()),
+    onClose: () => navigate(() => flow.closeOverlay()),
+    onCancel: () => navigate(() => flow.closeOverlay()),
+    onBack: () =>
+      navigate(() => (flow.overlay ? flow.closeOverlay() : flow.go("title"))),
+    onJoin: () => navigate(() => flow.go("readyRoom")),
+    onCreate: () => navigate(() => flow.go("readyRoom")),
+    onLeave: () => navigate(() => flow.go("roomList")),
+    onPlayAgain: () => navigate(() => flow.go("title")),
     onCredits: () => {},
     onSignIn: () => {},
     onSend: () => {},
     onChange: () => {},
     onChannelChange: () => {},
     onEquip: () => {},
+    // The room screen's buttons emit PROTOCOL MESSAGES ("room:ready",
+    // "room:team"); they go to the server, never to the client state.
+    onIntent: (message) => {
+      try {
+        net.sendIntent(message);
+      } catch (err) {
+        if (globalThis) globalThis.__mjolnirIntentError = String(err?.message ?? err);
+      }
+    },
   };
 
   const mounted = { screen: null, overlay: null };
@@ -165,6 +187,26 @@ export async function boot(options = {}) {
     },
   };
 
+  /**
+   * The room's state as the screens read it: the players with the names
+   * the room screen shows, and the local player's slot. Every number of
+   * it comes from the server's "turn:state" — the client computes none.
+   */
+  function roomStateFor(shellState) {
+    const players = (shellState.players ?? []).map((player) => ({
+      ...player,
+      name: player.displayName ?? player.name ?? "?",
+    }));
+    const localSlot = players.findIndex(
+      (player) => player.displayName === displayName,
+    );
+    return {
+      ...shellState,
+      players,
+      localSlot: localSlot >= 0 ? localSlot : 0,
+    };
+  }
+
   async function mountInto(containerId, id, state, extra = {}) {
     const container =
       id === "battle" && battleOverlay
@@ -174,7 +216,15 @@ export async function boot(options = {}) {
           : null;
     if (!container || !id) return;
     try {
-      const screen = await instantiateScreen(id, { state, flow, shell, ...handlers, ...extra });
+      const screen = await instantiateScreen(id, {
+        state,
+        roomState: roomStateFor(shell.getState()),
+        handlers,
+        flow,
+        shell,
+        ...handlers,
+        ...extra,
+      });
       const element = screen.render(doc);
       if (id === "battle" && element?.style) {
         element.style.position = "absolute";
@@ -187,6 +237,26 @@ export async function boot(options = {}) {
       // A screen that cannot be built must not take the page down with it.
       container.replaceChildren();
       if (globalThis) globalThis.__mjolnirScreenError = String(err?.message ?? err);
+    }
+  }
+
+  /**
+   * Move the flow as far as the server's news allows.
+   *
+   * The title screen waits for the player: the client joins the room the
+   * moment the socket opens, so the room's state is already known when
+   * PLAY is pressed, and a flow that followed the messages alone would
+   * walk past the title screen before the player ever saw it.
+   */
+  function reconcile() {
+    const screen = flow.screen;
+    if (screen === "title") return;
+    if (screen === "loading" && roomKnown) {
+      advanceTo("readyRoom");
+      return;
+    }
+    if (screen === "readyRoom" && matchStarted) {
+      advanceTo("battle");
     }
   }
 
@@ -223,13 +293,25 @@ export async function boot(options = {}) {
     return syncChain;
   }
 
-  // The server drives the flow: joining the room, reading up, and the turn
-  // order are the three moments a player passes through.
+  // The server drives the flow, by the messages it ACTUALLY sends.
+  //
+  // The client sends intent (room:join, room:ready) and the server answers
+  // with STATE: "turn:state" carries the room's players, teams, ready flags
+  // and the turn order, and "turn:order" means the match is running. The
+  // client never receives "room:join" or "room:ready" back — those are
+  // client->server types, and the client's guard rightly rejects a server
+  // that sends one.
   const FLOW_BY_MESSAGE = {
-    "room:join": "roomList",
-    "room:ready": "readyRoom",
+    "turn:state": "readyRoom",
     "turn:order": "battle",
   };
+
+  // What the server has told us. The client joins the room as soon as the
+  // socket opens, so the room's state arrives BEFORE the player has
+  // pressed PLAY — the flow must not move on that alone, or the title
+  // screen is skipped and the player never sees it.
+  let roomKnown = false;
+  let matchStarted = false;
 
   /** The shortest path between two screens, over the flow's own edges. */
   function pathBetween(from, to) {
@@ -260,6 +342,7 @@ export async function boot(options = {}) {
     for (const step of path.slice(1)) flow.go(step);
     return true;
   }
+
 
   const messages = [];
   let lastRendered = null;
@@ -294,8 +377,9 @@ export async function boot(options = {}) {
         messages.push(message);
         shell.receive(message);
         publishConnection();
-        const target = FLOW_BY_MESSAGE[message?.type];
-        if (target) advanceTo(target);
+        if (message?.type === "turn:state") roomKnown = true;
+        if (message?.type === "turn:order") matchStarted = true;
+        reconcile();
         requestSync();
         draw();
       },

@@ -318,16 +318,20 @@ test("B43: a human can take a turn in headless Chromium (title, HUD on the frame
 
       // HP after the shot is the server-authoritative row for the new active
       // player; the client neither invented damage nor changed HP locally.
-      const serverState = gameServer.game.stateMessage();
-      const activeAfter = serverState.players.find(
-        (p) => p.slot === serverState.activeSlot,
+      // (The probe closes its browser before returning, and the server now
+      // releases closed sockets from the room, so the player's typeId comes
+      // from the last turn:state the client held; the post-shot activeSlot
+      // is the server's.)
+      assert.equal(report.after.activeSlot, 0, "the server's post-shot active slot is slot 0");
+      const activeAfter = report.last_state.players.find(
+        (p) => p.slot === report.after.activeSlot,
       );
       assert.ok(activeAfter, "server names the post-shot active player");
       const rowAfter = mobileByTypeId[activeAfter.typeId];
       assert.equal(report.hud_after.hp, String(activeAfter.hp ?? rowAfter.hp));
       assert.equal(report.hud_after.hpMax, String(rowAfter.hp));
       for (const row of report.hud_after.roster) {
-        const player = serverState.players.find((p) => String(p.slot) === row.slot);
+        const player = report.last_state.players.find((p) => String(p.slot) === row.slot);
         assert.ok(player);
         assert.equal(row.hp, String(player.hp ?? mobileByTypeId[player.typeId].hp));
       }
