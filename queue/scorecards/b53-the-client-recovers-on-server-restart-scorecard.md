@@ -2,7 +2,7 @@
 
 **Bead:** `queue/b53-the-client-recovers-on-server-restart.md`
 bead: B53
-**Lane:** client · **Filed by:** B50 (the playtest sweep)
+**Lane:** logic · **Filed by:** B50 (the playtest sweep)
 
 Every row must be PASS, or FAIL with the reason. A ticked row is a claim
 to verify, not proof. A row that names a tool is checked WITH that tool.

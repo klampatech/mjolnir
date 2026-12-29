@@ -1,6 +1,6 @@
 # B52 — the exit closes the tab
 
-**Lane:** client · **Tier:** 2 · **Depends on:** B40 (complete UI)
+**Lane:** art · **Tier:** 2 · **Depends on:** B40 (complete UI)
 **Scorecard:** `queue/scorecards/b52-the-exit-closes-the-tab-scorecard.md`
 **Filed by:** B50 (the playtest sweep) — a genuine gap found by the sweep.
 
