@@ -24,3 +24,8 @@ refs/
 *.dat
 *.gme
 *.xfs
+
+# Playtest evidence — screenshots are evidence, not assets; committed only
+# when Kyle asks (B48). scripts/playtest.sh writes them here and never
+# commits them.
+docs/playtest/
