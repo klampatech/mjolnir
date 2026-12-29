@@ -58,11 +58,14 @@ import {
 import {
   DAMAGE_CONSTANTS,
   applyDamage,
+  canFireShotWithSuperShotLock,
   createCombatant,
   isAlive,
   isOutOfWorld,
   killByFall,
   shotDamage,
+  spendOwnTurnForSuperShotLock,
+  superShotLockAfterFiring,
   winnerOf,
 } from "../shared/damage.js";
 import {
@@ -499,6 +502,8 @@ export class GameServer {
     this.inventories = new Map();
     // B71: player id -> remaining stamina for the match.
     this.stamina = new Map();
+    // B85: player id -> remaining own-turn lock on the super shot (SS).
+    this.superShotLocks = new Map();
   }
 
   /** B64: a fresh list of the default match item ids for a player. */
@@ -519,6 +524,15 @@ export class GameServer {
     if (index < 0) return false;
     ids.splice(index, 1);
     return true;
+  }
+
+  /** B85: one of a player's OWN turns passed — count the SS lock down. */
+  _spendOwnTurnLock(playerId) {
+    const remaining = this.superShotLocks.get(playerId) ?? 0;
+    if (remaining <= 0) return 0;
+    const next = spendOwnTurnForSuperShotLock(remaining);
+    this.superShotLocks.set(playerId, next);
+    return next;
   }
 
   /** B64: does this player own the item id? Returns the resolved catalogue row or null. */
@@ -785,6 +799,10 @@ export class GameServer {
     const result = this.room.tick();
     if (result.turnExpired === true && result.windowTick >= TURN_WINDOW_TICKS) {
       const expiredSlot = this.room.expireTurn();
+      // B85: the expired turn is one of the retiring player's own turns, so
+      // a locked super shot counts down even when the turn passes by timeout.
+      const expiredPlayer = this.room.players.find((p) => p.slot === expiredSlot);
+      if (expiredPlayer) this._spendOwnTurnLock(expiredPlayer.id);
       this.advanceTurn();
       return {
         ...result,
@@ -821,6 +839,9 @@ export class GameServer {
             ? Math.floor(cell / 10)
             : 0;
         })(),
+        // B85: the super-shot lock is broadcast to both clients on every
+        // player row (0 = unlocked; 1..4 = that many own turns left).
+        ssLock: this.superShotLocks.get(player.id) ?? 0,
         ...(combatant
           ? {
               hp: combatant.hp,
@@ -887,6 +908,7 @@ export class GameServer {
     this.combatants = new Map();
     this.damageDealt = new Map();
     this.inventories = new Map();
+    this.superShotLocks = new Map();
     for (const player of this.room.players) {
       this._issueDefaultItems(player.id);
     }
@@ -1140,6 +1162,13 @@ export class GameServer {
     const seconds = Math.floor(this.room.windowTick / TICK_HZ);
     this.room.applyShotDelay(clientId, message.typeId, message.shot, itemTerm, seconds);
     if (item) this._consumeItem(clientId, item.id);
+    // B85: firing the SS arms the lock for the shooter's next 4 own turns;
+    // any other own shot counts one locked own turn down.
+    if (message.shot === "SS") {
+      this.superShotLocks.set(clientId, superShotLockAfterFiring());
+    } else {
+      this._spendOwnTurnLock(clientId);
+    }
     this.advanceTurn();
     this.room.tick();
 
@@ -1204,6 +1233,7 @@ export class GameServer {
     this.room.leave(clientId);
     this.inventories.delete(clientId);
     this.stamina.delete(clientId);
+    this.superShotLocks.delete(clientId);
     if (this.room.players.length === 0) {
       this.matchStarted = false;
       this.matchEnded = false;
@@ -1212,6 +1242,7 @@ export class GameServer {
       this.damageDealt.clear();
       this.inventories.clear();
       this.stamina.clear();
+      this.superShotLocks.clear();
       this.weather = null;
       this.weatherRng = null;
     } else if (this.matchStarted) {
@@ -1236,6 +1267,16 @@ export class GameServer {
     try {
       validateAim(message.typeId, message.shot, message.angle);
     } catch {
+      return false;
+    }
+    // B85: the super shot is locked for the shooter's next 4 own turns after
+    // an SS shot; S1/S2 (and items, movement) remain available.
+    if (
+      !canFireShotWithSuperShotLock(
+        this.superShotLocks.get(clientId) ?? 0,
+        message.shot,
+      )
+    ) {
       return false;
     }
     // B64: an item on the shot must be owned by this player (the server

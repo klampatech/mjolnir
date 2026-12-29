@@ -11,8 +11,8 @@ spec does not state the rule, so no expected value is invented for it.
 ## Summary
 
 - cells: **1880**
-- PASS: **1719**
-- VIOLATION: **123**
+- PASS: **1720**
+- VIOLATION: **122**
 - NOT ESTABLISHED: **38**
 
 ### Violations, grouped by the spec row they contradict
@@ -22,7 +22,6 @@ spec does not state the rule, so no expected value is invented for it.
 | spec.md §2 row 1 | Delay = `base + seconds × perSecond + shotCost + itemTerm` | 96 | expected 800; observed 8000 |
 | spec.md §2 row 8 | `itemTerm` comes from the carried item's delay value | 12 | expected 1370; observed 13700 |
 | spec.md §4 row 6 | Two mobiles have gravity 90 | 1 | the transcribed table gives a different number of gravity-90 mobiles than the spec row states |
-| spec.md §6 row 3 | The super shot has a lock after use | 1 | no super-shot lock state and no release rule exist in shared/; the spec states a lock over the shooter's next 4 own turns |
 | spec.md §8.2 row 1 | Three hazard types, eight spawn slots each | 1 | the three stage hazard types live in the table only; no module in shared/ exposes a hazard model |
 | spec.md §8.2 row 3 | Eight boolean stage toggles: Force, Gust, Electric, Wind, Return, Heal, Fog, Version | 1 | the eight stage feature toggles live in the table only; no module in shared/ exposes them |
 | spec.md §9 row 7 | Each side has 8 spawn slots, each with `x_min`, `x_max`, `y` | 11 | expected every placement's y equals its slot's y; observed a placement's y does not match its slot's y — the slot table's y was not regenerated for the generated profile |
@@ -2004,13 +2003,13 @@ spec does not state the rule, so no expected value is invented for it.
 
 ## Shot types
 
-3 cell(s) — 2 PASS, 1 VIOLATION, 0 NOT ESTABLISHED.
+3 cell(s) — 3 PASS, 0 VIOLATION, 0 NOT ESTABLISHED.
 
 | cell | spec row | expected | observed | verdict |
 |---|---|---|---|---|
 | there are three shot types | spec.md §6 row 1 | 3 (S1, S2, SS) | 3 (S1, S2, SS) | PASS |
 | 16 mobiles × 3 shot types carry a clamp and a band | spec.md §3 row 2 | 48 clamps and 48 bands | 48 clamps and 48 bands | PASS |
-| the super shot locks for the shooter's next 4 own turns | spec.md §6 row 3 | a super-shot lock over the shooter's next 4 own turns | no super-shot lock exists in shared/ (no lock state, no lock release rule) | VIOLATION |
+| the super shot locks for the shooter's next 4 own turns | spec.md §6 row 3 | a super-shot lock over the shooter's next 4 own turns | a super-shot lock is exported | PASS |
 
 ---
 

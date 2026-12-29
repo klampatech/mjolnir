@@ -57,6 +57,11 @@ export const DAMAGE_CONSTANTS = Object.freeze({
     damageNumber: 0,
   }),
   deathThreshold: 0,
+  // B85: spec.md §6 row 3 (port, adaptation; unknowns.md U7) — after the
+  // super shot is fired it is locked for the shooter's next 4 own turns.
+  superShotLock: Object.freeze({
+    ownTurns: 4,
+  }),
   suddenDeath: Object.freeze({
     turnLimit: 28,
     damagePerTurn: 45,
@@ -330,6 +335,54 @@ export function killByFall(combatant) {
 /** Alias of killByFall for callers of the old fall entry point. */
 export function applyFallDamage(combatant) {
   return killByFall(combatant);
+}
+
+// ── B85: the super-shot lock (spec.md §6 row 3, port/adaptation) ──────────
+
+/** How many of the shooter's own turns the super shot stays locked. */
+export const SUPER_SHOT_LOCK_OWN_TURNS = DAMAGE_CONSTANTS.superShotLock.ownTurns;
+
+/** The locked shot type: the super shot. */
+export const SUPER_SHOT_LOCK_SHOT = "SS";
+
+function assertLockRemaining(remaining) {
+  if (
+    typeof remaining !== "number" ||
+    !Number.isInteger(remaining) ||
+    remaining < 0
+  ) {
+    throw new RangeError(
+      `damage: super-shot lock remaining turns must be a non-negative integer (got ${JSON.stringify(remaining)})`,
+    );
+  }
+}
+
+/** The remaining own-turn lock after firing an SS: the spec's four turns. */
+export function superShotLockAfterFiring() {
+  return SUPER_SHOT_LOCK_OWN_TURNS;
+}
+
+/** Is the super shot locked at this remaining-own-turn count? */
+export function isSuperShotLocked(remaining = 0) {
+  assertLockRemaining(remaining);
+  return remaining > 0;
+}
+
+/** One of the shooter's OWN turns has passed; count the lock down by one. */
+export function spendOwnTurnForSuperShotLock(remaining = 0) {
+  assertLockRemaining(remaining);
+  return Math.max(0, remaining - 1);
+}
+
+/**
+ * May this shot be fired while the super shot is locked?
+ * Only the super shot is locked; S1 and S2 remain available, so the locked
+ * player can still fire normally (and use an item, move and be hit).
+ */
+export function canFireShotWithSuperShotLock(remaining = 0, shot) {
+  assertLockRemaining(remaining);
+  if (shot === SUPER_SHOT_LOCK_SHOT) return !isSuperShotLocked(remaining);
+  return true;
 }
 
 /** Does sudden death begin at this turn number with both sides still alive? */
