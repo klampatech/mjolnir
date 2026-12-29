@@ -36,25 +36,26 @@ test("delay equals baseDelay + seconds * perSecond + shotCost + itemTerm for all
   for (const mobile of diskMobiles) {
     for (const shot of SHOTS) {
       const zero = delay(mobile.typeId, shot);
+      // B79: the stored delay is 10 x the table's displayed preset.
       assert.equal(
         zero,
-        mobile.presets[shot],
-        `typeId ${mobile.typeId} ${shot}: delay() ${zero} != preset ${mobile.presets[shot]}`,
+        10 * mobile.presets[shot],
+        `typeId ${mobile.typeId} ${shot}: delay() ${zero} != 10 x preset ${10 * mobile.presets[shot]}`,
       );
       // Reproducible by hand from baseDelay and shotCost.
       assert.equal(
         zero,
-        mobile.baseDelay + mobile.shotCost[shot],
-        `typeId ${mobile.typeId} ${shot}: preset != baseDelay + shotCost`,
+        10 * (mobile.baseDelay + mobile.shotCost[shot]),
+        `typeId ${mobile.typeId} ${shot}: preset != 10 x (baseDelay + shotCost)`,
       );
-      // The seconds and itemTerm terms are additive and explicit.
+      // The seconds and itemTerm terms are additive and explicit, at x10.
       assert.equal(
         delay(mobile.typeId, shot, 3, 0),
-        mobile.baseDelay + 3 * mobile.perSecond + mobile.shotCost[shot],
+        10 * (mobile.baseDelay + 3 * mobile.perSecond + mobile.shotCost[shot]),
       );
       assert.equal(
         delay(mobile.typeId, shot, 3, 600),
-        mobile.baseDelay + 3 * mobile.perSecond + mobile.shotCost[shot] + 600,
+        10 * (mobile.baseDelay + 3 * mobile.perSecond + mobile.shotCost[shot] + 600),
       );
     }
   }
@@ -69,9 +70,9 @@ test("one second of wait adds 10 for all mobiles and 12 for Carapace (typeId 11)
         mobiles.find((m) => m.typeId === 11).ourName,
         "Carapace",
       );
-      assert.equal(wait, 12, "Carapace typeId 11 must add 12 per second");
+      assert.equal(wait, 120, "Carapace typeId 11 must add 12 (x10) per second");
     } else {
-      assert.equal(wait, 10, `typeId ${mobile.typeId} must add 10 per second`);
+      assert.equal(wait, 100, `typeId ${mobile.typeId} must add 10 (x10) per second`);
     }
   }
   // Every non-Carapace mobile's table perSecond is 10.
@@ -101,8 +102,8 @@ test("shot costs are the table's: S1 flat 250, S2 in 300/340/400/440, SS 800 or 
     // The formula's shotCost term is exactly the table's shotCost.
     for (const shot of SHOTS) {
       assert.equal(
-        delay(mobile.typeId, shot) - mobile.baseDelay,
-        mobile.shotCost[shot],
+        delay(mobile.typeId, shot) - 10 * mobile.baseDelay,
+        10 * mobile.shotCost[shot],
       );
     }
   }

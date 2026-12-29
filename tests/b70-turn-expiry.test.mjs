@@ -192,8 +192,8 @@ test("B70.3 the timeout cost is spec U6's consumed sentinel, with no additive de
   const state = result.messages.find((m) => m.type === "turn:state");
   assert.equal(
     state.players.find((p) => p.slot === result.expiredSlot).delay,
-    delaysBefore[result.expiredSlot],
-    "the HUD-visible numeric delay is unchanged",
+    Math.floor(delaysBefore[result.expiredSlot] / 10),
+    "the HUD-visible numeric delay is unchanged (displayed /10)",
   );
 
   // The spec's own U6 row is the provenance of this cost.

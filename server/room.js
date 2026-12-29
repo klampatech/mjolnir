@@ -13,10 +13,10 @@
 import { mobiles } from "../shared/data.js";
 import {
   CONSUMED_DELAY,
+  addDelay,
   consumeTurn,
-  deductDelay,
+  delayIncrement,
   isValidDelayCell,
-  shotDelayCost,
 } from "../shared/delay.js";
 import {
   MATCH_TURN_LIMIT,
@@ -260,7 +260,7 @@ export class Room {
    * more than the player carries leaves the delay at 0 rather than wrapping
    * to 0xffffffff. The shot also consumes the shooter's turn for this round.
    */
-  applyShotDelay(playerId, typeId, shot, itemTerm = 0) {
+  applyShotDelay(playerId, typeId, shot, itemTerm = 0, seconds = 0) {
     const player = this.player(playerId);
     if (!Number.isInteger(itemTerm) || itemTerm < 0) {
       throw new RoomError(
@@ -268,8 +268,16 @@ export class Room {
         "INVALID_ITEM_TERM",
       );
     }
-    const cost = shotDelayCost(typeId, shot) + itemTerm;
-    const next = deductDelay(this.delays, player.slot, cost);
+    if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds < 0) {
+      throw new RoomError(
+        `room: seconds must be a finite non-negative number (got ${JSON.stringify(seconds)})`,
+        "INVALID_SECONDS",
+      );
+    }
+    // B79: firing ADDS the shot's cost (incl. the whole-second timer term and
+    // itemTerm, at the x10 stored scale) to the shooter's accumulated delay.
+    const increment = delayIncrement(typeId, shot, seconds, itemTerm);
+    const next = addDelay(this.delays, player.slot, increment);
     this.consumed[player.slot] = true;
     this._resetRoundIfComplete();
     return next;

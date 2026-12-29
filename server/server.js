@@ -813,7 +813,12 @@ export class GameServer {
       const items = this._inventoryItems(player.id);
       return {
         ...player,
-        delay: this.room.delays[player.slot] ?? 0,
+        delay: (() => {
+          const cell = this.room.delays[player.slot];
+          return Number.isInteger(cell) && cell !== 0xffffffff
+            ? Math.floor(cell / 10)
+            : 0;
+        })(),
         ...(combatant
           ? {
               hp: combatant.hp,
@@ -886,7 +891,8 @@ export class GameServer {
     this.stamina = new Map();
     for (const player of this.room.players) {
       const mobile = mobileByTypeId(player.typeId);
-      this.room.setDelay(player.id, mobile.baseDelay);
+      // B79: the stored delay cell is 10 x the displayed delay (spec.md §2).
+      this.room.setDelay(player.id, mobile.baseDelay * 10);
       this.stamina.set(player.id, staminaBudgetFor(player.typeId));
     }
     this._syncCombatants();
@@ -1068,7 +1074,10 @@ export class GameServer {
     // from the shooter's cell, saturating at 0 — never wrapping to
     // 0xffffffff (B44). The item is single-use and leaves the inventory.
     const itemTerm = item ? itemDelayTerm(item) : 0;
-    this.room.applyShotDelay(clientId, message.typeId, message.shot, itemTerm);
+    // B79: the spec's timer term is ((400 - timer) / 20) whole seconds spent
+    // this turn; room.windowTick counts elapsed ticks at TICK_HZ.
+    const seconds = Math.floor(this.room.windowTick / TICK_HZ);
+    this.room.applyShotDelay(clientId, message.typeId, message.shot, itemTerm, seconds);
     if (item) this._consumeItem(clientId, item.id);
     this.advanceTurn();
     this.room.tick();

@@ -15,7 +15,7 @@ import { GameServer, createHostServer } from "../server/server.js";
 import { createMessage } from "../shared/protocol.js";
 import { createHud } from "../client/ui/hud.js";
 import { applyServerMessage, createShellState } from "../client/app.js";
-import { shotDelayCost } from "../shared/delay.js";
+import { DELAY_SCALE, shotDelayCost } from "../shared/delay.js";
 import { getItem, itemDelayTerm } from "../shared/items.js";
 import {
   createProjectile,
@@ -263,11 +263,12 @@ test("B64.2 using an item on a shot sends it in the intent and the server applie
     "the item's power bonus changed the shot's landing",
   );
 
-  // Delay: the item's table delay term joined the shot cost in the
-  // saturating deduction from the shooter's cell.
-  const expectedDelay = Math.max(0, delayBefore - (shotDelayCost(5, "S1") + itemDelayTerm(item)));
-  assert.equal(expectedDelay, 80);
-  assert.equal(game.room.delays[1], expectedDelay, "item delay term deducted with shot cost");
+  // B79: delay is ADDED (x10 stored scale), with the item's table delay term
+  // joining the shot cost.
+  const expectedDelta = DELAY_SCALE * (shotDelayCost(5, "S1") + itemDelayTerm(item));
+  const expectedStored = delayBefore + expectedDelta;
+  assert.equal(expectedDelta, 4000);
+  assert.equal(game.room.delays[1], expectedStored, "item delay term added with shot cost");
 
   // The item is consumed: the post-shot authoritative state no longer has
   // it in the shooter's inventory, while the other player keeps theirs.
@@ -275,7 +276,7 @@ test("B64.2 using an item on a shot sends it in the intent and the server applie
   const shooter = afterState.players.find((p) => p.slot === 1);
   assert.deepEqual(shooter.items, [], "the used item left the shooter's inventory");
   assert.equal(shooter.item, null, "the shooter has no carried item after use");
-  assert.equal(shooter.delay, expectedDelay, "turn:state carries the reduced delay");
+  assert.equal(shooter.delay, Math.floor(expectedStored / 10), "turn:state carries the displayed delay");
   const other = afterState.players.find((p) => p.slot === 0);
   assert.equal(other.items.length, 1, "the other player's item is untouched");
 
@@ -488,12 +489,10 @@ test("B64.3 a real browser: the live HUD renders the item, the mounted item butt
     const afterState = report.after.state;
     const shooter = afterState.players.find((p) => p.slot === 1);
     const beforeShooter = beforeState.players.find((p) => p.slot === 1);
-    const expectedDelay = Math.max(
-      0,
-      beforeShooter.delay - (shotDelayCost(5, "S1") + itemDelayTerm(item)),
-    );
-    assert.equal(expectedDelay, 80);
-    assert.equal(shooter.delay, expectedDelay, "the server applied the item delay term");
+    const expectedDelay =
+      beforeShooter.delay + shotDelayCost(5, "S1") + itemDelayTerm(item);
+    assert.equal(expectedDelay, 880);
+    assert.equal(shooter.delay, expectedDelay, "the server applied the item delay term upward");
     assert.deepEqual(shooter.items, [], "the item was consumed on use");
     assert.equal(shooter.item, null);
     assert.equal(afterState.players.find((p) => p.slot === 0).items.length, 1);
