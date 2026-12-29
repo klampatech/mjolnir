@@ -280,6 +280,12 @@ export async function boot(options = {}) {
       if (canvas && canvas.style) {
         canvas.style.display = flowState.screen === "battle" ? "block" : "none";
       }
+      // The battle screen lives in the overlay ON the canvas, so the screen
+      // that was in the room mount (the ready room) must be taken down —
+      // otherwise the player sees the waiting room UNDER the battle.
+      if (flowState.screen === "battle" && doc?.getElementById) {
+        doc.getElementById("room-mount")?.replaceChildren();
+      }
     }
     // The battle HUD re-renders from the server state on every server
     // message (turn, delay, HP, roster), not only when the screen changes.
