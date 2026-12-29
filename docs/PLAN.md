@@ -593,6 +593,31 @@ the shooter falls down the ascending order and a duel alternates;
 records the base reconciliation (table `baseDelay` 480-550, presets displayed,
 cell stored x10). Proved by `tests/b79-firing-charges-the-shooters-delay.test.mjs`.
 
+**B80 (the shot-type buttons do nothing) is closed** (2026-12-29): the battle
+HUD's shot-type buttons are wired — clicking or keyboard-activating S1/S2/SS
+calls `onShotSelect`, `client/boot.js` updates the selected shot and clamps
+the aim into the selected shot's clamp, the HUD re-renders so the aim widget's
+`data-shot`, clamp, true-angle band and false-angle penalty follow, and the
+next Fire intent carries the selected shot to the server. Each button shows
+the active mobile's table delay cost (bound from `shotDelayCost` in boot),
+carries the selected state (`data-active`/`aria-pressed`) and is reachable by
+Enter/Space. Proved by `tests/b80-shot-type-buttons.test.mjs` and the live
+headless-Chromium probe `tests/browser/b80_probe.py` (each of the three
+buttons clicked in a live match; the server-resolved shot follows). Gate green
+522/522.
+
+**B81 (the roster shows the table HP, not the real HP) is closed** (2026-12-29):
+the battle HUD's roster now binds the server's fractional HP instead of
+falling back to the mobile's table HP: `data-hp` carries the exact server HP,
+the text (`aria-label`/`data-hp-display`) shows a whole number and the bar
+uses the exact `hp / hpMax` fraction. The roster's delay is the server's
+`turn:state` delay (non-zero). `client/app.js` `applyServerMessage` also
+applies `battle:damage` damage hits to the shell players so the roster moves
+on the damage frame as well as every `turn:state`. Proved by
+`tests/b81-roster-server-hp.test.mjs` and the live headless-Chromium probe
+`tests/browser/b81_probe.py` (a real hit drops both clients' rosters to the
+server's HP). Gate green 526/526.
+
 **B83 (the damage formula is not the spec's) is closed** (2026-12-29):
 `shared/damage.js` now implements spec.md §10 row 3's measured blast formula —
 radius 25, components 20 and `20 / max(1, projectile+0xfe5)` (integer
