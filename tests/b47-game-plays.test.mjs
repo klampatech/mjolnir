@@ -19,7 +19,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { createHostServer } from "../server/server.js";
+import { createHostServer, GameServer } from "../server/server.js";
 
 import { FLOW_TRANSITIONS, SCREEN_IDS } from "../client/app.js";
 import { createHud } from "../client/ui/hud.js";
@@ -103,7 +103,32 @@ async function stopStaticServer(server) {
 }
 
 async function startGameServer() {
-  const server = createHostServer({ host: "127.0.0.1", port: 0, turnClock: false });
+  // B83 put the blast rule on the spec's measured formula: a hit deals 20
+  // (12 false-angle) inside radius 25, and the 40 px crater then lowers the
+  // ground under a stationary target, so a natural 950-HP Sable cannot be
+  // hit twice at one position. B47.7 tests the PATH (a whole match reaches
+  // the results screen), not the damage economy: this fixture starts the
+  // right-side Sable one measured hit (20 HP, no shield) from death so the
+  // real server damage → death → result → results-screen path still runs.
+  const game = new GameServer();
+  const startMatch = game.startMatch.bind(game);
+  game.startMatch = () => {
+    const out = startMatch();
+    for (const combatant of game.combatants.values()) {
+      if (combatant.side === "right") {
+        combatant.hp = 20;
+        combatant.shield = 0;
+        combatant.alive = true;
+      }
+    }
+    return out;
+  };
+  const server = createHostServer({
+    host: "127.0.0.1",
+    port: 0,
+    turnClock: false,
+    game,
+  });
   await new Promise((resolve, reject) => {
     server.once("error", reject);
     server.listen(0, "127.0.0.1", resolve);

@@ -3,13 +3,14 @@
 // Owned by: B15 — damage, death and victory.
 //
 // HP, shield and shield regeneration are FACTS from characterdata.dat (the B10
-// data module). Everything else here is OURS: the damage formula's constants,
-// the false-angle multiplier, the fall rule, the death threshold, the sudden
-// death rule and the victory rule are unrecovered (unknowns.md U1 and U2), so
-// they live in ONE labelled constants block and are marked `ours` in
-// spec.md §10. The damage function keeps the original's two-component shape
-// (ApplyBlastDamage writes two components summed per slot) so the original's
-// measured constants can drop straight into DAMAGE_CONSTANTS when U1 closes.
+// data module). The blast damage formula is the original's MEASURED rule (R2,
+// spec.md §10 row 3): the measured radius, two components summed per slot —
+// a flat component plus a projectile-dependent component — binary
+// inside-radius hit test dx²+dy² < radius², flag scale (radius × 7) / 10 and
+// radius bump radius / 5 + radius. The false-angle multiplier, the fall rule,
+// the sudden death rule and the victory rule remain OURS (unknowns.md
+// U1/U2), marked `ours` in spec.md §10. Everything tunable lives in ONE
+// labelled constants block.
 //
 // The simulation is DETERMINISTIC and RENDERER-AGNOSTIC: it must stay
 // importable in plain node, with no DOM, no canvas and no network. It takes a
@@ -18,20 +19,32 @@
 
 import { mobiles } from "./data.js";
 import { mobileByTypeId } from "./protocol.js";
-import { isFalseAngle } from "./aim.js";
+import { getTrueAngleBand, isFalseAngle } from "./aim.js";
 
 /**
  * The single labelled constants block. Every tunable number for damage,
- * death, fall, false-angle, sudden death and victory lives here — swap the
- * U1-measured values in one place when the oracle closes the unknown.
- * Verdict: ours (spec.md §10).
+ * death, fall, false-angle, sudden death and victory lives here.
+ *
+ * `blast` (including the projectile field's normal/flagged values) is the
+ * measured R2 rule in spec.md §10 row 3 (`captures/r2-mined-decompilation-
+ * 2026-12-28.json`): its radius, its two components (one flat, one over
+ * max(1, projectile+0xfe5)), flag scale (radius × 7) / 10, radius bump
+ * radius / 5 + radius, hit test dx² + dy² < radius². `falseAngleMultiplier`,
+ * `fall`, `suddenDeath` and `victoryRule` stay ours.
  */
 export const DAMAGE_CONSTANTS = Object.freeze({
-  provenance: "ours",
+  provenance: "mixed: blast measured (spec.md §10 row 3); the rest ours",
   blast: Object.freeze({
-    radius: 120,
-    componentA: 85,
-    componentB: 35,
+    radius: 25,
+    componentA: 20,
+    componentB: 20,
+    flagScaleNumerator: 7,
+    flagScaleDenominator: 10,
+    radiusBumpDivisor: 5,
+    // Mobile.cpp passes `m_pad908[0x5c14] == 1 ? 100 : 80` into
+    // SpawnPrimaryShot/SpawnSuperShot, which store it at projectile +0xfe5.
+    projectileFieldDefault: 80,
+    projectileFieldFlagged: 100,
   }),
   falseAngleMultiplier: 0.6,
   fall: Object.freeze({
@@ -119,13 +132,54 @@ export function livingCombatants(combatants) {
 }
 
 /**
- * The two blast-damage components at a distance from the blast centre.
- * component A is the centre term and component B is the linear falloff bonus;
- * the original sums two components per slot (U1's drop-in shape).
- * Beyond the blast radius both components and the total are exactly zero.
+ * The per-shot projectile field at +0xfe5 for a mobile × shot type.
+ *
+ * Measured from the original's shot spawners (R2): SpawnPrimaryShot and
+ * SpawnSuperShot store their per-shot argument at projectile+0xfe5, and
+ * Mobile.cpp passes `m_pad908[0x5c14] == 1 ? 100 : 80`. Our server has no
+ * corresponding mobile flag byte, so the normal-path value (80) applies to
+ * every mobile and every shot type.
+ */
+export function projectileFieldFor(typeId, shot) {
+  const mobile = mobileByTypeId(typeId);
+  if (typeof shot !== "string" || !mobile.aim[shot]) {
+    throw new RangeError(
+      `damage: unknown shot type ${JSON.stringify(shot)} (expected S1, S2 or SS)`,
+    );
+  }
+  const { projectileFieldDefault } = DAMAGE_CONSTANTS.blast;
+  return projectileFieldDefault;
+}
+
+/** The effective hit radius: radius, or radius/5 + radius when the guarded bool is set. */
+export function blastHitRadius(options = {}) {
+  const { radiusBump = false } = options;
+  const { radius, radiusBumpDivisor } = DAMAGE_CONSTANTS.blast;
+  return radiusBump ? Math.trunc(radius / radiusBumpDivisor) + radius : radius;
+}
+
+/** The flagged blast scale: (radius × 7) / 10 (spec.md §10 row 3). */
+export function blastFlagScale(radius = DAMAGE_CONSTANTS.blast.radius) {
+  const { flagScaleNumerator, flagScaleDenominator } = DAMAGE_CONSTANTS.blast;
+  return Math.trunc((radius * flagScaleNumerator) / flagScaleDenominator);
+}
+
+/**
+ * The two measured blast-damage components at a distance from the blast
+ * centre: component A is the component divided by max(1, projectile+0xfe5)
+ * (integer division, as the original's `iVar5 / local_ae8`), component B is
+ * the flat component; the original sums the two per target slot. The hit
+ * test is the original's strict `dx² + dy² < radius²` — the boundary and
+ * everything beyond it are 0. The radius is radius/5 + radius when the
+ * radius-bump flag is set. The false-angle multiplier is ours (spec.md §10
+ * row 5).
  */
 export function blastDamageComponents(distance, options = {}) {
-  const { falseAngle = false } = options;
+  const {
+    falseAngle = false,
+    projectileField = DAMAGE_CONSTANTS.blast.projectileFieldDefault,
+    radiusBump = false,
+  } = options;
   if (typeof distance !== "number" || !Number.isFinite(distance)) {
     throw new TypeError(
       `damage: distance must be a finite number (got ${JSON.stringify(distance)})`,
@@ -134,13 +188,22 @@ export function blastDamageComponents(distance, options = {}) {
   if (distance < 0) {
     throw new RangeError(`damage: distance must not be negative (got ${distance})`);
   }
-  const { radius, componentA, componentB } = DAMAGE_CONSTANTS.blast;
-  if (distance > radius) {
+  if (
+    typeof projectileField !== "number" ||
+    !Number.isFinite(projectileField) ||
+    projectileField < 0
+  ) {
+    throw new RangeError(
+      `damage: projectileField must be a finite non-negative number (got ${JSON.stringify(projectileField)})`,
+    );
+  }
+  const { componentA, componentB } = DAMAGE_CONSTANTS.blast;
+  const radius = blastHitRadius({ radiusBump });
+  if (distance * distance >= radius * radius) {
     return Object.freeze({ componentA: 0, componentB: 0, total: 0 });
   }
-  const falloff = 1 - distance / radius;
-  const a = componentA;
-  const b = componentB * falloff;
+  const a = Math.trunc(componentA / Math.max(1, projectileField));
+  const b = componentB;
   let total = a + b;
   if (falseAngle) total *= DAMAGE_CONSTANTS.falseAngleMultiplier;
   return Object.freeze({ componentA: a, componentB: b, total });
@@ -191,13 +254,30 @@ export function applyDamage(combatant, amount, options = {}) {
 }
 
 /**
- * A shot's damage from the shooter's mobile x shot at an angle and distance.
- * The true-angle band is a fact from shared/aim.js; the multiplier applied
- * outside it is ours (DAMAGE_CONSTANTS.falseAngleMultiplier).
+ * A shot's damage from the shooter's mobile x shot at an angle and distance,
+ * computed by the measured formula. The true-angle band is a fact from
+ * shared/aim.js; the multiplier applied outside it is ours
+ * (DAMAGE_CONSTANTS.falseAngleMultiplier).
  */
-export function shotDamage(shooterTypeId, shot, angle, distance) {
+export function shotDamage(shooterTypeId, shot, angle, distance, options = {}) {
   const falseAngle = isFalseAngle(shooterTypeId, shot, angle);
-  return blastDamageAt(distance, { falseAngle });
+  const projectileField =
+    options.projectileField ?? projectileFieldFor(shooterTypeId, shot);
+  return blastDamageAt(distance, {
+    falseAngle,
+    projectileField,
+    radiusBump: options.radiusBump ?? false,
+  });
+}
+
+/**
+ * The direct-hit damage for a mobile × shot type: the measured formula at
+ * the blast centre (distance 0) with an angle inside the true-angle band.
+ */
+export function directHitDamage(typeId, shot) {
+  const band = getTrueAngleBand(typeId, shot);
+  const angle = Math.floor((band.min + band.max) / 2);
+  return shotDamage(typeId, shot, angle, 0);
 }
 
 /** Fall damage for a fall distance: zero within the safe drop, then linear. */
