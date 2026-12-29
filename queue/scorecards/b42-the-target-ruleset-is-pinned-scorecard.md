@@ -3,7 +3,7 @@
 **Bead:** `queue/b42-the-target-ruleset-is-pinned.md`
 bead: B42
 **Lane:** logic · **Tier:** 1 · **Depends on:** B03
-**Status:** closed — pending merge sha record
+**Status:** closed
 
 | # | Criterion | Status | Evidence |
 |---|---|---|---|
@@ -15,9 +15,9 @@ bead: B42
 | 6 | the gate is green | PASS | PASS — `./scripts/gate.sh` green at the branch head: unit suite 280 pass / 0 fail (incl. `tests/b42-target-ruleset.test.mjs` 5/5), table invariants 36/36, spec layout, watchdog drift, law, syntax; ~18 s. |
 
 **Gate:** `./scripts/gate.sh` — PASS green (unit suite 280/280 incl. `tests/b42-target-ruleset.test.mjs` 5/5; table invariants 36/36; spec layout; watchdog drift; law; syntax)
-**PR:** ☐ opened, url: (recorded after opening)
-**Merge sha:** ☐ pending
-**Verdict:** ☐ pending — recorded with the merge sha.
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/95
+**Merge sha:** `3136b44cdde6e6d98a54badc8439de7e698279e4`
+**Verdict:** ☑ closed — criteria 1–6 PASS; `./scripts/gate.sh` green at PR head `d11799b6a0a796bd83435577d75afc74da7eef4a`; merged with a merge commit.
 
 **Decisions taken:**
 - **The declaration is the one source; the tables stamp its identity.** `tools/emit-tables.py` reads `target-ruleset.json` and writes the same `targetRuleset` block (`declaration`, `name`, `eraWindow`, `clientSha256`) into `mobiles.json` and `items.json`; `weather.json` is hand-curated (per `tools/README.md`) and carries the identical block. Tests assert all three tables agree with the declaration, and the declaration's roster/item list agree with the table rows.
