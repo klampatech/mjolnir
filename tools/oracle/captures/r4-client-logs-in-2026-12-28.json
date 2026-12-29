@@ -1,0 +1,1050 @@
+{
+  "schema": "mjolnir/oracle/capture/1",
+  "id": "r4-client-logs-in-2026-12-28",
+  "item": "R4-client-run",
+  "route": "R4",
+  "date": "2026-12-28",
+  "value": {
+    "status": "measured; stage=logged_in; failure_kind=none",
+    "stage": "logged_in",
+    "deepest_stage": "logged_in",
+    "stages_reached": [
+      "credential_computed",
+      "process_launched",
+      "window_created",
+      "logged_in"
+    ],
+    "stage_ladder": [
+      "credential_computed",
+      "process_launched",
+      "window_created",
+      "logged_in",
+      "in_room",
+      "shot_fired",
+      "hp_delta_captured"
+    ],
+    "failure_kind": "none",
+    "credential_vs_initialisation": "none",
+    "credential_accepted": true,
+    "credential_rejected": false,
+    "credential_acceptance": {
+      "outcome": "accepted",
+      "accepted": true,
+      "rejected": false,
+      "rejection_reason": null,
+      "username": "testusername",
+      "password_matched": true,
+      "server_response_evidence": [
+        "RECV>>  0x1000 ",
+        "RECV>>  0x1010 15E9A289210936868CB9FADA26CB0C0B9E4E06B4CA3F445AABC13C750B49A4E01F4FC4057030063F6107C83309F3708A576A504E7050DE7263D4BC35EB3EAEE4C8AF4B3436BC473D2FD94940FE33E4BA",
+        "RECV> SVC_LOGIN/ADMIN",
+        "Username: testusername RX Password: testpassword DB Password: testpassword",
+        "Client version 280",
+        "SEND>>  0x1012 A301FC9A12100000C8C6563774657374757365726E616D650100000001000300746573740000000014001400050D3905000039050000040D00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000038900D0038900D003F420F00000000000000000000000000000000000010A00600",
+        "RECV>>  0x2000 FFFF",
+        "Fresh login, routing to channel 1 0xffff",
+        "RECV>>  0x2100 02000000"
+      ]
+    },
+    "login_state": "accepted",
+    "world_server_ready_before_client": true,
+    "game_window": {
+      "id": "0xa00004",
+      "title": "GunBound",
+      "class": "\"gunbound.gme\" \"gunbound.gme\"",
+      "geometry": "800x600+0+0  +0+0",
+      "command": "DISPLAY=:216 xwininfo -id 0xa00004",
+      "exit_status": 0,
+      "raw": "\nxwininfo: Window id: 0xa00004 \"GunBound\"\n\n  Absolute upper-left X:  0\n  Absolute upper-left Y:  0\n  Relative upper-left X:  0\n  Relative upper-left Y:  0\n  Width: 800\n  Height: 600\n  Depth: 16\n  Visual: 0x21\n  Visual Class: TrueColor\n  Border width: 0\n  Class: InputOutput\n  Colormap: 0x800001 (not installed)\n  Bit Gravity State: NorthWestGravity\n  Window Gravity State: NorthWestGravity\n  Backing Store State: NotUseful\n  Save Under State: no\n  Map State: IsViewable\n  Override Redirect State: no\n  Corners:  +0+0  -0+0  -0-0  +0-0\n  -geometry 800x600+0+0\n\n"
+    },
+    "helper_windows": [
+      {
+        "id": "0xa00003",
+        "title": "CCommP2P<> Notify Window",
+        "class": "\"gunbound.gme\" \"gunbound.gme\"",
+        "geometry": "1x1+0+0  +0+0"
+      },
+      {
+        "id": "0xa00001",
+        "title": "CCommEngine Notify Window",
+        "class": "\"gunbound.gme\" \"gunbound.gme\"",
+        "geometry": "1x1+0+0  +0+0"
+      },
+      {
+        "id": "0x400003",
+        "title": "Default IME",
+        "class": "\"explorer.exe\" \"explorer.exe\"",
+        "geometry": "1x1+0+0  +0+0"
+      }
+    ],
+    "error_windows": [],
+    "window_evidence": {
+      "xwininfo_command": "DISPLAY=:216 xwininfo -root -tree",
+      "game_window": {
+        "id": "0xa00004",
+        "title": "GunBound",
+        "class": "\"gunbound.gme\" \"gunbound.gme\"",
+        "geometry": "800x600+0+0  +0+0",
+        "command": "DISPLAY=:216 xwininfo -id 0xa00004",
+        "exit_status": 0,
+        "raw": "\nxwininfo: Window id: 0xa00004 \"GunBound\"\n\n  Absolute upper-left X:  0\n  Absolute upper-left Y:  0\n  Relative upper-left X:  0\n  Relative upper-left Y:  0\n  Width: 800\n  Height: 600\n  Depth: 16\n  Visual: 0x21\n  Visual Class: TrueColor\n  Border width: 0\n  Class: InputOutput\n  Colormap: 0x800001 (not installed)\n  Bit Gravity State: NorthWestGravity\n  Window Gravity State: NorthWestGravity\n  Backing Store State: NotUseful\n  Save Under State: no\n  Map State: IsViewable\n  Override Redirect State: no\n  Corners:  +0+0  -0+0  -0-0  +0-0\n  -geometry 800x600+0+0\n\n"
+      },
+      "helper_windows": [
+        {
+          "id": "0xa00003",
+          "title": "CCommP2P<> Notify Window",
+          "class": "\"gunbound.gme\" \"gunbound.gme\"",
+          "geometry": "1x1+0+0  +0+0"
+        },
+        {
+          "id": "0xa00001",
+          "title": "CCommEngine Notify Window",
+          "class": "\"gunbound.gme\" \"gunbound.gme\"",
+          "geometry": "1x1+0+0  +0+0"
+        },
+        {
+          "id": "0x400003",
+          "title": "Default IME",
+          "class": "\"explorer.exe\" \"explorer.exe\"",
+          "geometry": "1x1+0+0  +0+0"
+        }
+      ],
+      "error_windows": [],
+      "note": "helper windows (CCommEngine/CCommP2P) are comms plumbing, not the game; error dialogs are not the game"
+    },
+    "directx7": {
+      "passed": true,
+      "blocked": false,
+      "fatal_wine_errors": [],
+      "primary_wine_error": null,
+      "wine_error_lines": [
+        "0138:err:d3d:context_choose_pixel_format Trying to locate a compatible pixel format because an exact match failed."
+      ]
+    },
+    "stage_evidence": {
+      "world_server_ready_line": "BS: Listening on 127.0.0.1WORLD READY broker=127.0.0.1:8372 game=127.0.0.1:8370",
+      "world_server_ready_before_client_start": true,
+      "session_log_lines": [
+        "RECV>>  0x1000 ",
+        "RECV>>  0x1010 15E9A289210936868CB9FADA26CB0C0B9E4E06B4CA3F445AABC13C750B49A4E01F4FC4057030063F6107C83309F3708A576A504E7050DE7263D4BC35EB3EAEE4C8AF4B3436BC473D2FD94940FE33E4BA",
+        "Username: testusername RX Password: testpassword DB Password: testpassword",
+        "Client version 280",
+        "RECV>>  0x2000 FFFF",
+        "Fresh login, routing to channel 1 0xffff",
+        "RECV>>  0x2100 02000000"
+      ]
+    },
+    "exit_status": null,
+    "process_exit_status": null,
+    "exit_status_detail": {
+      "before_credential": 0,
+      "after_credential": null,
+      "launcher_exit_status": null,
+      "child_exit_status": null,
+      "signal": "SIGTERM",
+      "terminated_by_harness": true
+    },
+    "windows": {
+      "command": "DISPLAY=:216 xwininfo -root -tree",
+      "exit_status": 0,
+      "raw": "\nxwininfo: Window id: 0x31f (the root window) (has no name)\n\n  Root window id: 0x31f (the root window) (has no name)\n  Parent window id: 0x0 (none)\n     15 children:\n     0x80003d (has no name): ()  1x1+0+0  +0+0\n     0xa00004 \"GunBound\": (\"gunbound.gme\" \"gunbound.gme\")  800x600+0+0  +0+0\n        1 child:\n        0x80004d (has no name): ()  800x600+0+0  +0+0\n     0x400008 (has no name): (\"explorer.exe\" \"explorer.exe\")  1x1+0+0  +0+0\n     0xa00003 \"CCommP2P<> Notify Window\": (\"gunbound.gme\" \"gunbound.gme\")  1x1+0+0  +0+0\n     0xa00001 \"CCommEngine Notify Window\": (\"gunbound.gme\" \"gunbound.gme\")  1x1+0+0  +0+0\n     0x800007 (has no name): ()  1x1+-1+-1  +-1+-1\n     0x600001 (has no name): ()  1x1+0+0  +0+0\n     0x400007 (has no name): (\"explorer.exe\" \"explorer.exe\")  1x1+0+0  +0+0\n     0x400006 (has no name): (\"explorer.exe\" \"explorer.exe\")  1x1+0+0  +0+0\n     0x400005 (has no name): (\"explorer.exe\" \"explorer.exe\")  1x1+0+0  +0+0\n     0x400004 (has no name): (\"explorer.exe\" \"explorer.exe\")  1x1+0+0  +0+0\n     0x400002 (has no name): (\"explorer.exe\" \"explorer.exe\")  160x20+3+29  +3+29\n     0x400003 \"Default IME\": (\"explorer.exe\" \"explorer.exe\")  1x1+0+0  +0+0\n     0x20002d (has no name): ()  1x1+-1+-1  +-1+-1\n     0x400001 (has no name): ()  1x1+0+0  +0+0\n\n",
+      "titles": [
+        "GunBound",
+        "CCommP2P<> Notify Window",
+        "CCommEngine Notify Window",
+        "Default IME"
+      ],
+      "entries": [
+        {
+          "id": "0x80003d",
+          "title": null,
+          "class": null,
+          "geometry": "1x1+0+0  +0+0"
+        },
+        {
+          "id": "0xa00004",
+          "title": "GunBound",
+          "class": "\"gunbound.gme\" \"gunbound.gme\"",
+          "geometry": "800x600+0+0  +0+0"
+        },
+        {
+          "id": "0x80004d",
+          "title": null,
+          "class": null,
+          "geometry": "800x600+0+0  +0+0"
+        },
+        {
+          "id": "0x400008",
+          "title": null,
+          "class": "\"explorer.exe\" \"explorer.exe\"",
+          "geometry": "1x1+0+0  +0+0"
+        },
+        {
+          "id": "0xa00003",
+          "title": "CCommP2P<> Notify Window",
+          "class": "\"gunbound.gme\" \"gunbound.gme\"",
+          "geometry": "1x1+0+0  +0+0"
+        },
+        {
+          "id": "0xa00001",
+          "title": "CCommEngine Notify Window",
+          "class": "\"gunbound.gme\" \"gunbound.gme\"",
+          "geometry": "1x1+0+0  +0+0"
+        },
+        {
+          "id": "0x800007",
+          "title": null,
+          "class": null,
+          "geometry": "1x1+-1+-1  +-1+-1"
+        },
+        {
+          "id": "0x600001",
+          "title": null,
+          "class": null,
+          "geometry": "1x1+0+0  +0+0"
+        },
+        {
+          "id": "0x400007",
+          "title": null,
+          "class": "\"explorer.exe\" \"explorer.exe\"",
+          "geometry": "1x1+0+0  +0+0"
+        },
+        {
+          "id": "0x400006",
+          "title": null,
+          "class": "\"explorer.exe\" \"explorer.exe\"",
+          "geometry": "1x1+0+0  +0+0"
+        },
+        {
+          "id": "0x400005",
+          "title": null,
+          "class": "\"explorer.exe\" \"explorer.exe\"",
+          "geometry": "1x1+0+0  +0+0"
+        },
+        {
+          "id": "0x400004",
+          "title": null,
+          "class": "\"explorer.exe\" \"explorer.exe\"",
+          "geometry": "1x1+0+0  +0+0"
+        },
+        {
+          "id": "0x400002",
+          "title": null,
+          "class": "\"explorer.exe\" \"explorer.exe\"",
+          "geometry": "160x20+3+29  +3+29"
+        },
+        {
+          "id": "0x400003",
+          "title": "Default IME",
+          "class": "\"explorer.exe\" \"explorer.exe\"",
+          "geometry": "1x1+0+0  +0+0"
+        },
+        {
+          "id": "0x20002d",
+          "title": null,
+          "class": null,
+          "geometry": "1x1+-1+-1  +-1+-1"
+        },
+        {
+          "id": "0x400001",
+          "title": null,
+          "class": null,
+          "geometry": "1x1+0+0  +0+0"
+        }
+      ],
+      "window_count": 4
+    },
+    "window_list": [
+      "GunBound",
+      "CCommP2P<> Notify Window",
+      "CCommEngine Notify Window",
+      "Default IME"
+    ],
+    "client_output": [
+      "launcher: spawned pid=276 cmdline_chars=96",
+      "0118:fixme:d3d:wined3d_guess_card No card selector available for card vendor 0000 (using GL_RENDERER \"llvmpipe (LLVM 19.1.7, 256 bits)\").",
+      "0118:fixme:ntdll:NtQuerySystemInformation info_class SYSTEM_PERFORMANCE_INFORMATION",
+      "0138:err:d3d:context_choose_pixel_format Trying to locate a compatible pixel format because an exact match failed.",
+      "ALSA lib pcm_dmix.c:1000:(snd_pcm_dmix_open) unable to open slave",
+      "ALSA lib pcm_dsnoop.c:567:(snd_pcm_dsnoop_open) unable to open slave",
+      "0138:fixme:d3d:state_linepattern_w Setting line patterns is not supported in OpenGL core contexts."
+    ],
+    "before_credential": {
+      "exit_status": 0,
+      "window_titles": [],
+      "window_count": 0,
+      "client_output": [],
+      "windows": {
+        "command": "DISPLAY=:216 xwininfo -root -tree",
+        "exit_status": 0,
+        "raw": "\nxwininfo: Window id: 0x31f (the root window) (has no name)\n\n  Root window id: 0x31f (the root window) (has no name)\n  Parent window id: 0x0 (none)\n     0 children.\n\n",
+        "titles": [],
+        "entries": [],
+        "window_count": 0
+      }
+    },
+    "after_credential": {
+      "exit_status": null,
+      "child_exit_status": null,
+      "alive_during_observation": true,
+      "window_titles": [
+        "GunBound",
+        "CCommP2P<> Notify Window",
+        "CCommEngine Notify Window",
+        "Default IME"
+      ],
+      "window_count": 4,
+      "windows": {
+        "command": "DISPLAY=:216 xwininfo -root -tree",
+        "exit_status": 0,
+        "raw": "\nxwininfo: Window id: 0x31f (the root window) (has no name)\n\n  Root window id: 0x31f (the root window) (has no name)\n  Parent window id: 0x0 (none)\n     15 children:\n     0x80003d (has no name): ()  1x1+0+0  +0+0\n     0xa00004 \"GunBound\": (\"gunbound.gme\" \"gunbound.gme\")  800x600+0+0  +0+0\n        1 child:\n        0x80004d (has no name): ()  800x600+0+0  +0+0\n     0x400008 (has no name): (\"explorer.exe\" \"explorer.exe\")  1x1+0+0  +0+0\n     0xa00003 \"CCommP2P<> Notify Window\": (\"gunbound.gme\" \"gunbound.gme\")  1x1+0+0  +0+0\n     0xa00001 \"CCommEngine Notify Window\": (\"gunbound.gme\" \"gunbound.gme\")  1x1+0+0  +0+0\n     0x800007 (has no name): ()  1x1+-1+-1  +-1+-1\n     0x600001 (has no name): ()  1x1+0+0  +0+0\n     0x400007 (has no name): (\"explorer.exe\" \"explorer.exe\")  1x1+0+0  +0+0\n     0x400006 (has no name): (\"explorer.exe\" \"explorer.exe\")  1x1+0+0  +0+0\n     0x400005 (has no name): (\"explorer.exe\" \"explorer.exe\")  1x1+0+0  +0+0\n     0x400004 (has no name): (\"explorer.exe\" \"explorer.exe\")  1x1+0+0  +0+0\n     0x400002 (has no name): (\"explorer.exe\" \"explorer.exe\")  160x20+3+29  +3+29\n     0x400003 \"Default IME\": (\"explorer.exe\" \"explorer.exe\")  1x1+0+0  +0+0\n     0x20002d (has no name): ()  1x1+-1+-1  +-1+-1\n     0x400001 (has no name): ()  1x1+0+0  +0+0\n\n",
+        "titles": [
+          "GunBound",
+          "CCommP2P<> Notify Window",
+          "CCommEngine Notify Window",
+          "Default IME"
+        ],
+        "entries": [
+          {
+            "id": "0x80003d",
+            "title": null,
+            "class": null,
+            "geometry": "1x1+0+0  +0+0"
+          },
+          {
+            "id": "0xa00004",
+            "title": "GunBound",
+            "class": "\"gunbound.gme\" \"gunbound.gme\"",
+            "geometry": "800x600+0+0  +0+0"
+          },
+          {
+            "id": "0x80004d",
+            "title": null,
+            "class": null,
+            "geometry": "800x600+0+0  +0+0"
+          },
+          {
+            "id": "0x400008",
+            "title": null,
+            "class": "\"explorer.exe\" \"explorer.exe\"",
+            "geometry": "1x1+0+0  +0+0"
+          },
+          {
+            "id": "0xa00003",
+            "title": "CCommP2P<> Notify Window",
+            "class": "\"gunbound.gme\" \"gunbound.gme\"",
+            "geometry": "1x1+0+0  +0+0"
+          },
+          {
+            "id": "0xa00001",
+            "title": "CCommEngine Notify Window",
+            "class": "\"gunbound.gme\" \"gunbound.gme\"",
+            "geometry": "1x1+0+0  +0+0"
+          },
+          {
+            "id": "0x800007",
+            "title": null,
+            "class": null,
+            "geometry": "1x1+-1+-1  +-1+-1"
+          },
+          {
+            "id": "0x600001",
+            "title": null,
+            "class": null,
+            "geometry": "1x1+0+0  +0+0"
+          },
+          {
+            "id": "0x400007",
+            "title": null,
+            "class": "\"explorer.exe\" \"explorer.exe\"",
+            "geometry": "1x1+0+0  +0+0"
+          },
+          {
+            "id": "0x400006",
+            "title": null,
+            "class": "\"explorer.exe\" \"explorer.exe\"",
+            "geometry": "1x1+0+0  +0+0"
+          },
+          {
+            "id": "0x400005",
+            "title": null,
+            "class": "\"explorer.exe\" \"explorer.exe\"",
+            "geometry": "1x1+0+0  +0+0"
+          },
+          {
+            "id": "0x400004",
+            "title": null,
+            "class": "\"explorer.exe\" \"explorer.exe\"",
+            "geometry": "1x1+0+0  +0+0"
+          },
+          {
+            "id": "0x400002",
+            "title": null,
+            "class": "\"explorer.exe\" \"explorer.exe\"",
+            "geometry": "160x20+3+29  +3+29"
+          },
+          {
+            "id": "0x400003",
+            "title": "Default IME",
+            "class": "\"explorer.exe\" \"explorer.exe\"",
+            "geometry": "1x1+0+0  +0+0"
+          },
+          {
+            "id": "0x20002d",
+            "title": null,
+            "class": null,
+            "geometry": "1x1+-1+-1  +-1+-1"
+          },
+          {
+            "id": "0x400001",
+            "title": null,
+            "class": null,
+            "geometry": "1x1+0+0  +0+0"
+          }
+        ],
+        "window_count": 4
+      },
+      "game_window": {
+        "id": "0xa00004",
+        "title": "GunBound",
+        "class": "\"gunbound.gme\" \"gunbound.gme\"",
+        "geometry": "800x600+0+0  +0+0",
+        "command": "DISPLAY=:216 xwininfo -id 0xa00004",
+        "exit_status": 0,
+        "raw": "\nxwininfo: Window id: 0xa00004 \"GunBound\"\n\n  Absolute upper-left X:  0\n  Absolute upper-left Y:  0\n  Relative upper-left X:  0\n  Relative upper-left Y:  0\n  Width: 800\n  Height: 600\n  Depth: 16\n  Visual: 0x21\n  Visual Class: TrueColor\n  Border width: 0\n  Class: InputOutput\n  Colormap: 0x800001 (not installed)\n  Bit Gravity State: NorthWestGravity\n  Window Gravity State: NorthWestGravity\n  Backing Store State: NotUseful\n  Save Under State: no\n  Map State: IsViewable\n  Override Redirect State: no\n  Corners:  +0+0  -0+0  -0-0  +0-0\n  -geometry 800x600+0+0\n\n"
+      },
+      "helper_windows": [
+        {
+          "id": "0xa00003",
+          "title": "CCommP2P<> Notify Window",
+          "class": "\"gunbound.gme\" \"gunbound.gme\"",
+          "geometry": "1x1+0+0  +0+0"
+        },
+        {
+          "id": "0xa00001",
+          "title": "CCommEngine Notify Window",
+          "class": "\"gunbound.gme\" \"gunbound.gme\"",
+          "geometry": "1x1+0+0  +0+0"
+        },
+        {
+          "id": "0x400003",
+          "title": "Default IME",
+          "class": "\"explorer.exe\" \"explorer.exe\"",
+          "geometry": "1x1+0+0  +0+0"
+        }
+      ],
+      "error_windows": [],
+      "interaction": [
+        {
+          "tool": "xdotool",
+          "command": "DISPLAY=:216 xdotool mousemove 120 90 click 1",
+          "purpose": "select the first server entry in the World List",
+          "exit_status": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        {
+          "tool": "xdotool",
+          "command": "DISPLAY=:216 xdotool mousemove 465 560 click 1",
+          "purpose": "press SERVER to connect to the selected game server",
+          "exit_status": 0,
+          "stdout": "",
+          "stderr": ""
+        }
+      ],
+      "client_output": [
+        "launcher: spawned pid=276 cmdline_chars=96",
+        "0118:fixme:d3d:wined3d_guess_card No card selector available for card vendor 0000 (using GL_RENDERER \"llvmpipe (LLVM 19.1.7, 256 bits)\").",
+        "0118:fixme:ntdll:NtQuerySystemInformation info_class SYSTEM_PERFORMANCE_INFORMATION",
+        "0138:err:d3d:context_choose_pixel_format Trying to locate a compatible pixel format because an exact match failed.",
+        "ALSA lib pcm_dmix.c:1000:(snd_pcm_dmix_open) unable to open slave",
+        "ALSA lib pcm_dsnoop.c:567:(snd_pcm_dsnoop_open) unable to open slave",
+        "0138:fixme:d3d:state_linepattern_w Setting line patterns is not supported in OpenGL core contexts."
+      ]
+    },
+    "classification": {
+      "kind": "none",
+      "failure_kind": "none",
+      "credential_vs_initialisation": "none",
+      "credential_accepted": true,
+      "credential_rejected": false,
+      "credential_outcome": "accepted",
+      "credential_rejection_reason": null,
+      "login_state": "accepted",
+      "game_window": {
+        "id": "0xa00004",
+        "title": "GunBound",
+        "class": "\"gunbound.gme\" \"gunbound.gme\"",
+        "geometry": "800x600+0+0  +0+0"
+      },
+      "helper_windows": [
+        {
+          "id": "0xa00003",
+          "title": "CCommP2P<> Notify Window",
+          "class": "\"gunbound.gme\" \"gunbound.gme\"",
+          "geometry": "1x1+0+0  +0+0"
+        },
+        {
+          "id": "0xa00001",
+          "title": "CCommEngine Notify Window",
+          "class": "\"gunbound.gme\" \"gunbound.gme\"",
+          "geometry": "1x1+0+0  +0+0"
+        },
+        {
+          "id": "0x400003",
+          "title": "Default IME",
+          "class": "\"explorer.exe\" \"explorer.exe\"",
+          "geometry": "1x1+0+0  +0+0"
+        }
+      ],
+      "error_windows": [],
+      "directx7": {
+        "passed": true,
+        "blocked": false,
+        "fatal_wine_errors": [],
+        "primary_wine_error": null,
+        "wine_error_lines": [
+          "0138:err:d3d:context_choose_pixel_format Trying to locate a compatible pixel format because an exact match failed."
+        ]
+      },
+      "init_failure_markers": [
+        "wined3d_guess_card No card selector available for card vendor 0000 (using GL_RENDERER \"llvmpipe (LLVM 19.1.7, 256 bits)\")."
+      ],
+      "before_credential_behaviour": {
+        "exit_status": 0,
+        "window_titles": [],
+        "exited_without_window": true
+      },
+      "after_credential_behaviour": {
+        "exit_status": null,
+        "window_titles": [
+          "GunBound",
+          "CCommP2P<> Notify Window",
+          "CCommEngine Notify Window",
+          "Default IME"
+        ],
+        "gunbound_window": true,
+        "game_window": {
+          "id": "0xa00004",
+          "title": "GunBound",
+          "class": "\"gunbound.gme\" \"gunbound.gme\"",
+          "geometry": "800x600+0+0  +0+0"
+        }
+      },
+      "basis": [
+        "before_credential: exit_status=0, gui_windows=0, gunbound_window=false",
+        "after_credential: exit_status=unrecorded, gui_windows=4, gunbound_window=true, titles=[\"GunBound\",\"CCommP2P<> Notify Window\",\"CCommEngine Notify Window\",\"Default IME\"]",
+        "game_window: title=\"GunBound\", geometry=\"800x600+0+0  +0+0\", class=\"\\\"gunbound.gme\\\" \\\"gunbound.gme\\\"\"",
+        "helper_windows_not_game: [\"CCommP2P<> Notify Window\",\"CCommEngine Notify Window\",\"Default IME\"]",
+        "world_server: connections=2, login_requests=1, login_state=accepted",
+        "credential_outcome=accepted; server_evidence=[\"SEND>>  0x1012 A301FC9A12100000C8C6563774657374757365726E616D650100000001000300746573740000000014001400050D3905000039050000040D00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000038900D0038900D003F420F00000000000000000000000000000000000010A00600\",\"RECV>>  0x2000 FFFF\",\"Fresh login, routing to channel 1 0xffff\",\"RECV>>  0x2100 02000000\"]",
+        "directx7: passed=true, blocked=false",
+        "client_output_init_markers=[\"wined3d_guess_card No card selector available for card vendor 0000 (using GL_RENDERER \\\"llvmpipe (LLVM 19.1.7, 256 bits)\\\").\"]",
+        "world server log shows the credential was accepted (username/password matched the emulator's user and the session logged in)"
+      ]
+    },
+    "world_server": {
+      "started": true,
+      "ready_before_client_start": true,
+      "ready_line": "BS: Listening on 127.0.0.1WORLD READY broker=127.0.0.1:8372 game=127.0.0.1:8370",
+      "login_state": "accepted",
+      "login_accepted": true,
+      "login_refused": false,
+      "rejection_reason": null,
+      "server_response_evidence": [
+        "RECV>>  0x1000 ",
+        "RECV>>  0x1010 15E9A289210936868CB9FADA26CB0C0B9E4E06B4CA3F445AABC13C750B49A4E01F4FC4057030063F6107C83309F3708A576A504E7050DE7263D4BC35EB3EAEE4C8AF4B3436BC473D2FD94940FE33E4BA",
+        "RECV> SVC_LOGIN/ADMIN",
+        "Username: testusername RX Password: testpassword DB Password: testpassword",
+        "Client version 280",
+        "SEND>>  0x1012 A301FC9A12100000C8C6563774657374757365726E616D650100000001000300746573740000000014001400050D3905000039050000040D00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000038900D0038900D003F420F00000000000000000000000000000000000010A00600",
+        "RECV>>  0x2000 FFFF",
+        "Fresh login, routing to channel 1 0xffff",
+        "RECV>>  0x2100 02000000"
+      ],
+      "logins_never_arrived": false,
+      "logins_refused": false,
+      "derived": {
+        "connections": 2,
+        "login_requests": 1,
+        "login_refused": false,
+        "login_accepted": true,
+        "login_state": "accepted",
+        "rejection_reason": null,
+        "password_matched": true,
+        "username": "testusername",
+        "server_response_evidence": [
+          "RECV>>  0x1000 ",
+          "RECV>>  0x1010 15E9A289210936868CB9FADA26CB0C0B9E4E06B4CA3F445AABC13C750B49A4E01F4FC4057030063F6107C83309F3708A576A504E7050DE7263D4BC35EB3EAEE4C8AF4B3436BC473D2FD94940FE33E4BA",
+          "RECV> SVC_LOGIN/ADMIN",
+          "Username: testusername RX Password: testpassword DB Password: testpassword",
+          "Client version 280",
+          "SEND>>  0x1012 A301FC9A12100000C8C6563774657374757365726E616D650100000001000300746573740000000014001400050D3905000039050000040D00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000038900D0038900D003F420F00000000000000000000000000000000000010A00600",
+          "RECV>>  0x2000 FFFF",
+          "Fresh login, routing to channel 1 0xffff",
+          "RECV>>  0x2100 02000000"
+        ]
+      },
+      "log": [
+        "Broker TCP Bound",
+        "GunBound Broker - Directory: ",
+        "Server: Python Emulator - Avatar ON on port 8370",
+        "GS: TCP Bound",
+        "UDP Bound",
+        "New session initialized",
+        "New session initialized",
+        "New session initialized",
+        "BS: Listening on 127.0.0.1WORLD READY broker=127.0.0.1:8372 game=127.0.0.1:8370",
+        " GS: Listening on :127.0.0.1 8370 ",
+        "8372",
+        "BS: New connection from ('127.0.0.1', 38282)",
+        "",
+        "BS: Server Directory Request",
+        "GS: New connection from ('127.0.0.1', 46072)",
+        "New session initialized",
+        "Session IP: 127.0.0.1 Port: 46072",
+        "",
+        "RECV>>  0x1000 ",
+        "Generated token: B663E1EB",
+        "SEND>>  0x1001 0A00E5530110B663E1EB",
+        "",
+        "RECV>>  0x1010 15E9A289210936868CB9FADA26CB0C0B9E4E06B4CA3F445AABC13C750B49A4E01F4FC4057030063F6107C83309F3708A576A504E7050DE7263D4BC35EB3EAEE4C8AF4B3436BC473D2FD94940FE33E4BA",
+        "RECV> SVC_LOGIN/ADMIN",
+        "Username: testusername RX Password: testpassword DB Password: testpassword",
+        "Client version 280",
+        "SEND>>  0x1012 A301FC9A12100000C8C6563774657374757365726E616D650100000001000300746573740000000014001400050D3905000039050000040D00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000038900D0038900D003F420F00000000000000000000000000000000000010A00600",
+        "SEND>>  0x1032 1600BA723210AA060B55CBAA696644B1FF9353F017BF",
+        "UDP: Echoing data back to ('127.0.0.1', 8363) C8C65637",
+        "UDP Done",
+        "",
+        "RECV>>  0x2000 FFFF",
+        "RECV> SVC_CHANNEL_JOIN",
+        "Fresh login, routing to channel 1 0xffff",
+        "SEND>>  0x2001 E800021001200000000003040075730000000000000000000000800080008000007669727475616C0013001300016A670000000000000000000000800080008000007669727475616C000C000C000261646D696E0000000000000000800080008000007669727475616C00140014000374657374757365726E616D650100000001000300746573740000000014001400244368616E6E656C204D4F54440D0A52657175657374696E67205356435F4348414E4E454C5F4A4F494E203020617420323032362D31322D32382031383A34313A30380D0A436C69656E742056657273696F6E3A20323830",
+        "SEND requested on bot, ignoring",
+        "SEND requested on bot, ignoring",
+        "SEND requested on bot, ignoring",
+        "BS: Client disconnected",
+        "",
+        "RECV>>  0x2100 02000000",
+        "RECV> SVC_ROOM_SORTED_LIST",
+        "Filter: WAITING",
+        "SEND>>  0x2103 4F00150B03210000030000000A7573207669727475616C00B2620C000102000001000A6A67207669727475616C00B2620C000102000002000D61646D696E207669727475616C00B2620C0001020000",
+        "GS: Client disconnected",
+        "SEND requested on bot, ignoring",
+        "SEND requested on bot, ignoring",
+        "SEND requested on bot, ignoring"
+      ]
+    },
+    "next_step": "The client is logged in (stage logged_in); continue the R4 ladder toward in_room."
+  },
+  "credential": {
+    "username": "testusername",
+    "password": "testpassword",
+    "value": "601CDFBBBDA270A91B957E43C5F8CE3998CE089306862BA6E7FA875DC28BBDBD2AC6CEA5129394436C240C92540426FF",
+    "length": 96,
+    "format": "96 uppercase hex characters = 48 bytes = three AES-128-ECB blocks",
+    "tool": "tools/oracle/credential.mjs",
+    "algorithm": "AES-128-ECB, no padding; key FA EE 85 F2 40 73 D9 16 13 90 19 7F 6E 56 2A 67; username zero-padded to 16 bytes, password zero-padded to 16 bytes, sixteen zero bytes; concatenated and hex-uppercased",
+    "source": "launcher source GunBoundLoginParameters (outside repo)"
+  },
+  "probes": {
+    "before_credential": {
+      "command": "timeout 10 wine GunBound.gme",
+      "exit_status": 0,
+      "signal": null,
+      "timed_out": false,
+      "alive_during_observation": false,
+      "windows": {
+        "command": "DISPLAY=:216 xwininfo -root -tree",
+        "exit_status": 0,
+        "raw": "\nxwininfo: Window id: 0x31f (the root window) (has no name)\n\n  Root window id: 0x31f (the root window) (has no name)\n  Parent window id: 0x0 (none)\n     0 children.\n\n",
+        "titles": [],
+        "entries": [],
+        "window_count": 0
+      },
+      "window_titles": [],
+      "window_count": 0,
+      "client_output": [],
+      "credential_supplied": false
+    },
+    "after_credential": {
+      "command": "timeout 40 wine /home/kyle/.cache/mjolnir-oracle/winlauncher.exe  # GBL_TARGET=Z:\\\\home\\kyle\\Development\\mjolnir-refs\\gunbound-launcher\\TestClient\\GunBound.gme GBL_CREDS=<96-hex-credential>",
+      "launcher_command": "/home/kyle/.cache/mjolnir-oracle/winlauncher.exe (CreateProcessA lpApplicationName=GunBound.gme lpCommandLine=<96-char credential>)",
+      "exit_status": null,
+      "launcher_exit_status": null,
+      "child_exit_status": null,
+      "signal": "SIGTERM",
+      "terminated_by_harness": true,
+      "alive_during_observation": true,
+      "gunbound_window_observed": true,
+      "game_window": {
+        "id": "0xa00004",
+        "title": "GunBound",
+        "class": "\"gunbound.gme\" \"gunbound.gme\"",
+        "geometry": "800x600+0+0  +0+0",
+        "command": "DISPLAY=:216 xwininfo -id 0xa00004",
+        "exit_status": 0,
+        "raw": "\nxwininfo: Window id: 0xa00004 \"GunBound\"\n\n  Absolute upper-left X:  0\n  Absolute upper-left Y:  0\n  Relative upper-left X:  0\n  Relative upper-left Y:  0\n  Width: 800\n  Height: 600\n  Depth: 16\n  Visual: 0x21\n  Visual Class: TrueColor\n  Border width: 0\n  Class: InputOutput\n  Colormap: 0x800001 (not installed)\n  Bit Gravity State: NorthWestGravity\n  Window Gravity State: NorthWestGravity\n  Backing Store State: NotUseful\n  Save Under State: no\n  Map State: IsViewable\n  Override Redirect State: no\n  Corners:  +0+0  -0+0  -0-0  +0-0\n  -geometry 800x600+0+0\n\n"
+      },
+      "helper_windows": [
+        {
+          "id": "0xa00003",
+          "title": "CCommP2P<> Notify Window",
+          "class": "\"gunbound.gme\" \"gunbound.gme\"",
+          "geometry": "1x1+0+0  +0+0"
+        },
+        {
+          "id": "0xa00001",
+          "title": "CCommEngine Notify Window",
+          "class": "\"gunbound.gme\" \"gunbound.gme\"",
+          "geometry": "1x1+0+0  +0+0"
+        },
+        {
+          "id": "0x400003",
+          "title": "Default IME",
+          "class": "\"explorer.exe\" \"explorer.exe\"",
+          "geometry": "1x1+0+0  +0+0"
+        }
+      ],
+      "error_windows": [],
+      "interaction": [
+        {
+          "tool": "xdotool",
+          "command": "DISPLAY=:216 xdotool mousemove 120 90 click 1",
+          "purpose": "select the first server entry in the World List",
+          "exit_status": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        {
+          "tool": "xdotool",
+          "command": "DISPLAY=:216 xdotool mousemove 465 560 click 1",
+          "purpose": "press SERVER to connect to the selected game server",
+          "exit_status": 0,
+          "stdout": "",
+          "stderr": ""
+        }
+      ],
+      "windows": {
+        "command": "DISPLAY=:216 xwininfo -root -tree",
+        "exit_status": 0,
+        "raw": "\nxwininfo: Window id: 0x31f (the root window) (has no name)\n\n  Root window id: 0x31f (the root window) (has no name)\n  Parent window id: 0x0 (none)\n     15 children:\n     0x80003d (has no name): ()  1x1+0+0  +0+0\n     0xa00004 \"GunBound\": (\"gunbound.gme\" \"gunbound.gme\")  800x600+0+0  +0+0\n        1 child:\n        0x80004d (has no name): ()  800x600+0+0  +0+0\n     0x400008 (has no name): (\"explorer.exe\" \"explorer.exe\")  1x1+0+0  +0+0\n     0xa00003 \"CCommP2P<> Notify Window\": (\"gunbound.gme\" \"gunbound.gme\")  1x1+0+0  +0+0\n     0xa00001 \"CCommEngine Notify Window\": (\"gunbound.gme\" \"gunbound.gme\")  1x1+0+0  +0+0\n     0x800007 (has no name): ()  1x1+-1+-1  +-1+-1\n     0x600001 (has no name): ()  1x1+0+0  +0+0\n     0x400007 (has no name): (\"explorer.exe\" \"explorer.exe\")  1x1+0+0  +0+0\n     0x400006 (has no name): (\"explorer.exe\" \"explorer.exe\")  1x1+0+0  +0+0\n     0x400005 (has no name): (\"explorer.exe\" \"explorer.exe\")  1x1+0+0  +0+0\n     0x400004 (has no name): (\"explorer.exe\" \"explorer.exe\")  1x1+0+0  +0+0\n     0x400002 (has no name): (\"explorer.exe\" \"explorer.exe\")  160x20+3+29  +3+29\n     0x400003 \"Default IME\": (\"explorer.exe\" \"explorer.exe\")  1x1+0+0  +0+0\n     0x20002d (has no name): ()  1x1+-1+-1  +-1+-1\n     0x400001 (has no name): ()  1x1+0+0  +0+0\n\n",
+        "titles": [
+          "GunBound",
+          "CCommP2P<> Notify Window",
+          "CCommEngine Notify Window",
+          "Default IME"
+        ],
+        "entries": [
+          {
+            "id": "0x80003d",
+            "title": null,
+            "class": null,
+            "geometry": "1x1+0+0  +0+0"
+          },
+          {
+            "id": "0xa00004",
+            "title": "GunBound",
+            "class": "\"gunbound.gme\" \"gunbound.gme\"",
+            "geometry": "800x600+0+0  +0+0"
+          },
+          {
+            "id": "0x80004d",
+            "title": null,
+            "class": null,
+            "geometry": "800x600+0+0  +0+0"
+          },
+          {
+            "id": "0x400008",
+            "title": null,
+            "class": "\"explorer.exe\" \"explorer.exe\"",
+            "geometry": "1x1+0+0  +0+0"
+          },
+          {
+            "id": "0xa00003",
+            "title": "CCommP2P<> Notify Window",
+            "class": "\"gunbound.gme\" \"gunbound.gme\"",
+            "geometry": "1x1+0+0  +0+0"
+          },
+          {
+            "id": "0xa00001",
+            "title": "CCommEngine Notify Window",
+            "class": "\"gunbound.gme\" \"gunbound.gme\"",
+            "geometry": "1x1+0+0  +0+0"
+          },
+          {
+            "id": "0x800007",
+            "title": null,
+            "class": null,
+            "geometry": "1x1+-1+-1  +-1+-1"
+          },
+          {
+            "id": "0x600001",
+            "title": null,
+            "class": null,
+            "geometry": "1x1+0+0  +0+0"
+          },
+          {
+            "id": "0x400007",
+            "title": null,
+            "class": "\"explorer.exe\" \"explorer.exe\"",
+            "geometry": "1x1+0+0  +0+0"
+          },
+          {
+            "id": "0x400006",
+            "title": null,
+            "class": "\"explorer.exe\" \"explorer.exe\"",
+            "geometry": "1x1+0+0  +0+0"
+          },
+          {
+            "id": "0x400005",
+            "title": null,
+            "class": "\"explorer.exe\" \"explorer.exe\"",
+            "geometry": "1x1+0+0  +0+0"
+          },
+          {
+            "id": "0x400004",
+            "title": null,
+            "class": "\"explorer.exe\" \"explorer.exe\"",
+            "geometry": "1x1+0+0  +0+0"
+          },
+          {
+            "id": "0x400002",
+            "title": null,
+            "class": "\"explorer.exe\" \"explorer.exe\"",
+            "geometry": "160x20+3+29  +3+29"
+          },
+          {
+            "id": "0x400003",
+            "title": "Default IME",
+            "class": "\"explorer.exe\" \"explorer.exe\"",
+            "geometry": "1x1+0+0  +0+0"
+          },
+          {
+            "id": "0x20002d",
+            "title": null,
+            "class": null,
+            "geometry": "1x1+-1+-1  +-1+-1"
+          },
+          {
+            "id": "0x400001",
+            "title": null,
+            "class": null,
+            "geometry": "1x1+0+0  +0+0"
+          }
+        ],
+        "window_count": 4
+      },
+      "window_titles": [
+        "GunBound",
+        "CCommP2P<> Notify Window",
+        "CCommEngine Notify Window",
+        "Default IME"
+      ],
+      "window_count": 4,
+      "client_output": [
+        "launcher: spawned pid=276 cmdline_chars=96",
+        "0118:fixme:d3d:wined3d_guess_card No card selector available for card vendor 0000 (using GL_RENDERER \"llvmpipe (LLVM 19.1.7, 256 bits)\").",
+        "0118:fixme:ntdll:NtQuerySystemInformation info_class SYSTEM_PERFORMANCE_INFORMATION",
+        "0138:err:d3d:context_choose_pixel_format Trying to locate a compatible pixel format because an exact match failed.",
+        "ALSA lib pcm_dmix.c:1000:(snd_pcm_dmix_open) unable to open slave",
+        "ALSA lib pcm_dsnoop.c:567:(snd_pcm_dsnoop_open) unable to open slave",
+        "0138:fixme:d3d:state_linepattern_w Setting line patterns is not supported in OpenGL core contexts."
+      ],
+      "credential_supplied": true
+    }
+  },
+  "world_server": {
+    "started": true,
+    "ready_before_client_start": true,
+    "ready_line": "BS: Listening on 127.0.0.1WORLD READY broker=127.0.0.1:8372 game=127.0.0.1:8370",
+    "command": "python3 -u tools/oracle/world_runner.py  # cwd=<temporary copy of /home/kyle/Development/mjolnir-refs/gunbound-server/GunBoundServer>",
+    "source_dir": "/home/kyle/Development/mjolnir-refs/gunbound-server/GunBoundServer",
+    "bind": {
+      "broker": "127.0.0.1:8372",
+      "game": "127.0.0.1:8370"
+    },
+    "emulator_files": [
+      "/home/kyle/Development/mjolnir-refs/gunbound-server/GunBoundServer/broker.py",
+      "/home/kyle/Development/mjolnir-refs/gunbound-server/GunBoundServer/gameserver.py",
+      "/home/kyle/Development/mjolnir-refs/gunbound-server/GunBoundServer/cryptography.py",
+      "/home/kyle/Development/mjolnir-refs/gunbound-server/GunBoundServer/map_data.json",
+      "/home/kyle/Development/mjolnir-refs/gunbound-server/GunBoundServer/user_data.json"
+    ],
+    "log": [
+      "Broker TCP Bound",
+      "GunBound Broker - Directory: ",
+      "Server: Python Emulator - Avatar ON on port 8370",
+      "GS: TCP Bound",
+      "UDP Bound",
+      "New session initialized",
+      "New session initialized",
+      "New session initialized",
+      "BS: Listening on 127.0.0.1WORLD READY broker=127.0.0.1:8372 game=127.0.0.1:8370",
+      " GS: Listening on :127.0.0.1 8370 ",
+      "8372",
+      "BS: New connection from ('127.0.0.1', 38282)",
+      "",
+      "BS: Server Directory Request",
+      "GS: New connection from ('127.0.0.1', 46072)",
+      "New session initialized",
+      "Session IP: 127.0.0.1 Port: 46072",
+      "",
+      "RECV>>  0x1000 ",
+      "Generated token: B663E1EB",
+      "SEND>>  0x1001 0A00E5530110B663E1EB",
+      "",
+      "RECV>>  0x1010 15E9A289210936868CB9FADA26CB0C0B9E4E06B4CA3F445AABC13C750B49A4E01F4FC4057030063F6107C83309F3708A576A504E7050DE7263D4BC35EB3EAEE4C8AF4B3436BC473D2FD94940FE33E4BA",
+      "RECV> SVC_LOGIN/ADMIN",
+      "Username: testusername RX Password: testpassword DB Password: testpassword",
+      "Client version 280",
+      "SEND>>  0x1012 A301FC9A12100000C8C6563774657374757365726E616D650100000001000300746573740000000014001400050D3905000039050000040D00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000038900D0038900D003F420F00000000000000000000000000000000000010A00600",
+      "SEND>>  0x1032 1600BA723210AA060B55CBAA696644B1FF9353F017BF",
+      "UDP: Echoing data back to ('127.0.0.1', 8363) C8C65637",
+      "UDP Done",
+      "",
+      "RECV>>  0x2000 FFFF",
+      "RECV> SVC_CHANNEL_JOIN",
+      "Fresh login, routing to channel 1 0xffff",
+      "SEND>>  0x2001 E800021001200000000003040075730000000000000000000000800080008000007669727475616C0013001300016A670000000000000000000000800080008000007669727475616C000C000C000261646D696E0000000000000000800080008000007669727475616C00140014000374657374757365726E616D650100000001000300746573740000000014001400244368616E6E656C204D4F54440D0A52657175657374696E67205356435F4348414E4E454C5F4A4F494E203020617420323032362D31322D32382031383A34313A30380D0A436C69656E742056657273696F6E3A20323830",
+      "SEND requested on bot, ignoring",
+      "SEND requested on bot, ignoring",
+      "SEND requested on bot, ignoring",
+      "BS: Client disconnected",
+      "",
+      "RECV>>  0x2100 02000000",
+      "RECV> SVC_ROOM_SORTED_LIST",
+      "Filter: WAITING",
+      "SEND>>  0x2103 4F00150B03210000030000000A7573207669727475616C00B2620C000102000001000A6A67207669727475616C00B2620C000102000002000D61646D696E207669727475616C00B2620C0001020000",
+      "GS: Client disconnected",
+      "SEND requested on bot, ignoring",
+      "SEND requested on bot, ignoring",
+      "SEND requested on bot, ignoring"
+    ],
+    "derived": {
+      "connections": 2,
+      "login_requests": 1,
+      "login_refused": false,
+      "login_accepted": true,
+      "login_state": "accepted",
+      "rejection_reason": null,
+      "password_matched": true,
+      "username": "testusername",
+      "server_response_evidence": [
+        "RECV>>  0x1000 ",
+        "RECV>>  0x1010 15E9A289210936868CB9FADA26CB0C0B9E4E06B4CA3F445AABC13C750B49A4E01F4FC4057030063F6107C83309F3708A576A504E7050DE7263D4BC35EB3EAEE4C8AF4B3436BC473D2FD94940FE33E4BA",
+        "RECV> SVC_LOGIN/ADMIN",
+        "Username: testusername RX Password: testpassword DB Password: testpassword",
+        "Client version 280",
+        "SEND>>  0x1012 A301FC9A12100000C8C6563774657374757365726E616D650100000001000300746573740000000014001400050D3905000039050000040D00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000038900D0038900D003F420F00000000000000000000000000000000000010A00600",
+        "RECV>>  0x2000 FFFF",
+        "Fresh login, routing to channel 1 0xffff",
+        "RECV>>  0x2100 02000000"
+      ]
+    },
+    "login_state": "accepted",
+    "login_accepted": true,
+    "login_refused": false,
+    "rejection_reason": null,
+    "server_response_evidence": [
+      "RECV>>  0x1000 ",
+      "RECV>>  0x1010 15E9A289210936868CB9FADA26CB0C0B9E4E06B4CA3F445AABC13C750B49A4E01F4FC4057030063F6107C83309F3708A576A504E7050DE7263D4BC35EB3EAEE4C8AF4B3436BC473D2FD94940FE33E4BA",
+      "RECV> SVC_LOGIN/ADMIN",
+      "Username: testusername RX Password: testpassword DB Password: testpassword",
+      "Client version 280",
+      "SEND>>  0x1012 A301FC9A12100000C8C6563774657374757365726E616D650100000001000300746573740000000014001400050D3905000039050000040D00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000038900D0038900D003F420F00000000000000000000000000000000000010A00600",
+      "RECV>>  0x2000 FFFF",
+      "Fresh login, routing to channel 1 0xffff",
+      "RECV>>  0x2100 02000000"
+    ],
+    "logins_never_arrived": false,
+    "logins_refused": false
+  },
+  "artifact": {
+    "name": "GunBound.gme",
+    "path": "/home/kyle/Development/mjolnir-refs/gunbound-launcher/TestClient/GunBound.gme",
+    "sha256": "4af6283dfd151f5256b9bc0da8d07fff16384950c00da3b2baae825f5fc0fcde",
+    "expected_sha256": "4af6283dfd151f5256b9bc0da8d07fff16384950c00da3b2baae825f5fc0fcde",
+    "copied_into_repo": false,
+    "reference_tree": "/home/kyle/Development/mjolnir-refs"
+  },
+  "method": {
+    "tool": "wine 10.0 (Debian wine 10.0~repack-6, WINEARCH=win32) + Xvfb + xwininfo + xdotool + tiny i386 Win32 CreateProcessA launcher built from tools/oracle/winlauncher.c outside the repo",
+    "command": "node tools/oracle/r4-harness.mjs --output tools/oracle/captures/r4-client-logs-in-2026-12-28.json --username testusername --password testpassword",
+    "route_table": "docs/thors-hammer-1to1/unknowns.md",
+    "date": "2026-12-28",
+    "environment": {
+      "tooling": {
+        "wine": "/usr/bin/wine",
+        "xvfb": "/usr/bin/Xvfb",
+        "xwininfo": "/usr/bin/xwininfo",
+        "xdotool": "/usr/bin/xdotool",
+        "python3": "/usr/bin/python3",
+        "node": "/home/kyle/bin/node"
+      },
+      "wine_prefix": "/home/kyle/.cache/mjolnir-oracle-wine32",
+      "refs_dir": "/home/kyle/Development/mjolnir-refs",
+      "server_dir": "/home/kyle/Development/mjolnir-refs/gunbound-server/GunBoundServer",
+      "decomp_dir": "/home/kyle/Development/mjolnir-refs/GunBound-Decomp",
+      "dat_dir": "/home/kyle/Development/mjolnir-refs/orig-dat",
+      "expected_characterdata_sha256": "b7278385d6ea60af3cdcbccbf6df15a74e857f196adbb87e5e99bea6a0feecaf"
+    },
+    "parameters": {
+      "credential_hex_chars": 96,
+      "registry": {
+        "Version": 280,
+        "IP": "127.0.0.1",
+        "Port": 8372,
+        "Location": "/home/kyle/Development/mjolnir-refs/gunbound-launcher/TestClient"
+      }
+    },
+    "launcher_source": "/home/kyle/Development/mjolnir-lane-infra/tools/oracle/winlauncher.c",
+    "launcher_build": {
+      "compile": "/usr/bin/clang-19 -target i686-pc-windows-msvc -ffreestanding -fno-stack-protector -fno-builtin -O2 -c /home/kyle/Development/mjolnir-lane-infra/tools/oracle/winlauncher.c -o /home/kyle/.cache/mjolnir-oracle/winlauncher.obj",
+      "import_library": "/usr/bin/llvm-dlltool-19 -m i386 -k -d /home/kyle/Development/mjolnir-lane-infra/tools/oracle/winlauncher.def -l /home/kyle/.cache/mjolnir-oracle/kernel32.lib",
+      "link": "/usr/bin/lld-link-19 /entry:entry /subsystem:console /nodefaultlib /out:/home/kyle/.cache/mjolnir-oracle/winlauncher.exe /home/kyle/.cache/mjolnir-oracle/winlauncher.obj /home/kyle/.cache/mjolnir-oracle/kernel32.lib"
+    },
+    "registry_seed_commands": [
+      "wine reg add HKLM\\Software\\Softnyx\\GunBound /v Version /t REG_DWORD /d 280 /f",
+      "wine reg add HKLM\\Software\\Softnyx\\GunBound /v IP /t REG_SZ /d 127.0.0.1 /f",
+      "wine reg add HKLM\\Software\\Softnyx\\GunBound /v BuddyIP /t REG_SZ /d 127.0.0.1 /f",
+      "wine reg add HKLM\\Software\\Softnyx\\GunBound /v Port /t REG_DWORD /d 8372 /f",
+      "wine reg add HKLM\\Software\\Softnyx\\GunBound /v Location /t REG_SZ /d Z:\\\\home\\kyle\\Development\\mjolnir-refs\\gunbound-launcher\\TestClient /f",
+      "wine reg add HKLM\\Software\\Softnyx\\GunBound /v Screen /t REG_SZ /d Z:\\\\home\\kyle\\Development\\mjolnir-refs\\gunbound-launcher\\TestClient\\Screen\\ /f",
+      "wine reg add HKCU\\Software\\Softnyx\\GunBound /v Version /t REG_DWORD /d 280 /f",
+      "wine reg add HKCU\\Software\\Softnyx\\GunBound /v IP /t REG_SZ /d 127.0.0.1 /f",
+      "wine reg add HKCU\\Software\\Softnyx\\GunBound /v BuddyIP /t REG_SZ /d 127.0.0.1 /f",
+      "wine reg add HKCU\\Software\\Softnyx\\GunBound /v Port /t REG_DWORD /d 8372 /f",
+      "wine reg add HKCU\\Software\\Softnyx\\GunBound /v Location /t REG_SZ /d Z:\\\\home\\kyle\\Development\\mjolnir-refs\\gunbound-launcher\\TestClient /f",
+      "wine reg add HKCU\\Software\\Softnyx\\GunBound /v Screen /t REG_SZ /d Z:\\\\home\\kyle\\Development\\mjolnir-refs\\gunbound-launcher\\TestClient\\Screen\\ /f",
+      "wine reg add HKCU\\Software\\Wine\\Drivers /v Display /t REG_SZ /d x11 /f",
+      "wine reg delete HKCU\\Software\\Wine\\Drivers /v Desktop /f"
+    ],
+    "display": ":216",
+    "xvfb_screen": "800x600x16",
+    "wine_prefix": "/home/kyle/.cache/mjolnir-oracle-wine32",
+    "wine_drivers_display": "x11",
+    "virtual_desktop": "cleared",
+    "interaction": [
+      {
+        "tool": "xdotool",
+        "command": "DISPLAY=:216 xdotool mousemove 120 90 click 1",
+        "purpose": "select the first server entry in the World List",
+        "exit_status": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      {
+        "tool": "xdotool",
+        "command": "DISPLAY=:216 xdotool mousemove 465 560 click 1",
+        "purpose": "press SERVER to connect to the selected game server",
+        "exit_status": 0,
+        "stdout": "",
+        "stderr": ""
+      }
+    ],
+    "before_command": "timeout 10 wine GunBound.gme",
+    "after_command": "timeout 40 wine /home/kyle/.cache/mjolnir-oracle/winlauncher.exe  # GBL_TARGET=Z:\\\\home\\kyle\\Development\\mjolnir-refs\\gunbound-launcher\\TestClient\\GunBound.gme GBL_CREDS=<96-hex-credential>"
+  }
+}
