@@ -375,6 +375,9 @@ export function createHostServer(options = {}) {
   const port = options.port ?? Number(env.MJOLNIR_PORT ?? DEFAULT_PORT);
   const deps = options.deps ?? defaultDeps(env);
   const startedAt = Date.now();
+  // B33: the same host carries the live match over `/ws`. The game server is
+  // built BEFORE the http handler, because /health reports who is playing.
+  const game = options.game ?? new GameServer();
 
   const server = createHttpServer((req, res) => {
     const path = (req.url || "/").split("?")[0];
@@ -390,6 +393,11 @@ export function createHostServer(options = {}) {
       const body = {
         status: failed.length === 0 ? "ok" : "degraded",
         uptimeMs: Date.now() - startedAt,
+        // Who is playing right now. A deploy restarts the process and the
+        // room lives in memory, so the deploy script reads these to wait
+        // for an empty room instead of dropping somebody's match.
+        players: game.room.players.length,
+        inMatch: game.matchStarted === true,
         ...(failed.length ? { failed } : {}),
       };
       json(res, failed.length === 0 ? 200 : 503, body);
@@ -405,7 +413,6 @@ export function createHostServer(options = {}) {
   server.host = host;
   server.port = port;
   // B33: the same host carries the live match over `/ws`.
-  const game = options.game ?? new GameServer();
   server.game = game;
   attachGameSocket(server, game);
   return server;

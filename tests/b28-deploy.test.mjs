@@ -202,6 +202,10 @@ test("B28.6: /health answers 200 {status:ok, uptimeMs} and reports degraded when
     assert.equal(res.status, 200);
     assert.equal(res.body.status, "ok");
     assert.ok(typeof res.body.uptimeMs === "number" && res.body.uptimeMs >= 0);
+    // The deploy script reads these two to wait for an empty room instead of
+    // restarting the server out from under somebody's match.
+    assert.equal(res.body.players, 0);
+    assert.equal(res.body.inMatch, false);
   } finally {
     await close(ok);
   }
