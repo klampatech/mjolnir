@@ -525,6 +525,17 @@ Proved by `tests/b70-turn-expiry.test.mjs` (server's own tick to expiry, live
 host clock + two real WebSocket clients, client shell/HUD active-player check,
 no shot, match continues, round-last tie). Gate green 488/488.
 
+**B71 (you can move) is closed** (2026-12-29): `shared/movement.js` holds the
+explicit adaptation constants (20 px step, 10 stamina, 100 budget per mobile,
+10 px max climb, `spec.md` §11); `shared/protocol.js` adds the c2s `turn:move`
+intent (eleventh message); `server/server.js` validates turns/edges/solid
+ground/stamina in `moveIsLegal`, applies moves to the combatant position and
+stamina without touching delay/order/turn, carries `x`/`y`/`stamina`/
+`maxStamina` on `turn:state`, and launches shots from the moved position;
+`client/app.js` renders the server's position and exposes `moveIntent`, and
+`client/ui/hud.js` shows the stamina budget/readout. Proved by
+`tests/b71-you-can-move.test.mjs`. Gate green 492/492.
+
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.
 

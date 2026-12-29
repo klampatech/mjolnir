@@ -154,7 +154,8 @@ export class NetClient {
         }
         if (message.type === "room:join" || message.type === "room:team" ||
             message.type === "room:ready" || message.type === "room:itemLock" ||
-            message.type === "room:tankSelect" || message.type === "turn:shot") {
+            message.type === "room:tankSelect" || message.type === "turn:shot" ||
+            message.type === "turn:move") {
           // A server must not send a client intent back as state.
           fail(`server sent client-only message ${message.type}`, "PROTOCOL_ERROR");
           return;

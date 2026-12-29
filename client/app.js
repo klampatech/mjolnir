@@ -360,6 +360,11 @@ export function fireIntent(params) {
   return createMessage("turn:shot", params);
 }
 
+/** Build the client's move INTENT (B71) — the server decides the result. */
+export function moveIntent(direction) {
+  return createMessage("turn:move", { direction });
+}
+
 /** The rendered state is exactly the last server message. */
 export function renderedState(state) {
   return state.serverState;
@@ -386,15 +391,18 @@ export function buildRenderState(state = {}) {
       : [];
   const mobiles = players.map((player, index) => {
     const placement = placements[index % placements.length];
+    const serverX = Number.isFinite(player.x) ? player.x : placement.x;
     const col = Math.max(
       0,
-      Math.min(heights.length - 1, Math.floor(placement.x / cellSize)),
+      Math.min(heights.length - 1, Math.floor(serverX / cellSize)),
     );
+    const serverY =
+      Number.isFinite(player.y) ? player.y : surfaceYAtColumn(heights, col);
     return {
       id: player.id ?? String(player.slot),
       typeId: Number.isInteger(player.typeId) ? player.typeId : player.slot ?? 0,
-      x: placement.x,
-      y: surfaceYAtColumn(heights, col),
+      x: serverX,
+      y: serverY,
       facing: placement.side === "left" ? "right" : "left",
       seatColor: player.team === "tide" ? "#4DA6FF" : "#FF4D4D",
     };
@@ -442,6 +450,10 @@ export function createShell(overrides = {}) {
     fire(params) {
       // Sending intent never mutates the rendered state.
       return fireIntent(params);
+    },
+    move(direction) {
+      // B71: movement is intent only — the server answers with turn:state.
+      return moveIntent(direction);
     },
     receive(message) {
       state = applyServerMessage(state, message);

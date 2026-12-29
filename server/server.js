@@ -23,6 +23,12 @@ import {
 } from "../shared/protocol.js";
 import { Room } from "./room.js";
 import { MATCH_TURN_LIMIT, TICK_HZ, TURN_WINDOW_TICKS } from "../shared/turn.js";
+import {
+  MOVEMENT_CONSTANTS,
+  moveDelta,
+  staminaBudgetFor,
+  validateDirection,
+} from "../shared/movement.js";
 import { defaultDbPath } from "./db.js";
 import { validateAim } from "../shared/aim.js";
 import {
@@ -472,6 +478,8 @@ export class GameServer {
     this.wind = initialWind(0, 90);
     // B64: player id -> owned item ids (issued at match start).
     this.inventories = new Map();
+    // B71: player id -> remaining stamina for the match.
+    this.stamina = new Map();
   }
 
   /** B64: a fresh list of the default match item ids for a player. */
@@ -566,10 +574,13 @@ export class GameServer {
         this.combatants.set(player.id, combatant);
         if (!this.damageDealt.has(player.id)) this.damageDealt.set(player.id, 0);
       } else {
-        // Slots can re-index after a departure; the spawn placement follows.
+        // Slots can re-index after a departure; the side follows while a
+        // moved combatant's position (B71) is preserved.
         combatant.side = placement.side;
-        combatant.x = placement.x;
-        combatant.y = placement.y;
+        if (!Number.isFinite(combatant.x) || !Number.isFinite(combatant.y)) {
+          combatant.x = placement.x;
+          combatant.y = placement.y;
+        }
       }
     }
   }
@@ -609,6 +620,10 @@ export class GameServer {
           this._syncCombatants();
           // B64: a mid-match (re)join is issued the starter item as well.
           if (!this.inventories.has(clientId)) this._issueDefaultItems(clientId);
+          // B71: a mid-match (re)join gets its mobile's stamina budget.
+          if (!this.stamina.has(clientId)) {
+            this.stamina.set(clientId, staminaBudgetFor(player.typeId));
+          }
         }
         return { type: "room:join", player: { ...player } };
       }
@@ -640,6 +655,12 @@ export class GameServer {
           itemId: message.itemId,
         };
         return { type: "turn:shot", accepted: true };
+      }
+      case "turn:move": {
+        // B71: an intent only; the server decides position/stamina and
+        // answers with turn:state. Validate the direction shape here.
+        validateDirection(message.direction);
+        return { type: "turn:move", direction: message.direction };
       }
       case "chat:message": {
         return { type: "chat:message", text: message.text };
@@ -734,8 +755,12 @@ export class GameServer {
               maxHp: combatant.maxHp,
               shield: combatant.shield,
               alive: combatant.alive,
+              x: combatant.x,
+              y: combatant.y,
+              stamina: this.stamina.get(player.id) ?? 0,
+              maxStamina: staminaBudgetFor(player.typeId),
             }
-          : {}),
+          : { stamina: 0, maxStamina: staminaBudgetFor(player.typeId) }),
         // B63: the server's wind rides once at the top level; B64: each
         // player's item inventory is authoritative server state (the HUD
         // renders item + items verbatim).
@@ -789,9 +814,11 @@ export class GameServer {
     for (const player of this.room.players) {
       this._issueDefaultItems(player.id);
     }
+    this.stamina = new Map();
     for (const player of this.room.players) {
       const mobile = mobileByTypeId(player.typeId);
       this.room.setDelay(player.id, mobile.baseDelay);
+      this.stamina.set(player.id, staminaBudgetFor(player.typeId));
     }
     this._syncCombatants();
     this._seedWind();
@@ -809,12 +836,15 @@ export class GameServer {
     const placements = this._placements();
     const placement =
       placements.find((p) => p.playerIndex === player.slot) ?? placements[0];
-    const launchX = placement.x;
+    const shooter = this.combatants.get(clientId);
+    const launchX = shooter ? shooter.x : placement.x;
     const launchCol = Math.max(
       0,
       Math.min(this.terrain.cols - 1, Math.floor(launchX / cell)),
     );
-    const launchY = surfaceYAtColumn(this.terrain.heights, launchCol);
+    const launchY = shooter
+      ? shooter.y
+      : surfaceYAtColumn(this.terrain.heights, launchCol);
 
     // B64: resolve the selected item on this shot from the player's owned
     // inventory; its structured effect (shared/items.js) modifies the shot.
@@ -1033,6 +1063,7 @@ export class GameServer {
     if (slot === undefined) return [];
     this.room.leave(clientId);
     this.inventories.delete(clientId);
+    this.stamina.delete(clientId);
     if (this.room.players.length === 0) {
       this.matchStarted = false;
       this.matchEnded = false;
@@ -1040,6 +1071,7 @@ export class GameServer {
       this.combatants.clear();
       this.damageDealt.clear();
       this.inventories.clear();
+      this.stamina.clear();
     } else if (this.matchStarted) {
       this._syncCombatants();
     }
@@ -1073,12 +1105,62 @@ export class GameServer {
   }
 
   /**
+   * B71: is this turn:move legal? Only the active player may walk, the
+   * direction must be left/right, stamina must cover the cost, and the
+   * target must stay on the map and not climb into solid ground.
+   */
+  moveIsLegal(clientId, message) {
+    if (this.matchEnded || !this.matchStarted) return false;
+    const active = this.room.players.find((p) => p.slot === this.activeSlot());
+    if (!active || active.id !== clientId) return false;
+    try {
+      validateDirection(message.direction);
+    } catch {
+      return false;
+    }
+    const combatant = this.combatants.get(clientId);
+    if (!combatant || !isAlive(combatant)) return false;
+    if (
+      (this.stamina.get(clientId) ?? 0) < MOVEMENT_CONSTANTS.staminaCostPerMove
+    ) {
+      return false;
+    }
+    const cell = this.terrain.cellSize;
+    const targetX = combatant.x + moveDelta(message.direction);
+    if (targetX < 0 || targetX >= this.terrain.cols * cell) return false;
+    const targetCol = Math.floor(targetX / cell);
+    if (targetCol < 0 || targetCol >= this.terrain.cols) return false;
+    const targetY = surfaceYAtColumn(this.terrain.heights, targetCol);
+    // A step may descend or climb at most one cell; higher ground is solid.
+    if (combatant.y - targetY > MOVEMENT_CONSTANTS.maxClimbPixels) return false;
+    return true;
+  }
+
+  /** B71: apply a legal move and return the authoritative turn:state. */
+  resolveMove(clientId, message) {
+    if (!this.moveIsLegal(clientId, message)) return null;
+    const combatant = this.combatants.get(clientId);
+    const targetX = combatant.x + moveDelta(message.direction);
+    const targetCol = Math.floor(targetX / this.terrain.cellSize);
+    combatant.x = targetX;
+    combatant.y = surfaceYAtColumn(this.terrain.heights, targetCol);
+    this.stamina.set(
+      clientId,
+      (this.stamina.get(clientId) ?? 0) - MOVEMENT_CONSTANTS.staminaCostPerMove,
+    );
+    return this.stateMessage();
+  }
+
+  /**
    * The transport-facing intent path: run B20's receive() and return the
    * server-owned s2c messages to broadcast after the transition.
    */
   handleIntent(clientId, frame) {
     const message = this._normalizeFrame(frame);
     if (message.type === "turn:shot" && !this.shotIsLegal(clientId, message)) {
+      return [];
+    }
+    if (message.type === "turn:move" && !this.moveIsLegal(clientId, message)) {
       return [];
     }
     this.receive(clientId, message);
@@ -1102,6 +1184,11 @@ export class GameServer {
       case "turn:shot":
         out.push(...this.resolveShot(clientId, message));
         break;
+      case "turn:move": {
+        const state = this.resolveMove(clientId, message);
+        if (state) out.push(state);
+        break;
+      }
       default:
         break;
     }

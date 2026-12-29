@@ -327,6 +327,7 @@ Everything in §11 is **ours**. None of it is in the original, and none of it ma
 | The host is a public server; dev is tailnet-only | — | ours |
 | Match history and per-character stats | — | ours |
 | The item lock is a room toggle (the original's behaviour, kept) | — | fact |
+| Walking costs stamina, not delay (B71; explicit adaptation — no walking rule is recovered in the original's tables/spec) | step 20 px, 10 stamina per move, 100 stamina budget per mobile, climb ≤ 10 px, never off-map or into solid ground | adaptation |
 
 ---
 
