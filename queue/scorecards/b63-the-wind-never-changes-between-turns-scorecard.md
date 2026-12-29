@@ -20,6 +20,6 @@ bead: B63
 - **B62's expected-trajectory test now pins the live wind.** Its landing check steps the shared ballistics with the wind the server held at shot time, so it remains exact once `resolveShot` uses real wind.
 - **B50's matrix row 14 is infra-owned evidence and was not edited here.** `docs/playtest/matrix.md` still records row 14 FAIL from the pre-B63 sweep; on the infra rerun the probe's presence check will now see the `wind` field.
 
-**PR:** ☑ merged — (filled after merge)
-**Merge sha:** (filled after merge)
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/154
+**Merge sha:** `2ec89178a4c11310350e0c900c9d060de646efcb`
 **Verdict:** ☑ all criteria PASS; B63 closed.
