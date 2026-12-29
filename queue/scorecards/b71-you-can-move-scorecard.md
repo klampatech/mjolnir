@@ -18,9 +18,9 @@ verify, not proof. A row that names a tool is checked WITH that tool.
 | 7 | a test drives a real move through the server and asserts the position changed, the delay did not, and the stamina was charged | PASS | PASS — `tests/b71-you-can-move.test.mjs` B71.1/2/4/7 sends real `turn:move` intents through `GameServer.handleIntent`, asserts the `turn:state` position moved 20 px, `y` follows the terrain surface, stamina 100 -> 90, and `room.delays`/order/turn/activeSlot are byte-identical. |
 | 8 | the gate is green | PASS | PASS — `./scripts/gate.sh` — GATE GREEN at branch head: unit suite 492/492, table invariants 36/36, spec layout, watchdog drift, law, syntax. |
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/186
+**Merge sha:** `bfbb000cbf3e92e89521ad1c9b16d48c909884c2`
+**Verdict:** ☑ closed — criteria 1–8 PASS; `./scripts/gate.sh` green at PR head `86b874b69247f2bfc19656d788baf680140eb341` (492/492); merged with a merge commit.
 
 ## Decisions taken
 
