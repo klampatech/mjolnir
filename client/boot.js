@@ -17,6 +17,7 @@ import {
   selectRenderer,
 } from "./app.js";
 import { NetClient, websocketUrl } from "./net.js";
+import { TOKENS } from "../art/src/palette.js";
 
 /**
  * Wire the client shell: select the renderer (Canvas 2D default/fallback),
@@ -34,6 +35,16 @@ export async function boot(options = {}) {
     loaders = {},
     connect = true,
   } = options;
+
+  // The stylesheet reads the SAME palette the components do: art/palette.json
+  // is published as CSS custom properties, so a colour has one home and the
+  // stylesheet cannot drift from the art.
+  const root = doc?.documentElement;
+  if (root && root.style && typeof root.style.setProperty === "function") {
+    for (const [token, hex] of Object.entries(TOKENS)) {
+      root.style.setProperty(`--mjolnir-${token.replace(".", "-")}`, hex);
+    }
+  }
 
   const canvas = doc?.getElementById ? doc.getElementById("game-canvas") : null;
   const renderer = await selectRenderer({ search, canvas, loaders });
