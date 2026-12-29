@@ -1,6 +1,7 @@
 # B46 scorecard — the scene comes alive: light, depth, air
 
 **Bead:** `queue/b46-the-scene-comes-alive.md`
+bead: B46
 **Lane:** art
 
 Every row must be PASS, or FAIL with the reason. A ticked row is a claim

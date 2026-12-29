@@ -1,0 +1,15 @@
+Red team wins
+Player
+Damage, GP, gold
+Kiko
+1,240, +12, +560
+Mako
+980, +9, +430
+Tiki
+610, +6, +300
+PalmReader
+720, -3, +150
+Barnacle
+540, -4, +120
+Play again
+Return to lobby

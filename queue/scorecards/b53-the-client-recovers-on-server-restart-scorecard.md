@@ -1,6 +1,7 @@
 # B53 scorecard — the-client-recovers-on-server-restart
 
 **Bead:** `queue/b53-the-client-recovers-on-server-restart.md`
+bead: B53
 **Lane:** client · **Filed by:** B50 (the playtest sweep)
 
 Every row must be PASS, or FAIL with the reason. A ticked row is a claim

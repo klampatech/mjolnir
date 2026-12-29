@@ -1,0 +1,39 @@
+Settings
+Mjolnir
+Sound
+Music
+Effects
+Ambience
+Display
+Fullscreen
+Animated backgrounds
+Reduce motion
+Large text
+Controls
+Aim
+Up, Down
+Move
+Left, Right
+Charge shot
+Hold Space
+Switch shot
+Tab
+Use item
+1 to 6
+Save changes
+Back
+1
+2
+3
+4
+5
+Sound
+Sliders apply live.
+Display
+Reduce motion stops all loops.
+Controls
+Sample key bindings; rebinding not mocked.
+Background
+Placeholder dusk gradient and icon pattern; pattern streams diagonally (12s loop) while the gradient rotates slowly (48s). Icon: gear..
+Audio (suggested)
+Menu theme: mellow ukulele and marimba with surf. Soft wooden click on buttons.

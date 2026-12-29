@@ -71,6 +71,8 @@ mjolnir/
 │   │   ├── parallax.js        the five layers
 │   │   ├── particles.js
 │   │   └── lighting.js        the key light
+│   ├── styles.css             the UI kit's stylesheet (B54)
+│   ├── fonts/                 Rowdies + Figtree, woff2, with their OFL licences (B54)
 │   └── ui/
 │       ├── hud.js
 │       ├── aim.js             the aim widget
@@ -86,6 +88,9 @@ mjolnir/
 ├── docs/
 │   ├── style-bible.md
 │   ├── PLAN.md
+│   ├── design/                the new UI design of record (B54-B58)
+│   │   ├── 2026-12-29-ui-mockups.md
+│   │   └── mockups/           Kyle's mockups, unpacked
 │   └── thors-hammer-1to1/     the spec, the tables, the unknowns, legal
 ├── tests/                     node --test tests/
 ├── tools/                     decode-original-data.py, emit-tables.py
@@ -258,7 +263,8 @@ runtime surface: the value the user sees, against the authoritative source.
 
 ## 9. The bead index
 
-Bead ids are stable. `B0x` = infrastructure, `B1x`/`B2x` = logic, `B2x`–`B27` = art, `B3x` = research.
+Bead ids are stable. `B0x` = infrastructure, `B1x`/`B2x` = logic, `B2x`–`B27`
+and `B4x`–`B5x` = art, `B3x` = research, `B5x`+ = the new UI design.
 
 | Id | Title | Lane | Tier | Depends on |
 |---|---|---|---|---|
@@ -305,8 +311,23 @@ Bead ids are stable. `B0x` = infrastructure, `B1x`/`B2x` = logic, `B2x`–`B27` 
 | B45 | the battle frame reads like Thor's Hammer | art | 2 | B03, B24, B26, B36, B43 |
 | B46 | the scene comes alive | art | 2 | B24, B25, B36 |
 | B47 | the game plays and navigates 1:1 | art | 2 | B40, B43 |
+| B48 | the playtest harness and the live host | infra | 2 | B28 |
 | B49 | online multiplayer | logic | 2 | B19, B44 |
+| B50 | the playtest sweep | infra | 2 | B45, B46, B47, B49 |
 | B51 | the match declares a winner | logic | 2 | B20, B49 |
+| B52 | the exit closes the tab | client | 2 | B40 |
+| B53 | the client recovers on server restart | client | 2 | B23 |
+| B54 | the UI design system | art | 2 | B02, B05, B45 |
+| B55 | the out-of-match screens | art | 2 | B54, B27, B40, B47 |
+| B56 | the shop, the results and the settings | art | 2 | B54, B40, B47 |
+| B57 | the battle HUD in the new design | art | 2 | B54, B45, B26, B47 |
+| B58 | the battle scene in the new design | art | 2 | B54, B24, B34, B35, B36, B46 |
+
+**B54–B58 are the new UI design** (Kyle's mockups, 2026-12-29). The design of
+record is [`docs/design/2026-12-29-ui-mockups.md`](design/2026-12-29-ui-mockups.md);
+the mockups themselves are in `docs/design/mockups/`. B54 builds the system
+(the palette, the type, the cut-paper panel, the menu background, the inverted
+drop shadow); B55–B58 apply it to the screens and the battle frame.
 
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.

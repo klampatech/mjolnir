@@ -22,12 +22,13 @@ Open a URL and play. No install, no launcher, no download.
 | | |
 |---|---|
 | **Spec + tables + unknowns + law** | **done** — bead `00j`, [PR #1](https://github.com/klampatech/mjolnir/pull/1) |
-| **Art direction** | **decided** — [`docs/style-bible.md`](docs/style-bible.md) |
-| **Plan, roadmap, 40 beads** | **written** — [`docs/PLAN.md`](docs/PLAN.md) |
+| **Art direction** | **decided** — [`docs/style-bible.md`](docs/style-bible.md) (the technique) and [`docs/design/2026-12-29-ui-mockups.md`](docs/design/2026-12-29-ui-mockups.md) (the interface, 2026-12-29) |
+| **Plan, roadmap, 57 beads** | **written** — [`docs/PLAN.md`](docs/PLAN.md) |
 | Engine | **built** — server, room, protocol, turn loop, ballistics, terrain, rendering, UI, audio |
 | Rules implementation | **built** — 90 spec rows, 260 gate assertions |
 | Art & UI | **built** — 16 mobile silhouettes, 12 item icons, the UI kit, the HUD, the aim widget, the room and account screens |
-| **Playable in a browser** | **in progress** — the renderer fixes, the browser build, the real-browser proof (`B32`–`B36`) |
+| **Playable in a browser** | **yes** — a human aims, fires and the server resolves the shot (`B43`); the 1:1 navigation bar is still open (`B47`) |
+| **The new UI design** | **in flight** — `B54`–`B58`: the design system, the menus, the shop/results/settings, the battle HUD and the battle scene |
 | **Fidelity to the original** | **in progress** — the client is runnable (`B37`), the decompilation is being mined (`B38`), the original server binary is being sought (`B39`) |
 
 ## Where things are
@@ -36,6 +37,7 @@ Open a URL and play. No install, no launcher, no download.
 |---|---|
 | [`docs/PLAN.md`](docs/PLAN.md) | the architecture, the three lanes, the phases, the bead index |
 | [`docs/style-bible.md`](docs/style-bible.md) | the one art decision: silhouette, in the Donkey Kong Country lineage |
+| [`docs/design/2026-12-29-ui-mockups.md`](docs/design/2026-12-29-ui-mockups.md) | **the interface design of record** — the palette, the type, the cut-paper panels, and each screen's box map |
 | [`docs/thors-hammer-1to1/spec.md`](docs/thors-hammer-1to1/spec.md) | the rules spec — one row per rule, with provenance and a verdict |
 | [`docs/thors-hammer-1to1/unknowns.md`](docs/thors-hammer-1to1/unknowns.md) | the nine unknowns and their measurement routes — four closed, five still open (U1, U2, U3, U5, U6) |
 | [`docs/thors-hammer-1to1/legal-stance.md`](docs/thors-hammer-1to1/legal-stance.md) | the law, and the complete rename map |

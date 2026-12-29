@@ -1,0 +1,30 @@
+Red team wins
+Player
+Damage, GP, gold
+Kiko
+1,240, +12, +560
+Mako
+980, +9, +430
+Tiki
+610, +6, +300
+PalmReader
+720, -3, +150
+Barnacle
+540, -4, +120
+Play again
+Return to lobby
+1
+2
+3
+4
+5
+Winner banner
+Fanfare sting; rows count up in turn (proposed).
+Stats
+Sample data.
+Actions
+Play again returns to the ready room.
+Background
+Placeholder dusk gradient and icon pattern; pattern streams diagonally (12s loop) while the gradient rotates slowly (48s). Icon: trophy..
+Audio (suggested)
+Menu theme: mellow ukulele and marimba with surf. Soft wooden click on buttons.
