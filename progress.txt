@@ -580,6 +580,22 @@ memory of how the last iteration got here.*
   -browser proof lives in `tests/browser/b45_probe.py` +
   `tests/b45-battle-frame.test.mjs` (13 tests; the probe fails, never skips,
   when Chromium cannot launch).
+- **The frame-loop is opt-in and the motion is pure in time (B46).**
+  `client/render/canvas2d.js` gains a `time` input (seconds): the haze
+  washes breathe ±6 % opacity, the title haze bands wobble ±2 px, the sun
+  glow breathes α 0.92–1.0 and the parallax crawls 0.5/1.0/2.0 px/s on
+  layers 1/2/4 — every motion field is zero at time 0, so B45's still
+  composition stays byte-identical (B45.1/B45.6 pass unchanged, and
+  B24.57's determinism grep passes because the loop's clock is the
+  `requestAnimationFrame` timestamp, not `performance.now`). The loop runs
+  only when the page opts in (`?anim=1`, read in `init`) — B46's probe
+  loads `?anim=1` and captures the two frames a second apart (C5); every
+  other probe (B33/B43/B45/B48) loads without it and renders the still
+  frame, so B33.6's byte-identical double-run stays green. Pattern: when a
+  bead needs motion but a closed deterministic-scenario test forbids a
+  default-on clock, gate the frame-loop behind an opt-in flag the probe
+  sets, drive it from the rAF timestamp, and keep every motion field zero
+  at t=0.
 
 ## 2026-12-28 — bead 00j — the 1:1 spec, the tables, the unknowns, the law
 

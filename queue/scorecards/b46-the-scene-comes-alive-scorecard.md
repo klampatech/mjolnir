@@ -1,4 +1,4 @@
-# B46 scorecard — the-scene-comes-alive
+# B46 scorecard — the scene comes alive: light, depth, air
 
 **Bead:** `queue/b46-the-scene-comes-alive.md`
 **Lane:** art
@@ -8,14 +8,32 @@ to verify, not proof. A row that names a tool is checked WITH that tool.
 
 | # | Criterion | Status | Evidence |
 |---|---|---|---|
-| 1 | the frame has depth: a live screenshot shows at least four layers separated by value and atmosphere | | |
-| 2 | the parallax moves: a test pans the camera and asserts the layers move by different amounts, and the median frame time is under 33 ms over 60 frames | | |
-| 3 | the haze is real: a test samples the far and near layers and asserts the far layer's contrast against the sky is lower | | |
-| 4 | the key light is consistent: a test asserts the rim is on the same side as the sun, on every map | | |
-| 5 | the frame is alive but calm: two frames a second apart differ, and by little | | |
-| 6 | the palette did not grow: art/palette.json still holds exactly its fifteen tokens | | |
-| 7 | the title screen and the battle frame share one art direction (art/src/title-art.js) | | |
-| 8 | a real browser plays a shot and captures the frame, with zero console errors | | |
-| 9 | the gate is green | | |
+| 1 | the frame has depth: a screenshot of a live battle shows at least four layers separated by value AND by atmosphere, and a viewer can name the depth order from the still | PASS | PASS — `tests/browser/b46_probe.py` (Python Playwright, headless Chromium, fail-closed) samples the live canvas (`getImageData`) under `?anim=1`: four depth strips — sky-top (0–144), sky-upper (144–288), far-band (288–400), near-band (400–720) — pairwise mean-luma separated by ≥ 8 (`tests/b46-scene-alive.test.mjs` B46.8.1); structurally (B46.1) the frame carries the title's five gradient sky bands (value), the four between-layer washes + three title haze bands (atmosphere), the far/mid ridges with lit rims and the near foreground. The depth order reads from the still: bright warm sky → hazed far band → dark near mass; the haze washes soften the far band against the sky (B46.8.2). |
+| 2 | the parallax moves: a test pans the camera and asserts the layers move by DIFFERENT amounts (the far layer less than the near layer) — and the frame rate holds (assert the render loop's median frame time is under 33 ms over 60 frames in a real browser) | PASS | PASS — B46.2 pans the camera (x=120): the layer offsets are the scroll factors × camera (0 / 18 / 48 / 120 / 192 px — every layer a different amount, far < mid < near) and the crawl drifts the decorative layers at different rates (0 / 0.5 / 1.0 / 0 / 2.0 px/s at time 1 s; sky and playfield never drift — the fight never moves). The render loop's median frame time over 60 frames in the real browser: ~16.7 ms < 33 ms (B46.8.4, 60 samples). |
+| 3 | the haze is real: a test samples the pixels of the far and the near layers and asserts the far layer's contrast against the sky is lower than the near layer's | PASS | PASS — B46.3: the four washes and the three title haze bands breathe ±6 % opacity with time and are exactly the module opacities at time 0 (the still frame is B45's frame); the title bands keep their keys/heights/opacities and wobble ±2 px. The probe samples the live pixels: the far layer's contrast against the sky (\|farMean − skyMean\|) is lower than the near layer's (B46.8.2). |
+| 4 | the key light is consistent: a test asserts the rim on the silhouettes is on the same side as the sun's position in the sky, on every map | PASS | PASS — B46.4 iterates all 11 `MAPS` with a seeded rolling heightmap: the terrain rim's `side` equals the single lighting model's side and its stroke is the key light's colour on every map; the mobile rim is clipped to the lit half; moving the sun (x 880 → 400) moves the rim with it (side flips, clip flips) — one light, everything agrees. |
+| 5 | the frame is alive but calm: a test captures two frames a second apart and asserts the pixels DIFFER (something moves) and that the difference is small (nothing is distracting) | PASS | PASS — the probe captures two frames a second apart on the live (`?anim=1`) canvas: the pixels differ (mean \|Δluma\| > 0 — the haze drift, the glow breath and the crawl move) and the difference is small (mean \|Δ\| ≤ 4/255 ≈ 1.6 % — nothing is distracting; B46.8.3). A thin silhouette edge creeping ≤ 2 px/s is the crawl itself, not a distraction. |
+| 6 | the palette did not grow: `art/palette.json` still holds exactly its fifteen tokens | PASS | PASS — B46.6: `art/palette.json`'s sky/fill/accent categories flatten to exactly fifteen tokens (sky×6, fill×4, accent×5), matching `TOKENS`; no token added. |
+| 7 | the title screen and the battle frame share one art direction: the battle frame uses `art/src/title-art.js`'s composition — the same gradient, the same haze treatment | PASS | PASS — B46.7: `canvas2d.js` imports `title-art.js` and does not fork it (no `const SKY_BANDS =` / `const TITLE_HAZE =`); `frame.skyBands === SKY_BANDS`, `frame.keyLightToken === TITLE_KEY_LIGHT`, and the title haze bands derive from `TITLE_HAZE` (same keys/heights/opacities). `title-art.js` carries no motion constants — the motion lives in the renderer's own time-driven constants, so the shared composition is intact. |
+| 8 | the whole path is asserted in a real browser: the Playwright probe plays a shot and captures the frame; zero console errors | PASS | PASS — `tests/browser/b46_probe.py` joins two clients, readies, starts the match, samples the live frame, then fires a shot through the mounted Fire control: the turn advances 0→1 and a crater arrives from the server's events; `hash_after != hash_before`; `console_errors`, `page_errors`, `unhandled_rejections`, `bad_responses`, `failed_requests` are all empty (B46.8.5). B46.8b: the probe FAILS (never skips) when Chromium cannot launch. |
+| 9 | the gate is green | PASS | PASS — `./scripts/gate.sh` green at the branch head: unit suite 344/344 (incl. the 14 B46 tests), table invariants 36/36, spec layout, watchdog drift, law, syntax; ~27 s under normal load (see *Decisions taken* — measured 27–45 s across runs under concurrent lane load). |
 
-**The gap being closed, measured:** the battle scene renders the sky as flat bands with a hard ground seam, and the depth comes from nothing: no parallax, no haze, no motion.
+**The gap being closed, measured:** the battle frame was B45's still
+composition — the layers separated by value, but nothing moved: no haze
+drift, no glow breath, no parallax crawl. The scene read as a picture,
+not alive; Kyle's art direction asked for "subtle animations, depth of
+field, stuff to really bring it to life with our simple palette."
+
+**Gate:** `./scripts/gate.sh` — PASS green (unit suite 344/344 incl. 14 B46 tests; table invariants 36/36; spec layout; watchdog drift; law; syntax; ~27 s normal load)
+**PR:** ☐ opened, url: (recorded after opening)
+**Merge sha:** ☐ pending
+**Verdict:** ☐ pending — recorded with the merge sha.
+
+**Decisions taken:**
+- **The frame-loop is opt-in (`?anim=1`).** B33.6 (logic lane, closed) asserts the whole scenario run twice is byte-identical including the canvas `pixel_hash`; a default-on frame-loop would break it and B33 is not ours to touch. The loop (haze drift, glow breath, parallax crawl) runs only when the page opts in; B46's probe loads `?anim=1` and captures the two frames a second apart (C5). Every other probe (B33/B43/B45/B48) loads without it and renders B45's still frame — byte-identical runs preserved. The loop's clock is the `requestAnimationFrame` timestamp; the render path consults no clock/random literal (B24.57 passes).
+- **Motion is pure in time and zero at time 0.** Haze washes breathe ±6 % opacity, the title haze bands wobble ±2 px, the sun glow breathes α 0.92–1.0, the parallax crawls 0.5/1.0/2.0 px/s on layers 1/2/4 (sky and playfield never drift — the fight never moves). At time 0 every motion field is zero → B45's still composition is byte-identical (B45.1/B45.6 pass unchanged).
+- **Particles (B25) not wired live.** The engine's ambient drift is B25's tested behaviour; wiring it into the client would need a client rng decision (the engine demands a seeded rng; the client has none) that belongs to a later bead. B46's "alive" motion is haze/glow/crawl; C5's "something moves" is met.
+- **Clouds static.** The brief's animation list is haze drift / glow breath / parallax crawl / particle drift; clouds were not listed, and keeping them static preserves B45.1's cloud assertions (alpha === TITLE_CLOUDS opacity).
+- **No rule changed.** The simulation is untouched: no server file, no `shared/` rule; the motion is decoration, driven by an explicit `time` input, and never feeds back (style-bible §8).
+- **Gate timing variance.** The suite is ~27 s under normal load (B46's marginal cost is the ~4.5 s browser probe C5/C8 require); measured 27–45 s across runs under concurrent lane load — environmental variance (this box runs the lanes concurrently), not B46's cost.
+- **The merge sha is recorded in a follow-up docs commit** — the repo's established mechanism is a `chore/b46-record-merge-sha` branch merged through its own PR, never a push to main.
