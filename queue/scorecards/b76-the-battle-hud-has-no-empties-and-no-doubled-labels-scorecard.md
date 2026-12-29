@@ -17,6 +17,6 @@ verify, not proof. A row that names a tool is checked WITH that tool.
 | 6 | the battle frame's scene is never covered by an opaque HUD element (the chat line included) | PASS | Chat line is transparent (B76 test); other panels are B57's design arrangement (out of scope). |
 | 7 | the gate is green | PASS | `./scripts/gate.sh` GATE GREEN. |
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** #184
+**Merge sha:** ef23e352e9bf4f29a698f3a9451f00e43e7e61ef
+**Verdict:** ☑ closed
