@@ -358,6 +358,15 @@ so title → Credits opens the 520×380 panel with its content and its close
 control returns to the title, verified in the real booted client in headless
 Chromium. Exit (B52) remains filed.
 
+**B52 is closed too** (2026-12-29): the title's Exit item now has an `onExit`
+handler in `boot.js` — it disconnects the client, calls `window.close()` (the
+path that closes a script-opened window), and when the browser refuses to let a
+hosted tab close itself (Chromium/WebKit) re-renders the title with the
+documented exit notice ("You have exited / You can close this tab now.",
+`data-panel="exit-notice"`), with zero console errors; the Exit control stays
+keyboard-reachable (10 Tab presses + Enter), verified in the real booted client
+in headless Chromium.
+
 **B65 is closed too** (2026-12-29): the ready room now lands as a true 1280×720
 stage (1280 px `#room-mount`, zero shell padding/gap while mounted), the old
 room-engine `::before` labels are hidden, teams/team change moved into the

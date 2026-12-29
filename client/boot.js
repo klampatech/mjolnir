@@ -29,6 +29,7 @@ export async function boot(options = {}) {
   const {
     document: doc = globalThis.document,
     location: loc = globalThis.location,
+    window: win = globalThis.window,
     WebSocketImpl = globalThis.WebSocket,
     search = loc?.search ?? "",
     roomId = "lobby",
@@ -110,6 +111,32 @@ export async function boot(options = {}) {
       titleCreditsOpen = false;
       navigate(() => {});
     },
+    // B52: Exit leaves the game. Disconnect cleanly, ask the browser to
+    // close the window, and if this is a hosted tab the browser refuses
+    // to close (only script-opened windows may be closed), show the
+    // documented exit notice — the client is disconnected and the player
+    // closes the tab themselves.
+    onExit: () => {
+      if (net && typeof net.close === "function") {
+        try {
+          net.close();
+        } catch {
+          /* already disconnected */
+        }
+      }
+      let closeRequested = false;
+      if (win && typeof win.close === "function") {
+        try {
+          win.close();
+          closeRequested = true;
+        } catch {
+          /* the browser refused to close this tab */
+        }
+      }
+      titleExited = true;
+      navigate(() => {});
+      return closeRequested;
+    },
     onSignIn: () => {},
     onSend: () => {},
     onChange: () => {},
@@ -127,12 +154,13 @@ export async function boot(options = {}) {
   };
 
   let titleCreditsOpen = false;
+  let titleExited = false;
   // B53: a connection lost mid-session is an honest failure, never a silent
   // freeze on stale state. The notice overlay carries the reason until the
   // player dismisses it.
   let connectionNotice = null;
   let connectionError = null;
-  const mounted = { screen: null, overlay: null, titleCreditsOpen: false };
+  const mounted = { screen: null, overlay: null, titleCreditsOpen: false, titleExited: false };
 
   // ── the battle frame: the canvas with the HUD layered on top ──────────────
   //
@@ -282,6 +310,7 @@ export async function boot(options = {}) {
       const serverExtras = {};
       if (id === "title") {
         serverExtras.creditsOpen = titleCreditsOpen;
+        serverExtras.exited = titleExited;
       }
       if (id === "serverSelect") {
         serverExtras.servers = Array.isArray(shellState.servers) ? shellState.servers : [];
@@ -404,6 +433,8 @@ export async function boot(options = {}) {
       if (flowState.screen !== "title") {
         titleCreditsOpen = false;
         mounted.titleCreditsOpen = false;
+        titleExited = false;
+        mounted.titleExited = false;
       }
       // The canvas IS the battle's view. Every other screen is the view.
       if (canvas && canvas.style) {
@@ -418,11 +449,17 @@ export async function boot(options = {}) {
     }
     const titleCreditsChanged =
       flowState.screen === "title" && titleCreditsOpen !== mounted.titleCreditsOpen;
+    const titleExitedChanged =
+      flowState.screen === "title" && titleExited !== mounted.titleExited;
     // The battle HUD re-renders from the server state on every server
     // message (turn, delay, HP, roster), not only when the screen changes.
-    // The title re-renders when its Credits panel toggles (B61).
-    if (screenChanged || flowState.screen === "battle" || titleCreditsChanged) {
-      if (flowState.screen === "title") mounted.titleCreditsOpen = titleCreditsOpen;
+    // The title re-renders when its Credits panel toggles (B61) and when
+    // Exit shows the exit notice (B52).
+    if (screenChanged || flowState.screen === "battle" || titleCreditsChanged || titleExitedChanged) {
+      if (flowState.screen === "title") {
+        mounted.titleCreditsOpen = titleCreditsOpen;
+        mounted.titleExited = titleExited;
+      }
       const battle = flowState.screen === "battle";
       await mountInto(
         "room-mount",
