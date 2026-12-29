@@ -356,14 +356,20 @@ test("B46.5 the frame is alive but calm: motion is a pure function of time, dete
   assert.ok(sun.alpha >= 1 - 0.08 - 1e-9, "the breath is bounded");
 });
 
-test("B46.6 the palette did not grow: art/palette.json still holds exactly its fifteen tokens", () => {
+test("B46.6 the scene palette did not drift: the fifteen scene tokens are unchanged (B54 added design/ui separately)", () => {
   const palette = JSON.parse(readSource("art/palette.json"));
   const tokens = ["sky", "fill", "accent"].flatMap((cat) =>
     Object.keys(palette[cat]).map((key) => `${cat}.${key}`),
   );
-  assert.equal(tokens.length, 15, "fifteen tokens");
-  assert.deepEqual(tokens.sort(), Object.keys(TOKENS).sort());
-  assert.equal(Object.keys(TOKENS).length, 15);
+  assert.equal(tokens.length, 15, "fifteen scene tokens");
+  for (const token of tokens) {
+    assert.equal(TOKENS[token], palette[token.split(".")[0]][token.split(".")[1]].hex);
+  }
+  // B54 added the 2026-12-29 design palette and the mockups' extras; the
+  // old scene tokens stay intact so the current renderer is unchanged.
+  assert.ok(Object.keys(palette.design).length > 0);
+  assert.ok(Object.keys(palette.ui).length > 0);
+  assert.equal(Object.keys(TOKENS).length, 15 + Object.keys(palette.design).length + Object.keys(palette.ui).length);
 });
 
 test("B46.7 one art direction: the battle frame renders through title-art.js and the motion does not fork it", () => {

@@ -1,0 +1,113 @@
+// art/src/ui/motion.js — the design's named timings and the Reduce-motion mechanism.
+//
+// Every timing the design names (design §6) is a named constant here and the
+// matching CSS custom property in client/styles.css :root. Ambient loops are
+// driven by those custom properties; Reduce motion stops them in two ways:
+//   - the browser's `prefers-reduced-motion: reduce` media query;
+//   - the in-game Reduce motion setting, applied as `data-reduce-motion="true"`
+//     on the document element (B56 wires the checkbox to applyReduceMotion).
+//
+// With either one on, no ambient loop runs.
+
+/** Every timing the design names, in seconds. */
+export const MOTION_TIMINGS = Object.freeze({
+  palmSway: 7,
+  shipBob: 6,
+  waterGlint: 5,
+  fireflies: 8,
+  watermarkDrift: 12,
+  gradientRotation: 48,
+  mobileIdleBob: 2.8,
+  aimArc: 1.6,
+  satelliteHover: 4,
+  satelliteBeam: 4,
+  readyBreathe: 3,
+  hoverLift: 0.2,
+});
+
+/** The CSS custom property carrying each timing. */
+export const MOTION_CSS_VARS = Object.freeze({
+  palmSway: "--mjolnir-motion-palm-sway",
+  shipBob: "--mjolnir-motion-ship-bob",
+  waterGlint: "--mjolnir-motion-water-glint",
+  fireflies: "--mjolnir-motion-fireflies",
+  watermarkDrift: "--mjolnir-motion-watermark-drift",
+  gradientRotation: "--mjolnir-motion-gradient-rotation",
+  mobileIdleBob: "--mjolnir-motion-mobile-idle-bob",
+  aimArc: "--mjolnir-motion-aim-arc",
+  satelliteHover: "--mjolnir-motion-satellite-hover",
+  satelliteBeam: "--mjolnir-motion-satellite-beam",
+  readyBreathe: "--mjolnir-motion-ready-breathe",
+  hoverLift: "--mjolnir-motion-hover-lift",
+});
+
+export const REDUCED_MOTION_ATTRIBUTE = "data-reduce-motion";
+export const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+/** The CSS value for a named timing ("7s", "2.8s", "0.2s"). */
+export function motionDuration(name) {
+  const seconds = MOTION_TIMINGS[name];
+  if (typeof seconds !== "number") throw new Error(`unknown motion timing "${name}"`);
+  return `${seconds}s`;
+}
+
+/** `var(--mjolnir-motion-<name>)`, the string the CSS rules use. */
+export function motionVar(name) {
+  const cssVar = MOTION_CSS_VARS[name];
+  if (!cssVar) throw new Error(`unknown motion timing "${name}"`);
+  return `var(${cssVar})`;
+}
+
+/** Read the browser's prefers-reduced-motion preference, if a browser exists. */
+export function prefersReducedMotion(env = globalThis) {
+  try {
+    if (env && typeof env.matchMedia === "function") {
+      return Boolean(env.matchMedia(REDUCED_MOTION_QUERY).matches);
+    }
+  } catch {
+    // An environment without matchMedia has no preference to report.
+  }
+  return false;
+}
+
+/** Whether ambient loops may run, given the setting and the browser query. */
+export function isAmbientMotionActive({
+  reduceMotion = false,
+  prefersReducedMotion: media = false,
+} = {}) {
+  return !reduceMotion && !media;
+}
+
+/** Apply the Reduce motion setting to a document element (or any root). */
+export function applyReduceMotion(root, reduced) {
+  if (!root) return false;
+  const on = Boolean(reduced);
+  if (typeof root.setAttribute === "function") {
+    root.setAttribute(REDUCED_MOTION_ATTRIBUTE, on ? "true" : "false");
+  } else if (root.dataset) {
+    root.dataset.reduceMotion = on ? "true" : "false";
+  }
+  return on;
+}
+
+/** Read back the Reduce motion attribute applied to a root. */
+export function isReduceMotionApplied(root) {
+  if (!root) return false;
+  if (typeof root.getAttribute === "function") {
+    return root.getAttribute(REDUCED_MOTION_ATTRIBUTE) === "true";
+  }
+  return root.dataset?.reduceMotion === "true";
+}
+
+export default Object.freeze({
+  MOTION_TIMINGS,
+  MOTION_CSS_VARS,
+  REDUCED_MOTION_ATTRIBUTE,
+  REDUCED_MOTION_QUERY,
+  motionDuration,
+  motionVar,
+  prefersReducedMotion,
+  isAmbientMotionActive,
+  applyReduceMotion,
+  isReduceMotionApplied,
+});

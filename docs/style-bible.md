@@ -13,6 +13,94 @@ the art question that would otherwise block every asset.
 
 ---
 
+## 0. The 2026-12-29 interface amendment (B54)
+
+*Kyle's new UI design, received 2026-12-29. The design of record is
+`docs/design/2026-12-29-ui-mockups.md` and `docs/design/mockups/`.*
+
+The interface was re-drawn from the ground up. This section amends the
+palette, the panel language and the type for the **interface**; it does not
+contradict the style's principles. **Silhouette first. Light is painted.
+Slow and cozy.** Those three survive verbatim, as does every technique rule
+in §3.1–§3.3 and the lighting/parallax/particle discipline in §4–§6. The scene's own palette
+(§3's sky ramp and accents) remains the renderer's palette until the battle
+scene bead reskins it; the interface palette below is the one screens use.
+
+### The new palette
+
+`art/palette.json` carries these tokens in its `design` category (exact
+hexes from the design document §3) and the mockups' extra colours in `ui`:
+
+| Token | Hex | Role |
+|---|---|---|
+| `design.night` | `#1c0d10` | silhouettes; panel fills at 93 %; dark ink |
+| `design.sand` | `#ffe6c4` | text, headings, watermark pattern |
+| `design.sun` | `#f7bb3d` | primary action, counters, power bar |
+| `design.coral` | `#c4161c` | commit action |
+| `design.rim` | `#ffd56a` | character light; the inverted drop shadow |
+| `design.ember` | `#ee7a2a` | the 3 px torn panel edge |
+| `design.dusk` | `#3b3462` | menu gradient first stop (20 %) |
+| `design.plum` | `#8a3440` | menu gradient middle stop (52 %) |
+| `design.clay` | `#c65a26` | menu gradient last stop (80 %) |
+| `design.sky` | `#625d8c` | stage 1 sky |
+| `design.teamRed` | `#8f1d1a` | red team name plate |
+| `design.teamViolet` | `#453e70` | violet team name plate |
+
+The mockups' extras — rule `#5a2a24`, hover `#4a201e` at 94 %, dark edge
+`#2b161a`, muted rule `#6b3a34`, deep rule `#8a3222`, live `#e8232b`, warm
+mid `#c4553f`, ember deep `#a92d1c`, alert `#ff5a4d`, and the battle HUD's
+cold ink set (`#14181d`, `#eef3f6`, `#08222b`, `#7ee7ff`) plus the white
+mark `#ffffff` — are `ui.*` tokens in `art/palette.json`.
+
+**The accent budget survives**: at most three fully saturated things in
+frame (`rules.scarceAccent` stays 3). `sun` and `coral` are the interface's
+two action accents; the scene keeps to one.
+
+### Panels are cut paper
+
+Every panel is the same torn-paper rectangle: `night` at 93 %, a **3 px
+`ember` rule** along the top, and **one** torn `clip-path` polygon
+(`art/src/ui/design.js` `PANEL_POLYGON`, mirrored in `client/styles.css`'s
+`--mjolnir-panel-clip`). The torn edge is the language, not a per-panel
+decoration; there are no rounded corners or soft shadows.
+
+### The type
+
+**Rowdies 700** is the display face — titles, section heads, buttons.
+**Figtree 500** is the body face — body, labels, chat, at 16 px by default.
+The sizes are named once in `client/styles.css` `:root`: 110 px wordmark,
+30 px panel title, 24 px section head, 20 px button/card headline, 16 px
+body (plus the 48 px results headline). Both families ship as woff2 subsets
+in `client/fonts/` under the OFL.
+
+### The inverted drop shadow
+
+The signature: a `rim`-coloured copy of a silhouette sits **behind** the
+black shape, offset about **3 %** toward the light, hard edge and **no
+blur**. The offset mirrors when the character faces the other way. It is
+the same separation trick as B35/B36's rim, in the new palette
+(`art/src/ui/invertedShadow.js`).
+
+### Motion
+
+Every timing the design names is named once — in `art/src/ui/motion.js`
+and the `--mjolnir-motion-*` custom properties — and **Reduce motion stops
+every loop**: both the `prefers-reduced-motion: reduce` media query and the
+in-game *Reduce motion* setting (`data-reduce-motion="true"`) disable all
+ambient animations and transitions.
+
+### The hammer watermark
+
+The log-in screen's watermark is a **hammer** (the design's own note:
+*"Icon: hammer."*). §7 below still holds: **no Thor/Norse/thunder theme**.
+The mockup's hammer is a generic construction hammer, not a Norse one, and
+it is Kyle's own artwork; it is implemented as the design shows it (the
+newest word from the designer), and the question is raised with Kyle in the
+design document §12. If he prefers, swapping it for another of the seven
+menu icons leaves §7 untouched.
+
+---
+
 ## 1. Why this style
 
 - **It is legible.** An artillery game needs terrain, craters and mobile
@@ -322,7 +410,10 @@ without the frame turning to mud.
   presentation and invites the comparison we are avoiding.
 - **Not a Thor/Norse/thunder theme.** No hammers, no lightning-bolt logos,
   no runes, no Norse HUD. The original's "Thor" weather becomes our own
-  object with our own name (see `legal-stance.md`).
+  object with our own name (see `legal-stance.md`). (The 2026-12-29 log-in
+  watermark is a generic construction hammer, the designer's own artwork;
+  see §0 and the design document §12. It is not a Norse icon and no
+  Thor/Norse imagery ships.)
 - **Not traced from the original's assets.** Reference screenshots are used
   for *layout and interaction* only. Character art is never referenced —
   we take the stat tables instead (`GOAL.md` §6).

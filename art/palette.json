@@ -1,52 +1,206 @@
 {
   "sky": {
-    "zenith": { "hex": "#1B1B3A" },
-    "upper": { "hex": "#4A2C5C" },
-    "mid": { "hex": "#A63D5B" },
-    "lower": { "hex": "#E86A3C" },
-    "horizon": { "hex": "#FFC24B" },
-    "sunCore": { "hex": "#FFF1C9" }
+    "zenith": {
+      "hex": "#1B1B3A"
+    },
+    "upper": {
+      "hex": "#4A2C5C"
+    },
+    "mid": {
+      "hex": "#A63D5B"
+    },
+    "lower": {
+      "hex": "#E86A3C"
+    },
+    "horizon": {
+      "hex": "#FFC24B"
+    },
+    "sunCore": {
+      "hex": "#FFF1C9"
+    }
   },
   "fill": {
     "far": {
       "hex": "#5A3A5E",
       "role": "far",
-      "valueRange": [25, 40]
+      "valueRange": [
+        25,
+        40
+      ]
     },
     "mid": {
       "hex": "#331F38",
       "role": "mid",
-      "valueRange": [55, 70]
+      "valueRange": [
+        55,
+        70
+      ]
     },
     "near": {
       "hex": "#120C16",
       "role": "near",
-      "valueRange": [85, 100]
+      "valueRange": [
+        85,
+        100
+      ]
     },
     "haze": {
       "hex": "#FFC24B",
-      "alpha": { "min": 0.12, "max": 0.2 }
+      "alpha": {
+        "min": 0.12,
+        "max": 0.2
+      }
     }
   },
   "accent": {
-    "playerA": { "hex": "#FF4D4D" },
-    "playerB": { "hex": "#4DA6FF" },
-    "neutral": { "hex": "#FFD166" },
-    "danger": { "hex": "#FF2E63" },
-    "heal": { "hex": "#7CE38B" }
+    "playerA": {
+      "hex": "#FF4D4D"
+    },
+    "playerB": {
+      "hex": "#4DA6FF"
+    },
+    "neutral": {
+      "hex": "#FFD166"
+    },
+    "danger": {
+      "hex": "#FF2E63"
+    },
+    "heal": {
+      "hex": "#7CE38B"
+    }
   },
   "rules": {
     "terrain": {
       "fill": "fill.near",
       "rim": {
         "side": "lit",
-        "tokens": ["accent.playerA", "accent.playerB"],
-        "widthPx": { "min": 1, "max": 2 }
+        "tokens": [
+          "accent.playerA",
+          "accent.playerB"
+        ],
+        "widthPx": {
+          "min": 1,
+          "max": 2
+        }
       },
-      "topEdgeBounce": { "token": "fill.haze" }
+      "topEdgeBounce": {
+        "token": "fill.haze"
+      }
     },
     "scarceAccent": {
       "maxFullySaturatedInFrame": 3
+    }
+  },
+  "design": {
+    "night": {
+      "hex": "#1c0d10",
+      "role": "silhouettes"
+    },
+    "sand": {
+      "hex": "#ffe6c4",
+      "role": "text"
+    },
+    "sun": {
+      "hex": "#f7bb3d",
+      "role": "primary action"
+    },
+    "coral": {
+      "hex": "#c4161c",
+      "role": "commit action"
+    },
+    "rim": {
+      "hex": "#ffd56a",
+      "role": "character light"
+    },
+    "ember": {
+      "hex": "#ee7a2a",
+      "role": "panel edge"
+    },
+    "dusk": {
+      "hex": "#3b3462",
+      "role": "menu gradient"
+    },
+    "plum": {
+      "hex": "#8a3440",
+      "role": "menu gradient"
+    },
+    "clay": {
+      "hex": "#c65a26",
+      "role": "menu gradient"
+    },
+    "sky": {
+      "hex": "#625d8c",
+      "role": "stage 1"
+    },
+    "teamRed": {
+      "hex": "#8f1d1a",
+      "role": "name plate"
+    },
+    "teamViolet": {
+      "hex": "#453e70",
+      "role": "name plate"
+    }
+  },
+  "ui": {
+    "rule": {
+      "hex": "#5a2a24",
+      "role": "list rule"
+    },
+    "hover": {
+      "hex": "#4a201e",
+      "role": "room card hover",
+      "alpha": {
+        "min": 0.94,
+        "max": 0.94
+      }
+    },
+    "darkEdge": {
+      "hex": "#2b161a",
+      "role": "panel edge (dark)"
+    },
+    "mutedRule": {
+      "hex": "#6b3a34",
+      "role": "muted rule"
+    },
+    "deepRule": {
+      "hex": "#8a3222",
+      "role": "deep rule"
+    },
+    "live": {
+      "hex": "#e8232b",
+      "role": "live / hot"
+    },
+    "warmMid": {
+      "hex": "#c4553f",
+      "role": "warm mid"
+    },
+    "emberDeep": {
+      "hex": "#a92d1c",
+      "role": "ember deep"
+    },
+    "alert": {
+      "hex": "#ff5a4d",
+      "role": "alert"
+    },
+    "battleInk": {
+      "hex": "#14181d",
+      "role": "battle ink"
+    },
+    "battlePaper": {
+      "hex": "#eef3f6",
+      "role": "battle paper"
+    },
+    "battleDeep": {
+      "hex": "#08222b",
+      "role": "battle deep"
+    },
+    "battleSignal": {
+      "hex": "#7ee7ff",
+      "role": "battle signal"
+    },
+    "whiteMark": {
+      "hex": "#ffffff",
+      "role": "white mark"
     }
   }
 }
