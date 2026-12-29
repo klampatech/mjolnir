@@ -38,7 +38,12 @@ That message is the whole of what it can say about it.
    worktree path, never by a hardcoded pane id.)
 2. Read the agent's status and its session file — the ground truth.
 3. Fetch every branch, and pick the lane's **first** bead whose scorecard is
-   not all-PASS on any branch.
+   not terminal on any branch. Terminal means every numbered row is
+   `PASS`/`MANUAL`, **or** the bead is a closed terminal failure — `Status:
+   failed`, `Verdict: ☑ failed`, and a 40-hex `Merge sha` recorded (see
+   `scorecard-done.sh`). A bare `FAIL` row still keeps the bead open; a
+   merged terminal failure is done, or the picker re-dispatches it forever
+   (the B39 loop, 2026-12-28).
 4. Rotate the session if the bead changed, or if the prompt grew past the
    prefill ceiling.
 5. Prompt the agent with a **pointer** to the bead's brief.

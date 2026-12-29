@@ -14,14 +14,15 @@
 #     └─ this script
 #          ├─ find the workspace by LABEL (never a hardcoded pane id)
 #          ├─ read the agent's status + its session file (the ground truth)
-#          ├─ pick the FIRST bead whose scorecard is not all-PASS
+#          ├─ pick the FIRST bead whose scorecard is not terminal (see
+#          │  scorecard-done.sh: all-PASS/MANUAL or merged terminal failure)
 #          ├─ prompt the agent with a POINTER to that bead's brief
 #          ├─ PROVE the prompt landed (the session file must grow)
 #          └─ stdout: EMPTY unless something needs a human
 #
 # The queue is a DIRECTORY of numbered briefs, each with its own scorecard
 # (queue/NN-*.md + queue/scorecards/NN-*-scorecard.md). The watchdog picks the
-# first entry whose scorecard is not all-PASS on main (or on the bead's own
+# first entry whose scorecard is not terminal on main (or on the bead's own
 # branch), so the lane advances itself — no human in the loop, and the
 # completion signal IS the acceptance criteria, so the two cannot drift apart.
 set -uo pipefail
@@ -42,6 +43,7 @@ esac
 REPO="/home/kyle/Development/mjolnir-lane-$LANE"   # the LANE's worktree, not the operator's
 STATE_DIR="$HOME/.hermes/state/mjolnir-$LANE"
 LOG="$STATE_DIR/watchdog.log"
+WATCHDOG_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"   # where scorecard-done.sh lives
 WS_LABEL="mjolnir-$LANE"
 AGENT_NAME="mjolnir-$LANE"
 AGENT_KIND="claude"
@@ -437,7 +439,7 @@ if [ "$NEW_ROUTE" != "$CUR_ROUTE" ]; then
 fi
 
 # --- pick the next bead ------------------------------------------------------
-# A bead is done when its scorecard is all-PASS on main or on its own branch.
+# A bead is done when its scorecard is terminal on main or on its own branch.
 #
 # FETCH EVERY BRANCH, NOT JUST main. The bead's OWN BRANCH is one of the refs
 # read below (origin/$branch), and the lane's standing push path is
@@ -464,25 +466,17 @@ git fetch -q origin 2>/dev/null || true
 BRIEF_REF="origin/main"
 brief_read() { git show "$BRIEF_REF:$1" 2>/dev/null; }
 
-scorecard_all_pass() {
+# The predicate lives in scorecard-done.sh so a test can run the SAME code
+# the picker runs: DONE = every row PASS/MANUAL, OR a closed terminal
+# failure (Status failed + Verdict ☑ failed + a recorded 40-hex Merge sha).
+# A bare FAIL row still keeps the bead open; a merged terminal FAIL (B39)
+# is finished and must not be re-dispatched forever.
+scorecard_done() {
   local ref="$1" path="$2"
   local content
   content=$(git show "$ref:$path" 2>/dev/null) || return 1
   [ -n "$content" ] || return 1
-  local rows pass manual
-  rows=$(printf '%s\n' "$content" | grep -cE '^\| [0-9]+ \|' || true)
-  # A PASS cell may carry a parenthetical - "PASS (DOM contract; visual render
-  # MANUAL)" is a PASS, and the inherited pattern `\| *PASS *\|` read it as
-  # anything else. That made a FINISHED bead read as unfinished, and the lane
-  # pointed at a bead it had already done. `PASS\b` needs a word boundary, so
-  # "PASSED" still does not match.
-  pass=$(printf '%s\n' "$content" | grep -cE '^\| [0-9]+ \|.*\| *PASS\b[^|]*\|' || true)
-  # A MANUAL row is a criterion THIS HOST CANNOT CHECK - no GPU, no eye, no
-  # human. It is not a failure, and it must not keep a finished bead open
-  # forever, or the watchdog points at a bead the lane has already passed.
-  # A FAIL row is a failure and keeps the bead open.
-  manual=$(printf '%s\n' "$content" | grep -cE '^\| [0-9]+ \|.*\| *MANUAL\b[^|]*\|' || true)
-  [ "$rows" -gt 0 ] && [ "$rows" -eq $((pass + manual)) ]
+  printf '%s\n' "$content" | "$WATCHDOG_DIR/scorecard-done.sh"
 }
 
 # A bead's scorecard is FOUND BY ITS BEAD ID, NOT BY ITS PATH. The scorecard's
@@ -491,7 +485,7 @@ scorecard_all_pass() {
 # whose numbering differs (main, the branch, the agent's own branch), reads
 # the finished bead as unfinished, and re-dispatches it. The ID is the bead's
 # identity; the index is where it happens to sit this week.
-scorecard_all_pass_by_id() {
+scorecard_done_by_id() {
   local ref="$1" bead="$2"
   # find the scorecard in this ref that carries THIS bead's id
   local candidate
@@ -506,10 +500,11 @@ scorecard_all_pass_by_id() {
         fi
       done)
   [ -n "$candidate" ] || return 1
-  scorecard_all_pass "$ref" "$candidate"
+  scorecard_done "$ref" "$candidate"
 }
 
-# A bead is DONE when its scorecard is all-PASS on ANY branch. Checking every
+# A bead is DONE when its scorecard is terminal (all-PASS, or a closed
+# terminal failure with its merge sha) on ANY branch. Checking every
 # branch matters: a lane's own branch is pushed by URL (HTTPS cannot
 # authenticate a push, and a push by URL does NOT create
 # refs/remotes/origin/<branch>), so a scorecard read only from main and
@@ -523,7 +518,7 @@ all_refs() {
 bead_done() {
   local bead="$1" ref
   for ref in $(all_refs); do
-    scorecard_all_pass_by_id "$ref" "$bead" && return 0
+    scorecard_done_by_id "$ref" "$bead" && return 0
   done
   return 1
 }
@@ -589,7 +584,7 @@ if [ -z "$NEXT_BRIEF" ]; then
   # 3 consecutive empty ticks (3 minutes) => report once, then stay quiet
   if [ -f "$STATE_DIR/reported_queue_empty" ]; then exit 0; fi
   printf '%s' "$(now)" >"$STATE_DIR/reported_queue_empty"
-  log "queue empty for the $LANE lane — every $LANE bead's scorecard is all-PASS"
+  log "queue empty for the $LANE lane — every $LANE bead's scorecard is terminal"
   exit 0
 fi
 rm -f "$STATE_DIR/reported_queue_empty"
@@ -642,7 +637,7 @@ if [ $(( $(now) - LAST )) -lt "$MIN_GAP_SEC" ]; then
 fi
 
 # Gate 1: a truncated turn is a FAILED turn. Rotate and re-prompt the SAME bead
-# (the queue pick above already resolves to the first not-all-PASS bead).
+# (the queue pick above already resolves to the first non-terminal bead).
 if [ "$LAST_STOP" = "max_tokens" ] && [ "$LAST_TEXT" -eq 0 ]; then
   log "decision: the last turn was TRUNCATED (stop_reason=max_tokens, no visible output) — rotating, not advancing"
   if [ "$DRYRUN" != "1" ]; then rotate_agent "truncated turn"; fi
