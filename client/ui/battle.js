@@ -52,14 +52,19 @@ export function createBattleScreen(options = {}) {
       // transparent so the rendered match is visible underneath, and only
       // its panels take pointer input.
       setStyle(root, "backgroundColor", "transparent");
+      setStyle(root, "backgroundImage", "none");
+      setStyle(root, "borderStyle", "none");
+      setStyle(root, "boxShadow", "none");
       setStyle(root, "height", "100%");
       setStyle(root, "pointerEvents", "none");
       setStyle(root, "lineHeight", "normal");
       const t = (key, vars) => translate(language, key, vars);
       const heading = makeHeading(doc, instance, "heading", t("battle.title"));
       setStyle(heading, "position", "absolute");
-      setStyle(heading, "left", "364px");
+      setStyle(heading, "left", "344px");
       setStyle(heading, "top", "14px");
+      setStyle(heading, "fontSize", "20px");
+      setStyle(heading, "letterSpacing", "2px");
       setTokenStyle(heading, "color", "sky.sunCore");
       root.appendChild(heading);
 
@@ -79,6 +84,7 @@ export function createBattleScreen(options = {}) {
       setStyle(controls, "position", "absolute");
       setStyle(controls, "right", "12px");
       setStyle(controls, "bottom", "12px");
+      setStyle(controls, "width", "auto");
       setStyle(controls, "display", "flex");
       setStyle(controls, "gap", "8px");
       setStyle(controls, "pointerEvents", "auto");

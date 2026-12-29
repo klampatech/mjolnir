@@ -1,0 +1,455 @@
+/* client/styles.css — the UI kit's stylesheet.
+ *
+ * There was NO stylesheet in this repository. The screens were raw DOM
+ * with the palette's colours applied inline by the components, which is
+ * why the waiting room looked like an unstyled form: nothing laid it out,
+ * nothing gave the type a size, and the buttons were the browser's grey.
+ *
+ * This file dresses the kit. It reads the SAME palette the components do:
+ * boot.js publishes art/palette.json's tokens as CSS custom properties
+ * (--mjolnir-sky-zenith and friends), so a colour has exactly one home
+ * and the stylesheet cannot drift from the art.
+ *
+ * The look follows docs/style-bible.md: the landscape is unsaturated and
+ * near-black, the type is warm, and the accent is used sparingly.
+ */
+
+:root {
+  --mjolnir-font-display: "Iowan Old Style", "Palatino Linotype", Palatino,
+    "Book Antiqua", Georgia, serif;
+  --mjolnir-font-ui: ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    Roboto, Helvetica, Arial, sans-serif;
+  --mjolnir-ink-muted: rgba(255, 241, 201, 0.58);
+  --mjolnir-ink-faint: rgba(255, 241, 201, 0.32);
+  --mjolnir-gap: 14px;
+  --mjolnir-gap-tight: 7px;
+  --mjolnir-radius: 3px;
+  --mjolnir-edge: 1px solid var(--mjolnir-fill-mid, #331F38);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--mjolnir-fill-near, #120c16);
+  color: var(--mjolnir-sky-sunCore, #fff1c9);
+  font-family: var(--mjolnir-font-ui);
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 18px;
+  min-height: 100vh;
+}
+
+#game-canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: var(--mjolnir-edge);
+  border-radius: var(--mjolnir-radius);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55);
+  touch-action: none;
+}
+
+/* ── the screens ──────────────────────────────────────────────────────────
+ *
+ * A screen is a centred column on the page, with the wordmark above it.
+ * The title screen's sky and ridges are layers behind it (the components
+ * position them), so the panel must sit ON them, not below them.
+ */
+
+#room-mount,
+#hud-mount {
+  width: 100%;
+  max-width: 1080px;
+  display: flex;
+  justify-content: center;
+}
+
+main[data-screen] {
+  width: 100%;
+  max-width: 1080px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--mjolnir-gap);
+  padding: 26px 28px 30px;
+  position: relative;
+  z-index: 2;
+  border: var(--mjolnir-edge);
+  border-radius: var(--mjolnir-radius);
+  background:
+    linear-gradient(
+      180deg,
+      rgba(90, 58, 94, 0.28),
+      rgba(18, 12, 22, 0.86) 62%
+    );
+  box-shadow: 0 22px 70px rgba(0, 0, 0, 0.6);
+}
+
+main[data-screen="title"] {
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  padding-top: 6vh;
+  /* The title screen's sky and ridges are absolutely positioned layers.
+   * If the panel is the containing block they are clipped to the panel's
+   * own box — a strip of sky behind the menu instead of a sky. */
+  position: static;
+}
+
+main[data-screen="title"] > section {
+  position: relative;
+  z-index: 2;
+}
+
+main[data-screen="title"] [id$="-menu-panel"] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+main[data-screen="title"] nav {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+/* The wordmark. */
+main[data-screen] h1 {
+  margin: 0;
+  font-family: var(--mjolnir-font-display);
+  font-size: clamp(34px, 6vw, 68px);
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--mjolnir-sky-sunCore, #fff1c9);
+  text-shadow: 0 2px 28px rgba(255, 194, 75, 0.22);
+}
+
+main[data-screen="title"] h1 {
+  font-size: clamp(46px, 9vw, 104px);
+  letter-spacing: 0.22em;
+}
+
+/* Every other heading is a small, quiet label. */
+main[data-screen] h2,
+main[data-screen] h3,
+main[data-screen] h4 {
+  margin: 0 0 var(--mjolnir-gap-tight);
+  font-family: var(--mjolnir-font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--mjolnir-ink-muted);
+}
+
+/* ── the kit's components ──────────────────────────────────────────────────
+ *
+ * The components already set the palette's colours inline; this gives
+ * them a shape, a size and a state.
+ */
+
+button {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 7px 16px;
+  border: var(--mjolnir-edge);
+  border-radius: var(--mjolnir-radius);
+  font-family: var(--mjolnir-font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--mjolnir-accent-neutral, #ffd166);
+  background: rgba(18, 12, 22, 0.72);
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    color 140ms ease,
+    background-color 140ms ease,
+    transform 140ms ease;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--mjolnir-accent-neutral, #ffd166);
+  background: rgba(51, 31, 56, 0.86);
+  transform: translateY(-1px);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--mjolnir-accent-neutral, #ffd166);
+  outline-offset: 2px;
+}
+
+button:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+button[data-variant="primary"] {
+  color: var(--mjolnir-fill-near, #120c16);
+  background: var(--mjolnir-accent-neutral, #ffd166);
+  border-color: var(--mjolnir-accent-neutral, #ffd166);
+}
+
+button[data-variant="primary"]:hover:not(:disabled) {
+  background: var(--mjolnir-sky-horizon, #ffc24b);
+}
+
+/* ── the room screen ───────────────────────────────────────────────────────
+ *
+ * The room screen is a set of blocks: the roster, the teams, the tank
+ * picker, the team change, the item lock, the ready control and the map
+ * picker. Each block is a column; the pickers are grids.
+ */
+
+[data-family="roomScreen"] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mjolnir-gap);
+  width: 100%;
+}
+
+[data-family="roomScreen"] > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mjolnir-gap-tight);
+  padding: 14px 16px;
+  border: var(--mjolnir-edge);
+  border-radius: var(--mjolnir-radius);
+  background: rgba(18, 12, 22, 0.5);
+}
+
+/* A picker is a grid of small buttons, not a list. */
+[id$="-tankSelect"],
+[id$="-mapPicker"] {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 6px;
+}
+
+[id$="-teams"] {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+[id$="-teams"] > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+[id$="-teams"] [id$="-label"] {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+[id$="-cinder"] [id$="-label"] {
+  color: var(--mjolnir-accent-playerA, #ff4d4d);
+}
+
+[id$="-tide"] [id$="-label"] {
+  color: var(--mjolnir-accent-playerB, #4da6ff);
+}
+
+[id$="-teams"] [id$="-0"] {
+  font-size: 13px;
+  color: var(--mjolnir-ink-muted);
+}
+
+[id$="-teamChange"],
+[id$="-itemLock"],
+[id$="-ready"] {
+  flex-direction: row !important;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* ── the roster ──────────────────────────────────────────────────────────── */
+
+ul[data-family="rosterList"] {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+ul[data-family="rosterList"] > li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 12px;
+  border: var(--mjolnir-edge);
+  border-radius: var(--mjolnir-radius);
+  background: rgba(51, 31, 56, 0.3);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+
+ul[data-family="rosterList"] > li > [id$="-name"] {
+  flex: 1 1 auto;
+  color: var(--mjolnir-sky-sunCore, #fff1c9);
+}
+
+ul[data-family="rosterList"] > li > [id$="-team"] {
+  flex: 0 0 auto;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+}
+
+ul[data-family="rosterList"] > li > [id$="-ready"] {
+  flex: 0 0 auto;
+  min-width: 76px;
+  text-align: right;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--mjolnir-ink-faint);
+}
+
+ul[data-family="rosterList"] > li[data-team="cinder"] > [id$="-team"] {
+  color: var(--mjolnir-accent-playerA, #ff4d4d);
+}
+
+ul[data-family="rosterList"] > li[data-team="tide"] > [id$="-team"] {
+  color: var(--mjolnir-accent-playerB, #4da6ff);
+}
+
+ul[data-family="rosterList"] > li[data-ready="true"] > [id$="-ready"] {
+  color: var(--mjolnir-accent-heal, #7ce38b);
+}
+
+/* ── the title screen's menu ───────────────────────────────────────────────
+ *
+ * The sky bands and the ridges are absolutely positioned layers behind
+ * the menu; the menu is a column of buttons over them.
+ */
+
+main[data-screen="title"] [id$="-tagline"] {
+  margin: 0 0 10px;
+  font-family: var(--mjolnir-font-display);
+  font-size: 15px;
+  font-style: italic;
+  letter-spacing: 0.06em;
+  color: var(--mjolnir-ink-muted);
+}
+
+main[data-screen="title"] nav button {
+  min-width: 236px;
+}
+
+/* ── the battle screen ───────────────────────────────────────────────────── */
+
+main[data-screen="battle"] {
+  max-width: 1280px;
+}
+
+main[data-screen="battle"] > div {
+  width: 100%;
+}
+
+/* ── overlays ────────────────────────────────────────────────────────────── */
+
+main[data-overlay],
+[data-family$="overlay"] {
+  border-color: var(--mjolnir-accent-neutral, #ffd166);
+}
+
+/* ── panels, item slots, value bars, tooltips ───────────────────────────── */
+
+[data-family="panel"] {
+  padding: 12px 14px;
+  border: var(--mjolnir-edge);
+  border-radius: var(--mjolnir-radius);
+  background: rgba(18, 12, 22, 0.6);
+}
+
+[data-family="itemSlot"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: var(--mjolnir-edge);
+  border-radius: var(--mjolnir-radius);
+  background: rgba(18, 12, 22, 0.72);
+}
+
+[data-family="valueBar"] {
+  position: relative;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(51, 31, 56, 0.9);
+  overflow: hidden;
+}
+
+[data-family="tooltip"] {
+  padding: 6px 10px;
+  border: var(--mjolnir-edge);
+  border-radius: var(--mjolnir-radius);
+  background: rgba(18, 12, 22, 0.94);
+  font-size: 12px;
+  color: var(--mjolnir-ink-muted);
+}
+
+/* ── the reduced-motion and narrow cases ────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  button {
+    transition: none;
+  }
+  button:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
+@media (max-width: 720px) {
+  #app {
+    padding: 10px;
+  }
+  main[data-screen] {
+    padding: 18px 14px 22px;
+  }
+  main[data-screen="title"] button {
+    min-width: 0;
+    width: 100%;
+  }
+}
