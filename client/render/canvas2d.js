@@ -1,7 +1,10 @@
 // client/render/canvas2d.js
 //
 // Owned by B24 — THE default renderer (Canvas 2D), and the fallback
-// (PLAN.md §2, style-bible §8).
+// (PLAN.md §2, style-bible §8). B45 recomposed the battle frame from the
+// title screen's one art direction (art/src/title-art.js): the same five
+// gradient sky bands, the same shaped ridges with lit rims, the same cloud
+// and haze treatment. One composition language, not two.
 //
 // Pure draw-command model: buildFrame(state) turns plain data (camera,
 // entities, palette) into a deterministic command stream; init(canvas)
@@ -25,6 +28,13 @@
 import { resolve, TOKENS } from "../../art/src/palette.js";
 import { BY_TYPE_ID } from "../../art/src/mobiles/index.js";
 import {
+  SKY_BANDS,
+  TITLE_CLOUDS,
+  TITLE_HAZE,
+  TITLE_KEY_LIGHT,
+  TITLE_SILHOUETTES,
+} from "../../art/src/title-art.js";
+import {
   buildLayerStack,
   nearLayerAlpha,
   HAZE_BANDS,
@@ -36,14 +46,17 @@ import { terrainRender } from "./terrain.js";
 
 /** The 1–2 px near-black keyline around every splash (style-bible §3). */
 const KEYLINE = "#0B0810";
+const FULL_FRAME = "M0 0 H1280 V720 H0 Z";
 /** Sky ramp: dawn → night, drifted by match progress (style-bible §4:
- * layers 0–2 drift in colour over a match, dawn → dusk → night). */
+ * layers 0–2 drift in colour over a match, dawn → dusk → night). The six
+ * stops are the title screen's sky tokens in its own order. */
 const DAWN = Object.freeze(["#1B1B3A", "#4A2C5C", "#A63D5B", "#E86A3C", "#FFC24B", "#FFF1C9"]);
 const NIGHT = Object.freeze(["#0A0A18", "#1A1226", "#2A1622", "#3A221A", "#4A3418", "#6A5A3A"]);
-const FULL_FRAME = "M0 0 H1280 V720 H0 Z";
-/** Cloud bands use the haze token at its mid alpha (B04: 12–20 %). */
-const CLOUD_ALPHA = 0.16;
-const FILL_COOL = "#4A3A5A"; // the weak fill's cool tone
+/** Where the title silhouettes sit below the horizon vs above it: in the
+ * title composition they frame the bottom of the screen; on the battle
+ * frame the playfield terrain owns that band, so the same ridges are
+ * raised into the sky behind the horizon (one composition, re-framed). */
+export const TITLE_BACKDROP_OFFSET = -110;
 /** The mobile rim stroke is centered on the silhouette edge; the silhouette
  * fill covers its inner half, leaving a 1 px lit-side rim (style-bible §3.3). */
 const MOBILE_RIM_WIDTH = 2;
@@ -82,6 +95,22 @@ function dotPath(x, y, r) {
   return `M${x - r} ${y} a${r} ${r} 0 1 0 ${2 * r} 0 a${r} ${r} 0 1 0 ${-2 * r} 0 Z`;
 }
 
+function rectPath(y0, y1) {
+  return `M0 ${y0} H1280 V${y1} H0 Z`;
+}
+
+const TITLE_LAYER_BY_KEY = Object.freeze(
+  Object.fromEntries(TITLE_SILHOUETTES.map((layer) => [layer.key, layer])),
+);
+/** The title's far and mid ridges stand behind the playfield (layers 1
+ * and 2). The near title figures are the foreground's job on the battle
+ * frame (layer 4's own art), so only the two backdrop layers are reused. */
+const TITLE_LAYER_FOR_BATTLE = Object.freeze([
+  Object.freeze({ key: "far", index: 1 }),
+  Object.freeze({ key: "mid", index: 2 }),
+]);
+const TITLE_HAZE_AFTER_INDEX = Object.freeze({ far: 1, mid: 2, near: 4 });
+
 /**
  * Build the deterministic draw-command stream for `state` (plain data:
  * camera, terrain heightmap, mobiles, projectiles, match progress,
@@ -103,20 +132,54 @@ export function buildFrame(state) {
   const nearAlpha = nearLayerAlpha({ projectileInFlight: inFlight });
   const ramp = skyRampFor(progress);
   const t = terrainRender(terrain.heights, lighting);
+  const keyColor = lighting.key.color;
+
+  // The sky is the title screen's five-band gradient composition: each
+  // band uses the same tokens and blend as art/src/title-art.js, drifted
+  // by the match-progress ramp (at progress 0 it is the title's exact
+  // gradient). The horizon closes on the key light's colour.
+  const skyCommands = SKY_BANDS.map((band, i) => {
+    const y0 = (band.top / 100) * 720;
+    const y1 = ((band.top + band.height) / 100) * 720;
+    return {
+      kind: "gradient",
+      gameplay: false,
+      layer: 0,
+      path: rectPath(y0, y1),
+      from: ramp[i],
+      to: band.keyLight ? keyColor : ramp[i + 1],
+      band: band.key,
+      token: band.token,
+      toToken: band.to,
+      y0,
+      y1,
+    };
+  });
+  // The title's cloud bands, reused at their own haze opacities.
+  const cloudCommands = TITLE_CLOUDS.map((cloud) => ({
+    kind: "fill",
+    gameplay: false,
+    layer: 0,
+    path: cloud.path,
+    fill: resolve("fill.haze"),
+    alpha: cloud.opacity,
+    cloud: cloud.name,
+  }));
 
   const passes = stack.layers.map((layer) => {
     const commands = [];
     const alpha = layer.index === NEAR_INDEX ? nearAlpha : 1;
     if (layer.index === 0) {
-      // Sky: the art layer's 8 elements — 5 gradient bands, the sun, 2
-      // cloud bands — drawn with the drifting ramp colours.
-      for (let i = 0; i < 5; i += 1) {
-        commands.push({ kind: "fill", gameplay: false, layer: 0, path: layer.elements[i].path, fill: ramp[i] });
-      }
-      commands.push({ kind: "fill", gameplay: false, layer: 0, path: layer.elements[5].path, fill: ramp[5] });
-      for (let i = 6; i < 8; i += 1) {
-        commands.push({ kind: "fill", gameplay: false, layer: 0, path: layer.elements[i].path, fill: resolve("fill.haze"), alpha: CLOUD_ALPHA });
-      }
+      commands.push(...skyCommands);
+      // The sun keeps its layer-0 art element (the title's sky glow).
+      commands.push({
+        kind: "fill",
+        gameplay: false,
+        layer: 0,
+        path: layer.elements[5].path,
+        fill: resolve("sky.sunCore"),
+      });
+      commands.push(...cloudCommands);
     } else if (layer.index === PLAYFIELD_INDEX) {
       // The playfield: terrain, mobiles, projectiles — the only layer
       // that draws gameplay entities (the fight happens on layer 3).
@@ -172,6 +235,39 @@ export function buildFrame(state) {
       for (const el of layer.elements) {
         commands.push({ kind: "fill", gameplay: false, layer: layer.index, path: el.path, fill: resolve(el.fill), alpha });
       }
+      // The title screen's shaped ridges (far on layer 1, mid on layer 2)
+      // stand behind the playfield in the same lit-rim language; they ride
+      // the layer's own camera offset so parallax moves them.
+      for (const entry of TITLE_LAYER_FOR_BATTLE) {
+        if (entry.index !== layer.index) continue;
+        const art = TITLE_LAYER_BY_KEY[entry.key];
+        if (!art) continue;
+        for (const shape of art.shapes) {
+          commands.push({
+            kind: "fill",
+            gameplay: false,
+            layer: layer.index,
+            path: shape.path,
+            fill: resolve(art.fill),
+            at: [0, TITLE_BACKDROP_OFFSET],
+            titleSilhouette: art.key,
+            alpha,
+          });
+        }
+        for (const rim of art.rims) {
+          commands.push({
+            kind: "stroke",
+            gameplay: false,
+            layer: layer.index,
+            path: rim,
+            stroke: keyColor,
+            width: art.rimWidth,
+            alpha: Math.min(alpha, art.rimOpacity),
+            at: [0, TITLE_BACKDROP_OFFSET],
+            titleSilhouette: art.key,
+          });
+        }
+      }
     }
     return Object.freeze({
       index: layer.index,
@@ -183,7 +279,30 @@ export function buildFrame(state) {
     });
   });
 
-  return Object.freeze({ passes: Object.freeze(passes), haze: HAZE_BANDS });
+  // The title's atmospheric haze bands, same heights/opacities/treatment,
+  // re-framed with the backdrop ridges. Drawn after the named layer.
+  const titleHaze = TITLE_HAZE.map((band) => {
+    const y = band.y + TITLE_BACKDROP_OFFSET;
+    return Object.freeze({
+      key: band.key,
+      after: band.after,
+      afterIndex: TITLE_HAZE_AFTER_INDEX[band.after],
+      y,
+      height: band.height,
+      opacity: band.opacity,
+      token: "fill.haze",
+      path: rectPath(y, y + band.height),
+    });
+  });
+
+  return Object.freeze({
+    passes: Object.freeze(passes),
+    haze: HAZE_BANDS,
+    titleHaze: Object.freeze(titleHaze),
+    backdropOffset: TITLE_BACKDROP_OFFSET,
+    skyBands: SKY_BANDS,
+    keyLightToken: TITLE_KEY_LIGHT,
+  });
 }
 
 /** The world is 1280×720 (FULL_FRAME); a rim's `side` names the lit half. */
@@ -217,7 +336,24 @@ function drawCommand(ctx, cmd) {
     ctx.rect(cmd.clipRect[0], cmd.clipRect[1], cmd.clipRect[2], cmd.clipRect[3]);
     ctx.clip();
   }
-  if (cmd.kind === "fill") {
+  if (cmd.kind === "gradient") {
+    // The title's sky ramp: a vertical linear-gradient band from its token
+    // to the next stop. Contexts without createLinearGradient (the plain
+    // command-stream test double) fall back to the band's first stop.
+    if (
+      typeof ctx.createLinearGradient === "function" &&
+      typeof cmd.y0 === "number" &&
+      typeof cmd.y1 === "number"
+    ) {
+      const grad = ctx.createLinearGradient(0, cmd.y0, 0, cmd.y1);
+      grad.addColorStop(0, cmd.from);
+      grad.addColorStop(1, cmd.to);
+      ctx.fillStyle = grad;
+    } else {
+      ctx.fillStyle = cmd.from;
+    }
+    ctx.fill(path);
+  } else if (cmd.kind === "fill") {
     ctx.fillStyle = cmd.fill;
     ctx.fill(path);
   } else {
@@ -233,6 +369,14 @@ function drawHaze(ctx, band) {
   ctx.globalAlpha = band.opacity;
   ctx.fillStyle = resolve("fill.haze");
   ctx.fill(typeof Path2D === "function" ? new Path2D(FULL_FRAME) : FULL_FRAME);
+  ctx.restore();
+}
+
+function drawTitleHaze(ctx, band) {
+  ctx.save();
+  ctx.globalAlpha = band.opacity;
+  ctx.fillStyle = resolve("fill.haze");
+  ctx.fill(typeof Path2D === "function" ? new Path2D(band.path) : band.path);
   ctx.restore();
 }
 
@@ -266,6 +410,10 @@ export function init(canvas, { context } = {}) {
         // Haze sits between every pair of layers (stronger toward the
         // back); the last layer has no outgoing band.
         if (i < frame.haze.length) drawHaze(ctx, frame.haze[i]);
+        // The title's horizon haze treatment, after its named layer.
+        for (const band of frame.titleHaze) {
+          if (band.afterIndex === i) drawTitleHaze(ctx, band);
+        }
       }
       ctx.restore();
       return frame;
