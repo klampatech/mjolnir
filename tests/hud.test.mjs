@@ -465,7 +465,8 @@ test("a mobile whose band equals its clamp never shows an outside state", () => 
     assert.equal(widget.inBand, true, `angle ${angle}: degenerate shot is always in band`);
     assert.equal(root.attributes["data-in-band"], "true");
     assert.equal(root.attributes["data-penalty"], PENALTY_NONE);
-    assert.equal(root.attributes["data-degenerate"], "true");
+    // B77: the widget does not report itself as data-degenerate.
+    assert.equal(root.attributes["data-degenerate"], undefined);
     assert.equal(findByAttr(root, "data-role", "band-state").textContent, "full damage");
     // The outside state is unreachable: the shared predicate is false everywhere.
     assert.equal(isFalseAngle(1, "S1", angle), false);

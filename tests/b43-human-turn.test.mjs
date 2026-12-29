@@ -342,7 +342,8 @@ test("B43.3 the aim widget takes pointer angle and power, clamps to the mobile, 
   // Pointer move over the angle track: clientX = left + width * 60/180.
   fire(track, "pointermove", { clientX: 100 + 360 * (60 / 180) });
   assert.equal(root.attributes["data-angle"], "60");
-  assert.equal(findByAttr(root, "data-role", "angle").textContent, "60°");
+  // B77: the readout shows the angle AND the clamp range.
+  assert.match(findByAttr(root, "data-role", "angle").textContent, /^60° \(\d+-\d+\)$/);
   assert.equal(findByAttr(root, "data-role", "marker").style.left, `${((60 / 180) * 100).toFixed(4)}%`);
   assert.equal(changes.at(-1).angle, 60);
   assert.equal(changes.at(-1).power, 20);

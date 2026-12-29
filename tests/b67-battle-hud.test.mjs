@@ -253,8 +253,9 @@ test("B67.1 real browser: no HUD text overlaps, every text is inside its panel, 
     box("wind", 540, 16, 200, 90);
     box("timer", 1100, 16, 156, 90);
     box("turn-order", 24, 536, 250, 166);
-    box("angle-gauge", 286, 536, 160, 166);
-    box("power", 458, 536, 610, 166);
+    // B77: the angle gauge is 344px wide and the power panel moved to 640.
+    box("angle-gauge", 286, 536, 344, 166);
+    box("power", 640, 536, 610, 166);
 
     // Criterion 3: the power panel reads, in the design's order.
     const power = report.power;

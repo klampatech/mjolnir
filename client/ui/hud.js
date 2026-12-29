@@ -494,9 +494,11 @@ export function createHud(state = {}, handlers = {}) {
       root.appendChild(chatLine);
 
       // ── the tank panel: portrait, HP/shield, delay cells, item slots ──
+      // B77: the power panel moves right to 640 so the 344px angle gauge
+      // (286..630) does not sit under it — the clamp track stays playable.
       const tankPanel = makePanel("tankPanel", "tank-panel", {
         position: "absolute",
-        left: "458px",
+        left: "640px",
         top: "536px",
         width: "610px",
         height: "166px",
@@ -1264,11 +1266,13 @@ export function createHud(state = {}, handlers = {}) {
       setStyle(aimWrap, "height", "100%");
       setStyle(aimWrap, "pointerEvents", "none");
 
+      // B77: the angle gauge is 344px wide so the 320px clamp track fits its
+      // 12px-padded content box exactly (8px/12px padding => 344 - 24 = 320).
       const angleGauge = makePanel("angle-gauge", "angle-gauge", {
         position: "absolute",
         left: "286px",
         top: "536px",
-        width: "160px",
+        width: "344px",
         height: "166px",
       });
       angleGauge.setAttribute("data-panel", "angle-gauge");
@@ -1309,14 +1313,15 @@ export function createHud(state = {}, handlers = {}) {
         angleGauge.appendChild(bandState);
       }
       if (clampTrack) {
-        setStyle(clampTrack, "width", "124px");
+        // B77: the angle track is 320px wide so a 40-degree mobile has 8px per degree.
+        setStyle(clampTrack, "width", "320px");
         setStyle(clampTrack, "height", "72px");
         setStyle(clampTrack, "overflow", "hidden");
         const arcSvg = [...(clampTrack.children || [])].find(
           (n) => attrOf(n, "data-role") === "angle-arc",
         );
         if (arcSvg) {
-          setStyle(arcSvg, "width", "124px");
+          setStyle(arcSvg, "width", "320px");
           setStyle(arcSvg, "height", "72px");
         }
         angleGauge.appendChild(clampTrack);
@@ -1342,11 +1347,12 @@ export function createHud(state = {}, handlers = {}) {
       powerPanel.appendChild(powerHeading);
       if (powerReadout) powerPanel.appendChild(powerReadout);
       if (powerTrack) {
+        // B77: the power track is 28px tall so it can be grabbed with a finger.
         setStyle(powerTrack, "position", "absolute");
         setStyle(powerTrack, "left", "12px");
         setStyle(powerTrack, "top", "74px");
         setStyle(powerTrack, "width", "580px");
-        setStyle(powerTrack, "height", "18px");
+        setStyle(powerTrack, "height", "28px");
         powerPanel.appendChild(powerTrack);
       }
       const powerScale = makeElement(target, "div", instance.id("power-scale"));
@@ -1370,7 +1376,9 @@ export function createHud(state = {}, handlers = {}) {
       setStyle(powerScale, "color", resolve("ui.battlePaper"));
       setStyle(powerScale, "position", "absolute");
       setStyle(powerScale, "left", "12px");
-      setStyle(powerScale, "top", "98px");
+      // B77: the power track is 28px tall (bottom at 102), so the scale moves
+      // down to 104 to stay clear of it.
+      setStyle(powerScale, "top", "104px");
       setStyle(powerScale, "width", "580px");
       setStyle(powerScale, "display", "flex");
       setStyle(powerScale, "justifyContent", "space-between");
