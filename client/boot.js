@@ -88,7 +88,8 @@ export async function boot(options = {}) {
     onPause: () => navigate(() => flow.openOverlay("pause")),
     onResume: () => navigate(() => flow.closeOverlay()),
     onDismiss: () => navigate(() => flow.closeOverlay()),
-    onClose: () => navigate(() => flow.closeOverlay()),
+    onClose: () =>
+      navigate(() => (flow.overlay ? flow.closeOverlay() : flow.go("title"))),
     onCancel: () => navigate(() => flow.closeOverlay()),
     onBack: () =>
       navigate(() => (flow.overlay ? flow.closeOverlay() : flow.go("title"))),
