@@ -322,6 +322,13 @@ and `B4x`–`B5x` = art, `B3x` = research, `B5x`+ = the new UI design.
 | B56 | the shop, the results and the settings | art | 2 | B54, B40, B47 |
 | B57 | the battle HUD in the new design | art | 2 | B54, B45, B26, B47 |
 | B58 | the battle scene in the new design | art | 2 | B54, B24, B34, B35, B36, B46 |
+| B59 | the title menu overflows its panel | art | 2 | B55 |
+| B60 | help close does not return to the title | client | 2 | B40, B47 |
+| B61 | credits never opens | client | 2 | B40, B55 |
+| B62 | the live power is a percent, not native P | logic | 2 | B13, B49 |
+| B63 | the wind never changes between turns | logic | 2 | B16, B49 |
+| B64 | the live room issues no items | logic | 2 | B18, B22, B49 |
+| B65 | the ready room overlaps and clips at 1280x720 | art | 2 | B55 |
 
 **B54–B58 are the new UI design** (Kyle's mockups, 2026-12-29). The design of
 record is [`docs/design/2026-12-29-ui-mockups.md`](design/2026-12-29-ui-mockups.md);
@@ -335,6 +342,19 @@ shop, results and settings) is closed; B57 (the battle HUD) is closed; B58
 results screen) was re-proven in headless Chromium after B51 landed the
 server's `result` event, and `boot.js` now passes that payload into the
 mounted results screen.
+
+**B50 (the playtest sweep) was re-run and remains split** (2026-12-29): the
+sweep is now a real three-engine Playwright run (`./scripts/playtest.sh`,
+`tests/browser/b50_sweep_probe.py`) that generates `docs/playtest/matrix.md`
+and commits the four evidence screenshots with recorded verdicts. 17/31
+matrix rows are PASS (the whole flow through results to the lobby, the
+server's shot, two-player turns, the angle band, the delay cells, craters,
+the winner/results screen, the full room, mid-match join, departure, reload,
+malformed frame, same-name clients, the in-flight tab close, the look row).
+The remaining red rows are filed: B52 (exit), B53 (restart), B59 (title menu
+overflow), B60 (help close), B61 (credits), B62 (power adapter: opponents
+unreachable), B63 (wind), B64 (items), B65 (ready-room layout). The hand-over
+bar does not fire on this state.
 
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.
