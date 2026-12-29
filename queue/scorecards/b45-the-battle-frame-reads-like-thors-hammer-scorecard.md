@@ -23,9 +23,9 @@ the HUD as a debug text stack in the top-left corner — while the title
 screen already had the layered, lit composition Kyle wants.
 
 **Gate:** `./scripts/gate.sh` — PASS green (unit suite 327/327 incl. 13 B45 tests; table invariants 36/36; spec layout; watchdog drift; law; syntax; ~26 s)
-**PR:** ☐ opened, url: (recorded after opening)
-**Merge sha:** ☐ pending
-**Verdict:** ☐ pending — recorded with the merge sha.
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/112
+**Merge sha:** `c0bfbf0461e22ec26fbde830d2635edcab97bae2`
+**Verdict:** ☑ closed — criteria 1–8 PASS; `./scripts/gate.sh` green at PR head `ac36651afbc823c155b9a41406854d4f26bd1c13` (327/327); merged with a merge commit.
 
 **Decisions taken:**
 - **One composition, made once (per the brief):** the battle frame reuses `art/src/title-art.js`'s five-band gradient sky, cloud bands, haze treatment and shaped ridges with lit rims — the same tokens, the same shapes, the same opacities — re-framed behind the playfield (`TITLE_BACKDROP_OFFSET = -110` lifts the title's bottom-framing ridges into the sky). The near title figures are not reused on the battle frame; layer 4's own foreground art stays the foreground's job.
