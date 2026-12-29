@@ -65,7 +65,9 @@ test("B51.1 a combatant's HP reaches 0 and the last standing winner is emitted i
   }
   // Slot 1 (Sweep, 480 cells) is first.
   assert.equal(game.activeSlot(), 1);
-  const first = fire(game, "c2", 5, 50, 60);
+  // B62: the server converts the UI percent to native P. 10% is a short
+  // in-band shot that lands inside the shooter's own blast radius.
+  const first = fire(game, "c2", 5, 50, 10);
   const firstEvents = eventsOf(first);
   assert.ok(!firstEvents.some((e) => e.type === "result"), "no result while both live");
   assert.equal(game.matchEnded, false, "a non-lethal blast does not end the match");
@@ -97,7 +99,7 @@ test("B51.1 a combatant's HP reaches 0 and the last standing winner is emitted i
   opponent.hp = 10;
   opponent.shield = 0;
 
-  const lethal = fire(game, "c1", 0, 45, 60);
+  const lethal = fire(game, "c1", 0, 45, 1);
   const events = eventsOf(lethal);
   const types = events.map((e) => e.type);
   assert.ok(types.includes("damage"), "the lethal blast reports damage");
@@ -151,7 +153,7 @@ test("B51.2 the turn queue stops and the results screen is reached from the resu
   other.y = activeCombatant.y;
   other.hp = 1;
   other.shield = 0;
-  const lethal = fire(game, activeId, activeType, 45, 60);
+  const lethal = fire(game, activeId, activeType, 45, 1);
   const events = eventsOf(lethal);
   const result = events.find((e) => e.type === "result");
   assert.ok(result, "the match ended with a result event");

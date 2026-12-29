@@ -343,6 +343,14 @@ results screen) was re-proven in headless Chromium after B51 landed the
 server's `result` event, and `boot.js` now passes that payload into the
 mounted results screen.
 
+**B62 (the live power adapter) is closed** (2026-12-29): `server/server.js`
+`resolveShot` converts the UI 0..100 percent through
+`nativePower(percent, forceMaxFor(typeId))` before `createProjectile`, so a
+live Bastion shot crosses the spawn gap and lands in the opponent's blast
+radius (proved in a real headless Chromium probe: hit drops HP, miss deals
+no damage). The B47 Sable plan and B51's self-splash tests were re-expressed
+in percent under the adapter.
+
 **B50 (the playtest sweep) was re-run and remains split** (2026-12-29): the
 sweep is now a real three-engine Playwright run (`./scripts/playtest.sh`,
 `tests/browser/b50_sweep_probe.py`) that generates `docs/playtest/matrix.md`

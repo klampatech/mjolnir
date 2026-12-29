@@ -34,14 +34,20 @@ TANK = 1  # Sable — hp 730, shield 220 (950 effective)
 # radius of the shooter's own position, so the server's blast rule damages
 # the shooter; the craters shift later landings, which the plans account
 # for. 10 shots each is lethal to Sable's 950 effective HP.
+#
+# B62: `power` is the UI 0..100 percent; the server converts it to native
+# P with nativePower(percent, forceMaxFor(1) = 45). The plans were written
+# for a server that treated the percent as native P, so each power is the
+# inverse adapter of the old native P (e.g. old P 100 -> 22% = P 99,
+# old P 1 -> 0% = P 1). The 19-shot match and its craters are unchanged.
 PLANS = {
     0: [
-        (46, 70), (15, 1), (38, 100), (25, 5), (39, 100),
-        (50, 50), (38, 70), (15, 1), (26, 80), (15, 1),
+        (46, 16), (15, 0), (38, 22), (25, 1), (39, 22),
+        (50, 11), (38, 16), (15, 0), (26, 18), (15, 0),
     ],
     1: [
-        (41, 70), (15, 1), (42, 90), (15, 10), (46, 100),
-        (41, 80), (20, 80), (15, 1), (50, 90), (15, 10),
+        (41, 16), (15, 0), (42, 20), (15, 2), (46, 22),
+        (41, 18), (20, 18), (15, 0), (50, 20), (15, 2),
     ],
 }
 
