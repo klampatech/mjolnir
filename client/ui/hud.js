@@ -316,6 +316,7 @@ export function createHud(state = {}, handlers = {}) {
       setStyle(moonRow, "fontWeight", String(FONT_WEIGHTS.display));
       setStyle(moonRow, "fontSize", "18px");
       setStyle(moonRow, "color", resolve("design.sand"));
+      setStyle(moonRow, "marginBottom", "2px");
       moonPanel.appendChild(moonRow);
       const moonShiftsValue =
         moonData?.shiftsIn ??
@@ -400,6 +401,7 @@ export function createHud(state = {}, handlers = {}) {
       setStyle(turnTimer, "fontSize", "36px");
       setStyle(turnTimer, "lineHeight", "1");
       setStyle(turnTimer, "color", resolve("design.sun"));
+      setStyle(turnTimer, "marginBottom", "10px");
       timerPanel.appendChild(turnTimer);
       const turnReadout = makeElement(
         target,
@@ -447,7 +449,7 @@ export function createHud(state = {}, handlers = {}) {
           ? (typeof lastChat.from === "string" && typeof lastChat.text === "string"
               ? `${lastChat.from}: ${lastChat.text}`
               : String(lastChat.text ?? ""))
-          : "—";
+          : "No chat yet";
       const chatLine = makePanel("chatLine", "chat-line", {
         position: "absolute",
         left: "360px",
@@ -499,11 +501,14 @@ export function createHud(state = {}, handlers = {}) {
         "aria-label": row.ourName,
       });
       setTokenStyle(portrait, "backgroundColor", "fill.mid");
+      setStyle(portrait, "position", "absolute");
+      setStyle(portrait, "left", "10px");
+      setStyle(portrait, "top", "3px");
       setStyle(portrait, "width", "44px");
       setStyle(portrait, "height", "34px");
       setStyle(portrait, "borderRadius", "0px");
-      setStyle(portrait, "float", "left");
-      setStyle(portrait, "marginRight", "6px");
+      setStyle(portrait, "float", "none");
+      setStyle(portrait, "marginRight", "0px");
       setStyle(portrait, "overflow", "hidden");
       const tankArt = BY_TYPE_ID[row.typeId];
       if (tankArt) {
@@ -555,6 +560,11 @@ export function createHud(state = {}, handlers = {}) {
       // -- HP bar (max from the mobile's own row) --
       const hpBar = makeElement(target, "div", instance.id("hpBar"));
       setAttrs(hpBar, { "data-element": "hpBar" });
+      setStyle(hpBar, "position", "absolute");
+      setStyle(hpBar, "left", "60px");
+      setStyle(hpBar, "top", "4px");
+      setStyle(hpBar, "width", "180px");
+      setStyle(hpBar, "fontSize", "11px");
       hpBar.appendChild(hpBarComp.render(doc));
       tankPanel.appendChild(hpBar);
 
@@ -565,6 +575,11 @@ export function createHud(state = {}, handlers = {}) {
         "data-element": "shieldBar",
         "data-shield": hasShield ? "present" : "absent",
       });
+      setStyle(shieldBar, "position", "absolute");
+      setStyle(shieldBar, "left", "250px");
+      setStyle(shieldBar, "top", "4px");
+      setStyle(shieldBar, "width", "180px");
+      setStyle(shieldBar, "fontSize", "11px");
       if (hasShield) {
         shieldBar.appendChild(shieldBarComp.render(doc));
       } else {
@@ -575,11 +590,13 @@ export function createHud(state = {}, handlers = {}) {
 
       // -- delay cells (the authoritative value, itemTerm included) --
       const delayRow = makeElement(target, "div", instance.id("delayRow"));
-      setStyle(delayRow, "clear", "both");
+      setStyle(delayRow, "position", "absolute");
+      setStyle(delayRow, "left", "440px");
+      setStyle(delayRow, "top", "6px");
       setStyle(delayRow, "display", "flex");
       setStyle(delayRow, "alignItems", "center");
-      setStyle(delayRow, "gap", "6px");
-      setStyle(delayRow, "fontSize", "10px");
+      setStyle(delayRow, "gap", "4px");
+      setStyle(delayRow, "fontSize", "11px");
       const delayLabel = makeElement(
         target,
         "span",
@@ -636,8 +653,28 @@ export function createHud(state = {}, handlers = {}) {
         "data-empty": String(item === null || item === undefined),
         "data-item-id": item && item.id ? String(item.id) : "",
       });
+      setStyle(itemBar, "position", "absolute");
+      setStyle(itemBar, "left", "60px");
+      setStyle(itemBar, "top", "28px");
+      setStyle(itemBar, "display", "flex");
+      setStyle(itemBar, "alignItems", "center");
+      setStyle(itemBar, "gap", "4px");
+      setStyle(itemBar, "height", "22px");
       if (itemSlot) {
-        itemBar.appendChild(itemSlot.render(doc));
+        const itemSlotEl = itemSlot.render(doc);
+        // The kit's itemSlot is a 36×36 icon tile; inside the power panel
+        // it is a compact label chip so its text stays inside the card.
+        setStyle(itemSlotEl, "width", "auto");
+        setStyle(itemSlotEl, "minWidth", "0px");
+        setStyle(itemSlotEl, "height", "22px");
+        setStyle(itemSlotEl, "padding", "0 6px");
+        setStyle(itemSlotEl, "gap", "5px");
+        setStyle(itemSlotEl, "boxSizing", "border-box");
+        setStyle(itemSlotEl, "flex", "0 0 auto");
+        setStyle(itemSlotEl, "fontSize", "11px");
+        setStyle(itemSlotEl, "lineHeight", "1");
+        setStyle(itemSlotEl, "whiteSpace", "nowrap");
+        itemBar.appendChild(itemSlotEl);
       }
       tankPanel.appendChild(itemBar);
 
@@ -648,6 +685,16 @@ export function createHud(state = {}, handlers = {}) {
         "data-count": String(slotItemCount),
         "data-source": source,
       });
+      setStyle(itemSlots, "position", "absolute");
+      setStyle(itemSlots, "left", "300px");
+      setStyle(itemSlots, "top", "29px");
+      setStyle(itemSlots, "width", "298px");
+      setStyle(itemSlots, "display", "flex");
+      setStyle(itemSlots, "alignItems", "center");
+      setStyle(itemSlots, "gap", "5px");
+      setStyle(itemSlots, "fontSize", "11px");
+      setStyle(itemSlots, "lineHeight", "1");
+      setStyle(itemSlots, "whiteSpace", "nowrap");
       const itemSlotsLabel = makeElement(
         target,
         "span",
@@ -668,6 +715,9 @@ export function createHud(state = {}, handlers = {}) {
             "data-filled": "true",
             "data-item-id": String(entry.id ?? entry.itemId ?? ""),
           });
+          setStyle(slotWrap, "display", "inline-flex");
+          setStyle(slotWrap, "alignItems", "center");
+          setStyle(slotWrap, "gap", "4px");
           const icon = makeElement(
             target,
             "span",
@@ -746,9 +796,10 @@ export function createHud(state = {}, handlers = {}) {
       });
       setStyle(windHeading, "fontFamily", `var(--mjolnir-font-display, "${FONT_FAMILIES.display}")`);
       setStyle(windHeading, "fontWeight", String(FONT_WEIGHTS.display));
-      setStyle(windHeading, "fontSize", "18px");
+      setStyle(windHeading, "fontSize", "16px");
       setStyle(windHeading, "lineHeight", "1");
       setStyle(windHeading, "color", resolve("design.sand"));
+      setStyle(windHeading, "marginBottom", "6px");
       windPanel.appendChild(windHeading);
       const windPhrase = makeElement(
         target,
@@ -760,6 +811,7 @@ export function createHud(state = {}, handlers = {}) {
       setStyle(windPhrase, "fontFamily", `var(--mjolnir-font-body, "${FONT_FAMILIES.body}")`);
       setStyle(windPhrase, "fontSize", "11px");
       setStyle(windPhrase, "color", resolve("design.sand"));
+      setStyle(windPhrase, "marginBottom", "4px");
       windPanel.appendChild(windPhrase);
       const windGauge = makeElement(target, "div", instance.id("windGauge"));
       setAttrs(windGauge, {
@@ -767,7 +819,23 @@ export function createHud(state = {}, handlers = {}) {
         "data-force": String(wind?.force ?? 0),
         "data-direction": windDirection(wind),
       });
-      windGauge.appendChild(windBar.render(doc));
+      setStyle(windGauge, "display", "inline-flex");
+      setStyle(windGauge, "alignItems", "center");
+      setStyle(windGauge, "gap", "5px");
+      setStyle(windGauge, "verticalAlign", "middle");
+      const windBarEl = windBar.render(doc);
+      setStyle(windBarEl, "display", "inline-flex");
+      setStyle(windBarEl, "alignItems", "center");
+      setStyle(windBarEl, "gap", "2px");
+      setStyle(windBarEl, "height", "16px");
+      setStyle(windBarEl, "fontSize", "10px");
+      const windBarTrack = windBarEl.children ? windBarEl.children[2] : null;
+      if (windBarTrack) {
+        setStyle(windBarTrack, "minWidth", "34px");
+        setStyle(windBarTrack, "flex", "0 0 34px");
+        setStyle(windBarTrack, "height", "5px");
+      }
+      windGauge.appendChild(windBarEl);
       const windDirEl = makeElement(
         target,
         "span",
@@ -779,6 +847,8 @@ export function createHud(state = {}, handlers = {}) {
         "data-direction": windDirection(wind),
       });
       setTokenStyle(windDirEl, "color", tokens.text);
+      setStyle(windDirEl, "fontSize", "11px");
+      setStyle(windDirEl, "lineHeight", "1");
       windGauge.appendChild(windDirEl);
       windPanel.appendChild(windGauge);
 
@@ -792,9 +862,11 @@ export function createHud(state = {}, handlers = {}) {
         "data-needle-deg": needleDeg.toFixed(2),
       });
       setStyle(windDial, "position", "relative");
+      setStyle(windDial, "display", "inline-block");
+      setStyle(windDial, "verticalAlign", "middle");
       setStyle(windDial, "width", "34px");
       setStyle(windDial, "height", "34px");
-      setStyle(windDial, "margin", "2px auto 0");
+      setStyle(windDial, "margin", "0 0 0 8px");
       setStyle(windDial, "borderRadius", "50%");
       setStyle(windDial, "boxSizing", "border-box");
       setTokenStyle(windDial, "borderColor", tokens.text);
@@ -992,6 +1064,7 @@ export function createHud(state = {}, handlers = {}) {
         setStyle(angleReadout, "fontWeight", String(FONT_WEIGHTS.display));
         setStyle(angleReadout, "fontSize", "24px");
         setStyle(angleReadout, "color", resolve("design.sun"));
+        setStyle(angleReadout, "marginBottom", "2px");
         angleGauge.appendChild(angleReadout);
       }
       if (bandState) {
@@ -1015,44 +1088,64 @@ export function createHud(state = {}, handlers = {}) {
 
       if (powerReadout) {
         setStyle(powerReadout, "position", "absolute");
-        setStyle(powerReadout, "left", "60px");
-        setStyle(powerReadout, "bottom", "56px");
+        setStyle(powerReadout, "left", "64px");
+        setStyle(powerReadout, "top", "54px");
         setStyle(powerReadout, "fontSize", "11px");
+        setStyle(powerReadout, "lineHeight", "1");
         setStyle(powerReadout, "color", resolve("ui.battlePaper"));
       }
       const powerHeading = makeElement(target, "span", instance.id("power-label"), "Power");
       setStyle(powerHeading, "fontFamily", `var(--mjolnir-font-display, "${FONT_FAMILIES.display}")`);
       setStyle(powerHeading, "fontWeight", String(FONT_WEIGHTS.display));
       setStyle(powerHeading, "fontSize", "13px");
+      setStyle(powerHeading, "lineHeight", "1");
       setStyle(powerHeading, "color", resolve("design.sand"));
       setStyle(powerHeading, "position", "absolute");
       setStyle(powerHeading, "left", "12px");
-      setStyle(powerHeading, "bottom", "56px");
+      setStyle(powerHeading, "top", "52px");
       powerPanel.appendChild(powerHeading);
       if (powerReadout) powerPanel.appendChild(powerReadout);
       if (powerTrack) {
         setStyle(powerTrack, "position", "absolute");
         setStyle(powerTrack, "left", "12px");
-        setStyle(powerTrack, "bottom", "34px");
-        setStyle(powerTrack, "width", "560px");
-        setStyle(powerTrack, "height", "14px");
+        setStyle(powerTrack, "top", "74px");
+        setStyle(powerTrack, "width", "580px");
+        setStyle(powerTrack, "height", "18px");
         powerPanel.appendChild(powerTrack);
       }
       const powerScale = makeElement(target, "div", instance.id("power-scale"));
       setAttrs(powerScale, { "data-role": "power-scale" });
-      powerScale.textContent = "0 · 100 · 200 · 300 · 400";
-      setStyle(powerScale, "fontSize", "9px");
+      const scaleLabels = ["0", "·", "100", "·", "200", "·", "300", "·", "400"];
+      scaleLabels.forEach((label, index) => {
+        const span = makeElement(
+          target,
+          "span",
+          instance.id(`power-scale-${index}`),
+          label,
+        );
+        setAttrs(span, {
+          "data-role": label === "·" ? "power-scale-sep" : "power-scale-label",
+        });
+        setTokenStyle(span, "color", "ui.battlePaper");
+        powerScale.appendChild(span);
+      });
+      setStyle(powerScale, "fontSize", "10px");
+      setStyle(powerScale, "lineHeight", "1");
       setStyle(powerScale, "color", resolve("ui.battlePaper"));
       setStyle(powerScale, "position", "absolute");
       setStyle(powerScale, "left", "12px");
-      setStyle(powerScale, "bottom", "20px");
+      setStyle(powerScale, "top", "98px");
+      setStyle(powerScale, "width", "580px");
+      setStyle(powerScale, "display", "flex");
+      setStyle(powerScale, "justifyContent", "space-between");
+      setStyle(powerScale, "alignItems", "center");
       powerPanel.appendChild(powerScale);
 
       const shotRow = makeElement(target, "div", instance.id("shot-types"));
       setAttrs(shotRow, { "data-role": "shot-types" });
       setStyle(shotRow, "position", "absolute");
       setStyle(shotRow, "left", "12px");
-      setStyle(shotRow, "bottom", "4px");
+      setStyle(shotRow, "top", "124px");
       setStyle(shotRow, "display", "flex");
       setStyle(shotRow, "gap", "4px");
       const shotDefs = [
@@ -1087,7 +1180,7 @@ export function createHud(state = {}, handlers = {}) {
       });
       setStyle(itemButtons, "position", "absolute");
       setStyle(itemButtons, "left", "140px");
-      setStyle(itemButtons, "bottom", "4px");
+      setStyle(itemButtons, "top", "124px");
       setStyle(itemButtons, "display", "flex");
       setStyle(itemButtons, "gap", "4px");
       slotItems.forEach((entry, index) => {
@@ -1122,8 +1215,8 @@ export function createHud(state = {}, handlers = {}) {
       const skipButton = makeElement(target, "button", instance.id("skip"), "Skip");
       setAttrs(skipButton, { type: "button", tabindex: "0", "data-role": "skip" });
       setStyle(skipButton, "position", "absolute");
-      setStyle(skipButton, "right", "76px");
-      setStyle(skipButton, "bottom", "4px");
+      setStyle(skipButton, "right", "80px");
+      setStyle(skipButton, "top", "124px");
       setStyle(skipButton, "padding", "2px 8px");
       setStyle(skipButton, "borderWidth", "0px");
       setStyle(skipButton, "clipPath", "polygon(3% 8%, 97% 0, 100% 90%, 0 100%)");
@@ -1133,8 +1226,8 @@ export function createHud(state = {}, handlers = {}) {
       powerPanel.appendChild(skipButton);
       if (fireButton) {
         setStyle(fireButton, "position", "absolute");
-        setStyle(fireButton, "right", "8px");
-        setStyle(fireButton, "bottom", "4px");
+        setStyle(fireButton, "right", "10px");
+        setStyle(fireButton, "top", "122px");
         setStyle(fireButton, "zIndex", "2");
         setStyle(fireButton, "padding", "3px 12px");
         setStyle(fireButton, "clipPath", "polygon(3% 8%, 97% 0, 100% 90%, 0 100%)");
