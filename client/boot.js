@@ -21,6 +21,7 @@ import { NetClient, websocketUrl } from "./net.js";
 import { createMessage } from "../shared/protocol.js";
 import { getAimClamp, SHOTS } from "../shared/aim.js";
 import { shotDelayCost } from "../shared/delay.js";
+import { TICK_HZ, TURN_WINDOW_TICKS } from "../shared/turn.js";
 import { TOKENS } from "../art/src/palette.js";
 
 /**
@@ -250,6 +251,34 @@ export async function boot(options = {}) {
   // turn:shot intent; the server still decides everything that follows.
   const localAim = { mobile: null, shot: "S1", angle: null, power: 60, itemId: null };
 
+  // B82: the turn timer runs on the client once per second while the
+  // battle is mounted. The HUD itself holds no clock (it renders the tick
+  // it is given); boot advances the local tick and re-renders. It resets to
+  // 0 whenever the server's turn:state names a new turn/active slot.
+  let localTick = 0;
+  let localTickTimer = null;
+  let lastTimerTurnKey = null;
+
+  function stopLocalTickTimer() {
+    if (localTickTimer !== null) {
+      clearInterval(localTickTimer);
+      localTickTimer = null;
+    }
+  }
+
+  function startLocalTickTimer() {
+    stopLocalTickTimer();
+    localTickTimer = setInterval(() => {
+      if (!matchStarted || flow.getState().screen !== "battle") return;
+      if (localTick >= TURN_WINDOW_TICKS) return;
+      localTick = Math.min(TURN_WINDOW_TICKS, localTick + TICK_HZ);
+      requestSync();
+    }, 1000);
+    if (localTickTimer && typeof localTickTimer.unref === "function") {
+      localTickTimer.unref();
+    }
+  }
+
   function battleState() {
     const s = shell.getState();
     const players = Array.isArray(s.players) ? s.players : [];
@@ -299,7 +328,7 @@ export async function boot(options = {}) {
       shot,
       angle: localAim.angle,
       power: localAim.power,
-      tick: s.tick ?? 0,
+      tick: localTick,
       turn: s.turn ?? 0,
       delay: active?.delay ?? 0,
       wind,
@@ -677,6 +706,14 @@ export async function boot(options = {}) {
         shell.receive(message);
         publishConnection();
         if (message?.type === "turn:state") {
+          // B82: a new turn (or a new active player) starts the turn window
+          // again: reset the client's countdown to the full window.
+          const timerKey = `${message.turn}:${message.activeSlot}`;
+          if (timerKey !== lastTimerTurnKey) {
+            lastTimerTurnKey = timerKey;
+            localTick = 0;
+            startLocalTickTimer();
+          }
           if (
             ownSlot === null &&
             Array.isArray(message.players) &&

@@ -80,6 +80,10 @@ const COS_EPSILON = 1e-9;
 const SVG_NS = "http://www.w3.org/2000/svg";
 const DELAY_CELL_COUNT = 10;
 const DELAY_RANGE_MAX = VALUE_BAR_PRESETS.delay.range.max;
+// B82: the turn timer shows a low-time warning during the last five seconds
+// before the window expires (the spec's tick-400 warning stays data-warning).
+const TIME_WARNING_SECONDS = 5;
+const TIME_WARNING_TICKS = TIME_WARNING_SECONDS * TICK_HZ;
 
 function svgElement(doc, tag) {
   if (typeof doc.createElementNS === "function") {
@@ -202,6 +206,9 @@ export function createHud(state = {}, handlers = {}) {
   const shieldValue = state.shield ?? 0;
   const remainingTicks = Math.max(0, TURN_WINDOW_TICKS - tick);
   const warn = isTimeWarningTick(tick);
+  // B82: the warning state the player sees while the window is still
+  // running out (the final five seconds, before the tick-400 expiry warning).
+  const timeWarning = remainingTicks > 0 && remainingTicks <= TIME_WARNING_TICKS;
   const entries = Array.isArray(forecast) ? forecast : null;
 
   // The component instances are created ONCE, at factory time, with the
@@ -400,8 +407,11 @@ export function createHud(state = {}, handlers = {}) {
       });
       timerPanel.setAttribute("data-panel", "timer");
       const remainingSeconds = remainingTicks / TICK_HZ;
-      const timerMinutes = Math.floor(remainingSeconds / 60);
-      const timerSeconds = Math.floor(remainingSeconds % 60);
+      // B82: the displayed seconds count down once per second — 0:20 stays
+      // until one whole second has elapsed (ceil), then 0:19, ... 0:00.
+      const remainingWholeSeconds = Math.ceil(remainingSeconds);
+      const timerMinutes = Math.floor(remainingWholeSeconds / 60);
+      const timerSeconds = remainingWholeSeconds % 60;
       const timerText = `${timerMinutes}:${String(timerSeconds).padStart(2, "0")}`;
       const turnTimer = makeElement(
         target,
@@ -415,13 +425,16 @@ export function createHud(state = {}, handlers = {}) {
         "data-tick": String(tick),
         "data-remaining-ticks": String(remainingTicks),
         "data-remaining-seconds": String(remainingTicks / TICK_HZ),
+        "data-remaining-whole-seconds": String(remainingWholeSeconds),
         "data-warning": String(warn),
+        "data-time-warning": String(timeWarning),
+        "data-warning-state": warn ? "expired" : timeWarning ? "warning" : "none",
       });
       setStyle(turnTimer, "fontFamily", `var(--mjolnir-font-display, "${FONT_FAMILIES.display}")`);
       setStyle(turnTimer, "fontWeight", String(FONT_WEIGHTS.display));
       setStyle(turnTimer, "fontSize", "36px");
       setStyle(turnTimer, "lineHeight", "1");
-      setStyle(turnTimer, "color", resolve("design.sun"));
+      setStyle(turnTimer, "color", resolve(warn || timeWarning ? "accent.danger" : "design.sun"));
       setStyle(turnTimer, "marginBottom", "10px");
       timerPanel.appendChild(turnTimer);
       const turnReadout = makeElement(

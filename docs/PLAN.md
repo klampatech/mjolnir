@@ -618,6 +618,16 @@ on the damage frame as well as every `turn:state`. Proved by
 `tests/browser/b81_probe.py` (a real hit drops both clients' rosters to the
 server's HP). Gate green 526/526.
 
+**B82 (the turn timer never counts down) is closed** (2026-12-29): the client
+now runs the turn timer — `client/boot.js` advances a local tick by `TICK_HZ`
+once per second while the battle is mounted and resets it to 0 whenever the
+server's `turn:state` names a new turn or active slot; the HUD renders the
+whole-second countdown (0:20 → 0:00) and a low-time warning state during the
+final 5 seconds before expiry (the spec's tick-400 `data-warning` stays
+exact). Proved by `tests/b82-turn-timer.test.mjs` and the live headless-Chromium
+probe `tests/browser/b82_probe.py` (two clients watch the countdown decrease,
+then reset on the new turn after a shot). Gate green 528/528.
+
 **B83 (the damage formula is not the spec's) is closed** (2026-12-29):
 `shared/damage.js` now implements spec.md §10 row 3's measured blast formula —
 radius 25, components 20 and `20 / max(1, projectile+0xfe5)` (integer
