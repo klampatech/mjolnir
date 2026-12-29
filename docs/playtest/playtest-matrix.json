@@ -1,0 +1,2463 @@
+{
+ "sha": "dc71f925650653f8dd9c6db67c66b7f0bc13ad5b",
+ "engine": "chromium",
+ "phases": {
+  "long": {
+   "roster": [
+    {
+     "slot": "0",
+     "team": "cinder",
+     "delay": "0",
+     "text": "Player \u00b7 cinder \u00b7 Backdraft \u00b7 HP 1000 \u00b7 Delay 0 \u00b7 now"
+    },
+    {
+     "slot": "1",
+     "team": "tide",
+     "delay": "0",
+     "text": "Player \u00b7 tide \u00b7 Vanguard \u00b7 HP 1000 \u00b7 Delay 0"
+    }
+   ],
+   "moon": {
+    "text": "Shifts in \u2014 turns",
+    "shifts": "",
+    "stripLength": "0",
+    "stripEmpty": "true"
+   },
+   "chat": {
+    "text": "No chat yet",
+    "lines": "0",
+    "width": 330,
+    "height": 48
+   },
+   "verbs": {
+    "aim": true,
+    "power": true,
+    "fire": true,
+    "S1": true,
+    "S2": false,
+    "SS": false,
+    "movement": false,
+    "item use": true,
+    "turn timeout passes on its own": false,
+    "team choice": true,
+    "weather": false
+   },
+   "c2sIntents": [
+    "room:itemLock",
+    "room:join",
+    "room:ready",
+    "room:tankSelect",
+    "room:team",
+    "turn:shot"
+   ],
+   "shotButtons": [
+    {
+     "shot": "S1",
+     "active": "true",
+     "text": "1"
+    },
+    {
+     "shot": "S2",
+     "active": "false",
+     "text": "2"
+    },
+    {
+     "shot": "SS",
+     "active": "false",
+     "text": "SS"
+    }
+   ],
+   "terrain": {
+    "cols": 128,
+    "rows": 72,
+    "cellSize": 10,
+    "heights": [
+     35,
+     35,
+     36,
+     36,
+     37,
+     38,
+     39,
+     39,
+     40,
+     41,
+     42,
+     43,
+     43,
+     44,
+     45,
+     45,
+     45,
+     45,
+     45,
+     45,
+     45,
+     45,
+     44,
+     44,
+     43,
+     43,
+     43,
+     42,
+     42,
+     42,
+     42,
+     42,
+     42,
+     42,
+     42,
+     42,
+     43,
+     43,
+     44,
+     44,
+     44,
+     45,
+     45,
+     46,
+     46,
+     46,
+     46,
+     47,
+     47,
+     46,
+     46,
+     46,
+     45,
+     45,
+     44,
+     43,
+     42,
+     42,
+     41,
+     40,
+     40,
+     39,
+     39,
+     39,
+     39,
+     39,
+     39,
+     40,
+     41,
+     42,
+     43,
+     44,
+     45,
+     46,
+     47,
+     47,
+     48,
+     49,
+     49,
+     49,
+     49,
+     49,
+     49,
+     49,
+     48,
+     48,
+     48,
+     47,
+     47,
+     46,
+     46,
+     46,
+     45,
+     45,
+     45,
+     45,
+     44,
+     44,
+     45,
+     45,
+     45,
+     45,
+     45,
+     46,
+     46,
+     46,
+     46,
+     47,
+     47,
+     47,
+     47,
+     47,
+     46,
+     46,
+     45,
+     45,
+     44,
+     43,
+     43,
+     42,
+     41,
+     40,
+     39,
+     38,
+     38,
+     37,
+     37,
+     37
+    ],
+    "unique": [
+     35,
+     36,
+     37,
+     38,
+     39,
+     40,
+     41,
+     42,
+     43,
+     44,
+     45,
+     46,
+     47,
+     48,
+     49
+    ]
+   },
+   "firedMobiles": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "itemShot": {
+    "label": "long-turn3-item",
+    "slot": 0,
+    "turn": 4,
+    "aimBefore": {
+     "angle": 30,
+     "power": 100,
+     "min": 10,
+     "max": 50,
+     "bandMin": 20,
+     "bandMax": 40,
+     "shot": "S1",
+     "typeId": 3,
+     "penalty": "none",
+     "inBand": "true",
+     "state": "in-band",
+     "itemId": ""
+    },
+    "aimAtFire": {
+     "angle": 30,
+     "power": 50,
+     "min": 10,
+     "max": 50,
+     "bandMin": 20,
+     "bandMax": 40,
+     "shot": "S1",
+     "typeId": 3,
+     "penalty": "none",
+     "inBand": "true",
+     "state": "in-band",
+     "itemId": "empower"
+    },
+    "angleExact": true,
+    "powerExact": true,
+    "server": {
+     "type": "shot",
+     "typeId": 3,
+     "shot": "S1",
+     "angle": 30,
+     "power": 50,
+     "itemId": "empower",
+     "nativePower": 286,
+     "launch": {
+      "x": 249,
+      "y": 418
+     },
+     "landing": {
+      "x": 1052.9375,
+      "y": 463.5,
+      "col": 105,
+      "row": 46
+     },
+     "ticks": 32,
+     "timeSeconds": 1.6,
+     "crater": {
+      "col": 105,
+      "row": 46,
+      "radius": 4,
+      "seed": 3
+     }
+    },
+    "crater": {
+     "type": "crater",
+     "col": 105,
+     "row": 46,
+     "radius": 4,
+     "seed": 3
+    },
+    "damage": null,
+    "stateBefore": {
+     "turn": 3,
+     "order": [
+      0,
+      1
+     ],
+     "activeSlot": 0,
+     "weatherMask": 0,
+     "wind": {
+      "force": 5,
+      "angle": 307
+     },
+     "players": [
+      {
+       "slot": 0,
+       "id": "c1",
+       "displayName": "Player",
+       "team": "cinder",
+       "typeId": 3,
+       "delay": 270,
+       "hp": 1000,
+       "maxHp": 1000,
+       "alive": true,
+       "ready": true
+      },
+      {
+       "slot": 1,
+       "id": "c2",
+       "displayName": "Player",
+       "team": "tide",
+       "typeId": 2,
+       "delay": 0,
+       "hp": 1000,
+       "maxHp": 1000,
+       "alive": true,
+       "ready": true
+      }
+     ]
+    },
+    "stateAfter": {
+     "turn": 4,
+     "order": [
+      0,
+      1
+     ],
+     "activeSlot": 0,
+     "weatherMask": 0,
+     "wind": {
+      "force": 3,
+      "angle": 307
+     },
+     "players": [
+      {
+       "slot": 0,
+       "id": "c1",
+       "displayName": "Player",
+       "team": "cinder",
+       "typeId": 3,
+       "delay": 0,
+       "hp": 1000,
+       "maxHp": 1000,
+       "alive": true,
+       "ready": true
+      },
+      {
+       "slot": 1,
+       "id": "c2",
+       "displayName": "Player",
+       "team": "tide",
+       "typeId": 2,
+       "delay": 0,
+       "hp": 1000,
+       "maxHp": 1000,
+       "alive": true,
+       "ready": true
+      }
+     ]
+    },
+    "rosterHp": {
+     "0": 1000,
+     "1": 1000
+    },
+    "itemUsed": true
+   },
+   "hitShot": {
+    "label": "long-turn5-hit",
+    "slot": 1,
+    "turn": 6,
+    "aimBefore": {
+     "angle": 50,
+     "power": 100,
+     "min": 10,
+     "max": 90,
+     "bandMin": 35,
+     "bandMax": 65,
+     "shot": "S1",
+     "typeId": 5,
+     "penalty": "none",
+     "inBand": "true",
+     "state": "in-band",
+     "itemId": ""
+    },
+    "aimAtFire": {
+     "angle": 90,
+     "power": 25,
+     "min": 10,
+     "max": 90,
+     "bandMin": 35,
+     "bandMax": 65,
+     "shot": "S1",
+     "typeId": 5,
+     "penalty": "false-angle",
+     "inBand": "false",
+     "state": "out-of-band",
+     "itemId": ""
+    },
+    "angleExact": true,
+    "powerExact": true,
+    "server": {
+     "type": "shot",
+     "typeId": 5,
+     "shot": "S1",
+     "angle": 90,
+     "power": 25,
+     "itemId": null,
+     "nativePower": 87,
+     "launch": {
+      "x": 898,
+      "y": 448
+     },
+     "landing": {
+      "x": 901.7109375,
+      "y": 465.5,
+      "col": 90,
+      "row": 46
+     },
+     "ticks": 20,
+     "timeSeconds": 1,
+     "crater": {
+      "col": 90,
+      "row": 46,
+      "radius": 4,
+      "seed": 5
+     }
+    },
+    "crater": {
+     "type": "crater",
+     "col": 90,
+     "row": 46,
+     "radius": 4,
+     "seed": 5
+    },
+    "damage": {
+     "type": "damage",
+     "hits": [
+      {
+       "id": "c2",
+       "slot": 1,
+       "damage": 68.86940183438169,
+       "hpBefore": 1000,
+       "hpAfter": 931.1305981656183,
+       "shieldBefore": 0,
+       "shieldAfter": 0,
+       "dead": false
+      }
+     ]
+    },
+    "stateBefore": {
+     "turn": 5,
+     "order": [
+      1,
+      0
+     ],
+     "activeSlot": 1,
+     "weatherMask": 0,
+     "wind": {
+      "force": 4,
+      "angle": 305
+     },
+     "players": [
+      {
+       "slot": 0,
+       "id": "c1",
+       "displayName": "Player",
+       "team": "cinder",
+       "typeId": 4,
+       "delay": 0,
+       "hp": 1000,
+       "maxHp": 1000,
+       "alive": true,
+       "ready": true
+      },
+      {
+       "slot": 1,
+       "id": "c2",
+       "displayName": "Player",
+       "team": "tide",
+       "typeId": 5,
+       "delay": 0,
+       "hp": 1000,
+       "maxHp": 1000,
+       "alive": true,
+       "ready": true
+      }
+     ]
+    },
+    "stateAfter": {
+     "turn": 6,
+     "order": [
+      1,
+      0
+     ],
+     "activeSlot": 1,
+     "weatherMask": 0,
+     "wind": {
+      "force": 3,
+      "angle": 306
+     },
+     "players": [
+      {
+       "slot": 0,
+       "id": "c1",
+       "displayName": "Player",
+       "team": "cinder",
+       "typeId": 4,
+       "delay": 0,
+       "hp": 1000,
+       "maxHp": 1000,
+       "alive": true,
+       "ready": true
+      },
+      {
+       "slot": 1,
+       "id": "c2",
+       "displayName": "Player",
+       "team": "tide",
+       "typeId": 5,
+       "delay": 0,
+       "hp": 931.1305981656183,
+       "maxHp": 1000,
+       "alive": true,
+       "ready": true
+      }
+     ]
+    },
+    "rosterHp": {
+     "0": 1000,
+     "1": 1000
+    },
+    "itemUsed": false
+   }
+  },
+  "types": {
+   "results": [
+    {
+     "shot": "S1",
+     "accepted": true,
+     "typeId": 5,
+     "angle": 50,
+     "power": 60,
+     "nativePower": 210,
+     "serverShot": "S1",
+     "delayBefore": 480,
+     "delayAfter": 230,
+     "expectedDelayAfter": 230,
+     "cost": 250,
+     "damage": null
+    },
+    {
+     "shot": "S2",
+     "accepted": true,
+     "typeId": 5,
+     "angle": 50,
+     "power": 60,
+     "nativePower": 210,
+     "serverShot": "S2",
+     "delayBefore": 480,
+     "delayAfter": 80,
+     "expectedDelayAfter": 80,
+     "cost": 400,
+     "damage": null
+    },
+    {
+     "shot": "SS",
+     "accepted": true,
+     "typeId": 5,
+     "angle": 50,
+     "power": 60,
+     "nativePower": 210,
+     "serverShot": "SS",
+     "delayBefore": 80,
+     "delayAfter": 0,
+     "expectedDelayAfter": 0,
+     "cost": 800,
+     "damage": null
+    }
+   ]
+  },
+  "angles": {
+   "rows": [
+    {
+     "typeId": 0,
+     "label": "clamp-min",
+     "angle": 10,
+     "aimAngle": 10,
+     "power": 70,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 10,
+     "serverShot": "S1",
+     "clientPenalty": "false-angle",
+     "clientInBand": "false",
+     "clientState": "out-of-band",
+     "clamp": [
+      10,
+      55
+     ],
+     "band": [
+      25,
+      40
+     ]
+    },
+    {
+     "typeId": 0,
+     "label": "band-max",
+     "angle": 40,
+     "aimAngle": 42,
+     "power": 100,
+     "angleExact": false,
+     "accepted": true,
+     "serverAngle": 42,
+     "serverShot": "S1",
+     "clientPenalty": "false-angle",
+     "clientInBand": "false",
+     "clientState": "out-of-band",
+     "clamp": [
+      10,
+      55
+     ],
+     "band": [
+      25,
+      40
+     ]
+    },
+    {
+     "typeId": 0,
+     "label": "clamp-max",
+     "angle": 55,
+     "aimAngle": 55,
+     "power": 100,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 55,
+     "serverShot": "S1",
+     "clientPenalty": "false-angle",
+     "clientInBand": "false",
+     "clientState": "out-of-band",
+     "clamp": [
+      10,
+      55
+     ],
+     "band": [
+      25,
+      40
+     ]
+    },
+    {
+     "typeId": 1,
+     "label": "clamp-min",
+     "angle": 15,
+     "aimAngle": 15,
+     "power": 100,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 15,
+     "serverShot": "S1",
+     "clientPenalty": "none",
+     "clientInBand": "true",
+     "clientState": "in-band",
+     "clamp": [
+      15,
+      50
+     ],
+     "band": [
+      15,
+      50
+     ]
+    },
+    {
+     "typeId": 1,
+     "label": "band-max",
+     "angle": 50,
+     "aimAngle": 50,
+     "power": 100,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 50,
+     "serverShot": "S1",
+     "clientPenalty": "none",
+     "clientInBand": "true",
+     "clientState": "in-band",
+     "clamp": [
+      15,
+      50
+     ],
+     "band": [
+      15,
+      50
+     ]
+    },
+    {
+     "typeId": 1,
+     "label": "clamp-max",
+     "angle": 50,
+     "aimAngle": 50,
+     "power": 100,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 50,
+     "serverShot": "S1",
+     "clientPenalty": "none",
+     "clientInBand": "true",
+     "clientState": "in-band",
+     "clamp": [
+      15,
+      50
+     ],
+     "band": [
+      15,
+      50
+     ]
+    },
+    {
+     "typeId": 2,
+     "label": "clamp-min",
+     "angle": 130,
+     "aimAngle": 130,
+     "power": 100,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 130,
+     "serverShot": "S1",
+     "clientPenalty": "false-angle",
+     "clientInBand": "false",
+     "clientState": "out-of-band",
+     "clamp": [
+      130,
+      170
+     ],
+     "band": [
+      135,
+      165
+     ]
+    },
+    {
+     "typeId": 2,
+     "label": "band-max",
+     "angle": 165,
+     "aimAngle": 165,
+     "power": 100,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 165,
+     "serverShot": "S1",
+     "clientPenalty": "none",
+     "clientInBand": "true",
+     "clientState": "in-band",
+     "clamp": [
+      130,
+      170
+     ],
+     "band": [
+      135,
+      165
+     ]
+    },
+    {
+     "typeId": 2,
+     "label": "clamp-max",
+     "angle": 170,
+     "aimAngle": 170,
+     "power": 100,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 170,
+     "serverShot": "S1",
+     "clientPenalty": "false-angle",
+     "clientInBand": "false",
+     "clientState": "out-of-band",
+     "clamp": [
+      130,
+      170
+     ],
+     "band": [
+      135,
+      165
+     ]
+    },
+    {
+     "typeId": 3,
+     "label": "clamp-min",
+     "angle": 10,
+     "aimAngle": 10,
+     "power": 70,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 10,
+     "serverShot": "S1",
+     "clientPenalty": "false-angle",
+     "clientInBand": "false",
+     "clientState": "out-of-band",
+     "clamp": [
+      10,
+      50
+     ],
+     "band": [
+      20,
+      40
+     ]
+    },
+    {
+     "typeId": 3,
+     "label": "band-max",
+     "angle": 40,
+     "aimAngle": 42,
+     "power": 100,
+     "angleExact": false,
+     "accepted": true,
+     "serverAngle": 42,
+     "serverShot": "S1",
+     "clientPenalty": "false-angle",
+     "clientInBand": "false",
+     "clientState": "out-of-band",
+     "clamp": [
+      10,
+      50
+     ],
+     "band": [
+      20,
+      40
+     ]
+    },
+    {
+     "typeId": 3,
+     "label": "clamp-max",
+     "angle": 50,
+     "aimAngle": 50,
+     "power": 100,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 50,
+     "serverShot": "S1",
+     "clientPenalty": "false-angle",
+     "clientInBand": "false",
+     "clientState": "out-of-band",
+     "clamp": [
+      10,
+      50
+     ],
+     "band": [
+      20,
+      40
+     ]
+    },
+    {
+     "typeId": 4,
+     "label": "clamp-min",
+     "angle": 18,
+     "aimAngle": 18,
+     "power": 100,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 18,
+     "serverShot": "S1",
+     "clientPenalty": "false-angle",
+     "clientInBand": "false",
+     "clientState": "out-of-band",
+     "clamp": [
+      18,
+      40
+     ],
+     "band": [
+      23,
+      35
+     ]
+    },
+    {
+     "typeId": 4,
+     "label": "band-max",
+     "angle": 35,
+     "aimAngle": 35,
+     "power": 100,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 35,
+     "serverShot": "S1",
+     "clientPenalty": "none",
+     "clientInBand": "true",
+     "clientState": "in-band",
+     "clamp": [
+      18,
+      40
+     ],
+     "band": [
+      23,
+      35
+     ]
+    },
+    {
+     "typeId": 4,
+     "label": "clamp-max",
+     "angle": 40,
+     "aimAngle": 40,
+     "power": 100,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 40,
+     "serverShot": "S1",
+     "clientPenalty": "false-angle",
+     "clientInBand": "false",
+     "clientState": "out-of-band",
+     "clamp": [
+      18,
+      40
+     ],
+     "band": [
+      23,
+      35
+     ]
+    },
+    {
+     "typeId": 5,
+     "label": "clamp-min",
+     "angle": 10,
+     "aimAngle": 10,
+     "power": 100,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 10,
+     "serverShot": "S1",
+     "clientPenalty": "false-angle",
+     "clientInBand": "false",
+     "clientState": "out-of-band",
+     "clamp": [
+      10,
+      90
+     ],
+     "band": [
+      35,
+      65
+     ]
+    },
+    {
+     "typeId": 5,
+     "label": "band-max",
+     "angle": 65,
+     "aimAngle": 65,
+     "power": 100,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 65,
+     "serverShot": "S1",
+     "clientPenalty": "none",
+     "clientInBand": "true",
+     "clientState": "in-band",
+     "clamp": [
+      10,
+      90
+     ],
+     "band": [
+      35,
+      65
+     ]
+    },
+    {
+     "typeId": 5,
+     "label": "clamp-max",
+     "angle": 90,
+     "aimAngle": 90,
+     "power": 100,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 90,
+     "serverShot": "S1",
+     "clientPenalty": "false-angle",
+     "clientInBand": "false",
+     "clientState": "out-of-band",
+     "clamp": [
+      10,
+      90
+     ],
+     "band": [
+      35,
+      65
+     ]
+    },
+    {
+     "typeId": 6,
+     "label": "clamp-min",
+     "angle": 10,
+     "aimAngle": 10,
+     "power": 85,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 10,
+     "serverShot": "S1",
+     "clientPenalty": "none",
+     "clientInBand": "true",
+     "clientState": "in-band",
+     "clamp": [
+      10,
+      50
+     ],
+     "band": [
+      10,
+      50
+     ]
+    },
+    {
+     "typeId": 6,
+     "label": "band-max",
+     "angle": 50,
+     "aimAngle": 50,
+     "power": 100,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 50,
+     "serverShot": "S1",
+     "clientPenalty": "none",
+     "clientInBand": "true",
+     "clientState": "in-band",
+     "clamp": [
+      10,
+      50
+     ],
+     "band": [
+      10,
+      50
+     ]
+    },
+    {
+     "typeId": 6,
+     "label": "clamp-max",
+     "angle": 50,
+     "aimAngle": 50,
+     "power": 100,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 50,
+     "serverShot": "S1",
+     "clientPenalty": "none",
+     "clientInBand": "true",
+     "clientState": "in-band",
+     "clamp": [
+      10,
+      50
+     ],
+     "band": [
+      10,
+      50
+     ]
+    },
+    {
+     "typeId": 7,
+     "label": "clamp-min",
+     "angle": 18,
+     "aimAngle": 18,
+     "power": 100,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 18,
+     "serverShot": "S1",
+     "clientPenalty": "false-angle",
+     "clientInBand": "false",
+     "clientState": "out-of-band",
+     "clamp": [
+      18,
+      40
+     ],
+     "band": [
+      23,
+      35
+     ]
+    },
+    {
+     "typeId": 7,
+     "label": "band-max",
+     "angle": 35,
+     "aimAngle": 35,
+     "power": 100,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 35,
+     "serverShot": "S1",
+     "clientPenalty": "none",
+     "clientInBand": "true",
+     "clientState": "in-band",
+     "clamp": [
+      18,
+      40
+     ],
+     "band": [
+      23,
+      35
+     ]
+    },
+    {
+     "typeId": 7,
+     "label": "clamp-max",
+     "angle": 40,
+     "aimAngle": 40,
+     "power": 100,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 40,
+     "serverShot": "S1",
+     "clientPenalty": "false-angle",
+     "clientInBand": "false",
+     "clientState": "out-of-band",
+     "clamp": [
+      18,
+      40
+     ],
+     "band": [
+      23,
+      35
+     ]
+    },
+    {
+     "typeId": 8,
+     "label": "clamp-min",
+     "angle": 15,
+     "aimAngle": 15,
+     "power": 100,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 15,
+     "serverShot": "S1",
+     "clientPenalty": "none",
+     "clientInBand": "true",
+     "clientState": "in-band",
+     "clamp": [
+      15,
+      55
+     ],
+     "band": [
+      15,
+      55
+     ]
+    },
+    {
+     "typeId": 8,
+     "label": "band-max",
+     "angle": 55,
+     "aimAngle": 55,
+     "power": 100,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 55,
+     "serverShot": "S1",
+     "clientPenalty": "none",
+     "clientInBand": "true",
+     "clientState": "in-band",
+     "clamp": [
+      15,
+      55
+     ],
+     "band": [
+      15,
+      55
+     ]
+    },
+    {
+     "typeId": 8,
+     "label": "clamp-max",
+     "angle": 55,
+     "aimAngle": 55,
+     "power": 100,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 55,
+     "serverShot": "S1",
+     "clientPenalty": "none",
+     "clientInBand": "true",
+     "clientState": "in-band",
+     "clamp": [
+      15,
+      55
+     ],
+     "band": [
+      15,
+      55
+     ]
+    },
+    {
+     "typeId": 9,
+     "label": "clamp-min",
+     "angle": 20,
+     "aimAngle": 20,
+     "power": 100,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 20,
+     "serverShot": "S1",
+     "clientPenalty": "none",
+     "clientInBand": "true",
+     "clientState": "in-band",
+     "clamp": [
+      20,
+      60
+     ],
+     "band": [
+      20,
+      60
+     ]
+    },
+    {
+     "typeId": 9,
+     "label": "band-max",
+     "angle": 60,
+     "aimAngle": 60,
+     "power": 100,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 60,
+     "serverShot": "S1",
+     "clientPenalty": "none",
+     "clientInBand": "true",
+     "clientState": "in-band",
+     "clamp": [
+      20,
+      60
+     ],
+     "band": [
+      20,
+      60
+     ]
+    },
+    {
+     "typeId": 9,
+     "label": "clamp-max",
+     "angle": 60,
+     "aimAngle": 60,
+     "power": 100,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 60,
+     "serverShot": "S1",
+     "clientPenalty": "none",
+     "clientInBand": "true",
+     "clientState": "in-band",
+     "clamp": [
+      20,
+      60
+     ],
+     "band": [
+      20,
+      60
+     ]
+    },
+    {
+     "typeId": 10,
+     "label": "clamp-min",
+     "angle": 20,
+     "aimAngle": 20,
+     "power": 100,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 20,
+     "serverShot": "S1",
+     "clientPenalty": "false-angle",
+     "clientInBand": "false",
+     "clientState": "out-of-band",
+     "clamp": [
+      20,
+      70
+     ],
+     "band": [
+      30,
+      60
+     ]
+    },
+    {
+     "typeId": 10,
+     "label": "band-max",
+     "angle": 60,
+     "aimAngle": 60,
+     "power": 100,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 60,
+     "serverShot": "S1",
+     "clientPenalty": "none",
+     "clientInBand": "true",
+     "clientState": "in-band",
+     "clamp": [
+      20,
+      70
+     ],
+     "band": [
+      30,
+      60
+     ]
+    },
+    {
+     "typeId": 10,
+     "label": "clamp-max",
+     "angle": 70,
+     "aimAngle": 70,
+     "power": 100,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 70,
+     "serverShot": "S1",
+     "clientPenalty": "false-angle",
+     "clientInBand": "false",
+     "clientState": "out-of-band",
+     "clamp": [
+      20,
+      70
+     ],
+     "band": [
+      30,
+      60
+     ]
+    },
+    {
+     "typeId": 11,
+     "label": "clamp-min",
+     "angle": 25,
+     "aimAngle": 25,
+     "power": 100,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 25,
+     "serverShot": "S1",
+     "clientPenalty": "none",
+     "clientInBand": "true",
+     "clientState": "in-band",
+     "clamp": [
+      25,
+      50
+     ],
+     "band": [
+      25,
+      50
+     ]
+    },
+    {
+     "typeId": 11,
+     "label": "band-max",
+     "angle": 50,
+     "aimAngle": 50,
+     "power": 100,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 50,
+     "serverShot": "S1",
+     "clientPenalty": "none",
+     "clientInBand": "true",
+     "clientState": "in-band",
+     "clamp": [
+      25,
+      50
+     ],
+     "band": [
+      25,
+      50
+     ]
+    },
+    {
+     "typeId": 11,
+     "label": "clamp-max",
+     "angle": 50,
+     "aimAngle": 50,
+     "power": 100,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 50,
+     "serverShot": "S1",
+     "clientPenalty": "none",
+     "clientInBand": "true",
+     "clientState": "in-band",
+     "clamp": [
+      25,
+      50
+     ],
+     "band": [
+      25,
+      50
+     ]
+    },
+    {
+     "typeId": 12,
+     "label": "clamp-min",
+     "angle": 30,
+     "aimAngle": 30,
+     "power": 85,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 30,
+     "serverShot": "S1",
+     "clientPenalty": "false-angle",
+     "clientInBand": "false",
+     "clientState": "out-of-band",
+     "clamp": [
+      30,
+      60
+     ],
+     "band": [
+      35,
+      55
+     ]
+    },
+    {
+     "typeId": 12,
+     "label": "band-max",
+     "angle": 55,
+     "aimAngle": 55,
+     "power": 100,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 55,
+     "serverShot": "S1",
+     "clientPenalty": "none",
+     "clientInBand": "true",
+     "clientState": "in-band",
+     "clamp": [
+      30,
+      60
+     ],
+     "band": [
+      35,
+      55
+     ]
+    },
+    {
+     "typeId": 12,
+     "label": "clamp-max",
+     "angle": 60,
+     "aimAngle": 60,
+     "power": 100,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 60,
+     "serverShot": "S1",
+     "clientPenalty": "false-angle",
+     "clientInBand": "false",
+     "clientState": "out-of-band",
+     "clamp": [
+      30,
+      60
+     ],
+     "band": [
+      35,
+      55
+     ]
+    },
+    {
+     "typeId": 13,
+     "label": "clamp-min",
+     "angle": 30,
+     "aimAngle": 30,
+     "power": 85,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 30,
+     "serverShot": "S1",
+     "clientPenalty": "none",
+     "clientInBand": "true",
+     "clientState": "in-band",
+     "clamp": [
+      30,
+      60
+     ],
+     "band": [
+      30,
+      60
+     ]
+    },
+    {
+     "typeId": 13,
+     "label": "band-max",
+     "angle": 60,
+     "aimAngle": 60,
+     "power": 100,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 60,
+     "serverShot": "S1",
+     "clientPenalty": "none",
+     "clientInBand": "true",
+     "clientState": "in-band",
+     "clamp": [
+      30,
+      60
+     ],
+     "band": [
+      30,
+      60
+     ]
+    },
+    {
+     "typeId": 13,
+     "label": "clamp-max",
+     "angle": 60,
+     "aimAngle": 60,
+     "power": 100,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 60,
+     "serverShot": "S1",
+     "clientPenalty": "none",
+     "clientInBand": "true",
+     "clientState": "in-band",
+     "clamp": [
+      30,
+      60
+     ],
+     "band": [
+      30,
+      60
+     ]
+    },
+    {
+     "typeId": 14,
+     "label": "clamp-min",
+     "angle": 10,
+     "aimAngle": 10,
+     "power": 100,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 10,
+     "serverShot": "S1",
+     "clientPenalty": "none",
+     "clientInBand": "true",
+     "clientState": "in-band",
+     "clamp": [
+      10,
+      80
+     ],
+     "band": [
+      10,
+      80
+     ]
+    },
+    {
+     "typeId": 14,
+     "label": "band-max",
+     "angle": 80,
+     "aimAngle": 80,
+     "power": 70,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 80,
+     "serverShot": "S1",
+     "clientPenalty": "none",
+     "clientInBand": "true",
+     "clientState": "in-band",
+     "clamp": [
+      10,
+      80
+     ],
+     "band": [
+      10,
+      80
+     ]
+    },
+    {
+     "typeId": 14,
+     "label": "clamp-max",
+     "angle": 80,
+     "aimAngle": 80,
+     "power": 55,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 80,
+     "serverShot": "S1",
+     "clientPenalty": "none",
+     "clientInBand": "true",
+     "clientState": "in-band",
+     "clamp": [
+      10,
+      80
+     ],
+     "band": [
+      10,
+      80
+     ]
+    },
+    {
+     "typeId": 15,
+     "label": "clamp-min",
+     "angle": 130,
+     "aimAngle": 130,
+     "power": 100,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 130,
+     "serverShot": "S1",
+     "clientPenalty": "none",
+     "clientInBand": "true",
+     "clientState": "in-band",
+     "clamp": [
+      130,
+      170
+     ],
+     "band": [
+      130,
+      170
+     ]
+    },
+    {
+     "typeId": 15,
+     "label": "band-max",
+     "angle": 170,
+     "aimAngle": 170,
+     "power": 85,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 170,
+     "serverShot": "S1",
+     "clientPenalty": "none",
+     "clientInBand": "true",
+     "clientState": "in-band",
+     "clamp": [
+      130,
+      170
+     ],
+     "band": [
+      130,
+      170
+     ]
+    },
+    {
+     "typeId": 15,
+     "label": "clamp-max",
+     "angle": 170,
+     "aimAngle": 170,
+     "power": 85,
+     "angleExact": true,
+     "accepted": true,
+     "serverAngle": 170,
+     "serverShot": "S1",
+     "clientPenalty": "none",
+     "clientInBand": "true",
+     "clientState": "in-band",
+     "clamp": [
+      130,
+      170
+     ],
+     "band": [
+      130,
+      170
+     ]
+    }
+   ]
+  },
+  "power": {
+   "rows": [
+    {
+     "power": 1,
+     "angle": 32,
+     "slot": 1,
+     "wind": {
+      "force": 5,
+      "angle": 306
+     },
+     "nativePower": 4,
+     "launch": {
+      "x": 898,
+      "y": 448
+     },
+     "landing": {
+      "x": 900.07421875,
+      "y": 462.09765625,
+      "col": 90,
+      "row": 46
+     },
+     "distance": 14.2,
+     "groundDistance": 14.2,
+     "offMap": false,
+     "ticks": 6
+    },
+    {
+     "power": 25,
+     "angle": 32,
+     "slot": 1,
+     "wind": {
+      "force": 5,
+      "angle": 306
+     },
+     "nativePower": 115,
+     "launch": {
+      "x": 898,
+      "y": 448
+     },
+     "landing": {
+      "x": 1045.5390625,
+      "y": 465.05078125,
+      "col": 104,
+      "row": 46
+     },
+     "distance": 148.5,
+     "groundDistance": 148.5,
+     "offMap": false,
+     "ticks": 15
+    },
+    {
+     "power": 50,
+     "angle": 32,
+     "slot": 1,
+     "wind": {
+      "force": 5,
+      "angle": 306
+     },
+     "nativePower": 230,
+     "launch": {
+      "x": 898,
+      "y": 448
+     },
+     "landing": {
+      "x": 1232.15625,
+      "y": 380.99609375,
+      "col": 123,
+      "row": 38
+     },
+     "distance": 340.8,
+     "groundDistance": 340.8,
+     "offMap": false,
+     "ticks": 17
+    },
+    {
+     "power": 75,
+     "angle": 32,
+     "slot": 1,
+     "wind": {
+      "force": 5,
+      "angle": 306
+     },
+     "nativePower": 345,
+     "launch": {
+      "x": 898,
+      "y": 448
+     },
+     "landing": {
+      "x": 1308.56640625,
+      "y": 285.98828125,
+      "col": 127,
+      "row": 28
+     },
+     "distance": 441.4,
+     "groundDistance": 947.2,
+     "offMap": true,
+     "ticks": 14
+    },
+    {
+     "power": 100,
+     "angle": 32,
+     "slot": 1,
+     "wind": {
+      "force": 5,
+      "angle": 306
+     },
+     "nativePower": 460,
+     "launch": {
+      "x": 898,
+      "y": 448
+     },
+     "landing": {
+      "x": 1288.87890625,
+      "y": 250.91015625,
+      "col": 127,
+      "row": 25
+     },
+     "distance": 437.8,
+     "groundDistance": 1815.3,
+     "offMap": true,
+     "ticks": 10
+    }
+   ]
+  },
+  "wind": {
+   "rows": [
+    {
+     "slot": 0,
+     "wind": {
+      "force": 5,
+      "angle": 306
+     },
+     "landing": {
+      "x": 763.05078125,
+      "y": 486.86328125,
+      "col": 76,
+      "row": 48
+     },
+     "calmDelta": 6.9,
+     "galeDelta": 152.2,
+     "nativePower": 210
+    },
+    {
+     "slot": 1,
+     "wind": {
+      "force": 4,
+      "angle": 306
+     },
+     "landing": {
+      "x": 1258.515625,
+      "y": 371.03125,
+      "col": 125,
+      "row": 37
+     },
+     "calmDelta": 9.4,
+     "galeDelta": 24.3,
+     "nativePower": 210
+    },
+    {
+     "slot": 1,
+     "wind": {
+      "force": 4,
+      "angle": 307
+     },
+     "landing": {
+      "x": 1289.06640625,
+      "y": 390.8203125,
+      "col": 127,
+      "row": 39
+     },
+     "calmDelta": 9.4,
+     "galeDelta": 23.3,
+     "nativePower": 210
+    },
+    {
+     "slot": 0,
+     "wind": {
+      "force": 5,
+      "angle": 307
+     },
+     "landing": {
+      "x": 798.9140625,
+      "y": 520.234375,
+      "col": 79,
+      "row": 52
+     },
+     "calmDelta": 1.0,
+     "galeDelta": 130.2,
+     "nativePower": 210
+    },
+    {
+     "slot": 0,
+     "wind": {
+      "force": 3,
+      "angle": 307
+     },
+     "landing": {
+      "x": 831.8671875,
+      "y": 581.921875,
+      "col": 83,
+      "row": 58
+     },
+     "calmDelta": 11.7,
+     "galeDelta": 118.8,
+     "nativePower": 210
+    },
+    {
+     "slot": 1,
+     "wind": {
+      "force": 4,
+      "angle": 305
+     },
+     "landing": {
+      "x": 1289.06640625,
+      "y": 390.8203125,
+      "col": 127,
+      "row": 39
+     },
+     "calmDelta": 9.4,
+     "galeDelta": 26.2,
+     "nativePower": 210
+    },
+    {
+     "slot": 1,
+     "wind": {
+      "force": 3,
+      "angle": 306
+     },
+     "landing": {
+      "x": 1285.2578125,
+      "y": 388.28125,
+      "col": 127,
+      "row": 38
+     },
+     "calmDelta": 7.4,
+     "galeDelta": 31.5,
+     "nativePower": 210
+    },
+    {
+     "slot": 0,
+     "wind": {
+      "force": 1,
+      "angle": 306
+     },
+     "landing": {
+      "x": 870.46875,
+      "y": 637.3515625,
+      "col": 87,
+      "row": 63
+     },
+     "calmDelta": 0,
+     "galeDelta": 151.8,
+     "nativePower": 210
+    }
+   ]
+  },
+  "timeout": {
+   "before": {
+    "turn": 9,
+    "order": [
+     1,
+     0
+    ],
+    "activeSlot": 1,
+    "weatherMask": 0,
+    "wind": {
+     "force": 5,
+     "angle": 306
+    },
+    "players": [
+     {
+      "slot": 0,
+      "id": "c5",
+      "displayName": "Player",
+      "team": "cinder",
+      "typeId": 0,
+      "delay": 520,
+      "hp": 1000,
+      "maxHp": 1000,
+      "alive": true,
+      "ready": true
+     },
+     {
+      "slot": 1,
+      "id": "c6",
+      "displayName": "Player",
+      "team": "cinder",
+      "typeId": 5,
+      "delay": 480,
+      "hp": 1000,
+      "maxHp": 1000,
+      "alive": true,
+      "ready": true
+     }
+    ]
+   },
+   "after": {
+    "turn": 9,
+    "order": [
+     1,
+     0
+    ],
+    "activeSlot": 1,
+    "weatherMask": 0,
+    "wind": {
+     "force": 5,
+     "angle": 306
+    },
+    "players": [
+     {
+      "slot": 0,
+      "id": "c5",
+      "displayName": "Player",
+      "team": "cinder",
+      "typeId": 0,
+      "delay": 520,
+      "hp": 1000,
+      "maxHp": 1000,
+      "alive": true,
+      "ready": true
+     },
+     {
+      "slot": 1,
+      "id": "c6",
+      "displayName": "Player",
+      "team": "cinder",
+      "typeId": 5,
+      "delay": 480,
+      "hp": 1000,
+      "maxHp": 1000,
+      "alive": true,
+      "ready": true
+     }
+    ]
+   },
+   "messagesBefore": 9,
+   "messagesAfter": 9,
+   "timerBefore": {
+    "text": "0:20",
+    "remaining": "400"
+   },
+   "timerAfter": {
+    "text": "0:20",
+    "remaining": "400"
+   }
+  },
+  "hud": {
+   "audit": {
+    "leaves": 48,
+    "overlaps": [],
+    "panels": [
+     {
+      "panel": "moon",
+      "texts": [
+       "Moon disk",
+       "Shifts in \u2014 turns"
+      ],
+      "dups": []
+     },
+     {
+      "panel": "timer",
+      "texts": [
+       "0:20",
+       "Turn 9"
+      ],
+      "dups": []
+     },
+     {
+      "panel": "mobile-label",
+      "texts": [
+       "Sweep"
+      ],
+      "dups": []
+     },
+     {
+      "panel": "chat-line",
+      "texts": [],
+      "dups": []
+     },
+     {
+      "panel": "wind",
+      "texts": [
+       "Wind 5",
+       "Blowing east",
+       "Wind",
+       "+5",
+       "right"
+      ],
+      "dups": [
+       {
+        "label": "wind",
+        "texts": [
+         "Wind 5",
+         "Wind"
+        ]
+       }
+      ]
+     },
+     {
+      "panel": "turn-order",
+      "texts": [
+       "Turn order",
+       "Player \u00b7 cinder \u00b7 Bastion \u00b7 HP 1000 \u00b7 Delay 520",
+       "Player \u00b7 cinder \u00b7 Sweep \u00b7 HP 1000 \u00b7 Delay 480 \u00b7 now"
+      ],
+      "dups": []
+     },
+     {
+      "panel": "angle-gauge",
+      "texts": [
+       "50\u00b0",
+       "full damage"
+      ],
+      "dups": []
+     },
+     {
+      "panel": "power",
+      "texts": [
+       "HP",
+       "1000",
+       "\u2014",
+       "Delay",
+       "480",
+       "Empower",
+       "Delay: 150",
+       "Items",
+       "\u25c6",
+       "Empower",
+       "Delay: 150",
+       "Power",
+       "Power 60",
+       "0",
+       "\u00b7",
+       "100",
+       "\u00b7",
+       "200",
+       "\u00b7",
+       "300",
+       "\u00b7",
+       "400",
+       "1",
+       "2",
+       "SS",
+       "Empower",
+       "Skip",
+       "Fire"
+      ],
+      "dups": [
+       {
+        "label": "delay",
+        "texts": [
+         "Delay",
+         "Delay: 150",
+         "Delay: 150"
+        ]
+       },
+       {
+        "label": "empower",
+        "texts": [
+         "Empower",
+         "Empower",
+         "Empower"
+        ]
+       },
+       {
+        "label": "power",
+        "texts": [
+         "Power",
+         "Power 60"
+        ]
+       }
+      ]
+     }
+    ],
+    "tracks": [
+     {
+      "role": "clamp-track",
+      "width": 124,
+      "height": 72
+     },
+     {
+      "role": "power-track",
+      "width": 580,
+      "height": 18
+     }
+    ],
+    "portrait": {
+     "width": 44,
+     "height": 34
+    },
+    "silhouette": {
+     "width": 44,
+     "height": 34
+    }
+   },
+   "heights": [
+    {
+     "typeId": "0",
+     "portraitHeight": 34,
+     "silhouetteHeight": 34,
+     "silhouetteWidth": 44
+    },
+    {
+     "typeId": "1",
+     "portraitHeight": 34,
+     "silhouetteHeight": 34,
+     "silhouetteWidth": 44
+    },
+    {
+     "typeId": "2",
+     "portraitHeight": 34,
+     "silhouetteHeight": 34,
+     "silhouetteWidth": 44
+    },
+    {
+     "typeId": "3",
+     "portraitHeight": 34,
+     "silhouetteHeight": 34,
+     "silhouetteWidth": 44
+    },
+    {
+     "typeId": "4",
+     "portraitHeight": 34,
+     "silhouetteHeight": 34,
+     "silhouetteWidth": 44
+    },
+    {
+     "typeId": "5",
+     "portraitHeight": 34,
+     "silhouetteHeight": 34,
+     "silhouetteWidth": 44
+    },
+    {
+     "typeId": "6",
+     "portraitHeight": 34,
+     "silhouetteHeight": 34,
+     "silhouetteWidth": 44
+    },
+    {
+     "typeId": "7",
+     "portraitHeight": 34,
+     "silhouetteHeight": 34,
+     "silhouetteWidth": 44
+    },
+    {
+     "typeId": "8",
+     "portraitHeight": 34,
+     "silhouetteHeight": 34,
+     "silhouetteWidth": 44
+    },
+    {
+     "typeId": "9",
+     "portraitHeight": 34,
+     "silhouetteHeight": 34,
+     "silhouetteWidth": 44
+    },
+    {
+     "typeId": "10",
+     "portraitHeight": 34,
+     "silhouetteHeight": 34,
+     "silhouetteWidth": 44
+    },
+    {
+     "typeId": "11",
+     "portraitHeight": 34,
+     "silhouetteHeight": 34,
+     "silhouetteWidth": 44
+    },
+    {
+     "typeId": "12",
+     "portraitHeight": 34,
+     "silhouetteHeight": 34,
+     "silhouetteWidth": 44
+    },
+    {
+     "typeId": "13",
+     "portraitHeight": 34,
+     "silhouetteHeight": 34,
+     "silhouetteWidth": 44
+    },
+    {
+     "typeId": "14",
+     "portraitHeight": 34,
+     "silhouetteHeight": 34,
+     "silhouetteWidth": 44
+    },
+    {
+     "typeId": "15",
+     "portraitHeight": 34,
+     "silhouetteHeight": 34,
+     "silhouetteWidth": 44
+    }
+   ]
+  }
+ },
+ "seconds": 92.3,
+ "counts": {
+  "propositions": 32,
+  "true": 17,
+  "false": 15,
+  "notEstablished": 0
+ },
+ "propositions": [
+  {
+   "id": "P01",
+   "proposition": "the match starts with both players in one room and the turn order is sorted by accumulated delay",
+   "verdict": "TRUE",
+   "evidence": "one room, two players (slots 0 and 1), turn order [1, 0] with delay cells {1: 480, 0: 520} \u2014 the order is ascending in the accumulated delay"
+  },
+  {
+   "id": "P02",
+   "proposition": "the shot the client shows as fired is the shot the server resolved (same shot type, same angle, same power)",
+   "verdict": "TRUE",
+   "evidence": "every one of the 16 shots matched: the angle and power the pointer left on the widget are the angle and power the server resolved, with the same shot type"
+  },
+  {
+   "id": "P03",
+   "proposition": "firing takes the shot's delay cost out of the shooter's delay cell and re-sorts the turn order",
+   "verdict": "TRUE",
+   "evidence": "every shot deducted exactly its table cost from the shooter's delay cell (plus the used item's own delay term, saturating at 0) and the order was re-sorted afterwards"
+  },
+  {
+   "id": "P04",
+   "proposition": "the terrain is not a flat line: the surface height varies across the map",
+   "verdict": "TRUE",
+   "evidence": "the server's terrain frame reports 128 columns with 15 distinct surface height(s) [35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49] \u2014 the surface is one flat line across the whole map"
+  },
+  {
+   "id": "P05",
+   "proposition": "the two players are on different teams",
+   "verdict": "TRUE",
+   "evidence": "the two players' teams are ['cinder', 'tide'] in the battle \u2014 the ready room's own team buttons (Join Cinder / Join Tide) were clicked before the match started and the server accepted them; the teams the room starts everybody on by default were [{'slot': 0, 'team': 'cinder'}, {'slot': 1, 'team': 'cinder'}]"
+  },
+  {
+   "id": "P06",
+   "proposition": "the roster shows the shooter's own delay as an absolute number and the other player's delay as a signed relative value",
+   "verdict": "FALSE",
+   "evidence": "the roster prints the delay of every row as a bare absolute number: [('0', '0', 'Player \u00b7 cinder \u00b7 Backdraft \u00b7 HP 1000 \u00b7 Delay 0 \u00b7 now'), ('1', '0', 'Player \u00b7 tide \u00b7 Vanguard \u00b7 HP 1000 \u00b7 Delay 0')] \u2014 no row carries a signed relative value"
+  },
+  {
+   "id": "P07",
+   "proposition": "a shot that leaves the map does not carve a crater",
+   "verdict": "FALSE",
+   "evidence": "the shot S1@55deg/100% left the map (landing x 1294.5 px, column 127) and the server still carved a crater at column 127 row 0 (radius 4)"
+  },
+  {
+   "id": "P08",
+   "proposition": "the turn passes to the other player after a shot",
+   "verdict": "FALSE",
+   "evidence": "after 16 shots the turn passed to the other player 9 times and stayed with the shooter 7 times (['long-turn3-item: slot 0 is still active', 'long-turn5-hit: slot 1 is still active', 'long-turn7-mobile7: slot 0 is still active']) \u2014 firing SPENDS the shooter's delay cell rather than charging it, so the shooter often stays at the head of the order and fires again"
+  },
+  {
+   "id": "P09",
+   "proposition": "when the 20-second turn window expires the turn passes on its own",
+   "verdict": "FALSE",
+   "evidence": "after 25 s without firing (the turn window is 20 s) the server sent 0 new messages, the turn stayed at 9, the active slot stayed 1, and the client's turn timer read 0:20 before and 0:20 after (expiry/warning messages: []) \u2014 nothing acts on the expiry"
+  },
+  {
+   "id": "P10",
+   "proposition": "no HUD text overlaps another HUD text",
+   "verdict": "TRUE",
+   "evidence": "48 pieces of HUD text were measured and 0 of them overlap another piece of text"
+  },
+  {
+   "id": "P11",
+   "proposition": "no panel prints the same label twice",
+   "verdict": "FALSE",
+   "evidence": "4 panels print the same label twice: [('wind', {'label': 'wind', 'texts': ['Wind 5', 'Wind']}), ('power', {'label': 'delay', 'texts': ['Delay', 'Delay: 150', 'Delay: 150']}), ('power', {'label': 'empower', 'texts': ['Empower', 'Empower', 'Empower']}), ('power', {'label': 'power', 'texts': ['Power', 'Power 60']})]"
+  },
+  {
+   "id": "P12",
+   "proposition": "the aim control is at least 24 CSS pixels wide and 24 pixels tall in both axes",
+   "verdict": "FALSE",
+   "evidence": "the angle track is 124x72 px and the power track is 580x18 px; the smallest axis is 18 px (the 24 px floor is WCAG 2.2 SC 2.5.8's minimum target size)"
+  },
+  {
+   "id": "P13",
+   "proposition": "the aim control can select every integer degree of the mobile's clamp",
+   "verdict": "FALSE",
+   "evidence": "the angle track is 124 px wide for a 0..180 degree axis (0.69 px per degree) and the pointer lands on whole pixels, so 56 of the 181 integer degrees cannot be selected at all ([2, 5, 8, 11, 14, 18, 21, 24]); the angle sweep asked for 48 exact angles and 2 of them could not be dialled in ([(40, 42), (40, 42)])"
+  },
+  {
+   "id": "P14",
+   "proposition": "every mobile is at least 30 CSS pixels tall on screen",
+   "verdict": "TRUE",
+   "evidence": "all 16 mobile silhouettes measured on screen: heights [34] px (the shortest is 34 px, the floor is 30 px)"
+  },
+  {
+   "id": "P15",
+   "proposition": "the client shows zero console errors and zero unhandled rejections across the whole match",
+   "verdict": "TRUE",
+   "evidence": "0 console errors, 0 uncaught page errors and 0 unhandled promise rejections were logged across the run"
+  },
+  {
+   "id": "P16",
+   "proposition": "all 16 mobiles fire at least one shot in one real match",
+   "verdict": "TRUE",
+   "evidence": "16 shots in one match covered mobile type ids [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] \u2014 16 of the 16 mobiles fired at least one real shot"
+  },
+  {
+   "id": "P17",
+   "proposition": "the shot type the player selects on the HUD is the shot type the server resolves",
+   "verdict": "FALSE",
+   "evidence": "the battle HUD renders 3 shot-type buttons [('S1', '1', 'true'), ('S2', '2', 'false'), ('SS', 'SS', 'false')], but clicking the S2 button left the aim widget on shot 'S1' (it was 'S1' before the click) \u2014 the buttons carry no behaviour"
+  },
+  {
+   "id": "P18",
+   "proposition": "the server accepts S1, S2 and SS shots and charges each shot type its own delay cost",
+   "verdict": "TRUE",
+   "evidence": "S1: accepted=True nativePower=210 delay 480->230 (table cost 250); S2: accepted=True nativePower=210 delay 480->80 (table cost 400); SS: accepted=True nativePower=210 delay 80->0 (table cost 800)"
+  },
+  {
+   "id": "P19",
+   "proposition": "the server accepts every angle in the mobile's clamp (clamp-min, band-max and clamp-max)",
+   "verdict": "TRUE",
+   "evidence": "48 shots (16 mobiles x clamp-min / band-max / clamp-max) were all accepted by the server and every one resolved at the angle the pointer left on the widget"
+  },
+  {
+   "id": "P20",
+   "proposition": "the client reports the false-angle penalty for the aimed angle",
+   "verdict": "TRUE",
+   "evidence": "the widget reported the penalty for every one of the 48 angles: 18 were outside the mobile's true-angle band and were reported as 'false-angle', the other 30 inside the band and reported as 'none' \u2014 every report matched the mobile's own band"
+  },
+  {
+   "id": "P21",
+   "proposition": "increasing the power increases the distance the shell travels",
+   "verdict": "TRUE",
+   "evidence": "the same shot at power 1/25/50/75/100 (same shooter, same launch point, same wind, five fresh worlds) -> native power [4, 115, 230, 345, 460] and the shell's own flight to the ground [14.2, 148.5, 340.8, 947.2, 1815.3] px; the flight grows monotonically with the power. The RECORDED landing distance [14.2, 148.5, 340.8, 441.4, 437.8] px stops growing at the top because the 75% and 100% shells both leave the 1280 px map and the landing is then recorded at the map edge \u2014 that clamp is B75's defect, not a failure of the power control"
+  },
+  {
+   "id": "P22",
+   "proposition": "the wind moves the landing point of the same shot",
+   "verdict": "TRUE",
+   "evidence": "the same shot (typeId 5, 45deg, 60%) landed 7 of 8 times more than 0.5 px away from where it lands with no wind; against a 26-force gale the landing moves by up to 152.2 px ([6.9, 9.4, 9.4, 1.0, 11.7, 9.4, 7.4, 0])"
+  },
+  {
+   "id": "P23",
+   "proposition": "the turn timer counts down while a turn is running",
+   "verdict": "FALSE",
+   "evidence": "the turn timer read 0:20 before the 25 s wait and 0:20 after it \u2014 the client's tick never advances, so the window is never shown running out"
+  },
+  {
+   "id": "P24",
+   "proposition": "the moon panel prints the number of turns until the moon shifts",
+   "verdict": "FALSE",
+   "evidence": "the moon panel prints 'Shifts in \u2014 turns' (data-shifts='') \u2014 the turns-until-shift value is a placeholder, not a number"
+  },
+  {
+   "id": "P25",
+   "proposition": "the chat line shows nothing when there are no messages",
+   "verdict": "FALSE",
+   "evidence": "the chat line renders an empty box: {'text': 'No chat yet', 'lines': '0', 'width': 330, 'height': 48}"
+  },
+  {
+   "id": "P26",
+   "proposition": "weather runs during a match",
+   "verdict": "FALSE",
+   "evidence": "across the match the server's turn:state weatherMask was [0] and no weather message ever arrived ([]); the forecast strip holds 0 entries (data-empty=true)"
+  },
+  {
+   "id": "P27",
+   "proposition": "movement exists: a player can move and spend stamina",
+   "verdict": "FALSE",
+   "evidence": "the client can send only these intents ['room:itemLock', 'room:join', 'room:ready', 'room:tankSelect', 'room:team', 'turn:shot'] \u2014 none of them moves a player \u2014 and the battle HUD renders no walk/move/stamina control ([])"
+  },
+  {
+   "id": "P28",
+   "proposition": "every gameplay verb works end to end: aim, power, fire, all three shot types, movement, item use, the turn timeout passing on its own, the team choice, and the weather",
+   "verdict": "FALSE",
+   "evidence": "the verbs, as measured: {'aim': True, 'power': True, 'fire': True, 'S1': True, 'S2': False, 'SS': False, 'movement': False, 'item use': True, 'turn timeout passes on its own': False, 'team choice': True, 'weather': False}"
+  },
+  {
+   "id": "P29",
+   "proposition": "a shot that lands inside the blast radius damages the opponent",
+   "verdict": "TRUE",
+   "evidence": "2 of 16 shots landed inside the blast radius; the server reported the damage [{'id': 'c2', 'slot': 1, 'damage': 103.41635967184165, 'hpBefore': 931.1305981656183, 'hpAfter': 827.7142384937766, 'shieldBefore': 0, 'shieldAfter': 0, 'dead': False}] to the living combatant(s) and the match state carries it"
+  },
+  {
+   "id": "P30",
+   "proposition": "the two clients agree on the room state after every shot",
+   "verdict": "TRUE",
+   "evidence": "both browsers showed the same turn counter, the same turn order and the same roster after every shot"
+  },
+  {
+   "id": "P31",
+   "proposition": "the wind changes from turn to turn",
+   "verdict": "TRUE",
+   "evidence": "the server rolled a different wind for each of the 16 turns (11 distinct force/angle pairs, e.g. [(5, 306), (4, 306), (4, 307), (5, 307), (3, 307), (4, 305)]) \u2014 the wind is advanced once per turn"
+  },
+  {
+   "id": "P32",
+   "proposition": "the roster shows the current HP of each player (it drops when a player is hit)",
+   "verdict": "FALSE",
+   "evidence": "the roster's HP readout does not follow the server: after a shot that dealt 103.4 damage the server's HP for slot 1 was 827.7 but the roster still shows slot 1: server hp 827.7, roster shows 1000 \u2014 the roster falls back to the mobile's table HP because the server's HP is not a whole number"
+  }
+ ]
+}

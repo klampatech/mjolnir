@@ -9,13 +9,13 @@ verify, not proof. A row that names a tool is checked WITH that tool.
 
 | # | Criterion | Status | Evidence |
 |---|---|---|---|
-| 1 | the ground is drawn as a LANDSCAPE: a surface line that follows the terrain's own height profile, not a straight horizontal edge |  |  |
-| 2 | the ground has at least two depth layers (a surface and a body behind or below it), so the eye reads distance rather than a slab |  |  |
+| 1 | the ground is drawn as a LANDSCAPE with a BODY, not a flat black fill: the silhouette is the shape of the ground against the sky, and there is a second, deeper layer behind or below it so the eye reads distance |  |  |
+| 2 | the drawn silhouette follows the terrain's own height profile column by column — the rim is the surface, and the body below it is the ground |  |  |
 | 3 | the ground's palette comes from `art/palette.json` and the style bible's rules — no new colours outside the frozen palette |  |  |
-| 4 | each mobile is drawn at a legible size and clearly separated from the ground behind it — state the minimum height in pixels and hold to it |  |  |
-| 5 | the mobiles keep the rim-light treatment (the warm rim on the side facing the sun) and read as silhouettes against the sky |  |  |
-| 6 | a crater carved in the terrain is VISIBLE in the drawn ground — the drawn surface follows the carved profile |  |  |
-| 7 | a screenshot of the live battle shows a landscape and not a slab, and the surface line visibly follows the terrain profile |  |  |
+| 4 | the ground carries a MATERIAL — a texture, a strata line, a warm bounce at the surface — so a wide area of it does not read as a hole |  |  |
+| 5 | a crater carved in the terrain is VISIBLE in the drawn ground: the drawn silhouette follows the carved profile |  |  |
+| 6 | the horizon (the far ridges) is a separate, paler layer from the near ground, so the two read apart |  |  |
+| 7 | a screenshot of the live battle shows a landscape with depth, and the ground is not a flat black rectangle |  |  |
 | 8 | the gate is green |  |  |
 
 **PR:** —
