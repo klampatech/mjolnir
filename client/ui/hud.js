@@ -566,6 +566,34 @@ export function createHud(state = {}, handlers = {}) {
       setStyle(mobileName, "fontSize", "13px");
       mobileLabel.appendChild(mobileName);
 
+      // B71: the active mobile's stamina budget and remaining stamina,
+      // rendered from the server's turn:state players verbatim.
+      const staminaValue = Number.isFinite(activePlayer?.stamina)
+        ? activePlayer.stamina
+        : Number.isFinite(state.stamina)
+          ? state.stamina
+          : null;
+      const staminaMax = Number.isFinite(activePlayer?.maxStamina)
+        ? activePlayer.maxStamina
+        : Number.isFinite(state.maxStamina)
+          ? state.maxStamina
+          : null;
+      const staminaReadout = makeElement(
+        target,
+        "div",
+        instance.id("stamina"),
+        `Stamina ${staminaValue === null ? "—" : staminaValue} / ${staminaMax === null ? "—" : staminaMax}`,
+      );
+      setAttrs(staminaReadout, {
+        "data-role": "stamina",
+        "data-stamina": staminaValue === null ? "" : String(staminaValue),
+        "data-stamina-max": staminaMax === null ? "" : String(staminaMax),
+      });
+      setStyle(staminaReadout, "fontFamily", `var(--mjolnir-font-body, "${FONT_FAMILIES.body}")`);
+      setStyle(staminaReadout, "fontSize", "9px");
+      setTokenStyle(staminaReadout, "color", tokens.sand);
+      mobileLabel.appendChild(staminaReadout);
+
       // -- HP bar (max from the mobile's own row) --
       const hpBar = makeElement(target, "div", instance.id("hpBar"));
       setAttrs(hpBar, { "data-element": "hpBar" });

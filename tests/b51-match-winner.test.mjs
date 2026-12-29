@@ -112,9 +112,9 @@ test("B51.1 a combatant's HP reaches 0 and the last standing winner is emitted i
   assert.equal(opponent.alive, false, "the dead combatant is out of the match");
 
   const result = events.find((e) => e.type === "result");
-  // The result rides inside battle:damage's open events array — the fixed
-  // ten-message protocol is untouched and the client already reads it.
-  assert.equal(MESSAGE_LIST.length, 10, "no protocol message was invented");
+  // The result rides inside battle:damage's open events array; B71 later
+  // added the one movement intent (turn:move) — no other protocol message.
+  assert.equal(MESSAGE_LIST.length, 11, "only B71's turn:move was added");
   assert.equal(result.winner, "One", "the last-standing winner is declared");
   assert.equal(result.winnerId, "c1");
   assert.ok(Array.isArray(result.scores) && result.scores.length === 2, "scores for every player");

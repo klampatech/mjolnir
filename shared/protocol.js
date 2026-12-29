@@ -147,7 +147,7 @@ function checkFieldType(name, type, value) {
   }
 }
 
-// The whole message table: exactly ten messages, one per required ground.
+// The whole message table: B19's ten required messages plus B71's turn:move.
 const MESSAGE_DEFS = [
   Object.freeze({
     type: "room:join",
@@ -203,6 +203,13 @@ const MESSAGE_DEFS = [
       power: "integer",
       itemId: "string|null",
     }),
+  }),
+  Object.freeze({
+    type: "turn:move",
+    group: "turn",
+    category: "move",
+    direction: "c2s",
+    fields: Object.freeze({ direction: "string" }),
   }),
   Object.freeze({
     type: "turn:state",

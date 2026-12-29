@@ -37,9 +37,9 @@ test("the protocol is defined in one place with a single version byte on every m
   assert.ok(Object.isFrozen(PROTOCOL.messages));
 
   // Whole table reachable from the single exported namespace.
-  assert.equal(Object.keys(PROTOCOL.messages).length, 10);
-  assert.equal(PROTOCOL.messageList.length, 10);
-  assert.equal(MESSAGE_LIST.length, 10);
+  assert.equal(Object.keys(PROTOCOL.messages).length, 11);
+  assert.equal(PROTOCOL.messageList.length, 11);
+  assert.equal(MESSAGE_LIST.length, 11);
   for (const type of MESSAGE_TYPES) {
     assert.ok(PROTOCOL.messages[type], `PROTOCOL.messages missing ${type}`);
     assert.equal(PROTOCOL.messages[type], MESSAGES[type]);
@@ -75,8 +75,8 @@ test("the protocol is defined in one place with a single version byte on every m
 });
 
 // ---------------------------------------------------------------- 2. message set
-test("the message table covers exactly the ten required grounds", () => {
-  assert.equal(MESSAGE_TYPES.length, 10);
+test("the message table covers the required grounds plus B71 movement", () => {
+  assert.equal(MESSAGE_TYPES.length, 11);
   const categories = MESSAGE_LIST.map((def) => def.category);
   const required = [
     "roomJoin",
@@ -86,13 +86,14 @@ test("the message table covers exactly the ten required grounds", () => {
     "tankSelect",
     "turnOrder",
     "shotParams",
+    "move",
     "turnState",
     "damageEvents",
     "chat",
   ];
-  assert.equal(new Set(categories).size, 10);
+  assert.equal(new Set(categories).size, 11);
   assert.deepEqual([...categories].sort(), [...required].sort());
-  assert.equal(new Set(MESSAGE_TYPES).size, 10);
+  assert.equal(new Set(MESSAGE_TYPES).size, 11);
 });
 
 // ---------------------------------------------------------------- 3. server-authoritative
@@ -139,6 +140,7 @@ test("every message type round-trips; unknown type and truncated payload throw n
       "turn:shot",
       { typeId: 0, shot: "S1", angle: 30, power: 200, itemId: null },
     ],
+    ["turn:move", { direction: "right" }],
     [
       "turn:state",
       {
