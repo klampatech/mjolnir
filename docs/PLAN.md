@@ -372,6 +372,17 @@ results screen) was re-proven in headless Chromium after B51 landed the
 server's `result` event, and `boot.js` now passes that payload into the
 mounted results screen.
 
+**B53 (the client recovers on server restart) is closed** (2026-12-29): the
+network layer now signals a post-join close as a named `CONNECTION_LOST` error
+instead of returning silently, and the booted client reports `disconnected`
+and opens a visible danger notice overlay ("Connection to the server was
+lost. The match cannot continue.") — never freezing on stale state claiming
+`connected`. Honest failure is chosen over reconnection because a server
+restart discards the in-memory match; the notice module is preloaded so it
+mounts even when the dead host also served the page. Proved in real headless
+Chromium by `tests/b53-server-restart.test.mjs` (two clients in a live battle,
+host killed and restarted, zero console errors/unhandled rejections).
+
 **B64 (live items) is closed** (2026-12-29): the server issues every live
 player an `Empower` starter item in `turn:state` (`item` + `items`), the HUD
 renders it with a selectable item button, and using it on a shot applies

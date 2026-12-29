@@ -182,6 +182,18 @@ async function loadScreenModule(name) {
   }
 }
 
+/**
+ * B53: load a screen module into the browser's module cache ahead of time.
+ * A connection-loss notice must be renderable even after the game host (which
+ * may also be serving the page) has gone away — a dynamic import at that
+ * moment would fail on the dead server and log a resource error.
+ */
+export async function preloadScreen(id) {
+  if (!SCREEN_IDS.includes(id)) return false;
+  const module = await loadScreenModule(id);
+  return Boolean(module && typeof module.createScreen === "function");
+}
+
 /** Load one screen module through the guarded dynamic import and build it. */
 export async function instantiateScreen(id, options = {}) {
   if (!SCREEN_IDS.includes(id)) {
