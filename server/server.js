@@ -650,11 +650,33 @@ export class GameServer {
   }
 
   /**
+   * B49: is this turn:shot legal to resolve? The server owns the turn —
+   * only the player at the head of the queue (the lowest live cells) may
+   * fire, and the aim must be inside the mobile's clamp. A forged intent
+   * (out-of-turn, out-of-range angle, bad shot type) is refused: nothing
+   * is recorded, nothing mutates, nothing broadcasts, and the client stays
+   * connected. A malformed frame still closes the client (B33).
+   */
+  shotIsLegal(clientId, message) {
+    const active = this.room.players.find((p) => p.slot === this.activeSlot());
+    if (!active || active.id !== clientId) return false;
+    try {
+      validateAim(message.typeId, message.shot, message.angle);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
    * The transport-facing intent path: run B20's receive() and return the
    * server-owned s2c messages to broadcast after the transition.
    */
   handleIntent(clientId, frame) {
     const message = this._normalizeFrame(frame);
+    if (message.type === "turn:shot" && !this.shotIsLegal(clientId, message)) {
+      return [];
+    }
     this.receive(clientId, message);
     const out = [];
     switch (message.type) {
