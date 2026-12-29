@@ -16,9 +16,9 @@ verify, not proof. A row that names a tool is checked WITH that tool.
 | 5 | a test blasts the ground under a mobile and asserts it fell, died, and that the death reached both clients | PASS | PASS — `tests/b84-fall-death.test.mjs`: B84.1 blasts the ground under slot 1 and asserts the fall; B84.2b blasts away the last ground and asserts the instant death with no damage number/score; B84.3 proves the dead mobile is removed from a continuing match's order; B84.4/B84.5b starts a live host with two WebSocket clients, has slot 1 pass and slot 0 fire the real blast, asserts both clients received the `fall`/`result` events and the dead `turn:state`, and the crater removed the last ground; B84.4 browser probe asserts the fall animation on both real browser pages with zero console/page errors. |
 | 6 | the gate is green | PASS | PASS — `./scripts/gate.sh` GATE GREEN (539/539 unit tests; table invariants 36/36; spec layout, watchdog drift, law, syntax ok). The conformance matrix's §10 row 6 fall cell is now PASS (123 violations remain from other beads); `docs/playtest/conformance-matrix.md` and `conformance.json` regenerated. |
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/212
+**Merge sha:** `ef2d1ea0d1815f08eb41cb4c7f7c51db0f303a45`
+**Verdict:** ☑ closed — every criterion PASS; the gate is green (544/544).
 
 ## Decisions taken
 
