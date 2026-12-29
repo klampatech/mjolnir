@@ -1,10 +1,12 @@
 // client/ui/hud.js
 //
-// Owned by: B26 — the HUD and the aim widget's arrangement.
-//
-// The in-match HUD: the wind gauge, the delay readout, the HP and shield
-// bars, the turn timer, the item bar, the forecast strip (4 entries: the
-// active one plus 3, spec.md §8.4) and the aim widget (client/ui/aim.js).
+// Owned by: B26 — the HUD and the aim widget's arrangement. B45 arranged
+// the battle frame's instruments the way the original battle frame
+// arranges the same server-owned information: the TANK PANEL (the
+// mobile's portrait, the HP/shield bars, the delay cells and the item
+// slots), the WIND DIAL with its speed, the TURN ORDER with each player's
+// bar, and the AIM GAUGES (the angle arc, the power bar, Fire) along the
+// bottom.
 //
 // The HUD is NOT the source of truth for anything the server owns
 // (spec.md §1: "The turn counter comes from the packet, not the client";
@@ -13,9 +15,9 @@
 // forecast from the state it is given and renders them exactly; it never
 // computes an authoritative value of its own. The delay readout shows the
 // value the authoritative delay function produced (itemTerm included —
-// spec.md §2); the wind gauge shows the wind's signed force and
-// direction and is the audio-off path for the wind (B07), so it is never
-// merely decorative.
+// spec.md §2); the wind dial shows the wind's signed force and direction
+// and is the audio-off path for the wind (B07), so it is never merely
+// decorative.
 //
 // B05 owns the components (bars, slots); B26 owns the arrangement and
 // the data binding. The kit components are imported statically — they
@@ -37,7 +39,9 @@ import {
   isTimeWarningTick,
 } from "../../shared/turn.js";
 import { weatherEffect } from "../../shared/weather.js";
-import { createValueBar } from "../../art/src/ui/valueBar.js";
+import { BY_TYPE_ID } from "../../art/src/mobiles/index.js";
+import { resolve } from "../../art/src/palette.js";
+import { createValueBar, VALUE_BAR_PRESETS } from "../../art/src/ui/valueBar.js";
 import { createItemSlot } from "../../art/src/ui/itemSlot.js";
 import {
   createInstance,
@@ -67,6 +71,16 @@ export const HUD_ELEMENTS = Object.freeze([
 ]);
 
 const COS_EPSILON = 1e-9;
+const SVG_NS = "http://www.w3.org/2000/svg";
+const DELAY_CELL_COUNT = 10;
+const DELAY_RANGE_MAX = VALUE_BAR_PRESETS.delay.range.max;
+
+function svgElement(doc, tag) {
+  if (typeof doc.createElementNS === "function") {
+    return doc.createElementNS(SVG_NS, tag);
+  }
+  return doc.createElement(tag);
+}
 
 /**
  * The wind's signed horizontal force: force 0..26 (spec.md §8.3) with
@@ -102,6 +116,25 @@ function resolveMobile(mobile) {
   throw new TypeError("hud: mobile must be a typeId or a mobile row");
 }
 
+function clamp(value, min, max) {
+  return Math.max(min, Math.min(max, value));
+}
+
+function panelStyle(panel, extra = {}) {
+  setTokenStyle(panel, "backgroundColor", "fill.near");
+  setTokenStyle(panel, "borderColor", "fill.mid");
+  setStyle(panel, "borderStyle", "solid");
+  setStyle(panel, "borderWidth", "1px");
+  setStyle(panel, "borderRadius", "10px");
+  setStyle(panel, "padding", "8px");
+  setStyle(panel, "boxSizing", "border-box");
+  setStyle(panel, "boxShadow", "none");
+  setStyle(panel, "backgroundImage", "none");
+  setStyle(panel, "pointerEvents", "auto");
+  for (const [key, value] of Object.entries(extra)) setStyle(panel, key, value);
+  return panel;
+}
+
 /**
  * Create the HUD over the state it is given. Every authoritative value
  * (turn, delay, wind, forecast) is read from `state` — never computed
@@ -127,6 +160,7 @@ export function createHud(state = {}, handlers = {}) {
     forecast = null,
     players = [],
     activeSlot = null,
+    turnOrder = null,
     source = "state",
   } = state;
   const { onAimChange = null, onFire = null } = handlers;
@@ -161,7 +195,33 @@ export function createHud(state = {}, handlers = {}) {
   const tokens = deepFreeze({
     text: "accent.neutral",
     absent: "fill.mid",
+    panelEdge: "fill.mid",
+    activeEdge: "accent.neutral",
+    hpFill: "accent.heal",
+    barTrack: "fill.mid",
   });
+
+  // Turn-order display order: the server's order when supplied (slot
+  // numbers), otherwise the server's player list order. Never a local sort.
+  const playerList = Array.isArray(players) ? players : [];
+  const serverOrder = Array.isArray(turnOrder) ? turnOrder : null;
+  const orderedPlayers = serverOrder && serverOrder.length > 0
+    ? [...playerList].sort((a, b) => {
+        const ai = serverOrder.indexOf(a?.slot ?? 0);
+        const bi = serverOrder.indexOf(b?.slot ?? 0);
+        return (ai < 0 ? Number.MAX_SAFE_INTEGER : ai) - (bi < 0 ? Number.MAX_SAFE_INTEGER : bi);
+      })
+    : [...playerList];
+
+  const delayFraction = clamp(
+    Number.isFinite(delay) ? delay / DELAY_RANGE_MAX : 0,
+    0,
+    1,
+  );
+  const filledDelayCells = Math.min(
+    DELAY_CELL_COUNT,
+    Math.max(0, Math.ceil(delayFraction * DELAY_CELL_COUNT)),
+  );
 
   return deepFreeze({
     family: "hud",
@@ -178,15 +238,39 @@ export function createHud(state = {}, handlers = {}) {
         "data-tick": String(tick),
         "data-active-slot": activeSlot === null || activeSlot === undefined ? "" : String(activeSlot),
       });
-      setStyle(root, "display", "grid");
-      setStyle(root, "gap", "4px");
-      setStyle(root, "padding", "8px");
-      setTokenStyle(root, "backgroundColor", "fill.near");
-      setTokenStyle(root, "borderColor", "fill.mid");
-      setStyle(root, "borderStyle", "solid");
-      setStyle(root, "borderWidth", "1px");
+      // The HUD is an overlay inside the battle stage: panels take pointer
+      // input, the gaps between them do not.
+      setStyle(root, "position", "absolute");
+      setStyle(root, "left", "0");
+      setStyle(root, "top", "0");
+      setStyle(root, "width", "100%");
+      setStyle(root, "height", "100%");
+      setStyle(root, "display", "block");
+      setStyle(root, "padding", "0");
+      setStyle(root, "pointerEvents", "none");
 
-      // -- turn (the server's turn counter, rendered as text) --
+      // ── a panel helper (every panel is one of the HUD's instruments) ──
+      const makePanel = (suffix, instrument, extra = {}) => {
+        const panel = makeElement(target, "div", instance.id(suffix));
+        setAttrs(panel, {
+          "data-instrument": instrument,
+          "data-role": instrument,
+        });
+        panelStyle(panel, extra);
+        return panel;
+      };
+
+      // ── the top strip: the server's turn, timer and weather forecast ──
+      const topStrip = makePanel("topStrip", "turn-strip", {
+        position: "absolute",
+        left: "50%",
+        top: "8px",
+        width: "340px",
+        transform: "translateX(-50%)",
+        textAlign: "center",
+        pointerEvents: "none",
+      });
+
       const turnReadout = makeElement(
         target,
         "div",
@@ -199,75 +283,8 @@ export function createHud(state = {}, handlers = {}) {
         "data-source": source,
       });
       setTokenStyle(turnReadout, "color", tokens.text);
-      root.appendChild(turnReadout);
+      topStrip.appendChild(turnReadout);
 
-      // -- wind gauge (signed force + direction; the audio-off path) --
-      const windGauge = makeElement(target, "div", instance.id("windGauge"));
-      setAttrs(windGauge, {
-        "data-element": "windGauge",
-        "data-force": String(wind?.force ?? 0),
-        "data-direction": windDirection(wind),
-      });
-      windGauge.appendChild(windBar.render(doc));
-      const windDirEl = makeElement(
-        target,
-        "span",
-        instance.id("wind-direction"),
-        windDirection(wind),
-      );
-      setAttrs(windDirEl, {
-        "data-role": "wind-direction",
-        "data-direction": windDirection(wind),
-      });
-      setTokenStyle(windDirEl, "color", tokens.text);
-      windGauge.appendChild(windDirEl);
-      root.appendChild(windGauge);
-
-      // -- delay readout (the authoritative value, itemTerm included) --
-      const delayLabel = makeElement(
-        target,
-        "span",
-        instance.id("delay-label"),
-        "Delay",
-      );
-      setAttrs(delayLabel, { "data-role": "delay-label" });
-      setTokenStyle(delayLabel, "color", tokens.text);
-      root.appendChild(delayLabel);
-      const delayReadout = makeElement(
-        target,
-        "div",
-        instance.id("delayReadout"),
-        String(delay),
-      );
-      setAttrs(delayReadout, {
-        "data-element": "delayReadout",
-        "data-delay": String(delay),
-      });
-      setTokenStyle(delayReadout, "color", tokens.text);
-      root.appendChild(delayReadout);
-
-      // -- HP bar (max from the mobile's own row) --
-      const hpBar = makeElement(target, "div", instance.id("hpBar"));
-      setAttrs(hpBar, { "data-element": "hpBar" });
-      hpBar.appendChild(hpBarComp.render(doc));
-      root.appendChild(hpBar);
-
-      // -- shield bar (max from the mobile's own row; empty when the
-      //      row carries no shield — 12 of 16 rows do not) --
-      const shieldBar = makeElement(target, "div", instance.id("shieldBar"));
-      setAttrs(shieldBar, {
-        "data-element": "shieldBar",
-        "data-shield": hasShield ? "present" : "absent",
-      });
-      if (hasShield) {
-        shieldBar.appendChild(shieldBarComp.render(doc));
-      } else {
-        shieldBar.textContent = "—";
-        setTokenStyle(shieldBar, "color", tokens.absent);
-      }
-      root.appendChild(shieldBar);
-
-      // -- turn timer (counts ticks, warns at exactly 400) --
       const turnTimer = makeElement(
         target,
         "div",
@@ -283,20 +300,8 @@ export function createHud(state = {}, handlers = {}) {
         "data-warning": String(warn),
       });
       setTokenStyle(turnTimer, "color", tokens.text);
-      root.appendChild(turnTimer);
+      topStrip.appendChild(turnTimer);
 
-      // -- item bar (icon + delay cost; empty with no item) --
-      const itemBar = makeElement(target, "div", instance.id("itemBar"));
-      setAttrs(itemBar, {
-        "data-element": "itemBar",
-        "data-empty": String(item === null || item === undefined),
-      });
-      if (itemSlot) {
-        itemBar.appendChild(itemSlot.render(doc));
-      }
-      root.appendChild(itemBar);
-
-      // -- forecast strip (exactly the entries given: active + 3) --
       const strip = makeElement(target, "div", instance.id("forecastStrip"));
       setAttrs(strip, {
         "data-element": "forecastStrip",
@@ -321,7 +326,164 @@ export function createHud(state = {}, handlers = {}) {
           strip.appendChild(entry);
         });
       }
-      root.appendChild(strip);
+      topStrip.appendChild(strip);
+      root.appendChild(topStrip);
+
+      // ── the tank panel: portrait, HP/shield, delay cells, item slots ──
+      const tankPanel = makePanel("tankPanel", "tank-panel", {
+        position: "absolute",
+        left: "10px",
+        bottom: "10px",
+        width: "300px",
+      });
+
+      const activePlayer =
+        playerList.find((p) => p?.slot === activeSlot) ??
+        playerList.find((p) => p?.typeId === row.typeId) ??
+        null;
+      const seatToken = activePlayer?.team === "tide" ? "accent.playerB" : "accent.playerA";
+
+      const portrait = makeElement(target, "div", instance.id("tankPortrait"));
+      setAttrs(portrait, {
+        "data-role": "tank-portrait",
+        "data-type-id": String(row.typeId),
+        "data-mobile": row.ourName,
+        role: "img",
+        "aria-label": row.ourName,
+      });
+      setTokenStyle(portrait, "backgroundColor", "fill.mid");
+      setStyle(portrait, "width", "76px");
+      setStyle(portrait, "height", "58px");
+      setStyle(portrait, "borderRadius", "6px");
+      setStyle(portrait, "float", "left");
+      setStyle(portrait, "marginRight", "8px");
+      setStyle(portrait, "overflow", "hidden");
+      const tankArt = BY_TYPE_ID[row.typeId];
+      if (tankArt) {
+        const svg = svgElement(target, "svg");
+        setAttrs(svg, {
+          viewBox: tankArt.viewBox.join(" "),
+          preserveAspectRatio: "xMidYMid meet",
+          "aria-hidden": "true",
+          "data-role": "tank-silhouette",
+          "data-type-id": String(row.typeId),
+        });
+        setStyle(svg, "width", "100%");
+        setStyle(svg, "height", "100%");
+        setStyle(svg, "display", "block");
+        for (const shape of tankArt.shapes) {
+          const path = svgElement(target, "path");
+          const isAccent = shape.role === "accent";
+          setAttrs(path, {
+            d: shape.path,
+            fill: isAccent ? resolve(seatToken) : resolve(shape.fill),
+            "fill-rule": shape.fillRule ?? "nonzero",
+            "data-role": isAccent ? "tank-accent" : "tank-body",
+          });
+          if (isAccent) {
+            setAttrs(path, { stroke: resolve("fill.near"), "stroke-width": "1" });
+          }
+          svg.appendChild(path);
+        }
+        portrait.appendChild(svg);
+      }
+      tankPanel.appendChild(portrait);
+
+      const mobileName = makeElement(
+        target,
+        "div",
+        instance.id("mobile-name"),
+        row.ourName,
+      );
+      setAttrs(mobileName, { "data-role": "mobile-name", "data-type-id": String(row.typeId) });
+      setTokenStyle(mobileName, "color", tokens.text);
+      tankPanel.appendChild(mobileName);
+
+      // -- HP bar (max from the mobile's own row) --
+      const hpBar = makeElement(target, "div", instance.id("hpBar"));
+      setAttrs(hpBar, { "data-element": "hpBar" });
+      hpBar.appendChild(hpBarComp.render(doc));
+      tankPanel.appendChild(hpBar);
+
+      // -- shield bar (max from the mobile's own row; empty when the
+      //      row carries no shield — 12 of 16 rows do not) --
+      const shieldBar = makeElement(target, "div", instance.id("shieldBar"));
+      setAttrs(shieldBar, {
+        "data-element": "shieldBar",
+        "data-shield": hasShield ? "present" : "absent",
+      });
+      if (hasShield) {
+        shieldBar.appendChild(shieldBarComp.render(doc));
+      } else {
+        shieldBar.textContent = "—";
+        setTokenStyle(shieldBar, "color", tokens.absent);
+      }
+      tankPanel.appendChild(shieldBar);
+
+      // -- delay cells (the authoritative value, itemTerm included) --
+      const delayRow = makeElement(target, "div", instance.id("delayRow"));
+      setStyle(delayRow, "clear", "both");
+      setStyle(delayRow, "display", "flex");
+      setStyle(delayRow, "alignItems", "center");
+      setStyle(delayRow, "gap", "6px");
+      const delayLabel = makeElement(
+        target,
+        "span",
+        instance.id("delay-label"),
+        "Delay",
+      );
+      setAttrs(delayLabel, { "data-role": "delay-label" });
+      setTokenStyle(delayLabel, "color", tokens.text);
+      delayRow.appendChild(delayLabel);
+      const delayReadout = makeElement(
+        target,
+        "div",
+        instance.id("delayReadout"),
+        String(delay),
+      );
+      setAttrs(delayReadout, {
+        "data-element": "delayReadout",
+        "data-delay": String(delay),
+      });
+      setTokenStyle(delayReadout, "color", tokens.text);
+      delayRow.appendChild(delayReadout);
+
+      const delayCells = makeElement(target, "div", instance.id("delayCells"));
+      setAttrs(delayCells, {
+        "data-role": "delay-cells",
+        "data-delay": String(delay),
+        "data-cells": String(DELAY_CELL_COUNT),
+        "data-filled": String(filledDelayCells),
+      });
+      setStyle(delayCells, "display", "flex");
+      setStyle(delayCells, "gap", "2px");
+      for (let i = 0; i < DELAY_CELL_COUNT; i += 1) {
+        const filled = i < filledDelayCells;
+        const cell = makeElement(target, "span", instance.id(`delayCell${i}`));
+        setAttrs(cell, {
+          "data-role": "delay-cell",
+          "data-index": String(i),
+          "data-filled": String(filled),
+        });
+        setTokenStyle(cell, "backgroundColor", filled ? tokens.text : tokens.barTrack);
+        setStyle(cell, "display", "inline-block");
+        setStyle(cell, "width", "7px");
+        setStyle(cell, "height", "9px");
+        delayCells.appendChild(cell);
+      }
+      delayRow.appendChild(delayCells);
+      tankPanel.appendChild(delayRow);
+
+      // -- item bar (icon + delay cost; empty with no item) --
+      const itemBar = makeElement(target, "div", instance.id("itemBar"));
+      setAttrs(itemBar, {
+        "data-element": "itemBar",
+        "data-empty": String(item === null || item === undefined),
+      });
+      if (itemSlot) {
+        itemBar.appendChild(itemSlot.render(doc));
+      }
+      tankPanel.appendChild(itemBar);
 
       // -- item slots (from server state; empty slots when no item) --
       const itemSlots = makeElement(target, "div", instance.id("itemSlots"));
@@ -399,59 +561,177 @@ export function createHud(state = {}, handlers = {}) {
           itemSlots.appendChild(empty);
         }
       }
-      root.appendChild(itemSlots);
+      tankPanel.appendChild(itemSlots);
+      root.appendChild(tankPanel);
 
-      // -- roster (every player, exactly as the server's state names them) --
+      // ── the wind dial: the signed force and its direction ──
+      const windPanel = makePanel("windPanel", "wind-panel", {
+        position: "absolute",
+        right: "10px",
+        top: "10px",
+        width: "150px",
+        textAlign: "center",
+      });
+      const windGauge = makeElement(target, "div", instance.id("windGauge"));
+      setAttrs(windGauge, {
+        "data-element": "windGauge",
+        "data-force": String(wind?.force ?? 0),
+        "data-direction": windDirection(wind),
+      });
+      windGauge.appendChild(windBar.render(doc));
+      const windDirEl = makeElement(
+        target,
+        "span",
+        instance.id("wind-direction"),
+        windDirection(wind),
+      );
+      setAttrs(windDirEl, {
+        "data-role": "wind-direction",
+        "data-direction": windDirection(wind),
+      });
+      setTokenStyle(windDirEl, "color", tokens.text);
+      windGauge.appendChild(windDirEl);
+      windPanel.appendChild(windGauge);
+
+      const needleDeg = clamp(signedWind / 34, -1, 1) * 80;
+      const windDial = makeElement(target, "div", instance.id("windDial"));
+      setAttrs(windDial, {
+        "data-role": "wind-dial",
+        "data-force": String(wind?.force ?? 0),
+        "data-signed-force": String(signedWind),
+        "data-direction": windDirection(wind),
+        "data-needle-deg": needleDeg.toFixed(2),
+      });
+      setStyle(windDial, "position", "relative");
+      setStyle(windDial, "width", "88px");
+      setStyle(windDial, "height", "88px");
+      setStyle(windDial, "margin", "4px auto");
+      setStyle(windDial, "borderRadius", "50%");
+      setStyle(windDial, "boxSizing", "border-box");
+      setTokenStyle(windDial, "borderColor", tokens.text);
+      setStyle(windDial, "borderStyle", "solid");
+      setStyle(windDial, "borderWidth", "2px");
+      setTokenStyle(windDial, "backgroundColor", tokens.panelEdge);
+      const windNeedle = makeElement(target, "div", instance.id("windNeedle"));
+      setAttrs(windNeedle, { "data-role": "wind-needle", "data-needle-deg": needleDeg.toFixed(2) });
+      setTokenStyle(windNeedle, "backgroundColor", tokens.text);
+      setStyle(windNeedle, "position", "absolute");
+      setStyle(windNeedle, "left", "50%");
+      setStyle(windNeedle, "bottom", "50%");
+      setStyle(windNeedle, "width", "3px");
+      setStyle(windNeedle, "height", "36px");
+      setStyle(windNeedle, "marginLeft", "-1.5px");
+      setStyle(windNeedle, "transformOrigin", "50% 100%");
+      setStyle(windNeedle, "transform", `rotate(${needleDeg.toFixed(2)}deg)`);
+      windDial.appendChild(windNeedle);
+      windPanel.appendChild(windDial);
+      root.appendChild(windPanel);
+
+      // ── the turn order: every player, with each player's bar ──
+      const orderPanel = makePanel("orderPanel", "turn-order", {
+        position: "absolute",
+        right: "10px",
+        top: "200px",
+        width: "210px",
+      });
       const roster = makeElement(target, "div", instance.id("roster"));
       setAttrs(roster, {
         "data-role": "roster",
-        "data-count": String(Array.isArray(players) ? players.length : 0),
+        "data-count": String(playerList.length),
         "data-source": source,
       });
       const rosterLabel = makeElement(
         target,
         "span",
         instance.id("roster-label"),
-        "Roster",
+        "Turn order",
       );
       setTokenStyle(rosterLabel, "color", tokens.text);
       roster.appendChild(rosterLabel);
-      for (const [index, player] of (Array.isArray(players) ? players : []).entries()) {
+      for (const [index, player] of orderedPlayers.entries()) {
         const typeId = player?.typeId;
-        let row = null;
+        let rowData = null;
         try {
-          row = Number.isInteger(typeId) ? mobileByTypeId(typeId) : null;
+          rowData = Number.isInteger(typeId) ? mobileByTypeId(typeId) : null;
         } catch {
-          row = null;
+          rowData = null;
         }
-        const hp = Number.isInteger(player?.hp) ? player.hp : row ? row.hp : null;
+        const hp = Number.isInteger(player?.hp) ? player.hp : rowData ? rowData.hp : null;
+        const hpMax =
+          Number.isInteger(player?.maxHp)
+            ? player.maxHp
+            : rowData
+              ? rowData.hp
+              : null;
+        const hpFraction =
+          hp !== null && hpMax && hpMax > 0 ? clamp(hp / hpMax, 0, 1) : 0;
         const delayValue = player?.delay ?? null;
         const slot = player?.slot ?? index;
         const name = player?.displayName ?? player?.name ?? player?.id ?? `Slot ${slot}`;
         const team = player?.team ?? "—";
+        const isActive =
+          activeSlot !== null && activeSlot !== undefined && slot === activeSlot;
         const entry = makeElement(
           target,
           "div",
           instance.id(`roster-${index}`),
-          `${name} · ${team} · ${row ? row.ourName : "—"} · HP ${hp === null ? "—" : hp} · Delay ${delayValue === null ? "—" : delayValue}`,
+          `${name} · ${team} · ${rowData ? rowData.ourName : "—"} · HP ${hp === null ? "—" : hp} · Delay ${delayValue === null ? "—" : delayValue}`,
         );
         setAttrs(entry, {
           "data-role": "roster-player",
           "data-player-slot": String(slot),
           "data-player-team": String(team),
           "data-player-type-id": Number.isInteger(typeId) ? String(typeId) : "",
-          "data-active": String(activeSlot !== null && activeSlot !== undefined && slot === activeSlot),
+          "data-active": String(isActive),
           "data-hp": hp === null ? "" : String(hp),
+          "data-hp-max": hpMax === null ? "" : String(hpMax),
           "data-delay": delayValue === null ? "" : String(delayValue),
         });
         setTokenStyle(entry, "color", tokens.text);
+        setTokenStyle(entry, "backgroundColor", isActive ? tokens.panelEdge : "fill.near");
+        setTokenStyle(entry, "borderColor", isActive ? tokens.activeEdge : tokens.panelEdge);
+        setStyle(entry, "borderStyle", "solid");
+        setStyle(entry, "borderWidth", "1px");
+        setStyle(entry, "borderRadius", "5px");
+        setStyle(entry, "padding", "4px 6px");
+        setStyle(entry, "marginTop", "4px");
+        setStyle(entry, "fontSize", "11px");
+        const bar = makeElement(target, "div", instance.id(`rosterBar${index}`));
+        setAttrs(bar, {
+          "data-role": "roster-bar",
+          "data-player-slot": String(slot),
+          "data-fraction": hpFraction.toFixed(6),
+        });
+        setTokenStyle(bar, "backgroundColor", tokens.barTrack);
+        setStyle(bar, "height", "4px");
+        setStyle(bar, "marginTop", "3px");
+        const barFill = makeElement(target, "div", instance.id(`rosterFill${index}`));
+        setAttrs(barFill, {
+          "data-role": "roster-fill",
+          "data-player-slot": String(slot),
+          "data-width": `${(hpFraction * 100).toFixed(4)}%`,
+        });
+        setTokenStyle(barFill, "backgroundColor", tokens.hpFill);
+        setStyle(barFill, "height", "100%");
+        setStyle(barFill, "width", `${(hpFraction * 100).toFixed(4)}%`);
+        bar.appendChild(barFill);
+        entry.appendChild(bar);
         roster.appendChild(entry);
       }
-      root.appendChild(roster);
+      orderPanel.appendChild(roster);
+      root.appendChild(orderPanel);
 
-      // -- aim widget (clamp + true-angle band, exact) --
+      // ── the aim gauges along the bottom: arc, power, Fire ──
       const aimWrap = makeElement(target, "div", instance.id("aimWidget"));
-      setAttrs(aimWrap, { "data-element": "aimWidget" });
+      setAttrs(aimWrap, { "data-element": "aimWidget", "data-instrument": "aim-gauges" });
+      panelStyle(aimWrap, {
+        position: "absolute",
+        left: "50%",
+        bottom: "10px",
+        width: "340px",
+        transform: "translateX(-50%)",
+        textAlign: "center",
+      });
       aimWrap.appendChild(aim.render(doc));
       root.appendChild(aimWrap);
 

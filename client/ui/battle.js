@@ -71,11 +71,17 @@ export function createBattleScreen(options = {}) {
       const mount = doc.createElement("div");
       mount.setAttribute("id", instance.id("hud-mount"));
       mount.setAttribute("data-embedded", "hud");
+      // B45: the HUD is an overlay across the whole battle frame — its
+      // instruments sit at the frame's corners (tank panel bottom-left,
+      // wind dial and turn order right, aim gauges bottom-centre) the way
+      // the battle frame arranges them. The HUD root is pointer-transparent
+      // and each panel opts in.
       setStyle(mount, "position", "absolute");
-      setStyle(mount, "left", "12px");
-      setStyle(mount, "top", "12px");
-      setStyle(mount, "width", "320px");
-      setStyle(mount, "pointerEvents", "auto");
+      setStyle(mount, "left", "0");
+      setStyle(mount, "top", "0");
+      setStyle(mount, "width", "100%");
+      setStyle(mount, "height", "100%");
+      setStyle(mount, "pointerEvents", "none");
       mount.appendChild(hud.render(doc));
       root.appendChild(mount);
 
