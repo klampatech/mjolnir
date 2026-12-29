@@ -293,13 +293,14 @@ test("B62.1 the server converts the UI percent to native P before createProjecti
     "the miss deals no damage",
   );
 
-  // Slot 1 passes again; slot 0 then aims at (25°, 60%) — the shot lands in
-  // slot 1's blast radius and drops the opponent's HP through shared/damage.
+  // Slot 1 passes again; slot 0 then aims at (30°, 55%) — the shot lands in
+  // slot 1's blast radius (measured: radius 25) and drops the opponent's HP
+  // through shared/damage.
   fire(game, "c2", 5, 45, 60);
   assert.equal(game.activeSlot(), 0);
   const opponent = game.combatants.get("c2");
   const hpBefore = opponent.hp;
-  const hit = fire(game, "c1", typeId, 25, 60);
+  const hit = fire(game, "c1", typeId, 30, 55);
   const hitShot = eventsOf(hit).find((e) => e.type === "shot");
   const damage = eventsOf(hit).find((e) => e.type === "damage");
   assert.ok(damage, "the hit shot reports blast damage");

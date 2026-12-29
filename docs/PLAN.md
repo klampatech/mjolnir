@@ -593,6 +593,17 @@ the shooter falls down the ascending order and a duel alternates;
 records the base reconciliation (table `baseDelay` 480-550, presets displayed,
 cell stored x10). Proved by `tests/b79-firing-charges-the-shooters-delay.test.mjs`.
 
+**B83 (the damage formula is not the spec's) is closed** (2026-12-29):
+`shared/damage.js` now implements spec.md §10 row 3's measured blast formula —
+radius 25, components 20 and `20 / max(1, projectile+0xfe5)` (integer
+division, summed per slot), strict `dx² + dy² < radius²` hit test, flag scale
+`(radius × 7) / 10`, radius bump `radius / 5 + radius`; `projectileFieldFor`
+and `directHitDamage` expose the per-mobile × shot direct-hit value and the
+conformance matrix's §10 damage-formula cells report zero violations. Proved
+by `tests/b83-damage-formula.test.mjs` (including the 16 × 3 table-driven
+test); B62's hit shot and B47's flow fixture were re-expressed for the 25 px
+measured radius.
+
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.
 

@@ -21,6 +21,8 @@ import {
   applySuddenDeath,
   blastDamageAt,
   blastDamageComponents,
+  blastFlagScale,
+  blastHitRadius,
   createCombatant,
   defenseFor,
   fallDamage,
@@ -77,33 +79,43 @@ test("HP, shield and shield regen come from the data module, not constants", () 
   assert.ok(zeroShieldSeen > 0, "expected at least one mobile with shield 0 in the table");
 });
 
-// ---------------------------------------------------------------- 2. falloff
-test("damage falls off with distance from the blast and is zero beyond the radius", () => {
+// ---------------------------------------------------------------- 2. measured formula
+test("the blast is the spec's measured formula: radius 25, components 20 and 20 / max(1, projectile+0xfe5)", () => {
   const radius = DAMAGE_CONSTANTS.blast.radius;
-  const centre = blastDamageAt(0);
-  const at20 = blastDamageAt(20);
-  const at40 = blastDamageAt(40);
-  const edge = blastDamageAt(radius);
-  const beyond = blastDamageAt(radius + 1);
+  assert.equal(radius, 25);
+  assert.equal(DAMAGE_CONSTANTS.blast.componentA, 20);
+  assert.equal(DAMAGE_CONSTANTS.blast.componentB, 20);
 
-  // A blast closer does more than the same blast at twice the distance.
-  assert.ok(at20 > at40, `damage at 20 (${at20}) must exceed damage at 40 (${at40})`);
-  assert.ok(centre > at40, "centre must do more than distance 40");
-
-  // The edge is no greater than the centre.
-  assert.ok(edge <= centre, `edge ${edge} must be <= centre ${centre}`);
-
-  // Beyond the blast radius is exactly zero (and so are both components).
-  assert.equal(beyond, 0);
+  // Inside the radius the two components are summed per slot; the hit test
+  // is the original's strict dx² + dy² < radius² (boundary and beyond are 0).
+  const comps = blastDamageComponents(0);
+  const defaultField = DAMAGE_CONSTANTS.blast.projectileFieldDefault;
+  assert.equal(comps.componentA, Math.trunc(20 / Math.max(1, defaultField)));
+  assert.equal(comps.componentB, 20);
+  assert.equal(comps.total, comps.componentA + comps.componentB);
+  assert.equal(blastDamageAt(0), 20);
+  assert.equal(blastDamageAt(24.9), 20);
+  assert.equal(blastDamageAt(radius), 0, "the boundary is outside the strict < hit test");
+  assert.equal(blastDamageAt(radius + 1), 0);
   assert.equal(blastDamageAt(radius + 100), 0);
   const compsBeyond = blastDamageComponents(radius + 1);
   assert.equal(compsBeyond.componentA, 0);
   assert.equal(compsBeyond.componentB, 0);
   assert.equal(compsBeyond.total, 0);
 
-  // Two components are summed per slot (the U1 drop-in shape).
-  const comps = blastDamageComponents(20);
-  assert.equal(comps.total, comps.componentA + comps.componentB);
+  // The projectile-dependent term is 20 / max(1, projectile+0xfe5), integer
+  // division as in the original's `iVar5 / local_ae8`.
+  assert.equal(blastDamageAt(0, { projectileField: 5 }), 20 + Math.trunc(20 / 5));
+  assert.equal(blastDamageAt(0, { projectileField: 1 }), 40);
+  assert.equal(blastDamageAt(0, { projectileField: 0 }), 40);
+  assert.equal(blastDamageAt(0, { projectileField: 20 }), 21);
+
+  // The measured flag scale and radius bump.
+  assert.equal(blastFlagScale(radius), Math.trunc((radius * 7) / 10));
+  assert.equal(blastHitRadius(), radius);
+  assert.equal(blastHitRadius({ radiusBump: true }), Math.trunc(radius / 5) + radius);
+  assert.equal(blastDamageAt(29, { radiusBump: true }), 20);
+  assert.equal(blastDamageAt(30, { radiusBump: true }), 0);
 });
 
 // ---------------------------------------------------------------- 3. false-angle ours
@@ -113,13 +125,13 @@ test("the false-angle multiplier is applied from shared/aim.js and is labelled o
   assert.ok(mult > 0 && mult < 1, "false-angle multiplier should reduce damage");
 
   // typeId 0, S1: clamp 10..55, true band 25..40. Same distance, angle in vs out.
-  const inTrue = shotDamage(0, "S1", 30, 20);
-  const outTrue = shotDamage(0, "S1", 10, 20);
-  const full = blastDamageAt(20);
+  const inTrue = shotDamage(0, "S1", 30, 0);
+  const outTrue = shotDamage(0, "S1", 10, 0);
+  const full = blastDamageAt(0);
   assert.equal(inTrue, full, "a true-angle shot does full damage");
   assert.ok(outTrue < inTrue, "a false-angle shot does less damage");
   assert.equal(outTrue, full * mult);
-  assert.equal(shotDamage(0, "S1", 30, 20), shotDamage(0, "S1", 30, 20));
+  assert.equal(shotDamage(0, "S1", 30, 0), shotDamage(0, "S1", 30, 0));
 
   // The multiplier constant lives in the single constants block.
   assert.ok(Object.prototype.hasOwnProperty.call(DAMAGE_CONSTANTS, "falseAngleMultiplier"));
