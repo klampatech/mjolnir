@@ -16,10 +16,10 @@ verify, not proof. A row that names a tool is checked WITH that tool.
 | 5 | the delay is shown in the original's delay-cell form, with the number alongside it | PASS | B74.3: five `row-delay-cell`s (filled per the server delay) sit beside the `delay-number` on every row; B74.6 asserts five cells + the number on the live frame and the mount. |
 | 6 | the roster is legible at 1280x720 with two players and with eight | PASS | B74.6 runs the real booted client with two live players in headless Chromium (`tests/browser/b74_probe.py`, fail-closed): both rows sit inside the 250×166 turn-order panel, fonts ≥ 10px, no two rows overlap, no horizontal overflow, and `docs/playtest/battle.png` was regenerated and examined with the Read tool — the turn order reads as the `Turn order` label plus two compact rows (portrait, name, team plate, HP bar, cells, number; the active self row `520 now`, the other `0`). The eight-player case is measured on the real HUD module mounted with an eight-player state: all eight rows render with the full structure, none overlaps, and the 120px stack (10px label + 8×12px rows + 7×2px gaps) fits the panel's 147px padded content box. |
 | 7 | a test asserts the rendered text of the roster for a two-player match — your own delay absolute, the other player's relative | PASS | B74.1 asserts the rendered row text for a two-player match: own `520` unsigned absolute, other `-40` signed relative (and `+40` / `0` in the flipped/equal cases); B74.6 asserts the live two-player text (self unsigned, other signed). |
-| 8 | the gate is green | PASS | `./scripts/gate.sh` — GATE GREEN: 483/483 unit tests (incl. B74.1–B74.6 and the real-browser B74 probe), tables 36/36, 96 spec rows with Prov/Verdict, 56 layout paths, watchdog drift, law, syntax. |
+| 8 | the gate is green | PASS | `./scripts/gate.sh` — GATE GREEN at PR head `9534b1b` (the local-ci marker names that sha): 483/483 unit tests (incl. B74.1–B74.6 and the real-browser B74 probe), tables 36/36, 96 spec rows with Prov/Verdict, 56 layout paths, watchdog drift, law, syntax. |
 
-**PR:** —
-**Merge sha:** —
+**PR:** #181
+**Merge sha:** `caed80b259628fa20b9ce199fc3d7bc5c6659526`
 **Verdict:** PASS — all 8 criteria met.
 
 ## Decisions taken
