@@ -171,9 +171,9 @@ def snapshot_hud(page):
           const rendered = window.__mjolnir.getLastRendered();
           const mobiles = (rendered && rendered.mobiles ? rendered.mobiles : []).map((m) => {
             const sx = cr.x + (m.x / 1280) * cr.width;
-            const sy = cr.y + (m.y / 720) * cr.height;
-            const sw = (64 / 1280) * cr.width;
-            const sh = (48 / 720) * cr.height;
+            const sy = cr.y + ((m.y - 100) / 720) * cr.height;
+            const sw = (160 / 1280) * cr.width;
+            const sh = (120 / 720) * cr.height;
             const overlaps = {};
             for (const [key, r] of Object.entries(panels)) {
               if (!r) continue;
@@ -335,9 +335,9 @@ def canvas_scene_metrics(page):
             let rim = 0;
             let accentColours = new Set();
             const x0 = Math.max(0, Math.floor(m.x - 4));
-            const x1 = Math.min(W - 1, Math.ceil(m.x + 68));
-            const y0 = Math.max(0, Math.floor(m.y - 4));
-            const y1 = Math.min(H - 1, Math.ceil(m.y + 52));
+            const x1 = Math.min(W - 1, Math.ceil(m.x + 160 + 4));
+            const y0 = Math.max(0, Math.floor(m.y - 100 - 4));
+            const y1 = Math.min(H - 1, Math.ceil(m.y + 20 + 4));
             for (let y = y0; y <= y1; y += 1) {
               for (let x = x0; x <= x1; x += 1) {
                 const c = px(x, y);

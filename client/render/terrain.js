@@ -20,6 +20,94 @@ const WORLD_H = 720;
 /** Top-edge haze bounce (B04 material: fill.haze at 12–20 % alpha). */
 const TOP_BOUNCE_ALPHA = 0.16;
 
+/**
+ * B69 — the ground's depth layers. Two distant ridges sit BEHIND the
+ * playfield body, derived from the SAME heights (so they follow the level
+ * and re-follow a carved crater): a far ridge in `fill.far`, a closer mid
+ * ridge in `fill.mid`, then the near-black playfield body `fill.near`.
+ * The surface band and the deeper band are strata inside the body, always
+ * 16–50 px below the surface polyline (so they can never rise above it,
+ * even on a steep crater wall).
+ */
+export const TERRAIN_DEPTH = Object.freeze({
+  far: Object.freeze({
+    role: "terrain-far",
+    token: "fill.far",
+    offset: -55,
+    scale: 0.35,
+    minY: 355,
+  }),
+  mid: Object.freeze({
+    role: "terrain-mid",
+    token: "fill.mid",
+    offset: -25,
+    scale: 0.6,
+    minY: 370,
+  }),
+});
+
+export const TERRAIN_STRATA = Object.freeze([
+  Object.freeze({ name: "upper", from: 16, to: 24, token: "fill.mid", alpha: 0.85 }),
+  Object.freeze({ name: "lower", from: 46, to: 50, token: "fill.far", alpha: 0.4 }),
+]);
+
+function clampWorldY(y) {
+  return Math.max(0, Math.min(WORLD_H, Math.round(y * 10) / 10));
+}
+
+/** A smoothed (5-column moving average) surface, used only by the distant
+ * depth ridges so they read as hills rather than a stair-step copy. */
+function smoothedSurface(heights, cell = CELL, windowRadius = 4) {
+  const n = heights.length;
+  const surface = heights.map((h) => h * cell);
+  const smooth = new Array(n);
+  for (let i = 0; i < n; i += 1) {
+    let sum = 0;
+    let count = 0;
+    for (let j = Math.max(0, i - windowRadius); j <= Math.min(n - 1, i + windowRadius); j += 1) {
+      sum += surface[j];
+      count += 1;
+    }
+    smooth[i] = sum / count;
+  }
+  return { surface, smooth };
+}
+
+/** A ridge silhouette behind the playfield: its top follows a damped copy
+ * of the terrain's own surface, closed down to the frame bottom. */
+export function terrainDepthPath(heights, layer, cell = CELL) {
+  const { smooth } = smoothedSurface(heights, cell);
+  const n = heights.length;
+  const mean = smooth.reduce((sum, y) => sum + y, 0) / (n || 1);
+  const yAt = (index) =>
+    clampWorldY(
+      Math.max(
+        layer.minY,
+        mean + layer.offset + (smooth[index] - mean) * layer.scale,
+      ),
+    );
+  let d = `M0 ${yAt(0)}`;
+  for (let col = 1; col < n; col += 1) {
+    d += ` L${col * cell} ${yAt(col)}`;
+  }
+  d += ` L${(n - 1) * cell} ${WORLD_H} L0 ${WORLD_H} Z`;
+  return d;
+}
+
+/** A strata band inside the playfield body: every column between
+ * surface+from and surface+to. Because both edges are offset copies of the
+ * same surface polyline, the band stays strictly below the surface. */
+export function terrainStrataPath(heights, band, cell = CELL) {
+  const n = heights.length;
+  const top = (col) => clampWorldY(heights[col] * cell + band.from);
+  const bottom = (col) => clampWorldY(heights[col] * cell + band.to);
+  let d = `M0 ${top(0)}`;
+  for (let col = 1; col < n; col += 1) d += ` L${col * cell} ${top(col)}`;
+  for (let col = n - 1; col >= 0; col -= 1) d += ` L${col * cell} ${bottom(col)}`;
+  d += " Z";
+  return d;
+}
+
 /** The solid terrain silhouette: surface polyline + bottom close. */
 export function terrainSilhouettePath(heights, cell = CELL) {
   const n = heights.length;
@@ -51,6 +139,28 @@ export function terrainRender(heights, lighting) {
   const surface = terrainSurfacePath(heights);
   return Object.freeze({
     body: terrainSilhouettePath(heights),
+    depth: Object.freeze({
+      far: Object.freeze({
+        role: TERRAIN_DEPTH.far.role,
+        token: TERRAIN_DEPTH.far.token,
+        path: terrainDepthPath(heights, TERRAIN_DEPTH.far),
+      }),
+      mid: Object.freeze({
+        role: TERRAIN_DEPTH.mid.role,
+        token: TERRAIN_DEPTH.mid.token,
+        path: terrainDepthPath(heights, TERRAIN_DEPTH.mid),
+      }),
+    }),
+    strata: Object.freeze(
+      TERRAIN_STRATA.map((band) =>
+        Object.freeze({
+          name: band.name,
+          token: band.token,
+          alpha: band.alpha,
+          path: terrainStrataPath(heights, band),
+        }),
+      ),
+    ),
     rim: Object.freeze({
       path: surface,
       side: lighting.side ?? (lighting.key.vector[0] >= 0 ? "right" : "left"),

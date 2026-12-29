@@ -95,6 +95,18 @@ const FIREFLY_DRIFT_X = 9;
 const FIREFLY_DRIFT_Y = 17;
 const TRAJECTORY_DASH = Object.freeze([4, 14]);
 const TRAJECTORY_DASH_SPAN = 18;
+/** B69: the mobiles are drawn large enough to read as silhouettes — 2.5×
+ * the 64×48 source viewBox (their silhouette bodies are 30–43 source units
+ * tall, so every mobile's drawn body is ≥ 75 px; the floor is 64 px). The
+ * bottom of the viewBox sits on the terrain surface line, using the same
+ * 12 px standing offset as shared/terrain.js (mirrored here so the renderer
+ * imports no game state). */
+export const MOBILE_RENDER_SCALE = 2.5;
+export const MIN_MOBILE_HEIGHT_PX = 64;
+const MOBILE_GROUND_OFFSET = 12;
+const MOBILE_VIEWBOX_HEIGHT = 48;
+const MOBILE_ANCHOR_Y =
+  MOBILE_VIEWBOX_HEIGHT - (MOBILE_GROUND_OFFSET + 8) / MOBILE_RENDER_SCALE;
 
 function lerpHex(a, b, t) {
   const ai = parseInt(a.slice(1), 16);
@@ -274,6 +286,29 @@ export function buildFrame(state) {
     } else if (layer.index === PLAYFIELD_INDEX) {
       // The playfield: terrain, mobiles, projectiles, trajectory — the
       // only layer that draws gameplay entities (the fight is layer 3).
+      // B69: the ground is a landscape — two distant ridges behind the
+      // playfield body (far then mid), the near-black body following the
+      // exact heightmap, and two strata bands inside it. Every layer is
+      // derived from the same heights, so a carved crater shows in all of
+      // them.
+      commands.push({
+        kind: "fill",
+        gameplay: true,
+        layer: 3,
+        sceneRole: t.depth.far.role,
+        depthLayer: "far",
+        path: t.depth.far.path,
+        fill: resolve(t.depth.far.token),
+      });
+      commands.push({
+        kind: "fill",
+        gameplay: true,
+        layer: 3,
+        sceneRole: t.depth.mid.role,
+        depthLayer: "mid",
+        path: t.depth.mid.path,
+        fill: resolve(t.depth.mid.token),
+      });
       commands.push({
         kind: "fill",
         gameplay: true,
@@ -282,6 +317,18 @@ export function buildFrame(state) {
         path: t.body,
         fill: resolve("fill.near"),
       });
+      for (const band of t.strata) {
+        commands.push({
+          kind: "fill",
+          gameplay: true,
+          layer: 3,
+          sceneRole: "terrain-strata",
+          strata: band.name,
+          path: band.path,
+          fill: resolve(band.token),
+          alpha: band.alpha,
+        });
+      }
       commands.push({
         kind: "stroke",
         gameplay: true,
@@ -314,11 +361,18 @@ export function buildFrame(state) {
         });
         const my = (m.y ?? 0) + mobileBob;
         const at = [m.x, my];
-        const shadowAt = [m.x + offset[0], my + offset[1]];
+        const shadowAt = [
+          m.x + offset[0] * MOBILE_RENDER_SCALE,
+          my + offset[1] * MOBILE_RENDER_SCALE,
+        ];
         const motion = {
           loop: "mobileIdleBob",
           duration: SCENE_LOOPS.mobileIdleBob,
           offsetY: mobileBob,
+        };
+        const mobileTransform = {
+          scale: MOBILE_RENDER_SCALE,
+          anchorY: MOBILE_ANCHOR_Y,
         };
         // The inverted drop shadow: a gold copy of the silhouette sits
         // BEHIND the black shape, offset 3 % toward the light, hard edge,
@@ -343,6 +397,7 @@ export function buildFrame(state) {
             blur: 0,
             facing,
             motion,
+            ...mobileTransform,
           });
         }
         // The black silhouette.
@@ -360,6 +415,7 @@ export function buildFrame(state) {
             mirror: mirrored,
             mirrorWidth: vw,
             motion,
+            ...mobileTransform,
           });
         }
         // The seat-colour signature splash with its near-black keyline.
@@ -377,6 +433,7 @@ export function buildFrame(state) {
               mirror: mirrored,
               mirrorWidth: vw,
               motion,
+              ...mobileTransform,
             });
             commands.push({
               kind: "stroke",
@@ -391,6 +448,7 @@ export function buildFrame(state) {
               mirror: mirrored,
               mirrorWidth: vw,
               motion,
+              ...mobileTransform,
             });
           }
         }
@@ -587,6 +645,19 @@ function drawCommand(ctx, cmd) {
   if (cmd.alpha !== undefined) ctx.globalAlpha = cmd.alpha;
   if (Array.isArray(cmd.at) && cmd.at.length === 2) {
     ctx.translate(cmd.at[0], cmd.at[1]);
+  }
+  // B69: the mobile transform scales the 64×48 source viewBox and anchors
+  // its bottom on the terrain surface. Apply it BEFORE the mirror so the
+  // mirror stays in source-viewBox units and the scaled box is [0, 128].
+  if (
+    typeof cmd.scale === "number" &&
+    cmd.scale !== 1 &&
+    typeof ctx.scale === "function"
+  ) {
+    ctx.scale(cmd.scale, cmd.scale);
+    if (typeof cmd.anchorY === "number" && typeof ctx.translate === "function") {
+      ctx.translate(0, -cmd.anchorY);
+    }
   }
   if (cmd.mirror && typeof cmd.mirrorWidth === "number" && typeof ctx.scale === "function") {
     ctx.translate(cmd.mirrorWidth, 0);

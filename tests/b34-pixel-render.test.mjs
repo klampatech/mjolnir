@@ -218,9 +218,15 @@ async (states) => {
       // The accent sits proud of the body, so the pixels directly above
       // the top row (and left of the left column) can only be keyline.
       const topRow = splash.filter(([, y]) => y === minY);
-      const topDark = topRow.filter(([x, y]) => isDark(px(x, y - 1))).length;
+      // B69 scales the mobile 2.5×, so the 1 px keyline has an antialiased
+      // transition row; count a dark pixel 1–2 px above / left as the keyline.
+      const topDark = topRow.filter(
+        ([x, y]) => isDark(px(x, y - 1)) || isDark(px(x, y - 2)),
+      ).length;
       const leftEdge = splash.filter(([x]) => x === minX);
-      const leftDark = leftEdge.filter(([x, y]) => isDark(px(x - 1, y))).length;
+      const leftDark = leftEdge.filter(
+        ([x, y]) => isDark(px(x - 1, y)) || isDark(px(x - 2, y)),
+      ).length;
 
       return {
         splash: splash.length,
@@ -236,10 +242,12 @@ async (states) => {
     };
 
     if (name === 'mobiles') {
-      const boxA = [240, 190, 320, 260];
-      const boxB = [840, 190, 920, 260];
+      // B69: mobiles render at 2.5× the 64×48 viewBox (160×120), anchored
+      // bottom on the surface line; the accents sit in the scaled boxes.
+      const boxA = [250, 110, 420, 220];
+      const boxB = [845, 95, 1000, 215];
       const origin = [0, 0, 100, 80];
-      const gap = [400, 120, 700, 280];
+      const gap = [430, 90, 840, 300];
       report.states.mobiles = {
         boxA: {
           red: boxStats(boxA, isRed),
@@ -337,15 +345,15 @@ test("B34.1: a mobile at a known position paints pixels there (read from the can
   const report = await getReport();
   const boxA = report.states.mobiles.boxA;
   assert.ok(boxA.red.count >= 10, `expected accent splash pixels at (250,200), got ${boxA.red.count}`);
-  // The accent's local bbox is x 20..30, y 8..18; translated by (250,200)
-  // it lands at x 270..280, y 208..218 (allow antialias ±4 px).
+  // B69: at 2.5× (anchorY 40), Lance's accent lands at x 300..327.5,
+  // y 120..150 (allow antialias ±4 px).
   const [minX, minY, maxX, maxY] = boxA.red.bbox;
-  assert.ok(minX >= 266 && maxX <= 284, `splash x range [${minX},${maxX}] not at x≈250+24`);
-  assert.ok(minY >= 204 && maxY <= 222, `splash y range [${minY},${maxY}] not at y≈200+12`);
+  assert.ok(minX >= 295 && maxX <= 333, `splash x range [${minX},${maxX}] not at x≈250+50..77`);
+  assert.ok(minY >= 115 && maxY <= 155, `splash y range [${minY},${maxY}] not at y≈110..150`);
   assert.ok(boxA.dark.count >= 150, `expected body/keyline pixels around the mobile, got ${boxA.dark.count}`);
   assert.ok(
-    boxA.red.centroid[0] > 265 && boxA.red.centroid[0] < 285 &&
-      boxA.red.centroid[1] > 203 && boxA.red.centroid[1] < 223,
+    boxA.red.centroid[0] > 295 && boxA.red.centroid[0] < 333 &&
+      boxA.red.centroid[1] > 115 && boxA.red.centroid[1] < 155,
     `splash centroid ${boxA.red.centroid} is not at the mobile's position`,
   );
 });

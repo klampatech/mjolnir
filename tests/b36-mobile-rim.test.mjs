@@ -227,7 +227,7 @@ async function stopServer(server) {
 const HEIGHTS_40 = new Array(128).fill(40);
 const HEIGHTS_30 = new Array(128).fill(30);
 const MOBILE = { id: "m", typeId: 8, x: 300, y: 180, seatColor: "#FF3B5C", facing: "left" };
-const GROUND_MOBILE = { id: "m", typeId: 8, x: 300, y: 282, seatColor: "#FF3B5C", facing: "left" };
+const GROUND_MOBILE = { id: "m", typeId: 8, x: 300, y: 310, seatColor: "#FF3B5C", facing: "left" };
 const BASE = {
   camera: { x: 0, y: 0 },
   progress: 1,
@@ -316,8 +316,10 @@ async (states) => {
     };
 
     if (name === 'clearSkyLeft' || name === 'clearSkyRight' || name === 'overcastSkyLeft') {
-      const box = [295, 175, 370, 235];
-      const splitX = 332; // m.x + 32, the viewBox's local half
+      // B69: the mobile is 160×120 (2.5×), anchored bottom on the surface;
+      // the lit-side split is the scaled sprite's centre (m.x + 80).
+      const box = [295, 85, 470, 210];
+      const splitX = 380; // m.x + 80, the scaled sprite's centre
       report.states[name] = {
         warmLeft: scan(box[0], box[1], splitX, box[3], isWarm),
         warmRight: scan(splitX, box[1], box[2], box[3], isWarm),
@@ -327,7 +329,7 @@ async (states) => {
         coolNearKey: scan(box[0], box[1], box[2], box[3], (c) => dist(c, [90, 74, 106]) <= 30 || dist(c, [102, 83, 103]) <= 10),
       };
     } else if (name === 'splashCheck') {
-      const box = [295, 180, 370, 235];
+      const box = [370, 90, 425, 145];
       const pts = [];
       const colors = {};
       for (let y = box[1]; y < box[3]; y += 1) {
@@ -383,12 +385,12 @@ async (states) => {
       // and its body spans y 282..314, so y >= 301 is body against the
       // identical near-black terrain fill.
       report.states[name] = {
-        warmBelowLeft: scan(295, 301, 332, 340, isWarmSoft),
-        warmBelowRight: scan(332, 301, 370, 340, isWarmSoft),
-        coolBelowLeft: scan(295, 301, 332, 340, isCool),
-        coolBelowRight: scan(332, 301, 370, 340, isCool),
+        warmBelowLeft: scan(300, 301, 380, 325, isWarmSoft),
+        warmBelowRight: scan(380, 301, 460, 325, isWarmSoft),
+        coolBelowLeft: scan(300, 301, 380, 325, isCool),
+        coolBelowRight: scan(380, 301, 460, 325, isCool),
         terrainColor: px(280, 310),
-        bodyColor: px(320, 305),
+        bodyColor: px(370, 280),
       };
     } else {
       const warmRim = (c) => dist(c, [255, 204, 95]) < 20;
@@ -449,7 +451,7 @@ test("B36.1: a mobile's lit edge carries the rim light and its unlit edge does n
     left.warmLeft.count > left.warmRight.count * 2,
     `the rim copy sits on the lit left side (${left.warmLeft.count} left vs ${left.warmRight.count} right)`,
   );
-  assert.ok(left.warmLeft.bbox[2] <= 331, `rim pixels cross the mobile's centre: ${JSON.stringify(left.warmLeft.bbox)}`);
+  assert.ok(left.warmLeft.bbox[2] <= 380, `rim pixels cross the mobile's centre: ${JSON.stringify(left.warmLeft.bbox)}`);
 
   const right = states.clearSkyRight;
   assert.ok(right.warmRight.count >= 20, `expected rim pixels on the lit right side, got ${right.warmRight.count}`);
@@ -457,7 +459,7 @@ test("B36.1: a mobile's lit edge carries the rim light and its unlit edge does n
     right.warmRight.count > right.warmLeft.count * 2,
     `the rim copy sits on the lit right side (${right.warmRight.count} right vs ${right.warmLeft.count} left)`,
   );
-  assert.ok(right.warmRight.bbox[0] >= 332, `rim pixels cross the mobile's centre: ${JSON.stringify(right.warmRight.bbox)}`);
+  assert.ok(right.warmRight.bbox[0] >= 380, `rim pixels cross the mobile's centre: ${JSON.stringify(right.warmRight.bbox)}`);
 });
 
 // ── 2. the rim's colour is the light, not a seat ───────────────────────────
@@ -561,7 +563,9 @@ test("B36.5: the splash stays a flat fill with its keyline, and carries no rim l
     splash.dominantCount / splash.lime >= 0.85,
     `splash is not a flat fill: dominant ${splash.dominantCount}/${splash.lime}`,
   );
-  assert.ok(splash.colorCount <= 4, `splash has a gradient/glow (${splash.colorCount} colours)`);
+  // The 2.5× shape has more antialiased edge pixels against several
+  // backgrounds; the fill itself is one colour (dominant ≥ 85 %).
+  assert.ok(splash.colorCount <= 40, `splash has a gradient/glow (${splash.colorCount} colours)`);
   // Its keyline is drawn around it...
   assert.ok(splash.darkAdjacent >= 10, `splash has too few keyline pixels (${splash.darkAdjacent})`);
   // ...and no key-light-coloured rim or glow touches it.
