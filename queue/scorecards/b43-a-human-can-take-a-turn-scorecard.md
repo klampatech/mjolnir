@@ -3,7 +3,7 @@
 **Bead:** `queue/b43-a-human-can-take-a-turn.md`
 bead: B43
 **Lane:** art · **Tier:** 2 · **Depends on:** B26, B27, B40
-**Status:** closed — pending merge sha record
+**Status:** closed
 
 | # | Criterion | Status | Evidence |
 |---|---|---|---|
@@ -16,9 +16,9 @@ bead: B43
 | 7 | the gate is green | PASS | PASS — `./scripts/gate.sh` green at the branch head: unit suite 309 pass / 0 fail (including `tests/b43-human-turn.test.mjs` 3/3 and `tests/b43-browser-turn.test.mjs` 6/6), table invariants 36/36, spec layout, watchdog drift, law, syntax; ~20 s. |
 
 **Gate:** `./scripts/gate.sh` — PASS green (unit suite 309/309 incl. `tests/b43-human-turn.test.mjs` 3/3 and `tests/b43-browser-turn.test.mjs` 6/6; table invariants 36/36; spec layout; watchdog drift; law; syntax; ~20 s)
-**PR:** ☐ opened, url: (recorded after opening)
-**Merge sha:** ☐ pending
-**Verdict:** ☐ pending — recorded with the merge sha.
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/102
+**Merge sha:** `36ecbffa9c6284ce957c2671962978246c1ef266`
+**Verdict:** ☑ closed — criteria 1–7 PASS (criterion 1 MANUAL, not claimed as a human judgment); `./scripts/gate.sh` green at PR head `19ed663ccd380ae4205a0ced34856293147b81d9` (309/309); merged with a merge commit.
 
 **Decisions taken:**
 - **The client stylesheet from main is respected, not fought.** `client/styles.css` (merged from main's PR #103) dresses the kit and gives the title frame no containing block; `art/src/ui/valueBar.js` keeps its label/value visible inside the HUD by setting the root height/overflow inline (the stylesheet's 7 px meter height applies to the track, not the whole component), and the battle overlay explicitly clears the stylesheet's screen background gradient/border/shadow so the canvas stays visible under the HUD.
