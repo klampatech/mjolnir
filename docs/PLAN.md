@@ -331,6 +331,11 @@ drop shadow) and is closed; B55 (the out-of-match screens) is closed; B56 (the
 shop, results and settings) is closed; B57 (the battle HUD) is closed; B58
 (the battle scene) is closed — B54–B58 are all closed.
 
+**B47 is closed too** (2026-12-29): its criterion 7 (a live match reaches the
+results screen) was re-proven in headless Chromium after B51 landed the
+server's `result` event, and `boot.js` now passes that payload into the
+mounted results screen.
+
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.
 
