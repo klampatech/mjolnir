@@ -16,9 +16,9 @@ verify, not proof. A row that names a tool is checked WITH that tool.
 | 5 | the conformance matrix's §10 damage cells report zero violations | PASS | PASS — `node scripts/conformance-report.mjs` regenerated `docs/playtest/conformance-matrix.md` and `docs/playtest/conformance.json`: all three `spec.md §10 row 3` (The damage formula) cells are now PASS — blast radius 25/25, first component 20/20, second component 20/20 — and the row has zero VIOLATION cells (`tests/b83-damage-formula.test.mjs` B83.5 asserts zero VIOLATION for every cell citing `spec.md §10 row 3`). The one remaining §10 violation is row 6 (fall/drown rule), which is B84's bead, not this one. |
 | 6 | the gate is green | PASS | PASS — `./scripts/gate.sh` GATE GREEN at this branch head. |
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/206
+**Merge sha:** `da5d4b593bd65de42793e761d078f0a91d2b78e1`
+**Verdict:** ☑ closed — every criterion PASS; the gate is green (533/533).
 
 ## Decisions taken
 
@@ -62,6 +62,15 @@ verify, not proof. A row that names a tool is checked WITH that tool.
     shield 0) and the probe plays a real miss, two real off-map passes, then
     a real in-band hit (35°, 53°, ~13.4 px) that kills it through the
     unchanged server damage → death → `result` → results-screen path.
+  - `tests/b81-roster-server-hp.test.mjs` + `tests/browser/b81_probe.py`
+    (merged from main while this branch was open): B81's live hit shot was
+    re-aimed from (25°, 60°) (34.5 px — outside the measured radius) to
+    (30°, 55°) (15.1 px, in-band, 20 damage). Because the measured formula
+    makes the live hit HP whole (980), the live tests no longer require a
+    fractional `hpAfter` (B81.1/B81.2 still cover fractional rendering with
+    synthetic 512.25/734.7/700.4 values), and the bar-movement threshold is
+    0.2 px because a 2% loss on the 22 px bar is ~0.44 px while the exact
+    fraction assertion is unchanged.
 - **The B50 sweep probe was not re-run.** `tests/browser/b50_sweep_probe.py`
   and the sweep's `docs/playtest/matrix.md` evidence are infra-lane
   artefacts and not part of the gate; the sweep will need re-running by that
