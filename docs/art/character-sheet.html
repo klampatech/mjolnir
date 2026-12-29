@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mjölnir — mobile roster</title>
+<link rel="stylesheet" href="/client/styles.css">
+<style>
+  :root {
+    --night: #1c0d10;
+    --paper: #ffe6c4;
+    --rim: #ffd56a;
+    --sun: #f7bb3d;
+    --plum: #8a3440;
+    --clay: #c65a26;
+    --rule: #5a2a24;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--night); }
+  body {
+    width: 1600px;
+    color: var(--paper);
+    font-family: "Figtree", "Rowdies", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  header {
+    padding: 44px 56px 26px;
+    border-bottom: 2px solid var(--rule);
+    display: flex; align-items: baseline; gap: 20px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 54px;
+    letter-spacing: 2px;
+    color: var(--rim);
+    text-shadow: 3px 3px 0 #000;
+  }
+  header .sub { font-size: 20px; color: #d9b8a0; letter-spacing: 4px; text-transform: uppercase; }
+  header .count { margin-left: auto; font-size: 18px; color: var(--sun); letter-spacing: 3px; }
+  main {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 22px;
+    padding: 30px 56px 56px;
+  }
+  .card {
+    position: relative;
+    background: linear-gradient(180deg, #fff3dd 0%, var(--paper) 100%);
+    border: 2px solid var(--clay);
+    border-radius: 10px;
+    padding: 18px 18px 16px;
+    display: flex; flex-direction: column; align-items: center;
+    min-height: 300px;
+    box-shadow: 0 6px 0 rgba(0, 0, 0, 0.45);
+  }
+  .card .id {
+    position: absolute; top: 10px; left: 14px;
+    font-size: 13px; letter-spacing: 2px; color: #9a6a52;
+  }
+  .card .role {
+    position: absolute; top: 10px; right: 14px;
+    font-size: 13px; letter-spacing: 2px; color: #a8471f;
+    text-transform: uppercase;
+  }
+  .art { height: 132px; display: flex; align-items: center; justify-content: center; margin-top: 18px; }
+  .art svg { width: 210px; height: auto; overflow: visible; }
+  .name {
+    margin-top: 10px;
+    font-size: 30px;
+    letter-spacing: 1px;
+    color: var(--night);
+  }
+  .stats {
+    margin-top: 10px;
+    display: flex; gap: 16px;
+    font-size: 15px; color: #7a5344; letter-spacing: 1px;
+  }
+  .stats b { color: #8f2f16; font-weight: 700; }
+  .bar {
+    margin-top: 12px; width: 100%; height: 8px;
+    background: #e2c39c; border: 1px solid #c39a6a; border-radius: 4px; overflow: hidden;
+  }
+  .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--clay), var(--sun)); }
+</style>
+</head>
+<body>
+<header>
+  <h1>MJÖLNIR</h1>
+  <div class="sub">Mobile Roster</div>
+  <div class="count">16 MOBILES</div>
+</header>
+<main id="grid"></main>
+
+<script type="module">
+import { BY_TYPE_ID } from "/art/src/mobiles/index.js";
+import {
+  invertedDropShadowForMobile,
+  renderInvertedDropShadow,
+} from "/art/src/ui/invertedShadow.js";
+
+const grid = document.getElementById("grid");
+const table = await (await fetch("/docs/thors-hammer-1to1/tables/mobiles.json")).json();
+const byTypeId = Object.fromEntries(table.mobiles.map((m) => [m.typeId, m]));
+
+const MAX_HP = 1200;
+for (let typeId = 0; typeId < 16; typeId += 1) {
+  const mobile = BY_TYPE_ID[typeId];
+  const stats = byTypeId[typeId];
+  const card = document.createElement("section");
+  card.className = "card";
+  card.setAttribute("data-mobile", mobile.name);
+
+  const idTag = document.createElement("div");
+  idTag.className = "id";
+  idTag.textContent = `#${String(typeId).padStart(2, "0")}`;
+
+  const role = document.createElement("div");
+  role.className = "role";
+  role.textContent = mobile.statRole;
+
+  const art = document.createElement("div");
+  art.className = "art";
+  const recipe = invertedDropShadowForMobile(mobile, { facing: "forward" });
+  art.appendChild(renderInvertedDropShadow(document, recipe));
+
+  const name = document.createElement("div");
+  name.className = "name";
+  name.textContent = mobile.name;
+
+  const statsRow = document.createElement("div");
+  statsRow.className = "stats";
+  statsRow.innerHTML =
+    `<span>HP <b>${stats.hp}</b></span>` +
+    `<span>DELAY <b>${stats.baseDelay}</b></span>` +
+    (stats.shield ? `<span>SHIELD <b>${stats.shield}</b></span>` : "");
+
+  const bar = document.createElement("div");
+  bar.className = "bar";
+  const fill = document.createElement("i");
+  fill.style.width = `${Math.round((stats.hp / MAX_HP) * 100)}%`;
+  bar.appendChild(fill);
+
+  card.append(idTag, role, art, name, statsRow, bar);
+  grid.appendChild(card);
+}
+document.body.setAttribute("data-ready", "true");
+</script>
+</body>
+</html>
