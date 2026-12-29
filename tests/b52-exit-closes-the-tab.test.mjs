@@ -86,7 +86,9 @@ function assertExitOutcome(outcome, via, title, body) {
   assert.equal(outcome.notice.heading, title, `${via}: the exit notice heading is the i18n string`);
   assert.equal(outcome.notice.body, body, `${via}: the exit notice tells the player to close the tab`);
   assert.equal(outcome.connection, "connected", `${via}: the shell connection state is unchanged`);
-  assert.equal(outcome.wsReadyState, 3, `${via}: the client disconnected cleanly (socket CLOSED)`);
+  assert.equal(outcome.wsGone, true, `${via}: the client disconnected cleanly (socket closed)`);
+  assert.equal(outcome.netClosing, true, `${via}: the exit closed the socket deliberately`);
+  assert.equal(outcome.overlay, null, `${via}: the exit is not a connection-lost notice`);
 }
 
 test("B52.1 real browser: Exit closes the tab (or shows the documented exit notice) with zero console errors", async () => {

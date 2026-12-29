@@ -102,8 +102,12 @@ def outcome(page):
                 connection: window.__mjolnir && window.__mjolnir.shell
                   ? window.__mjolnir.shell.getState().connection
                   : null,
-                wsReadyState: window.__mjolnir && window.__mjolnir.net && window.__mjolnir.net.ws
-                  ? window.__mjolnir.net.ws.readyState
+                overlay: window.__mjolnir && window.__mjolnir.flow
+                  ? window.__mjolnir.flow.getState().overlay
+                  : null,
+                wsGone: !(window.__mjolnir && window.__mjolnir.net && window.__mjolnir.net.ws),
+                netClosing: window.__mjolnir && window.__mjolnir.net
+                  ? Boolean(window.__mjolnir.net.closing)
                   : null,
               };
             }"""
