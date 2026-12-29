@@ -268,6 +268,17 @@ export async function boot(options = {}) {
     }
     if (screen === "readyRoom" && matchStarted) {
       advanceTo("battle");
+      return;
+    }
+    // B47: the original's path is title -> lobby -> room -> battle ->
+    // results -> lobby. The client joins the room the moment the socket
+    // opens, so the lobby (room list) is traversed between loading and
+    // the room (advanceTo walks it); the server's `result` event — a typed
+    // entry in battle:damage's open events — carries the match result and
+    // the flow enters the results screen on it when the match is decided.
+    const result = shell.getState().serverResult;
+    if (screen === "battle" && result) {
+      flow.enterResults(result);
     }
   }
 

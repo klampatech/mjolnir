@@ -596,6 +596,23 @@ memory of how the last iteration got here.*
   default-on clock, gate the frame-loop behind an opt-in flag the probe
   sets, drive it from the rAF timestamp, and keep every motion field zero
   at t=0.
+- **Runtime flow wiring and the FAIL-with-reason row (B47).** The
+  original's path is title -> lobby -> room -> battle -> results -> lobby.
+  `client/boot.js` `reconcile` walks the lobby (roomList) between loading
+  and the room (the client joins the moment the socket opens) and enters
+  results on the server's `result` event (`flow.enterResults`). B47's C7
+  (the probe reaches the results screen) is a FAIL-with-reason row: the
+  server never emits a `result` — the victory rule (`winnerOf`,
+  "last-standing") lives in `shared/damage.js` and `server/server.js`
+  never calls it — so declaring a winner and emitting the result is a
+  RULES change in `server/`, the logic lane's file, outside B47's art-lane
+  ownership boundary ("the rules and the physics (other beads)" are out of
+  scope). The client side is wired (`enterResults` on the `result` event),
+  so the results screen is reached the moment a server emits one; the
+  emission is not this lane's to add. Pattern: when a bead's criterion
+  needs server-side work from another lane, wire the client side, mark the
+  row FAIL with the reason, and carry on — never fake it, never touch the
+  other lane's file.
 
 ## 2026-12-28 — bead 00j — the 1:1 spec, the tables, the unknowns, the law
 
