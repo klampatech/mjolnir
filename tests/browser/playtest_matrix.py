@@ -42,7 +42,8 @@ OUTPUTS
     docs/playtest/playtest-matrix.json  the harness's own data output
     docs/playtest/playtest.json         the machine contract
                                          {sha, propositions, true, false,
-                                          notEstablished, falsePropositions}
+                                          notEstablished, falsePropositions,
+                                          verbs}
 
 Usage:
     python3 tests/browser/playtest_matrix.py [--engine chromium]
@@ -1908,10 +1909,31 @@ def git_sha():
         return "0" * 40
 
 
+# Every gameplay verb the bar watcher requires to be measured true (B78.3).
+REQUIRED_VERBS = (
+    "aim",
+    "power",
+    "fire",
+    "S1",
+    "S2",
+    "SS",
+    "movement",
+    "item use",
+    "turn timeout passes on its own",
+    "team choice",
+    "weather",
+)
+
+
 def write_reports(data):
     os.makedirs(DOCS, exist_ok=True)
     counts = REC.counts()
     sha = data["sha"]
+    long_phase = (data.get("phases") or {}).get("long") or {}
+    measured_verbs = long_phase.get("verbs")
+    if not isinstance(measured_verbs, dict):
+        measured_verbs = {}
+    verbs = {key: bool(measured_verbs.get(key, False)) for key in REQUIRED_VERBS}
     contract = {
         "sha": sha,
         "propositions": counts["propositions"],
@@ -1919,6 +1941,7 @@ def write_reports(data):
         "false": counts["false"],
         "notEstablished": counts["notEstablished"],
         "falsePropositions": REC.false_propositions(),
+        "verbs": verbs,
     }
     with open(CONTRACT_PATH, "w") as fh:
         json.dump(contract, fh, indent=2, sort_keys=False)

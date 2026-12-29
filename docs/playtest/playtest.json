@@ -20,5 +20,18 @@
     "the turn timer counts down while a turn is running",
     "weather runs during a match",
     "when the 20-second turn window expires the turn passes on its own"
-  ]
+  ],
+  "verbs": {
+    "aim": true,
+    "power": true,
+    "fire": true,
+    "S1": true,
+    "S2": false,
+    "SS": false,
+    "movement": false,
+    "item use": true,
+    "turn timeout passes on its own": false,
+    "team choice": true,
+    "weather": false
+  }
 }
