@@ -11,24 +11,11 @@ version of the same design is `docs/design/2026-12-29-ui-mockups.md`.
 | `<slug>.html` | **The design.** The screen's markup with every colour, `clip-path`, gradient, font, size and absolute position inline. Read this first. |
 | `<slug>.css` | That screen's own CSS rules (the `clip-path` shapes, the keyframes, the panel language). |
 | `<slug>.txt` | The screen's text, plainly — useful for grepping the copy. |
-| `_shared-bundle.css` | The CSS the design tool's runtime injects into every page. Not ours to implement; it is here so the pages are reproducible. |
+| `_shared-bundle.css` | the CSS the design tool's runtime injects into every page. The pages do not need it; it is here so the provenance is on the record. |
 
 The markup is the design tool's own output, kept verbatim. The
 `data-dc-tpl` attributes are the tool's template ids and carry no meaning
 for us.
-
-## Opening one
-
-They are static HTML with no scripts — open them directly:
-
-```bash
-xdg-open docs/design/mockups/05-lobby.html      # or just double-click it
-```
-
-Each page is a fixed **1280 × 720** canvas (the `*-spec` pages are
-1660 × 720, with a notes column on the right). The fonts they use are in
-`client/fonts/` — point a browser at the game, or copy the `@font-face`
-rules from `client/styles.css` (bead B54) if you render them locally.
 
 ## The slugs
 
@@ -45,5 +32,21 @@ rules from `client/styles.css` (bead B54) if you render them locally.
 | `14-settings` | the settings |
 | `03-`, `04-`, `07-`, `08-`, `11-`, `12-`, `15-`, `16-` | the same screens with a **notes column** — the written spec for each one |
 
-The notes are transcribed into §8 of
+## Opening one
+
+They are static HTML with no scripts — open them directly:
+
+```bash
+xdg-open docs/design/mockups/05-lobby.html      # or just double-click it
+```
+
+Each page is a fixed **1280 × 720** canvas (the `*-spec` pages are
+1660 × 720, with a notes column on the right). Each page loads its own
+`<slug>.css` and the two typefaces **relative to itself**
+(`../../../client/fonts/*.woff2`), so the page renders exactly as it did for
+Kyle — open it straight from the repository and it is the design, not a
+picture of it.
+
+The `*-spec` pages are the same screen with a notes column; their notes are
+transcribed into §8 of
 `docs/design/2026-12-29-ui-mockups.md`.
