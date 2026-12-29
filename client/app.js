@@ -26,6 +26,172 @@ import {
   createTerrain,
 } from "../shared/terrain.js";
 
+// ------------------------------------------------------------------ B40: screens
+// The screen registry and the flow state machine. The modules themselves live
+// in client/ui/ and are loaded only through the guarded dynamic import below
+// (this module stays importable and testable without a DOM).
+
+export const BOOT_SCREEN = "title";
+
+export const SCREEN_REGISTRY = Object.freeze([
+  Object.freeze({ id: "title", kind: "screen", titleKey: "title.play" }),
+  Object.freeze({ id: "loading", kind: "screen", titleKey: "loading.title" }),
+  Object.freeze({ id: "roomList", kind: "screen", titleKey: "roomList.title" }),
+  Object.freeze({ id: "readyRoom", kind: "screen", titleKey: "readyRoom.title" }),
+  Object.freeze({ id: "battle", kind: "screen", titleKey: "battle.title" }),
+  Object.freeze({ id: "results", kind: "screen", titleKey: "results.title" }),
+  Object.freeze({ id: "store", kind: "screen", titleKey: "store.title" }),
+  Object.freeze({ id: "settings", kind: "screen", titleKey: "settings.title" }),
+  Object.freeze({ id: "help", kind: "screen", overlayCapable: true, titleKey: "help.title" }),
+  Object.freeze({ id: "chat", kind: "overlay", titleKey: "chat.title" }),
+  Object.freeze({ id: "notice", kind: "overlay", titleKey: "notice.title" }),
+  Object.freeze({ id: "pause", kind: "overlay", titleKey: "pause.title" }),
+  Object.freeze({ id: "spectator", kind: "overlay", titleKey: "spectator.title" }),
+]);
+
+export const SCREEN_IDS = Object.freeze(SCREEN_REGISTRY.map((entry) => entry.id));
+export const OVERLAY_IDS = Object.freeze(
+  SCREEN_REGISTRY.filter((entry) => entry.kind === "overlay").map((entry) => entry.id),
+);
+
+// The flow graph. Every node is reachable from the boot screen and every
+// node has a way out (a screen can be left; an overlay can be closed or
+// dismissed back to the screen underneath).
+export const FLOW_TRANSITIONS = Object.freeze({
+  title: Object.freeze(["loading", "settings", "help", "store"]),
+  loading: Object.freeze(["roomList", "title"]),
+  roomList: Object.freeze(["readyRoom", "title"]),
+  readyRoom: Object.freeze(["battle", "roomList"]),
+  battle: Object.freeze([
+    "results",
+    "pause",
+    "chat",
+    "help",
+    "spectator",
+    "notice",
+  ]),
+  results: Object.freeze(["title", "loading"]),
+  store: Object.freeze(["title"]),
+  settings: Object.freeze(["title"]),
+  help: Object.freeze(["title", "battle"]),
+  chat: Object.freeze(["battle"]),
+  notice: Object.freeze(["battle"]),
+  pause: Object.freeze(["battle", "settings", "help", "title"]),
+  spectator: Object.freeze(["battle", "results", "title"]),
+});
+
+function registryEntry(id) {
+  return SCREEN_REGISTRY.find((entry) => entry.id === id) ?? null;
+}
+
+/**
+ * The client screen flow: a pure state machine over the registry. Boot
+ * lands on the title screen. Overlays are held beside the screen underneath
+ * (opening help in a battle never leaves the match).
+ */
+export function createScreenFlow(options = {}) {
+  const initial = options.initial ?? BOOT_SCREEN;
+  if (!SCREEN_IDS.includes(initial)) {
+    throw new RangeError(`unknown boot screen "${initial}"`);
+  }
+  let state = Object.freeze({ screen: initial, overlay: null, result: null });
+
+  const api = {
+    getState() {
+      return state;
+    },
+    get screen() {
+      return state.screen;
+    },
+    get overlay() {
+      return state.overlay;
+    },
+    activeViews() {
+      return state.overlay ? [state.screen, state.overlay] : [state.screen];
+    },
+    canGo(target) {
+      if (!SCREEN_IDS.includes(target)) return false;
+      const from = state.overlay ?? state.screen;
+      const edges = FLOW_TRANSITIONS[from] ?? [];
+      return edges.includes(target);
+    },
+    go(target) {
+      if (!SCREEN_IDS.includes(target)) return false;
+      const entry = registryEntry(target);
+      if (state.overlay) {
+        const edges = FLOW_TRANSITIONS[state.overlay] ?? [];
+        if (!edges.includes(target)) return false;
+        if (target === state.screen) {
+          state = Object.freeze({ ...state, overlay: null });
+          return true;
+        }
+        if (entry && (entry.kind === "overlay" || entry.overlayCapable)) {
+          state = Object.freeze({ ...state, overlay: target });
+          return true;
+        }
+        state = Object.freeze({ ...state, screen: target, overlay: null });
+        return true;
+      }
+      const edges = FLOW_TRANSITIONS[state.screen] ?? [];
+      if (!edges.includes(target)) return false;
+      if (entry && entry.kind === "overlay") {
+        state = Object.freeze({ ...state, overlay: target });
+        return true;
+      }
+      if (entry && entry.overlayCapable && state.screen !== "title") {
+        state = Object.freeze({ ...state, overlay: target });
+        return true;
+      }
+      state = Object.freeze({ ...state, screen: target, overlay: null });
+      return true;
+    },
+    openOverlay(id) {
+      if (!SCREEN_IDS.includes(id)) return false;
+      const entry = registryEntry(id);
+      if (!entry || !(entry.kind === "overlay" || entry.overlayCapable)) return false;
+      state = Object.freeze({ ...state, overlay: id });
+      return true;
+    },
+    closeOverlay() {
+      if (!state.overlay) return false;
+      state = Object.freeze({ ...state, overlay: null });
+      return true;
+    },
+    enterResults(payload) {
+      if (state.screen !== "battle" || state.overlay !== null) return false;
+      if (!payload || typeof payload !== "object" || Array.isArray(payload)) return false;
+      state = Object.freeze({
+        ...state,
+        screen: "results",
+        overlay: null,
+        result: clonePlain(payload),
+      });
+      return true;
+    },
+  };
+  return api;
+}
+
+async function loadScreenModule(name) {
+  try {
+    return await import(`./ui/${name}.js`);
+  } catch (err) {
+    return null;
+  }
+}
+
+/** Load one screen module through the guarded dynamic import and build it. */
+export async function instantiateScreen(id, options = {}) {
+  if (!SCREEN_IDS.includes(id)) {
+    throw new RangeError(`unknown screen "${id}"`);
+  }
+  const module = await loadScreenModule(id);
+  if (!module || typeof module.createScreen !== "function") {
+    throw new Error(`screen "${id}" has no createScreen`);
+  }
+  return module.createScreen(options);
+}
+
 /** The shell's initial state. Pure data; no DOM. */
 export function createShellState(overrides = {}) {
   return {
@@ -48,6 +214,10 @@ export function createShellState(overrides = {}) {
     terrain: null,
     craters: [],
     shotResults: [],
+    // B40: the server's result payload and the server notices in arrival
+    // order; both are read from the server, never computed locally.
+    serverResult: null,
+    notices: [],
     ...overrides,
   };
 }
@@ -106,8 +276,24 @@ export function applyServerMessage(state, message) {
       let terrain = next.terrain;
       const craters = [...(next.craters ?? [])];
       const shotResults = [...(next.shotResults ?? [])];
+      let serverResult = state.serverResult ?? null;
+      const notices = [...(state.notices ?? [])];
       for (const event of events) {
-        if (event.type === "terrain" && Array.isArray(event.heights)) {
+        if (event.type === "result") {
+          // The server's result payload rides as a typed entry in the open
+          // events array; the results screen renders exactly this payload.
+          let payload = event;
+          if (event.result && typeof event.result === "object" && !Array.isArray(event.result)) {
+            payload = event.result;
+          } else {
+            const { type: _resultType, ...rest } = event;
+            payload = rest;
+          }
+          serverResult = clonePlain(payload);
+        } else if (event.type === "notice") {
+          const { type: _noticeType, ...rest } = event;
+          notices.push(clonePlain(rest));
+        } else if (event.type === "terrain" && Array.isArray(event.heights)) {
           terrain = {
             cols: event.cols,
             rows: event.rows,
@@ -132,6 +318,8 @@ export function applyServerMessage(state, message) {
       next.terrain = terrain;
       next.craters = craters;
       next.shotResults = shotResults;
+      next.serverResult = serverResult;
+      next.notices = notices;
       break;
     }
     default:
