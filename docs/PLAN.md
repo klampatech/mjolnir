@@ -356,6 +356,15 @@ so title → Credits opens the 520×380 panel with its content and its close
 control returns to the title, verified in the real booted client in headless
 Chromium. Exit (B52) remains filed.
 
+**B65 is closed too** (2026-12-29): the ready room now lands as a true 1280×720
+stage (1280 px `#room-mount`, zero shell padding/gap while mounted), the old
+room-engine `::before` labels are hidden, teams/team change moved into the
+turn-time panel, and the map/mobile lists and items strip fit with no
+overlaps or clips at 1280×720; `docs/playtest/room.png` was regenerated and
+re-examined YES, so B50's screenshot row 31 is now PASS (title and room both
+YES). The B50 sweep itself is still awaiting a re-run; Exit (B52) and the
+logic beads B63/B64 remain filed.
+
 **B47 is closed too** (2026-12-29): its criterion 7 (a live match reaches the
 results screen) was re-proven in headless Chromium after B51 landed the
 server's `result` event, and `boot.js` now passes that payload into the
