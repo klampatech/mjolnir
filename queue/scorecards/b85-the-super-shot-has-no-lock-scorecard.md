@@ -18,9 +18,9 @@ verify, not proof. A row that names a tool is checked WITH that tool.
 | 7 | the conformance matrix's §6 cells report zero violations | PASS | PASS — `node scripts/conformance-report.mjs` regenerated `docs/playtest/conformance-matrix.md` and `conformance.json`: `spec.md §6 row 3` ("the super shot locks for the shooter's next 4 own turns") is now PASS (observed: "a super-shot lock is exported") with zero VIOLATION cells on that row; the Shot types family is 3 PASS / 0 VIOLATION. B85.7 asserts zero VIOLATION for every cell citing `spec.md §6 row 3`. |
 | 8 | the gate is green | PASS | PASS — `./scripts/gate.sh` GATE GREEN at this branch head (551/551 unit tests; table invariants 36/36; spec layout, watchdog drift, law, syntax ok). |
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/215
+**Merge sha:** `e5053f676fba61ae774cdc1072424e0ed56fe150`
+**Verdict:** ☑ closed — every criterion PASS; the gate is green (551/551).
 
 ## Decisions taken
 
