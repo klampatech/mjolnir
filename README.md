@@ -37,7 +37,7 @@ Open a URL and play. No install, no launcher, no download.
 | [`docs/PLAN.md`](docs/PLAN.md) | the architecture, the three lanes, the phases, the bead index |
 | [`docs/style-bible.md`](docs/style-bible.md) | the one art decision: silhouette, in the Donkey Kong Country lineage |
 | [`docs/thors-hammer-1to1/spec.md`](docs/thors-hammer-1to1/spec.md) | the rules spec — one row per rule, with provenance and a verdict |
-| [`docs/thors-hammer-1to1/unknowns.md`](docs/thors-hammer-1to1/unknowns.md) | the nine open items, their measurement routes, and the bar for closing one |
+| [`docs/thors-hammer-1to1/unknowns.md`](docs/thors-hammer-1to1/unknowns.md) | the nine unknowns and their measurement routes — four closed, five still open (U1, U2, U3, U5, U6) |
 | [`docs/thors-hammer-1to1/legal-stance.md`](docs/thors-hammer-1to1/legal-stance.md) | the law, and the complete rename map |
 | `docs/thors-hammer-1to1/tables/` | the 16 mobiles, 12 items, the weather set — all regenerable |
 | [`queue/`](queue/) | the beads, and [`queue/STANDING-RULES.md`](queue/STANDING-RULES.md) |
