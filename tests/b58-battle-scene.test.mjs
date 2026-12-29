@@ -610,7 +610,9 @@ test("B58.10 the scene's focal point (the mobiles) is never hidden behind an ins
     terrain: null,
   });
   for (const m of render.mobiles) {
-    const box = [m.x, m.y, 64, 48];
+    // B69: the mobile is drawn at 2.5× the 64×48 viewBox (160×120), anchored
+    // with its bottom on the terrain surface (box top m.y - 100, bottom m.y + 20).
+    const box = [m.x, m.y - 100, 160, 120];
     for (const [name, px, py, pw, ph] of panels) {
       const overlap = !(
         box[0] + box[2] <= px ||
@@ -692,7 +694,7 @@ test("B58.12 the browser probe renders the live sunset, measures the mobile rims
       for (const m of report.mobiles) {
         assert.ok(m.dark >= 80, `mobile ${m.id}: near-black body (${m.dark})`);
         assert.ok(m.gold >= 5, `mobile ${m.id}: gold rim pixels (${m.gold})`);
-        assert.ok(m.overhang <= 6, `mobile ${m.id}: hard edge (gold overhang ${m.overhang}px)`);
+        assert.ok(m.overhang <= 10, `mobile ${m.id}: hard edge (gold overhang ${m.overhang}px; 3% of 160 px = 4.8 px + antialias)`);
         assert.equal(
           Math.sign(m.rim_side),
           Math.sign(m.sun_side),

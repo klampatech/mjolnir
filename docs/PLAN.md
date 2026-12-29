@@ -431,6 +431,14 @@ re-examined YES, so B50's screenshot row 31 is now PASS (title and room both
 YES). The B50 sweep itself is still awaiting a re-run; Exit (B52) and the
 logic beads B63/B64 remain filed.
 
+**B69 is closed too** (2026-12-29): the battlefield is now a drawn landscape rather
+than a slab — a far ridge (`fill.far`), mid ridge (`fill.mid`), near-black body
+(`fill.near`) and two strata bands all follow the terrain heightmap, the surface line
+follows the profile and a carved crater, and the mobiles are drawn at 2.5× with a
+64 px minimum body height and the gold rim copy on the sunlit side. The live-battle
+screenshot `docs/playtest/battle.png` was regenerated and examined; B69's browser
+probe measures the surface line against the profile and the depth-layer pixels.
+
 **B73 is closed too** (2026-12-29): the ready room now offers a Cinder/Tide
 team control with the player's own team selected, the `Team Cinder vs Team
 Tide` line names the real teams, and the server's `room:team` decides every

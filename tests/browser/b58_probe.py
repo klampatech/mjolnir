@@ -157,13 +157,24 @@ def scene_metrics(page):
             panels[key] = r ? { x: r.x, y: r.y, w: r.width, h: r.height } : null;
           }
           const isDark = (c) => c[0] < 80 && c[1] < 80 && c[2] < 80;
-          const isGold = (c) =>
-            c[0] > 150 && c[1] > 125 && c[2] < 120 && c[0] - c[2] > 65 && c[1] - c[2] > 35;
+          const palette = await import('/art/src/palette.js');
+          const hexRgb = (hex) => {
+            const n = parseInt(hex.slice(1), 16);
+            return [(n >> 16) & 0xff, (n >> 8) & 0xff, n & 0xff];
+          };
+          const blend = (fg, bg, a) => fg.map((v, i) => Math.round(v * a + bg[i] * (1 - a)));
+          const rimColour = blend(
+            hexRgb(palette.resolve('fill.haze')),
+            hexRgb(palette.resolve('design.rim')),
+            0.08,
+          );
+          const distC = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+          const isGold = (c) => distC(c, rimColour) <= 32;
           const mobiles = (rendered.mobiles || []).map((m) => {
             const x0 = Math.max(0, Math.floor(m.x - 4));
-            const x1 = Math.min(W - 1, Math.ceil(m.x + 68));
-            const y0 = Math.max(0, Math.floor(m.y - 4));
-            const y1 = Math.min(H - 1, Math.ceil(m.y + 52));
+            const x1 = Math.min(W - 1, Math.ceil(m.x + 160 + 4));
+            const y0 = Math.max(0, Math.floor(m.y - 100 - 4));
+            const y1 = Math.min(H - 1, Math.ceil(m.y + 20 + 4));
             let dark = 0;
             let gold = 0;
             let darkX = 0;
@@ -204,9 +215,9 @@ def scene_metrics(page):
               );
             }
             const sx = cr.x + (m.x / 1280) * cr.width;
-            const sy = cr.y + (m.y / 720) * cr.height;
-            const sw = (64 / 1280) * cr.width;
-            const sh = (48 / 720) * cr.height;
+            const sy = cr.y + ((m.y - 100) / 720) * cr.height;
+            const sw = (160 / 1280) * cr.width;
+            const sh = (120 / 720) * cr.height;
             const overlaps = {};
             for (const [key, r] of Object.entries(panels)) {
               if (!r) continue;
@@ -224,7 +235,7 @@ def scene_metrics(page):
               dark,
               gold,
               rim_side: goldCentroidX - darkCentroidX,
-              sun_side: sunX - (m.x + 32),
+              sun_side: sunX - (m.x + 80),
               overhang,
               overlaps,
             };
