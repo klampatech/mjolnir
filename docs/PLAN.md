@@ -375,6 +375,15 @@ playing cards stay dimmed and locked with their state readable through the
 dim. `docs/playtest/lobby.png` was regenerated and re-examined YES, verified
 in headless Chromium.
 
+**B67 is closed too** (2026-12-29): the battle HUD's panels no longer collide —
+the power panel's heading, readout, segmented bar, spread scale and controls
+sit in non-overlapping rows, the wind panel puts the force bar, direction and
+dial on one line clear of its text, and the chat line shows the legible
+`No chat yet` placeholder; all 46 live HUD text rects are pairwise disjoint,
+inside their panels and hit-test to their own text, with the panels still on
+B57's design boxes. `docs/playtest/battle.png` was regenerated and re-examined
+YES (matrix row 31 is now PASS: all four screenshots YES; 17/31 rows PASS).
+
 **B65 is closed too** (2026-12-29): the ready room now lands as a true 1280×720
 stage (1280 px `#room-mount`, zero shell padding/gap while mounted), the old
 room-engine `::before` labels are hidden, teams/team change moved into the
