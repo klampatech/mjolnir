@@ -22,10 +22,13 @@ import { fileURLToPath } from "node:url";
 
 import {
   items,
-  loadTables,
   mobiles,
   weather,
 } from "../shared/data.js";
+// loadTables reads the JSON tables straight from disk, so it lives on the
+// node side of the line: shared/data.js is in the CLIENT's import graph
+// and must carry no node built-in.
+import { loadTables } from "../server/tables-from-disk.js";
 import {
   PROTOCOL_INDEX_TO_TYPE_ID,
   TYPE_ID_TO_PROTOCOL_INDEX,

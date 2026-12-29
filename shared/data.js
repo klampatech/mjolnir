@@ -2,32 +2,25 @@
 //
 // Owned by: B10 — the simulation's data module.
 //
-// Loads docs/thors-hammer-1to1/tables/{mobiles,items,weather}.json AT RUNTIME,
-// validates every row against the recovered invariants, fills the display
-// names from legal-stance.md §4, and freezes the result.
+// The tables are NEVER copied into code: the source of truth is
+// docs/thors-hammer-1to1/tables/{mobiles,items,weather}.json, and
+// shared/generated/tables.js is those tables compiled into plain ES
+// module syntax by tools/emit-client-tables.mjs.
 //
-// The tables are never copied into code: a regenerated table changes the
-// simulation's numbers with no edit to shared/.
+// WHY A GENERATED MODULE AND NOT A FILE READ: this module is in the
+// CLIENT's import graph (shared/protocol.js imports it), and it used to
+// read the tables with node:fs at import time. A browser cannot read a
+// file, so the whole page died with "Access to script at 'node:fs' ...
+// blocked by CORS policy". The node-side disk read lives in
+// server/tables-from-disk.js, which runs the SAME buildTables() below, so
+// the two paths can never disagree about a number.
 //
 // The simulation is DETERMINISTIC and RENDERER-AGNOSTIC: it must stay
-// importable in plain node, with no DOM, no canvas and no network. It takes a
-// seeded PRNG; it never reads a clock or a random source.
+// importable in plain node, with no DOM, no canvas and no network. It takes
+// a seeded PRNG; it never reads a clock or a random source.
 // See tests/README.md, 'The layout rule'.
 
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-
-const HERE = dirname(fileURLToPath(import.meta.url));
-
-/** The canonical table directory, resolved relative to this module. */
-export const TABLES_DIR = join(
-  HERE,
-  "..",
-  "docs",
-  "thors-hammer-1to1",
-  "tables",
-);
+import { mobilesDoc, itemsDoc, weatherDoc } from "./generated/tables.js";
 
 const SHOTS = Object.freeze(["S1", "S2", "SS"]);
 
@@ -656,32 +649,26 @@ function buildData(mobilesDoc, itemsDoc, weatherDoc) {
 }
 
 /**
- * Read, validate, rename and freeze the tables from `tablesDir`.
- * Defaults to the repository's docs/thors-hammer-1to1/tables directory.
+ * Validate, rename and freeze three table documents.
+ *
+ * This is the ONE place a table becomes the simulation's data. Both the
+ * browser-safe path (the generated module, below) and the node-side disk
+ * read (server/tables-from-disk.js) go through it, so the two cannot
+ * disagree about a number.
  */
-export function loadTables(tablesDir = TABLES_DIR) {
-  const readJson = (name) => {
-    const path = join(tablesDir, name);
-    let text;
-    try {
-      text = readFileSync(path, "utf8");
-    } catch (err) {
-      throw new Error(`data: cannot read table ${path}: ${err.message}`);
-    }
-    try {
-      return JSON.parse(text);
-    } catch (err) {
-      throw new Error(`data: table ${path} is not valid JSON: ${err.message}`);
-    }
-  };
-
+export function buildTables(mobilesDoc, itemsDoc, weatherDoc) {
+  // The rename step fills in a display name on every row, so it works on
+  // COPIES: a module's exported bindings are not ours to mutate, and a
+  // mutated export makes the generated module drift from the JSON table it
+  // was compiled from.
   return buildData(
-    readJson("mobiles.json"),
-    readJson("items.json"),
-    readJson("weather.json"),
+    { ...mobilesDoc, mobiles: mobilesDoc.mobiles.map((row) => ({ ...row })) },
+    { ...itemsDoc, items: itemsDoc.items.map((row) => ({ ...row })) },
+    weatherDoc,
   );
 }
 
-export const data = loadTables();
+/** The tables, validated, renamed and frozen. */
+export const data = buildTables(mobilesDoc, itemsDoc, weatherDoc);
 export const { mobiles, items, weather } = data;
 export default data;
