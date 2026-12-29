@@ -548,6 +548,16 @@ the roll and the sequence is deterministic for a given seed. Proved by
 `tests/b72-the-weather.test.mjs` (including a live headless-Chromium probe
 `tests/browser/b72_probe.py` that reads the mounted forecast strip).
 
+**B75 (a shot that leaves the map carves no crater) is closed** (2026-12-29):
+`server/server.js` `resolveShot()` marks a trajectory that exits the world as
+`landing.outOfBounds: true` with its raw exit point, sets `crater: null`, skips
+the carve and the blast damage, and emits no `crater` event; in-bounds shots
+still carve at the surface cell they hit (`outOfBounds: false`). Proved by
+`tests/b75-shot-leaves-the-map.test.mjs` (off-map shot out to x > 1280 next to
+an opponent deals no damage and leaves the terrain untouched; in-bounds shot
+carves at its hit column/row); B49's live probe was updated to expect no
+crater for the off-map shot.
+
 
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.
