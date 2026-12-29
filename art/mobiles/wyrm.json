@@ -25,7 +25,7 @@
     {
       "tag": "bore",
       "role": "silhouette",
-      "path": "M60 36 L63 38 L63 44 L60 46 Z",
+      "path": "M54 33 L64 36 L64 44 L54 47 Z",
       "fill": "fill.near",
       "fillRule": "nonzero"
     },
