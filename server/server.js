@@ -55,7 +55,8 @@ import {
   DEFAULT_MAP,
   assignSpawnPositions,
   carveCrater,
-  createTerrain,
+  createTerrainForMap,
+  surfaceYAtColumn,
 } from "../shared/terrain.js";
 import { goldAwardFor } from "./meta.js";
 
@@ -420,12 +421,19 @@ export function createHostServer(options = {}) {
 
 
 export class GameServer {
-  constructor({ room = null, windSeed = DEFAULT_WIND_SEED } = {}) {
+  constructor({
+    room = null,
+    windSeed = DEFAULT_WIND_SEED,
+    mapId = DEFAULT_MAP.id,
+  } = {}) {
     this.room = room ?? new Room({ turnLimit: MATCH_TURN_LIMIT });
     this.clients = new Map();
     this.outbox = [];
+    // B68: the terrain is the selected map's seeded level profile, never a
+    // flat slab. createTerrainForMap validates the map id.
+    this.mapId = mapId;
     // B33: the server owns the terrain and the shot outcome.
-    this.terrain = createTerrain();
+    this.terrain = createTerrainForMap(mapId);
     this.matchStarted = false;
     this.lastShot = null;
     // B51: the server owns every combatant's HP/shield (shared/damage.js),
@@ -502,7 +510,7 @@ export class GameServer {
   /** The spawn placements for the room's current player count (deterministic). */
   _placements() {
     return assignSpawnPositions(
-      DEFAULT_MAP.id,
+      this.mapId,
       Math.max(1, this.room.players.length),
       "ordered",
       0,
@@ -689,6 +697,7 @@ export class GameServer {
       activeSlot: this.activeSlot(),
       order: [...this.room.order],
       players,
+      mapId: this.mapId,
       weatherMask: 0,
       wind: { force: this.wind.force, angle: this.wind.angle },
     });
@@ -706,6 +715,7 @@ export class GameServer {
       events: [
         {
           type: "terrain",
+          mapId: this.mapId,
           cols: this.terrain.cols,
           rows: this.terrain.rows,
           cellSize: this.terrain.cellSize,
@@ -753,10 +763,7 @@ export class GameServer {
       0,
       Math.min(this.terrain.cols - 1, Math.floor(launchX / cell)),
     );
-    const launchY = Math.max(
-      0,
-      this.terrain.heights[launchCol] * cell - 12,
-    );
+    const launchY = surfaceYAtColumn(this.terrain.heights, launchCol);
 
     // B64: resolve the selected item on this shot from the player's owned
     // inventory; its structured effect (shared/items.js) modifies the shot.

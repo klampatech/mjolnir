@@ -468,6 +468,15 @@ evidence screenshots were re-captured and re-examined YES — title, room,
 battle (B67 fixed the HUD text collisions) and results — and `lobby.png` is
 YES after B66 (PR #166), with B67 landed as PR #168. The hand-over bar fires.
 
+**B68 (the battlefield is a level) is closed** (2026-12-29): every map's
+terrain is generated in `shared/terrain.js` from its seed (`generateHeights`),
+carried on `MAPS` as a non-flat, deterministic, distinct profile, used by the
+server through `createTerrainForMap(mapId)` and by the renderer through
+`buildRenderState`/the terrain frame; spawn placements stand on the generated
+surface (`surfaceYAtColumn`), and craters remove the ground below them. Proved
+by `tests/b68-battlefield-level.test.mjs`; the B45/B47 real-browser probes were
+re-expressed for the level. Gate green 458/458.
+
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.
 
