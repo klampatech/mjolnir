@@ -299,7 +299,7 @@ test("spec.md keeps four columns, legal verdicts, and no contradiction with the 
 });
 
 // ---------------------------------------------------------------- 7. tables
-test("the tables still pass all 36 invariants and no table was changed in this bead", () => {
+test("the tables still pass all 36 invariants and no table data was changed silently", () => {
   const r = spawnSync(process.execPath, ["tests/thors-hammer-tables.mjs"], {
     cwd: ROOT,
     encoding: "utf8",
@@ -324,6 +324,25 @@ test("the tables still pass all 36 invariants and no table was changed in this b
     changed = null;
   }
   if (changed) {
-    assert.deepEqual(changed, [], "B31 must not change a table without regenerating it");
+    // B42 adds the one `targetRuleset` declaration block (read from
+    // target-ruleset.json) to every table. That metadata may change with a
+    // regenerated emitter; the numbered rows must not drift silently.
+    for (const path of changed) {
+      const oldDoc = JSON.parse(
+        execFileSync("git", ["show", `origin/main:${path}`], {
+          cwd: ROOT,
+          encoding: "utf8",
+        }),
+      );
+      const newDoc = JSON.parse(readFileSync(join(ROOT, path), "utf8"));
+      assert.ok(newDoc.targetRuleset, `${path}: table changed without the targetRuleset declaration`);
+      delete oldDoc.targetRuleset;
+      delete newDoc.targetRuleset;
+      assert.deepEqual(
+        newDoc,
+        oldDoc,
+        `${path}: table data changed — regenerate it with tools/emit-tables.py`,
+      );
+    }
   }
 });

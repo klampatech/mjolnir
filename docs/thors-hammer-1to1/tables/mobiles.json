@@ -1,5 +1,15 @@
 {
   "schema": "mjolnir/thors-hammer-1to1/mobiles/1",
+  "targetRuleset": {
+    "declaration": "docs/thors-hammer-1to1/target-ruleset.json",
+    "name": "Softnyx Korean Thor's Hammer (classic 겜분노)",
+    "eraWindow": {
+      "from": "2003",
+      "to": "2004",
+      "text": "roughly 2003–2004"
+    },
+    "clientSha256": "4af6283dfd151f5256b9bc0da8d07fff16384950c00da3b2baae825f5fc0fcde"
+  },
   "provenance": {
     "source": "original client data file, decoded",
     "artefact": "characterdata.dat (sha256 b7278385d6ea60af3cdcbccbf6df15a74e857f196adbb87e5e99bea6a0feecaf)",

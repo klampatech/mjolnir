@@ -7,6 +7,20 @@ TOOL = os.path.join(ROOT, "tools", "decode-original-data.py")
 DAT = os.path.expanduser("~/Development/mjolnir-refs/orig-dat")
 OUT = os.path.join(ROOT, "docs", "thors-hammer-1to1", "tables")
 
+# The target ruleset is declared ONCE, in target-ruleset.json. Every table
+# stamps the declaration's identity from that file rather than restating it,
+# so the spec, the tables and the tests cannot drift apart (B42).
+TARGET_PATH = os.path.join(ROOT, "docs", "thors-hammer-1to1", "target-ruleset.json")
+with open(TARGET_PATH) as f:
+    TARGET = json.load(f)
+
+TARGET_RULESET = {
+    "declaration": "docs/thors-hammer-1to1/target-ruleset.json",
+    "name": TARGET["name"],
+    "eraWindow": TARGET["era"]["window"],
+    "clientSha256": TARGET["client"]["sha256"],
+}
+
 raw = subprocess.run([sys.executable, TOOL, "--dat-dir", DAT, "--json"],
                      capture_output=True, text=True, check=True).stdout
 # The tool prints its hash-verification lines to stdout before the JSON.
@@ -71,6 +85,7 @@ for m in data["mobiles"]:
 
 mobiles_doc = {
     "schema": "mjolnir/thors-hammer-1to1/mobiles/1",
+    "targetRuleset": TARGET_RULESET,
     "provenance": PROV,
     "notes": [
         "Record index is the mobile TYPE ID, not the character-select order. The two differ for the first five records.",
@@ -124,6 +139,7 @@ for it in data["items"]:
 
 items_doc = {
     "schema": "mjolnir/thors-hammer-1to1/items/1",
+    "targetRuleset": TARGET_RULESET,
     "provenance": {
         "source": "original client data file, decoded",
         "artefact": "itemdata.dat (sha256 de6f4d3c424df046d344c4f952542255a1eeb2898457eac74ff6379051b48523)",
