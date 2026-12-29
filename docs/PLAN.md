@@ -345,6 +345,17 @@ Exit) inside the panel, hit-testable and clickable by a real pointer at
 1280×720, and `docs/playtest/title.png` was regenerated and re-examined YES.
 Help's close (B60), Credits' re-render (B61) and Exit (B52) remain filed.
 
+**B60 is closed too** (2026-12-29): Help opened from the title is a screen, so
+its close control and Escape now return to the title (`boot.js` `onClose`
+closes an overlay when one is open, otherwise goes to `title`), verified in
+the real booted client in headless Chromium.
+
+**B61 is closed too** (2026-12-29): the Credits state lives in `boot.js` and is
+passed to the title screen as `creditsOpen`; the title re-renders on the toggle,
+so title → Credits opens the 520×380 panel with its content and its close
+control returns to the title, verified in the real booted client in headless
+Chromium. Exit (B52) remains filed.
+
 **B47 is closed too** (2026-12-29): its criterion 7 (a live match reaches the
 results screen) was re-proven in headless Chromium after B51 landed the
 server's `result` event, and `boot.js` now passes that payload into the
