@@ -614,6 +614,25 @@ memory of how the last iteration got here.*
   row FAIL with the reason, and carry on — never fake it, never touch the
   other lane's file.
 
+- **A post-join socket close is a session event, never silence (B53).**
+  `client/net.js` `ws.onclose` after `settled && joined` now clears `joined`,
+  sets `disconnected`, and invokes `onDisconnect` with a named
+  `NetworkError` code `CONNECTION_LOST`; `sendIntent` refuses with
+  `NOT_CONNECTED` rather than writing to a dead socket (boot wraps Fire's
+  send too). Because a server restart discards the in-memory match, the
+  honest outcome is a failure notice, not a reconnect that would pretend the
+  match continued (and log console errors from refused handshakes). Two
+  traps: (1) when the game host also serves the page, a notice overlay
+  mounted on demand AFTER the host died tries to dynamically import
+  `/ui/notice.js` from the dead host — preload the module in `boot()` before
+  connect (`client/app.js` `preloadScreen`) and the cached module renders the
+  notice; (2) `syncScreens` must clear `hud-mount` when `flow.overlay`
+  becomes null, or a dismissed overlay stays in the DOM. The fixed-position
+  notice overlay keeps the failure visible in the 1280×720 viewport. Proved
+  in real Chromium by `tests/b53-server-restart.test.mjs` +
+  `tests/browser/b53_probe.py` (two clients in battle, SIGKILL/restart the
+  host, zero console errors/unhandled rejections).
+
 ## 2026-12-28 — bead 00j — the 1:1 spec, the tables, the unknowns, the law
 
 **What was built**

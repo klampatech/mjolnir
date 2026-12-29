@@ -48,6 +48,7 @@ export class NetClient {
     displayName,
     onState = null,
     onError = null,
+    onDisconnect = null,
   } = {}) {
     this.url = url;
     this.WebSocketImpl = WebSocketImpl;
@@ -55,9 +56,13 @@ export class NetClient {
     this.displayName = displayName;
     this.onState = onState;
     this.onError = onError;
+    this.onDisconnect = onDisconnect;
     this.ws = null;
     this.joinMessage = null;
     this.joined = false;
+    this.disconnected = false;
+    this.closing = false;
+    this.lastError = null;
     this.lastState = null;
   }
 
@@ -68,6 +73,10 @@ export class NetClient {
    */
   connect() {
     return new Promise((resolve, reject) => {
+      this.joined = false;
+      this.disconnected = false;
+      this.closing = false;
+      this.lastError = null;
       if (typeof this.WebSocketImpl !== "function") {
         reject(new NetworkError("WebSocket is not available", "CONNECTION_FAILED"));
         return;
@@ -109,10 +118,27 @@ export class NetClient {
       };
 
       ws.onclose = (event) => {
-        if (settled && this.joined) return;
         const reason = event?.reason ? `: ${event.reason}` : "";
-        const code = this.joinMessage ? "JOIN_REJECTED" : "CONNECTION_CLOSED";
-        fail(`WebSocket closed before join was accepted${reason}`, code);
+        if (!settled) {
+          const code = this.joinMessage ? "JOIN_REJECTED" : "CONNECTION_CLOSED";
+          fail(`WebSocket closed before join was accepted${reason}`, code);
+          return;
+        }
+        // B53: a socket that closes AFTER the join is never silent. Once the
+        // server is gone the session is over — the client signals the loss
+        // (onDisconnect) instead of freezing on stale server state.
+        if (this.disconnected) return;
+        const wasJoined = this.joined;
+        this.joined = false;
+        this.disconnected = true;
+        this.ws = null;
+        if (!wasJoined || this.closing) return;
+        const err = new NetworkError(
+          `connection to the server was lost${reason}`,
+          "CONNECTION_LOST",
+        );
+        this.lastError = err;
+        if (typeof this.onDisconnect === "function") this.onDisconnect(err);
       };
 
       ws.onmessage = (event) => {
@@ -146,7 +172,7 @@ export class NetClient {
 
   /** Send an intent (a valid client->server message) without mutating state. */
   sendIntent(message) {
-    if (!this.ws || typeof this.ws.send !== "function") {
+    if (!this.ws || !this.joined || typeof this.ws.send !== "function") {
       throw new NetworkError("not connected", "NOT_CONNECTED");
     }
     this.ws.send(encodeMessage(message));
@@ -154,6 +180,7 @@ export class NetClient {
   }
 
   close() {
+    this.closing = true;
     if (this.ws && typeof this.ws.close === "function") this.ws.close();
   }
 }

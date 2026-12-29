@@ -14,6 +14,7 @@ import {
   createScreenFlow,
   FLOW_TRANSITIONS,
   instantiateScreen,
+  preloadScreen,
   selectRenderer,
 } from "./app.js";
 import { NetClient, websocketUrl } from "./net.js";
@@ -126,6 +127,11 @@ export async function boot(options = {}) {
   };
 
   let titleCreditsOpen = false;
+  // B53: a connection lost mid-session is an honest failure, never a silent
+  // freeze on stale state. The notice overlay carries the reason until the
+  // player dismisses it.
+  let connectionNotice = null;
+  let connectionError = null;
   const mounted = { screen: null, overlay: null, titleCreditsOpen: false };
 
   // ── the battle frame: the canvas with the HUD layered on top ──────────────
@@ -222,7 +228,11 @@ export async function boot(options = {}) {
       localAim.power = power;
     },
     onFire: (message) => {
-      if (net && typeof net.sendIntent === "function") net.sendIntent(message);
+      try {
+        if (net && typeof net.sendIntent === "function") net.sendIntent(message);
+      } catch (err) {
+        if (globalThis) globalThis.__mjolnirIntentError = String(err?.message ?? err);
+      }
       // B64: the selected item rides this one shot intent; clear the local
       // selection so it cannot leak to the next turn.
       if (message.itemId) localAim.itemId = null;
@@ -306,6 +316,16 @@ export async function boot(options = {}) {
         if (shellState.catalogue !== undefined) serverExtras.catalogue = shellState.catalogue;
         serverExtras.onBack = () => navigate(() => flow.go("roomList"));
       }
+      if (id === "notice") {
+        // B53: the connection-loss notice is shown through the notice overlay
+        // (the server's own notices ride shellState.notices in arrival order).
+        const notices = connectionNotice
+          ? [connectionNotice]
+          : Array.isArray(shellState.notices)
+            ? shellState.notices
+            : [];
+        if (notices.length > 0) serverExtras.notices = notices;
+      }
       const screen = await instantiateScreen(id, {
         state,
         roomState: roomStateFor(shell.getState()),
@@ -322,6 +342,20 @@ export async function boot(options = {}) {
         element.style.left = "0";
         element.style.top = "0";
         element.style.height = "100%";
+      }
+      if (id === "notice" && element?.style) {
+        // B53: the failure notice is an overlay on the current view, not a
+        // panel below the fold — it must be visible where the player is.
+        element.style.position = "fixed";
+        element.style.inset = "0";
+        element.style.zIndex = "1000";
+        element.style.display = "flex";
+        element.style.flexDirection = "column";
+        element.style.alignItems = "center";
+        element.style.justifyContent = "center";
+        element.style.background =
+          "color-mix(in srgb, var(--mjolnir-design-night) 72%, transparent)";
+        element.style.pointerEvents = "auto";
       }
       container.replaceChildren(element);
     } catch (err) {
@@ -399,7 +433,12 @@ export async function boot(options = {}) {
     }
     if (flowState.overlay !== mounted.overlay) {
       mounted.overlay = flowState.overlay;
-      await mountInto("hud-mount", flowState.overlay, flowState);
+      if (!flowState.overlay) {
+        // An overlay that closed must leave the DOM, not linger above the view.
+        doc?.getElementById?.("hud-mount")?.replaceChildren();
+      } else {
+        await mountInto("hud-mount", flowState.overlay, flowState);
+      }
     }
   }
 
@@ -482,6 +521,11 @@ export async function boot(options = {}) {
     }
   };
 
+  // B53: cache the notice module while the server is still reachable — when
+  // the page is served by the same host as the match, a lost server would
+  // also refuse the dynamic import the failure notice needs.
+  await preloadScreen("notice");
+
   let net = null;
   if (connect) {
     net = new NetClient({
@@ -502,6 +546,26 @@ export async function boot(options = {}) {
       onError: () => {
         shell.setConnection("error");
         publishConnection();
+      },
+      onDisconnect: (err) => {
+        // B53: the socket closed after join. A server restart discards the
+        // in-memory room/match, so there is no same match to rejoin — the
+        // honest outcome is to say so: connection disconnected + a notice
+        // overlay, with zero console errors.
+        connectionError = String(err?.message ?? err);
+        shell.setConnection("disconnected");
+        publishConnection();
+        connectionNotice = {
+          id: "connection-lost",
+          severity: "danger",
+          text: "Connection to the server was lost. The match cannot continue.",
+        };
+        try {
+          if (flow.overlay !== "notice") flow.openOverlay("notice");
+        } catch {
+          // The notice must never take the page down with it.
+        }
+        requestSync();
       },
     });
     shell.setConnection("connecting");
@@ -530,6 +594,8 @@ export async function boot(options = {}) {
     render: draw,
     getLastRendered: () => lastRendered,
     getLastRenderError: () => lastRenderError,
+    getConnectionNotice: () => connectionNotice,
+    getConnectionError: () => connectionError,
   };
   if (typeof globalThis === "object" && globalThis) {
     globalThis.__mjolnir = api;
