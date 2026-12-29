@@ -301,8 +301,29 @@ export function applyServerMessage(state, message) {
       const shotResults = [...(next.shotResults ?? [])];
       let serverResult = state.serverResult ?? null;
       const notices = [...(state.notices ?? [])];
+      // B81: the roster updates on battle:damage too — a damage hit carries
+      // the server's post-hit HP/shield/alive for each combatant it hit, so
+      // bind those onto the shell's players (the following turn:state is
+      // still the authority and overwrites them with its own values).
+      const players = Array.isArray(state.players)
+        ? state.players.map((player) => ({ ...player }))
+        : [];
+      let playersChanged = false;
       for (const event of events) {
-        if (event.type === "result") {
+        if (event.type === "damage" && Array.isArray(event.hits)) {
+          for (const hit of event.hits) {
+            const target = players.find(
+              (player) =>
+                (hit?.id !== undefined && player?.id === hit.id) ||
+                (hit?.slot !== undefined && player?.slot === hit.slot),
+            );
+            if (!target) continue;
+            if (typeof hit.hpAfter === "number") target.hp = hit.hpAfter;
+            if (typeof hit.shieldAfter === "number") target.shield = hit.shieldAfter;
+            if (typeof hit.dead === "boolean") target.alive = !hit.dead;
+            playersChanged = true;
+          }
+        } else if (event.type === "result") {
           // The server's result payload rides as a typed entry in the open
           // events array; the results screen renders exactly this payload.
           let payload = event;
@@ -343,6 +364,7 @@ export function applyServerMessage(state, message) {
       next.shotResults = shotResults;
       next.serverResult = serverResult;
       next.notices = notices;
+      if (playersChanged) next.players = players;
       break;
     }
     default:

@@ -606,6 +606,18 @@ headless-Chromium probe `tests/browser/b80_probe.py` (each of the three
 buttons clicked in a live match; the server-resolved shot follows). Gate green
 522/522.
 
+**B81 (the roster shows the table HP, not the real HP) is closed** (2026-12-29):
+the battle HUD's roster now binds the server's fractional HP instead of
+falling back to the mobile's table HP: `data-hp` carries the exact server HP,
+the text (`aria-label`/`data-hp-display`) shows a whole number and the bar
+uses the exact `hp / hpMax` fraction. The roster's delay is the server's
+`turn:state` delay (non-zero). `client/app.js` `applyServerMessage` also
+applies `battle:damage` damage hits to the shell players so the roster moves
+on the damage frame as well as every `turn:state`. Proved by
+`tests/b81-roster-server-hp.test.mjs` and the live headless-Chromium probe
+`tests/browser/b81_probe.py` (a real hit drops both clients' rosters to the
+server's HP). Gate green 526/526.
+
 
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.
