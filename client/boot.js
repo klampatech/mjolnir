@@ -292,6 +292,11 @@ export async function boot(options = {}) {
       forecast: active?.forecast ?? null,
       players,
       activeSlot: activeSlot ?? null,
+      // B74: the local player's slot — the player list renders this
+      // player's own delay absolute and every other player's a signed
+      // relative value against it. `ownSlot` is tracked from the first
+      // turn:state after our join; `localSlotOf` is the fallback.
+      selfSlot: Number.isInteger(ownSlot) ? ownSlot : localSlotOf(players),
       hp: active?.hp,
       shield: active?.shield,
       source: "server",
