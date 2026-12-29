@@ -11,13 +11,14 @@ events on the aim widget, and Fire is clicked on whichever side's turn it
 is, until the server declares a winner. The probe then asserts the client
 entered the RESULTS screen on its own and renders the server's payload.
 
-The match finishes by the server's rules: Sable's effective HP is 950 and
-the two sides' aimed plan (slot 0's in-band shots land on slot 1's side of
-the level, slot 1's rightward shots leave the map as harmless passes — the
-same sequence a person could dial in on the angle and power tracks) brings
-slot 1 to 0 HP; B51 emits the `result` event and the client's flow enters
-`results`. Both sides fire. Zero console errors, page errors, unhandled
-rejections or failed requests are allowed.
+The match finishes by the server's rules: B83's measured blast rule gives
+20 damage inside radius 25, and the B47.7 harness starts slot 1's Sable one
+measured hit from death so the real damage -> death -> result path runs.
+Slot 0 fires one pass (a miss), slot 1 fires two off-map passes, then slot
+0's in-band shot lands inside the 25 px blast radius of slot 1 and kills
+it; B51 emits the `result` event and the client's flow enters `results`.
+Both sides fire. Zero console errors, page errors, unhandled rejections or
+failed requests are allowed.
 
 Prints one JSON object on stdout. If Playwright or Chromium cannot launch,
 this exits non-zero — it never skips.
@@ -31,22 +32,17 @@ from playwright.sync_api import sync_playwright
 TANK = 1  # Sable — hp 730, shield 220 (950 effective)
 
 # The two sides' aim plans, one (angle, power) per own shot, re-dialled for
-# the B68 generated terrain (2026-12-29). Both are inside Sable's S1 clamp
-# (15..50) and powers are the UI 0..100 percent (the server converts them
-# with nativePower(percent, forceMaxFor(1) = 45)). Slot 0 crosses the level
-# and lands inside the 120 px blast radius of slot 1's spawn; slot 1's
-# rightward shots leave the map as harmless passes. The craters shift later
-# landings, which the plans account for; 10 hits is lethal to Sable's 950
-# effective HP and the match ends in 20 shots.
+# the B68 generated terrain and the B83 measured blast radius (25 px). Both
+# are inside Sable's S1 clamp (15..50) and powers are the UI 0..100 percent
+# (the server converts them with nativePower(percent, forceMaxFor(1) = 45)).
+# The turn order is 0, 1, 1, 0, 0, 1, 1, 0… because firing charges the
+# shooter's delay: slot 0's first shot is a short miss, slot 1 fires two
+# off-map passes, then slot 0's second shot (35°, 53%) lands ~13 px from
+# slot 1 — inside the 25 px radius. The B47.7 harness starts slot 1 one
+# measured hit (20 HP, no shield) from death, so that hit ends the match.
 PLANS = {
-    0: [
-        (44, 52), (45, 53), (23, 55), (29, 49), (35, 55),
-        (41, 50), (30, 53), (36, 47), (42, 45), (32, 54),
-    ],
-    1: [
-        (45, 60), (45, 60), (45, 60), (45, 60), (45, 60),
-        (45, 60), (45, 60), (45, 60), (45, 60), (45, 60),
-    ],
+    0: [(15, 25), (35, 53)],
+    1: [(45, 60), (45, 60)],
 }
 
 

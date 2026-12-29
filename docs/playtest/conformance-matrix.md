@@ -11,15 +11,14 @@ spec does not state the rule, so no expected value is invented for it.
 ## Summary
 
 - cells: **1880**
-- PASS: **1715**
-- VIOLATION: **127**
+- PASS: **1718**
+- VIOLATION: **124**
 - NOT ESTABLISHED: **38**
 
 ### Violations, grouped by the spec row they contradict
 
 | spec row | rule | violating cells | what the implementation does |
 |---|---|---|---|
-| spec.md §10 row 3 | The damage formula | 3 | the implementation uses a blast radius of 120 where the spec's measured row states 25; the implementation's first damage component is 85 where the spec's measured row states 20; the implementation's second component is a flat 35 where the spec's measured row states 20 / max(1, projectile + 0xfe5), a term that falls as the projectile grows |
 | spec.md §10 row 6 | The fall/drown rule | 1 | the spec's row states an instant dead state and no fall-damage number; the module returns a linear fall-damage number |
 | spec.md §2 row 1 | Delay = `base + seconds × perSecond + shotCost + itemTerm` | 96 | expected 800; observed 8000 |
 | spec.md §2 row 8 | `itemTerm` comes from the carried item's delay value | 12 | expected 1370; observed 13700 |
@@ -1797,7 +1796,7 @@ spec does not state the rule, so no expected value is invented for it.
 
 ## Damage — defence, hits, death
 
-168 cell(s) — 164 PASS, 4 VIOLATION, 0 NOT ESTABLISHED.
+168 cell(s) — 167 PASS, 1 VIOLATION, 0 NOT ESTABLISHED.
 
 | cell | spec row | expected | observed | verdict |
 |---|---|---|---|---|
@@ -1805,165 +1804,165 @@ spec does not state the rule, so no expected value is invented for it.
 | Bastion shield | spec.md §10 row 2 | 0 | 0 | PASS |
 | Bastion shield regeneration rate | spec.md §10 row 2 | 0 | 0 | PASS |
 | Bastion shield after one turn of regeneration | spec.md §10 row 2 | 0 | 0 | PASS |
-| Bastion S1 false-angle multiplier | spec.md §10 row 5 | 0.6 × the in-band damage outside the true band | 72 / 120 = 0.600000 | PASS |
+| Bastion S1 false-angle multiplier | spec.md §10 row 5 | 0.6 × the in-band damage outside the true band | 12 / 20 = 0.600000 | PASS |
 | Bastion S1 an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
-| Bastion S2 false-angle multiplier | spec.md §10 row 5 | 0.6 × the in-band damage outside the true band | 72 / 120 = 0.600000 | PASS |
+| Bastion S2 false-angle multiplier | spec.md §10 row 5 | 0.6 × the in-band damage outside the true band | 12 / 20 = 0.600000 | PASS |
 | Bastion S2 an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
-| Bastion SS has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 120 at 10° and 120 at 50° | PASS |
+| Bastion SS has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 20 at 10° and 20 at 50° | PASS |
 | Bastion SS an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
 | Sable HP | spec.md §10 row 1 | 730 (700..1200) | 730 | PASS |
 | Sable shield | spec.md §10 row 2 | 220 | 220 | PASS |
 | Sable shield regeneration rate | spec.md §10 row 2 | 30 | 30 | PASS |
 | Sable shield after one turn of regeneration | spec.md §10 row 2 | 220 | 220 | PASS |
-| Sable S1 has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 120 at 15° and 120 at 50° | PASS |
+| Sable S1 has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 20 at 15° and 20 at 50° | PASS |
 | Sable S1 an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
-| Sable S2 has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 120 at 15° and 120 at 50° | PASS |
+| Sable S2 has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 20 at 15° and 20 at 50° | PASS |
 | Sable S2 an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
-| Sable SS has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 120 at 15° and 120 at 50° | PASS |
+| Sable SS has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 20 at 15° and 20 at 50° | PASS |
 | Sable SS an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
 | Antipode HP | spec.md §10 row 1 | 1100 (700..1200) | 1100 | PASS |
 | Antipode shield | spec.md §10 row 2 | 0 | 0 | PASS |
 | Antipode shield regeneration rate | spec.md §10 row 2 | 0 | 0 | PASS |
 | Antipode shield after one turn of regeneration | spec.md §10 row 2 | 0 | 0 | PASS |
-| Antipode S1 false-angle multiplier | spec.md §10 row 5 | 0.6 × the in-band damage outside the true band | 72 / 120 = 0.600000 | PASS |
+| Antipode S1 false-angle multiplier | spec.md §10 row 5 | 0.6 × the in-band damage outside the true band | 12 / 20 = 0.600000 | PASS |
 | Antipode S1 an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
-| Antipode S2 false-angle multiplier | spec.md §10 row 5 | 0.6 × the in-band damage outside the true band | 72 / 120 = 0.600000 | PASS |
+| Antipode S2 false-angle multiplier | spec.md §10 row 5 | 0.6 × the in-band damage outside the true band | 12 / 20 = 0.600000 | PASS |
 | Antipode S2 an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
-| Antipode SS has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 120 at 130° and 120 at 170° | PASS |
+| Antipode SS has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 20 at 130° and 20 at 170° | PASS |
 | Antipode SS an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
 | Thicket HP | spec.md §10 row 1 | 1050 (700..1200) | 1050 | PASS |
 | Thicket shield | spec.md §10 row 2 | 0 | 0 | PASS |
 | Thicket shield regeneration rate | spec.md §10 row 2 | 0 | 0 | PASS |
 | Thicket shield after one turn of regeneration | spec.md §10 row 2 | 0 | 0 | PASS |
-| Thicket S1 false-angle multiplier | spec.md §10 row 5 | 0.6 × the in-band damage outside the true band | 72 / 120 = 0.600000 | PASS |
+| Thicket S1 false-angle multiplier | spec.md §10 row 5 | 0.6 × the in-band damage outside the true band | 12 / 20 = 0.600000 | PASS |
 | Thicket S1 an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
-| Thicket S2 false-angle multiplier | spec.md §10 row 5 | 0.6 × the in-band damage outside the true band | 72 / 120 = 0.600000 | PASS |
+| Thicket S2 false-angle multiplier | spec.md §10 row 5 | 0.6 × the in-band damage outside the true band | 12 / 20 = 0.600000 | PASS |
 | Thicket S2 an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
-| Thicket SS has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 120 at 20° and 120 at 40° | PASS |
+| Thicket SS has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 20 at 20° and 20 at 40° | PASS |
 | Thicket SS an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
 | Cairn HP | spec.md §10 row 1 | 1100 (700..1200) | 1100 | PASS |
 | Cairn shield | spec.md §10 row 2 | 0 | 0 | PASS |
 | Cairn shield regeneration rate | spec.md §10 row 2 | 0 | 0 | PASS |
 | Cairn shield after one turn of regeneration | spec.md §10 row 2 | 0 | 0 | PASS |
-| Cairn S1 false-angle multiplier | spec.md §10 row 5 | 0.6 × the in-band damage outside the true band | 72 / 120 = 0.600000 | PASS |
+| Cairn S1 false-angle multiplier | spec.md §10 row 5 | 0.6 × the in-band damage outside the true band | 12 / 20 = 0.600000 | PASS |
 | Cairn S1 an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
-| Cairn S2 false-angle multiplier | spec.md §10 row 5 | 0.6 × the in-band damage outside the true band | 72 / 120 = 0.600000 | PASS |
+| Cairn S2 false-angle multiplier | spec.md §10 row 5 | 0.6 × the in-band damage outside the true band | 12 / 20 = 0.600000 | PASS |
 | Cairn S2 an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
-| Cairn SS has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 120 at 23° and 120 at 35° | PASS |
+| Cairn SS has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 20 at 23° and 20 at 35° | PASS |
 | Cairn SS an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
 | Sweep HP | spec.md §10 row 1 | 1000 (700..1200) | 1000 | PASS |
 | Sweep shield | spec.md §10 row 2 | 0 | 0 | PASS |
 | Sweep shield regeneration rate | spec.md §10 row 2 | 0 | 0 | PASS |
 | Sweep shield after one turn of regeneration | spec.md §10 row 2 | 0 | 0 | PASS |
-| Sweep S1 false-angle multiplier | spec.md §10 row 5 | 0.6 × the in-band damage outside the true band | 72 / 120 = 0.600000 | PASS |
+| Sweep S1 false-angle multiplier | spec.md §10 row 5 | 0.6 × the in-band damage outside the true band | 12 / 20 = 0.600000 | PASS |
 | Sweep S1 an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
-| Sweep S2 false-angle multiplier | spec.md §10 row 5 | 0.6 × the in-band damage outside the true band | 72 / 120 = 0.600000 | PASS |
+| Sweep S2 false-angle multiplier | spec.md §10 row 5 | 0.6 × the in-band damage outside the true band | 12 / 20 = 0.600000 | PASS |
 | Sweep S2 an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
-| Sweep SS false-angle multiplier | spec.md §10 row 5 | 0.6 × the in-band damage outside the true band | 72 / 120 = 0.600000 | PASS |
+| Sweep SS false-angle multiplier | spec.md §10 row 5 | 0.6 × the in-band damage outside the true band | 12 / 20 = 0.600000 | PASS |
 | Sweep SS an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
 | Marshal HP | spec.md §10 row 1 | 1050 (700..1200) | 1050 | PASS |
 | Marshal shield | spec.md §10 row 2 | 0 | 0 | PASS |
 | Marshal shield regeneration rate | spec.md §10 row 2 | 0 | 0 | PASS |
 | Marshal shield after one turn of regeneration | spec.md §10 row 2 | 0 | 0 | PASS |
-| Marshal S1 has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 120 at 10° and 120 at 50° | PASS |
+| Marshal S1 has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 20 at 10° and 20 at 50° | PASS |
 | Marshal S1 an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
-| Marshal S2 has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 120 at 10° and 120 at 50° | PASS |
+| Marshal S2 has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 20 at 10° and 20 at 50° | PASS |
 | Marshal S2 an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
-| Marshal SS has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 120 at 10° and 120 at 50° | PASS |
+| Marshal SS has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 20 at 10° and 20 at 50° | PASS |
 | Marshal SS an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
 | Zephyr HP | spec.md §10 row 1 | 750 (700..1200) | 750 | PASS |
 | Zephyr shield | spec.md §10 row 2 | 300 | 300 | PASS |
 | Zephyr shield regeneration rate | spec.md §10 row 2 | 20 | 20 | PASS |
 | Zephyr shield after one turn of regeneration | spec.md §10 row 2 | 300 | 300 | PASS |
-| Zephyr S1 false-angle multiplier | spec.md §10 row 5 | 0.6 × the in-band damage outside the true band | 72 / 120 = 0.600000 | PASS |
+| Zephyr S1 false-angle multiplier | spec.md §10 row 5 | 0.6 × the in-band damage outside the true band | 12 / 20 = 0.600000 | PASS |
 | Zephyr S1 an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
-| Zephyr S2 false-angle multiplier | spec.md §10 row 5 | 0.6 × the in-band damage outside the true band | 72 / 120 = 0.600000 | PASS |
+| Zephyr S2 false-angle multiplier | spec.md §10 row 5 | 0.6 × the in-band damage outside the true band | 12 / 20 = 0.600000 | PASS |
 | Zephyr S2 an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
-| Zephyr SS has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 120 at 23° and 120 at 35° | PASS |
+| Zephyr SS has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 20 at 23° and 20 at 35° | PASS |
 | Zephyr SS an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
 | Lance HP | spec.md §10 row 1 | 700 (700..1200) | 700 | PASS |
 | Lance shield | spec.md §10 row 2 | 250 | 250 | PASS |
 | Lance shield regeneration rate | spec.md §10 row 2 | 30 | 30 | PASS |
 | Lance shield after one turn of regeneration | spec.md §10 row 2 | 250 | 250 | PASS |
-| Lance S1 has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 120 at 15° and 120 at 55° | PASS |
+| Lance S1 has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 20 at 15° and 20 at 55° | PASS |
 | Lance S1 an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
-| Lance S2 has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 120 at 15° and 120 at 55° | PASS |
+| Lance S2 has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 20 at 15° and 20 at 55° | PASS |
 | Lance S2 an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
-| Lance SS has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 120 at 15° and 120 at 55° | PASS |
+| Lance SS has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 20 at 15° and 20 at 55° | PASS |
 | Lance SS an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
 | Vesper HP | spec.md §10 row 1 | 750 (700..1200) | 750 | PASS |
 | Vesper shield | spec.md §10 row 2 | 200 | 200 | PASS |
 | Vesper shield regeneration rate | spec.md §10 row 2 | 30 | 30 | PASS |
 | Vesper shield after one turn of regeneration | spec.md §10 row 2 | 200 | 200 | PASS |
-| Vesper S1 has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 120 at 20° and 120 at 60° | PASS |
+| Vesper S1 has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 20 at 20° and 20 at 60° | PASS |
 | Vesper S1 an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
-| Vesper S2 has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 120 at 20° and 120 at 60° | PASS |
+| Vesper S2 has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 20 at 20° and 20 at 60° | PASS |
 | Vesper S2 an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
-| Vesper SS has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 120 at 25° and 120 at 55° | PASS |
+| Vesper SS has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 20 at 25° and 20 at 55° | PASS |
 | Vesper SS an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
 | Hoarfrost HP | spec.md §10 row 1 | 1200 (700..1200) | 1200 | PASS |
 | Hoarfrost shield | spec.md §10 row 2 | 0 | 0 | PASS |
 | Hoarfrost shield regeneration rate | spec.md §10 row 2 | 0 | 0 | PASS |
 | Hoarfrost shield after one turn of regeneration | spec.md §10 row 2 | 0 | 0 | PASS |
-| Hoarfrost S1 false-angle multiplier | spec.md §10 row 5 | 0.6 × the in-band damage outside the true band | 72 / 120 = 0.600000 | PASS |
+| Hoarfrost S1 false-angle multiplier | spec.md §10 row 5 | 0.6 × the in-band damage outside the true band | 12 / 20 = 0.600000 | PASS |
 | Hoarfrost S1 an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
-| Hoarfrost S2 false-angle multiplier | spec.md §10 row 5 | 0.6 × the in-band damage outside the true band | 72 / 120 = 0.600000 | PASS |
+| Hoarfrost S2 false-angle multiplier | spec.md §10 row 5 | 0.6 × the in-band damage outside the true band | 12 / 20 = 0.600000 | PASS |
 | Hoarfrost S2 an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
-| Hoarfrost SS has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 120 at 30° and 120 at 60° | PASS |
+| Hoarfrost SS has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 20 at 30° and 20 at 60° | PASS |
 | Hoarfrost SS an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
 | Carapace HP | spec.md §10 row 1 | 960 (700..1200) | 960 | PASS |
 | Carapace shield | spec.md §10 row 2 | 0 | 0 | PASS |
 | Carapace shield regeneration rate | spec.md §10 row 2 | 0 | 0 | PASS |
 | Carapace shield after one turn of regeneration | spec.md §10 row 2 | 0 | 0 | PASS |
-| Carapace S1 has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 120 at 25° and 120 at 50° | PASS |
+| Carapace S1 has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 20 at 25° and 20 at 50° | PASS |
 | Carapace S1 an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
-| Carapace S2 has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 120 at 25° and 120 at 50° | PASS |
+| Carapace S2 has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 20 at 25° and 20 at 50° | PASS |
 | Carapace S2 an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
-| Carapace SS has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 120 at 25° and 120 at 50° | PASS |
+| Carapace SS has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 20 at 25° and 20 at 50° | PASS |
 | Carapace SS an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
 | Maw HP | spec.md §10 row 1 | 1000 (700..1200) | 1000 | PASS |
 | Maw shield | spec.md §10 row 2 | 0 | 0 | PASS |
 | Maw shield regeneration rate | spec.md §10 row 2 | 0 | 0 | PASS |
 | Maw shield after one turn of regeneration | spec.md §10 row 2 | 0 | 0 | PASS |
-| Maw S1 false-angle multiplier | spec.md §10 row 5 | 0.6 × the in-band damage outside the true band | 72 / 120 = 0.600000 | PASS |
+| Maw S1 false-angle multiplier | spec.md §10 row 5 | 0.6 × the in-band damage outside the true band | 12 / 20 = 0.600000 | PASS |
 | Maw S1 an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
-| Maw S2 false-angle multiplier | spec.md §10 row 5 | 0.6 × the in-band damage outside the true band | 72 / 120 = 0.600000 | PASS |
+| Maw S2 false-angle multiplier | spec.md §10 row 5 | 0.6 × the in-band damage outside the true band | 12 / 20 = 0.600000 | PASS |
 | Maw S2 an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
-| Maw SS has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 120 at 30° and 120 at 60° | PASS |
+| Maw SS has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 20 at 30° and 20 at 60° | PASS |
 | Maw SS an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
 | Wyrm HP | spec.md §10 row 1 | 1000 (700..1200) | 1000 | PASS |
 | Wyrm shield | spec.md §10 row 2 | 0 | 0 | PASS |
 | Wyrm shield regeneration rate | spec.md §10 row 2 | 0 | 0 | PASS |
 | Wyrm shield after one turn of regeneration | spec.md §10 row 2 | 0 | 0 | PASS |
-| Wyrm S1 has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 120 at 30° and 120 at 60° | PASS |
+| Wyrm S1 has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 20 at 30° and 20 at 60° | PASS |
 | Wyrm S1 an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
-| Wyrm S2 has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 120 at 30° and 120 at 60° | PASS |
+| Wyrm S2 has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 20 at 30° and 20 at 60° | PASS |
 | Wyrm S2 an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
-| Wyrm SS has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 120 at 30° and 120 at 60° | PASS |
+| Wyrm SS has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 20 at 30° and 20 at 60° | PASS |
 | Wyrm SS an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
 | Vanguard HP | spec.md §10 row 1 | 1000 (700..1200) | 1000 | PASS |
 | Vanguard shield | spec.md §10 row 2 | 0 | 0 | PASS |
 | Vanguard shield regeneration rate | spec.md §10 row 2 | 0 | 0 | PASS |
 | Vanguard shield after one turn of regeneration | spec.md §10 row 2 | 0 | 0 | PASS |
-| Vanguard S1 has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 120 at 10° and 120 at 80° | PASS |
+| Vanguard S1 has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 20 at 10° and 20 at 80° | PASS |
 | Vanguard S1 an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
-| Vanguard S2 has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 120 at 10° and 120 at 80° | PASS |
+| Vanguard S2 has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 20 at 10° and 20 at 80° | PASS |
 | Vanguard S2 an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
-| Vanguard SS has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 120 at 10° and 120 at 80° | PASS |
+| Vanguard SS has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 20 at 10° and 20 at 80° | PASS |
 | Vanguard SS an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
 | Backdraft HP | spec.md §10 row 1 | 1000 (700..1200) | 1000 | PASS |
 | Backdraft shield | spec.md §10 row 2 | 0 | 0 | PASS |
 | Backdraft shield regeneration rate | spec.md §10 row 2 | 0 | 0 | PASS |
 | Backdraft shield after one turn of regeneration | spec.md §10 row 2 | 0 | 0 | PASS |
-| Backdraft S1 has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 120 at 130° and 120 at 170° | PASS |
+| Backdraft S1 has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 20 at 130° and 20 at 170° | PASS |
 | Backdraft S1 an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
-| Backdraft S2 has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 120 at 130° and 120 at 170° | PASS |
+| Backdraft S2 has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 20 at 130° and 20 at 170° | PASS |
 | Backdraft S2 an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
-| Backdraft SS has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 120 at 130° and 120 at 170° | PASS |
+| Backdraft SS has no false-angle penalty (band = clamp) | spec.md §10 row 5 | the same damage across the clamp | 20 at 130° and 20 at 170° | PASS |
 | Backdraft SS an overwhelming hit kills (HP cell < 1) | spec.md §10 row 4 | dead with HP 0 | dead: true, hp: 0 | PASS |
-| the blast radius | spec.md §10 row 3 | 25 | 120 | VIOLATION |
-| the blast damage's first component | spec.md §10 row 3 | 20 | 85 | VIOLATION |
-| the blast damage's second component | spec.md §10 row 3 | 20 / max(1, projectile + 0xfe5) — a projectile-dependent term | 35 | VIOLATION |
+| the blast radius | spec.md §10 row 3 | 25 | 25 | PASS |
+| the blast damage's first component | spec.md §10 row 3 | 20 | 20 | PASS |
+| the blast damage's second component | spec.md §10 row 3 | 20 / max(1, projectile + 0xfe5) — a projectile-dependent term | 20 | PASS |
 | the false-angle damage multiplier | spec.md §10 row 5 | 0.6 | 0.6 | PASS |
 | a mobile whose ground is destroyed resolves as an instant dead state, with no fall-damage number | spec.md §10 row 6 | an instant dead state; no fall-damage number | fallDamage(300) = 47.5 (safe drop 110, 0.25 per unit beyond it) | VIOLATION |
 | sudden death begins at turn 28 | spec.md §10 row 7 | 28 | 28 | PASS |

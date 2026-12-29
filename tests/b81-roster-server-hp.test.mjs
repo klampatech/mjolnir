@@ -277,11 +277,14 @@ test("B81.3 the roster updates on every turn:state and on every battle:damage", 
   for (const message of pass) shell = applyServerMessage(shell, message);
   assert.equal(shell.activeSlot, 0);
 
-  // Slot 0 fires a real hit at slot 1 (25°, 60%). Apply battle:damage FIRST
-  // (before turn:state) and prove the roster already shows the hit HP.
+  // Slot 0 fires a real hit at slot 1 (30°, 55% — inside B83's measured
+  // 25 px blast radius). Apply battle:damage FIRST (before turn:state) and
+  // prove the roster already shows the hit HP. (The measured formula deals
+  // 20 damage here, so this live HP is whole; fractional rendering is still
+  // covered by B81.1/B81.2 and the later synthetic 700.4 turn:state.)
   const hitMessages = game.handleIntent(
     "c1",
-    createMessage("turn:shot", { typeId: 0, shot: "S1", angle: 25, power: 60, itemId: null }),
+    createMessage("turn:shot", { typeId: 0, shot: "S1", angle: 30, power: 55, itemId: null }),
   );
   const battle = hitMessages.find((m) => m.type === "battle:damage");
   const stateAfter = hitMessages.find((m) => m.type === "turn:state");
@@ -289,7 +292,6 @@ test("B81.3 the roster updates on every turn:state and on every battle:damage", 
   const hit = damage.hits.find((h) => h.slot === 1);
   assert.ok(hit, "the hit damaged slot 1");
   assert.ok(Number.isFinite(hit.hpAfter) && hit.hpAfter < 1000, "a real non-lethal hit");
-  assert.ok(!Number.isInteger(hit.hpAfter), `the server HP is fractional (${hit.hpAfter})`);
 
   let afterDamage = applyServerMessage(shell, battle);
   let slot1 = afterDamage.players.find((p) => p.slot === 1);
@@ -462,7 +464,7 @@ function parseProbe(probe) {
   }
 }
 
-test("B81.4 a real browser: a hit in a live match drops the roster's rendered HP to the server's value (fractional bar, whole-number text, server delay)", async () => {
+test("B81.4 a real browser: a hit in a live match drops the roster's rendered HP to the server's value (bar fraction, whole-number text, server delay)", async () => {
   const staticServer = await startStaticServer();
   const gameServer = await startGameServer();
   try {
@@ -499,8 +501,7 @@ test("B81.4 a real browser: a hit in a live match drops the roster's rendered HP
     }
 
     const hit = report.hit;
-    assert.ok(Number.isFinite(hit.hpAfter) && hit.hpAfter < 1000, "the live hit badly damaged slot 1");
-    assert.ok(!Number.isInteger(hit.hpAfter), `live server HP is fractional (${hit.hpAfter})`);
+    assert.ok(Number.isFinite(hit.hpAfter) && hit.hpAfter < 1000, "the live hit damaged slot 1");
     const expectedFraction = (hit.hpAfter / 1000).toFixed(6);
 
     for (const key of ["page1", "page2"]) {
@@ -522,14 +523,17 @@ test("B81.4 a real browser: a hit in a live match drops the roster's rendered HP
         `${key}: roster text shows HP ${Math.round(hit.hpAfter)} (${row1.aria})`,
       );
       assert.ok(!row1.aria.includes(hit.hpAfter.toFixed(2)), `${key}: roster text has no fraction`);
+      // The bar is ~22 CSS px wide, so the measured 20-damage hit's 2 % loss
+      // is ~0.44 px; the exact fraction is asserted above, and this checks
+      // the rendered bar actually moved off full.
       assert.ok(
-        row1.barWidth > 0 && row1.fillWidth < row1.barWidth - 0.5,
+        row1.barWidth > 0 && row1.fillWidth < row1.barWidth - 0.2,
         `${key}: the rendered bar moved (${row1.fillWidth}/${row1.barWidth})`,
       );
       // The bar really shrank compared with the opening full bar.
       const beforeRow1 = report.before[key].rows.find((r) => r.slot === "1");
       assert.ok(
-        row1.fillWidth < beforeRow1.fillWidth - 0.5,
+        row1.fillWidth < beforeRow1.fillWidth - 0.2,
         `${key}: the bar is narrower than at full health`,
       );
       // Delay follows the server's post-shot turn:state (not zero).
