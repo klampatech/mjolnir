@@ -668,6 +668,18 @@ with `client/app.js` render overrides. Proved by
 `tests/b84-fall-death.test.mjs` (including two live WebSocket clients) and
 `tests/browser/b84_probe.py` in headless Chromium. The conformance matrix's
 §10 row 6 cell now PASSes.
+
+**B85 (the super shot has no lock) is closed** (2026-12-29):
+`shared/damage.js` adds the measured-adaptation super-shot lock
+(`SUPER_SHOT_LOCK_OWN_TURNS = 4`, `canFireShotWithSuperShotLock`,
+`spendOwnTurnForSuperShotLock`, `isSuperShotLocked`); `server/server.js`
+refuses `SS` while locked, arms 4 own turns after an SS, counts down on each
+of the shooter's own shots or own timeout passes, and broadcasts `ssLock` on
+every `turn:state` player row; `client/boot.js` stamps the lock onto the
+roster rows and SS button for both clients. Proved by
+`tests/b85-super-shot-lock.test.mjs` and the live two-client probe
+`tests/browser/b85_probe.py`; the conformance matrix's §6 row-3 cell now
+PASSes.
 **B88 (the mobiles are unreadable) is closed** (2026-12-29): the nine weak
 barrel shapes in `art/mobiles/*.json` were reshaped and rebuilt so every
 mobile's hull and barrel are distinguishable (bore protrudes ≥ 7.5 px and is

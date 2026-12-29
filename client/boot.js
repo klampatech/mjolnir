@@ -116,6 +116,36 @@ export async function boot(options = {}) {
     return createMessage("room:team", { team: smaller });
   }
 
+  /**
+   * B85: surface the server's super-shot lock on both clients' HUD (the
+   * shooter's SS button and every roster row) from the authoritative
+   * `turn:state` player rows. The HUD modules remain unaware of the lock
+   * rule; boot only stamps the state it received onto the mounted DOM.
+   */
+  function decorateSuperShotLock() {
+    if (typeof doc?.querySelectorAll !== "function") return;
+    const s = shell.getState();
+    const players = Array.isArray(s.players) ? s.players : [];
+    const active = players.find((player) => player.slot === s.activeSlot);
+    const activeLock = Number.isInteger(active?.ssLock) ? active.ssLock : 0;
+    for (const row of doc.querySelectorAll('[data-role="roster-player"]')) {
+      const slot = Number(row.getAttribute?.("data-player-slot"));
+      const player = players.find((p) => p.slot === slot);
+      const lock = Number.isInteger(player?.ssLock) ? player.ssLock : 0;
+      row.setAttribute?.("data-ss-lock", String(lock));
+    }
+    for (const btn of doc.querySelectorAll('[data-role="shot-type"][data-shot="SS"]')) {
+      btn.setAttribute?.("data-locked", String(activeLock > 0));
+      btn.setAttribute?.("data-lock-remaining", String(activeLock));
+      if (activeLock > 0) {
+        const base = btn.getAttribute?.("aria-label") || "SS shot";
+        const suffix = ` (locked for ${activeLock} more own turn${activeLock === 1 ? "" : "s"})`;
+        btn.setAttribute?.("aria-label", base.includes("locked for") ? base : base + suffix);
+        btn.setAttribute?.("title", `SS locked for ${activeLock} more own turn${activeLock === 1 ? "" : "s"}`);
+      }
+    }
+  }
+
   // Every flow change repaints the page.
   //
   // Without this the title screen's PLAY button moved the flow to
@@ -668,6 +698,7 @@ export async function boot(options = {}) {
         battle ? battleState() : flowState,
         battle ? battleHandlers : {},
       );
+      if (battle) decorateSuperShotLock();
     }
     if (flowState.overlay !== mounted.overlay) {
       mounted.overlay = flowState.overlay;
