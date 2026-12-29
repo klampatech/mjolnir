@@ -114,7 +114,17 @@ function attachGameSocket(httpServer, game) {
       }
     };
 
+    // A client that is killed outright leaves a half-open socket: the
+    // server never sees "close", so the player stays in the room FOREVER
+    // and the room can never be "everyone ready" again. A heartbeat fixes
+    // it: the server pings, the browser answers with a pong, and a client
+    // that has gone quiet for long enough is reaped.
+    let lastSeen = Date.now();
+    const PING_INTERVAL_MS = 15000;
+    const SILENCE_LIMIT_MS = 45000;
+
     socket.on("data", (chunk) => {
+      lastSeen = Date.now();
       buffer = Buffer.concat([buffer, chunk]);
       while (buffer.length >= 2) {
         const b0 = buffer[0];
@@ -177,6 +187,7 @@ function attachGameSocket(httpServer, game) {
     });
 
     const cleanup = () => {
+      if (heartbeat) clearInterval(heartbeat);
       sockets.delete(clientId);
       try {
         broadcast(game.leave(clientId));
@@ -186,6 +197,19 @@ function attachGameSocket(httpServer, game) {
     };
     socket.on("close", cleanup);
     socket.on("error", cleanup);
+
+    const heartbeat = setInterval(() => {
+      if (Date.now() - lastSeen > SILENCE_LIMIT_MS) {
+        // The client is gone. Dropping the socket runs cleanup, which
+        // releases the player.
+        socket.destroy();
+        return;
+      }
+      // A ping frame: the browser answers with a pong, which keeps
+      // lastSeen fresh.
+      sendFrame(Buffer.alloc(0), 0x9);
+    }, PING_INTERVAL_MS);
+    if (typeof heartbeat.unref === "function") heartbeat.unref();
   });
 }
 
