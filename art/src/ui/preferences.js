@@ -32,11 +32,15 @@ export const DEFAULT_SETTINGS = deepFreeze({
     masterVolume: 80,
     music: true,
     effects: true,
+    effectsVolume: 80,
+    ambienceVolume: 70,
   }),
   video: Object.freeze({
     parallax: true,
     particles: true,
+    fullscreen: true,
     reduceMotion: false,
+    largeText: false,
     quality: "high",
   }),
   controls: Object.freeze(
@@ -75,11 +79,15 @@ export function normalizeSettings(raw) {
       masterVolume: volumeOr(sound.masterVolume, DEFAULT_SETTINGS.sound.masterVolume),
       music: booleanOr(sound.music, DEFAULT_SETTINGS.sound.music),
       effects: booleanOr(sound.effects, DEFAULT_SETTINGS.sound.effects),
+      effectsVolume: volumeOr(sound.effectsVolume, DEFAULT_SETTINGS.sound.effectsVolume),
+      ambienceVolume: volumeOr(sound.ambienceVolume, DEFAULT_SETTINGS.sound.ambienceVolume),
     },
     video: {
       parallax: booleanOr(video.parallax, DEFAULT_SETTINGS.video.parallax),
       particles: booleanOr(video.particles, DEFAULT_SETTINGS.video.particles),
+      fullscreen: booleanOr(video.fullscreen, DEFAULT_SETTINGS.video.fullscreen),
       reduceMotion: booleanOr(video.reduceMotion, DEFAULT_SETTINGS.video.reduceMotion),
+      largeText: booleanOr(video.largeText, DEFAULT_SETTINGS.video.largeText),
       quality: QUALITY_LEVELS.includes(video.quality)
         ? video.quality
         : DEFAULT_SETTINGS.video.quality,
