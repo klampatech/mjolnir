@@ -499,6 +499,8 @@ memory of how the last iteration got here.*
   (`node:fs`, `node:path`, `node:url`), zero npm packages, and the guarded
   dynamic import of the absent three renderer is recorded, not followed.
 
+- **Screens are kit namespaces, and the flow is a pure state machine in `client/app.js`.** Every B40 screen builds its root through `art/src/ui/screen.js` (`createScreenRoot` → `applyScreenLayout`) and gets one `createInstance("screen-<id>")` namespace at module load; one `createScreen` per module is loaded only through the guarded dynamic import. Overlays (and `help` over a battle) live in `flow.overlay` beside `flow.screen`, so help never leaves the match. The accent budget is a per-render `createScreenBudget()` (cap 3, fourth demoted) stamped on the root as `data-accent-requests`/`data-accent-granted`; the title uses exactly one accent property. Layout is declared once: 1024 min width, 1280 breakpoint, 1920 max width, `overflow-x: hidden`, plus a media-query `<style>` in every root. Results/notices arrive as typed entries in `battle:damage`'s open events array (`result`, `notice`) so the fixed ten-message protocol stays untouched; `applyServerMessage` stores `serverResult` verbatim and appends `notices` in arrival order, and `art/src/ui/noticeQueue.js` drains them FIFO. Settings persist as JSON under `mjolnir.settings.v1` through an injectable storage; `art/src/ui/i18n.js` (en/es) is rendered by every new screen so the language switch really swaps strings.
+
 ## 2026-12-28 — bead 00j — the 1:1 spec, the tables, the unknowns, the law
 
 **What was built**
