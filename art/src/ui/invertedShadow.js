@@ -120,34 +120,43 @@ export function invertedDropShadowForMobile(mobile, options = {}) {
   return deepFreeze({ ...recipe, mobileId: mobile.id ?? null });
 }
 
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+function svgNode(doc, tag) {
+  if (typeof doc.createElementNS === "function") {
+    return doc.createElementNS(SVG_NS, tag);
+  }
+  return doc.createElement(tag);
+}
+
 /** Render the recipe as an SVG group: rim copy behind, black shape in front. */
 export function renderInvertedDropShadow(doc, recipe) {
   const target = requireDocument(doc);
   const [vx, vy, vw, vh] = recipe.viewBox;
-  const svg = target.createElement("svg");
+  const svg = svgNode(target, "svg");
   svg.setAttribute("viewBox", `${vx} ${vy} ${vw} ${vh}`);
   svg.setAttribute("data-family", "invertedDropShadow");
   svg.setAttribute("data-facing", recipe.facing);
   svg.setAttribute("data-mirrored", String(recipe.mirrored));
 
-  const shadow = target.createElement("g");
+  const shadow = svgNode(target, "g");
   shadow.setAttribute("data-role", "shadow");
   shadow.setAttribute("fill", recipe.rim);
   shadow.setAttribute("transform", `translate(${recipe.offset[0]} ${recipe.offset[1]})`);
   shadow.setAttribute("data-hard-edge", "true");
   shadow.setAttribute("data-blur", "0");
   for (const shape of recipe.shadow.shapes) {
-    const path = target.createElement("path");
+    const path = svgNode(target, "path");
     path.setAttribute("d", shape.path);
     path.setAttribute("fill-rule", shape.fillRule);
     shadow.appendChild(path);
   }
 
-  const body = target.createElement("g");
+  const body = svgNode(target, "g");
   body.setAttribute("data-role", "body");
   body.setAttribute("fill", recipe.main.fill);
   for (const shape of recipe.main.shapes) {
-    const path = target.createElement("path");
+    const path = svgNode(target, "path");
     path.setAttribute("d", shape.path);
     path.setAttribute("fill-rule", shape.fillRule);
     body.appendChild(path);

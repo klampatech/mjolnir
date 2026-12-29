@@ -1,10 +1,14 @@
-// client/ui/title.js — the title screen (B40; recomposed by B43).
+// client/ui/title.js — the log-in (title) screen, in the 2026-12-29 design.
 //
-// Boot lands here. In one frame: near-black shaped silhouettes with a lit
-// key-light rim standing against a deep, smooth sky; the accent is used
-// ONCE — the primary Play control. The whole menu is here: play, store,
-// settings, help, credits, exit. Every menu item is a keyboard-reachable
-// button and every colour is a palette token (no literals).
+// Design §8.1: the Mjölnir wordmark in Rowdies 700 at 110 px over the
+// cut-paper log-in panel (Player ID, Password, commit "Log in", primary
+// "Create account"), flanked by two sleeping silhouettes with the rim copy
+// behind them, on the rotating dusk background with the hammer watermark.
+// The title screen's menu (Play, Store, Settings, Help, Credits, Exit)
+// stays — it sits in its own cut-paper panel under the log-in panel.
+//
+// Enter submits the log-in; an error renders under the field it belongs to.
+// Every colour is a palette token; every static word comes from i18n.
 
 import { createInstance } from "../../art/src/ui/base.js";
 import {
@@ -12,21 +16,22 @@ import {
   createScreenBudget,
   finalizeScreenRoot,
   makeButton,
-  makeHeading,
-  makeSection,
   setAttrs,
   setStyle,
   setTokenStyle,
 } from "../../art/src/ui/screen.js";
+import { createButton } from "../../art/src/ui/button.js";
+import { createMenuBackground } from "../../art/src/ui/menuBackground.js";
+import { invertedDropShadowForMobile, renderInvertedDropShadow } from "../../art/src/ui/invertedShadow.js";
+import {
+  FONT_FAMILIES,
+  FONT_WEIGHTS,
+  PANEL_POLYGON,
+  TYPE_SCALE_VARS,
+} from "../../art/src/ui/design.js";
 import { normalizeLanguage, translate } from "../../art/src/ui/i18n.js";
 import { resolve } from "../../art/src/palette.js";
-import {
-  SKY_BANDS,
-  TITLE_CLOUDS,
-  TITLE_HAZE,
-  TITLE_KEY_LIGHT,
-  TITLE_SILHOUETTES,
-} from "../../art/src/title-art.js";
+import { BY_TYPE_ID } from "../../art/src/mobiles/index.js";
 
 export const SCREEN_ID = "title";
 const instance = createInstance("screen-title");
@@ -41,126 +46,186 @@ export const TITLE_MENU = Object.freeze([
   "exit",
 ]);
 
-const SVG_NS = "http://www.w3.org/2000/svg";
+const BACKGROUND_ICON = "hammer";
 
-function svgElement(doc, tag) {
-  if (typeof doc.createElementNS === "function") {
-    return doc.createElementNS(SVG_NS, tag);
-  }
-  return doc.createElement(tag);
+const FLANKING = Object.freeze([
+  Object.freeze({ key: "left", typeId: 0, facing: "forward", left: 220, top: 420, width: 180 }),
+  Object.freeze({ key: "right", typeId: 5, facing: "rear", left: 880, top: 420, width: 170 }),
+]);
+
+function cutPaper(el) {
+  setAttrs(el, { "data-family": "panel" });
+  setStyle(el, "boxSizing", "border-box");
+  setStyle(el, "padding", "12px 18px");
+  setStyle(el, "color", resolve("design.sand"));
+  setStyle(el, "borderTopColor", resolve("design.ember"));
+  setStyle(el, "borderTopStyle", "solid");
+  setStyle(el, "borderTopWidth", "3px");
+  setStyle(el, "borderRightWidth", "0px");
+  setStyle(el, "borderBottomWidth", "0px");
+  setStyle(el, "borderLeftWidth", "0px");
+  setStyle(el, "clipPath", PANEL_POLYGON);
+  setStyle(el, "backgroundImage", "none");
+  setStyle(el, "boxShadow", "none");
+  return el;
+}
+
+function place(el, left, top, width, height) {
+  setStyle(el, "position", "absolute");
+  setStyle(el, "left", `${left}px`);
+  setStyle(el, "top", `${top}px`);
+  setStyle(el, "width", `${width}px`);
+  if (height !== undefined) setStyle(el, "height", `${height}px`);
+  return el;
 }
 
 export function createTitleScreen(options = {}) {
   const language = normalizeLanguage(options.language ?? options.settings?.language ?? "en");
+  const t = (key, vars) => translate(language, key, vars);
   let creditsOpen = false;
+  let loginError = null;
+  const inputEls = { playerId: null, password: null };
+  const errorEls = { playerId: null, password: null };
 
-  const emit = (name) => {
-    if (typeof options[name] === "function") options[name]();
+  const emit = (name, payload) => {
+    if (typeof options[name] === "function") options[name](payload);
   };
 
-  function skyBand(doc, root, band) {
-    const el = doc.createElement("div");
-    el.setAttribute("id", instance.id(`sky-${band.key}`));
-    el.setAttribute("data-sky-layer", band.key);
-    setTokenStyle(el, "backgroundColor", band.token);
-    // Smooth gradient from this stop into the next: the five palette tokens
-    // read as one deep sky ramp instead of five flat colour strips.
-    setStyle(
-      el,
-      "backgroundImage",
-      `linear-gradient(to bottom, ${resolve(band.token)}, ${resolve(band.to)})`,
-    );
-    if (band.keyLight) {
-      setAttrs(el, {
-        "data-key-light-token": TITLE_KEY_LIGHT,
-        "data-key-light-color": resolve(TITLE_KEY_LIGHT),
-      });
+  function setFieldError(field, message) {
+    loginError = message ? { field, message } : null;
+    for (const key of ["playerId", "password"]) {
+      const el = errorEls[key];
+      if (!el) continue;
+      const text = loginError && loginError.field === key ? loginError.message : "";
+      el.textContent = text;
+      el.setAttribute("data-visible", String(Boolean(text)));
     }
-    setStyle(el, "position", "absolute");
-    setStyle(el, "left", "0");
-    setStyle(el, "right", "0");
-    setStyle(el, "top", `${band.top}%`);
-    setStyle(el, "height", `${band.height}%`);
-    root.appendChild(el);
-    return el;
   }
 
-  function buildArt(doc) {
-    const svg = svgElement(doc, "svg");
-    setAttrs(svg, {
-      viewBox: "0 0 1280 720",
-      preserveAspectRatio: "none",
-      "aria-hidden": "true",
-      "data-role": "title-art",
+  function readFields() {
+    const playerId = String(inputEls.playerId?.value ?? "").trim();
+    const password = String(inputEls.password?.value ?? "");
+    return { playerId, password };
+  }
+
+  /** Submit the log-in (mode "login" via Enter/Log in, "create" via Create account). */
+  function submitLogin(mode = "login") {
+    const { playerId, password } = readFields();
+    if (!playerId) {
+      setFieldError("playerId", t("title.errorPlayerId"));
+      return false;
+    }
+    if (!password) {
+      setFieldError("password", t("title.errorPassword"));
+      return false;
+    }
+    setFieldError(null, null);
+    if (mode === "create") {
+      if (typeof options.onCreateAccount === "function") {
+        options.onCreateAccount({ playerId, password });
+      } else {
+        emit("onLogIn", { playerId, password });
+      }
+    } else {
+      emit("onLogIn", { playerId, password });
+    }
+    return true;
+  }
+
+  // The two log-in actions are built once, like the kit's buttons.
+  const loginButton = createButton({
+    label: t("title.login"),
+    variant: "commit",
+    onActivate: () => submitLogin("login"),
+  });
+  const createAccountButton = createButton({
+    label: t("title.createAccount"),
+    variant: "primary",
+    onActivate: () => submitLogin("create"),
+  });
+
+  function buildField(doc, panel, config) {
+    const label = doc.createElement("label");
+    label.setAttribute("id", instance.id(`${config.id}-field`));
+    label.setAttribute("for", instance.id(`${config.id}-input`));
+    place(label, 30, config.top, 320);
+    setStyle(label, "display", "block");
+    setStyle(label, "fontFamily", `var(--mjolnir-font-body, "${FONT_FAMILIES.body}")`);
+    setStyle(label, "fontSize", `var(${TYPE_SCALE_VARS.body})`);
+    setStyle(label, "color", resolve("design.sand"));
+    const caption = doc.createElement("span");
+    caption.setAttribute("id", instance.id(`${config.id}-label`));
+    caption.textContent = config.label;
+    setStyle(caption, "display", "block");
+    label.appendChild(caption);
+
+    const input = doc.createElement("input");
+    input.setAttribute("id", instance.id(`${config.id}-input`));
+    input.setAttribute("name", config.id);
+    input.setAttribute("type", config.type);
+    input.setAttribute("autocomplete", config.autocomplete);
+    input.setAttribute("aria-describedby", instance.id(`${config.id}-error`));
+    input.value = "";
+    setStyle(input, "display", "block");
+    setStyle(input, "width", "100%");
+    setStyle(input, "height", "44px");
+    setStyle(input, "boxSizing", "border-box");
+    setStyle(input, "backgroundColor", resolve("design.sand"));
+    setStyle(input, "color", resolve("design.night"));
+    setStyle(input, "borderWidth", "0px");
+    setStyle(input, "marginTop", "4px");
+    setStyle(input, "padding", "0 10px");
+    setStyle(input, "fontFamily", `var(--mjolnir-font-body, "${FONT_FAMILIES.body}")`);
+    setStyle(input, "fontSize", `var(${TYPE_SCALE_VARS.body})`);
+    input.addEventListener("keydown", (event) => {
+      if (event && event.key === "Enter") {
+        if (typeof event.preventDefault === "function") event.preventDefault();
+        submitLogin("login");
+      }
     });
-    setStyle(svg, "position", "absolute");
-    setStyle(svg, "left", "0");
-    setStyle(svg, "top", "0");
-    setStyle(svg, "width", "100%");
-    setStyle(svg, "height", "100%");
-    setStyle(svg, "display", "block");
+    input.addEventListener("input", (event) => {
+      if (event && event.target && "value" in event.target) input.value = event.target.value;
+    });
+    label.appendChild(input);
+    inputEls[config.key] = input;
 
-    // Cloud bands sit in the upper sky, behind every silhouette.
-    for (const cloud of TITLE_CLOUDS) {
-      const path = svgElement(doc, "path");
-      setAttrs(path, {
-        d: cloud.path,
-        fill: resolve("fill.haze"),
-        "fill-opacity": String(cloud.opacity),
-        "data-cloud": cloud.name,
+    const error = doc.createElement("p");
+    error.setAttribute("id", instance.id(`${config.id}-error`));
+    error.setAttribute("role", "alert");
+    error.setAttribute("data-error-for", config.key);
+    error.setAttribute("data-visible", "false");
+    error.textContent = "";
+    setStyle(error, "display", "block");
+    setStyle(error, "minHeight", "16px");
+    setStyle(error, "margin", "2px 0 0");
+    setStyle(error, "color", resolve("ui.alert"));
+    setStyle(error, "fontSize", "13px");
+    label.appendChild(error);
+    errorEls[config.key] = error;
+
+    panel.appendChild(label);
+    return label;
+  }
+
+  function buildFlanking(doc, root) {
+    for (const spec of FLANKING) {
+      const mobile = BY_TYPE_ID[spec.typeId];
+      const recipe = invertedDropShadowForMobile(mobile, { facing: spec.facing });
+      const svg = renderInvertedDropShadow(doc, recipe);
+      setAttrs(svg, {
+        "data-mobile-silhouette": spec.key,
+        "data-mobile-id": mobile.id,
+        "data-facing": spec.facing,
+        class: "idle",
       });
-      svg.appendChild(path);
+      setStyle(svg, "position", "absolute");
+      setStyle(svg, "left", `${spec.left}px`);
+      setStyle(svg, "top", `${spec.top}px`);
+      setStyle(svg, "width", `${spec.width}px`);
+      setStyle(svg, "height", "auto");
+      setStyle(svg, "overflow", "visible");
+      root.appendChild(svg);
     }
-
-    for (const layer of TITLE_SILHOUETTES) {
-      const group = svgElement(doc, "g");
-      setAttrs(group, { "data-silhouette": layer.key });
-      // The palette token is also carried on the group's style surface (the
-      // rendered token the kit checks), while the paths carry it as fill.
-      setTokenStyle(group, "backgroundColor", layer.fill);
-
-      for (const shape of layer.shapes) {
-        const path = svgElement(doc, "path");
-        setAttrs(path, {
-          d: shape.path,
-          fill: resolve(layer.fill),
-          "fill-rule": "nonzero",
-          "data-shape": shape.name,
-        });
-        group.appendChild(path);
-      }
-      for (const d of layer.rims) {
-        const rim = svgElement(doc, "path");
-        setAttrs(rim, {
-          d,
-          fill: "none",
-          stroke: resolve(TITLE_KEY_LIGHT),
-          "stroke-width": String(layer.rimWidth),
-          "stroke-linecap": "round",
-          "stroke-linejoin": "round",
-          "stroke-opacity": String(layer.rimOpacity),
-          "data-rim": layer.key,
-        });
-        group.appendChild(rim);
-      }
-      svg.appendChild(group);
-
-      // Haze between this layer and the next (stronger toward the back).
-      for (const haze of TITLE_HAZE.filter((band) => band.after === layer.key)) {
-        const rect = svgElement(doc, "rect");
-        setAttrs(rect, {
-          x: "0",
-          y: String(haze.y),
-          width: "1280",
-          height: String(haze.height),
-          fill: resolve("fill.haze"),
-          "fill-opacity": String(haze.opacity),
-          "data-haze": haze.key,
-        });
-        svg.appendChild(rect);
-      }
-    }
-    return svg;
   }
 
   return {
@@ -170,9 +235,14 @@ export function createTitleScreen(options = {}) {
     rootId: instance.rootId,
     menu: TITLE_MENU,
     language,
+    backgroundIcon: BACKGROUND_ICON,
     isCreditsOpen() {
       return creditsOpen;
     },
+    getLoginError() {
+      return loginError;
+    },
+    submit: submitLogin,
     toggleCredits(open) {
       creditsOpen = open === undefined ? !creditsOpen : Boolean(open);
       return creditsOpen;
@@ -195,84 +265,87 @@ export function createTitleScreen(options = {}) {
       setAttrs(root, {
         "data-thesis": "silhouettes-under-deep-sky",
         "data-credits-open": String(creditsOpen),
+        "data-background-icon": BACKGROUND_ICON,
       });
       setStyle(root, "position", "relative");
       setStyle(root, "minHeight", "720px");
       setStyle(root, "overflow", "hidden");
-      const t = (key, vars) => translate(language, key, vars);
+      setStyle(root, "padding", "0px");
 
-      // -- the frame: deep sky bands, then near-black silhouettes --
-      const sky = makeSection(doc, instance, "sky", { "aria-hidden": "true" });
-      setStyle(sky, "position", "absolute");
-      setStyle(sky, "left", "0");
-      setStyle(sky, "right", "0");
-      setStyle(sky, "top", "0");
-      setStyle(sky, "bottom", "0");
-      setStyle(sky, "backgroundColor", "transparent");
-      setStyle(sky, "borderStyle", "none");
-      for (const band of SKY_BANDS) skyBand(doc, sky, band);
-
-      const sun = doc.createElement("div");
-      sun.setAttribute("id", instance.id("sun"));
-      sun.setAttribute("data-sky-layer", "sunCore");
-      sun.setAttribute("data-key-light-token", TITLE_KEY_LIGHT);
-      setTokenStyle(sun, "backgroundColor", "sky.sunCore");
-      setStyle(
-        sun,
-        "backgroundImage",
-        `radial-gradient(circle, ${resolve("sky.sunCore")} 0%, ${resolve(TITLE_KEY_LIGHT)} 32%, transparent 70%)`,
-      );
-      setStyle(sun, "position", "absolute");
-      setStyle(sun, "left", "70%");
-      setStyle(sun, "top", "68%");
-      setStyle(sun, "width", "160px");
-      setStyle(sun, "height", "160px");
-      setStyle(sun, "marginLeft", "-80px");
-      setStyle(sun, "marginTop", "-80px");
-      setStyle(sun, "borderRadius", "50%");
-      sky.appendChild(sun);
-      root.appendChild(sky);
-
-      const silhouettes = makeSection(doc, instance, "silhouettes", {
-        "aria-hidden": "true",
+      // -- the rotating dusk background with the hammer watermark --
+      const background = createMenuBackground({
+        icon: BACKGROUND_ICON,
+        reduceMotion: Boolean(options.reduceMotion),
       });
-      setStyle(silhouettes, "position", "absolute");
-      setStyle(silhouettes, "left", "0");
-      setStyle(silhouettes, "right", "0");
-      setStyle(silhouettes, "top", "0");
-      setStyle(silhouettes, "bottom", "0");
-      setStyle(silhouettes, "backgroundColor", "transparent");
-      setStyle(silhouettes, "borderStyle", "none");
-      silhouettes.appendChild(buildArt(doc));
-      root.appendChild(silhouettes);
+      const backgroundEl = background.render(doc);
+      setAttrs(backgroundEl, { "data-role": "title-art" });
+      root.appendChild(backgroundEl);
 
-      // -- the wordmark and the menu --
-      const header = makeSection(doc, instance, "menu-panel");
-      setStyle(header, "position", "relative");
-      setStyle(header, "zIndex", "2");
-      setStyle(header, "backgroundColor", "transparent");
-      setStyle(header, "borderStyle", "none");
-      setStyle(header, "maxWidth", "420px");
-      setStyle(header, "paddingTop", "40px");
-      setStyle(header, "paddingLeft", "44px");
-      const heading = makeHeading(doc, instance, "heading", t("app.title"));
-      setStyle(heading, "fontSize", "56px");
-      setStyle(heading, "letterSpacing", "4px");
-      setStyle(heading, "marginBottom", "4px");
-      header.appendChild(heading);
-      const tagline = doc.createElement("p");
-      tagline.setAttribute("id", instance.id("tagline"));
-      tagline.textContent = t("title.tagline");
-      setTokenStyle(tagline, "color", "sky.sunCore");
-      header.appendChild(tagline);
+      // -- the wordmark: Rowdies 700 at 110 px (design §8.1) --
+      const heading = doc.createElement("h1");
+      heading.setAttribute("id", instance.id("heading"));
+      heading.textContent = t("app.title");
+      place(heading, 0, 60, 1280);
+      setStyle(heading, "margin", "0");
+      setStyle(heading, "textAlign", "center");
+      setStyle(heading, "fontFamily", `var(--mjolnir-font-display, "${FONT_FAMILIES.display}")`);
+      setStyle(heading, "fontWeight", String(FONT_WEIGHTS.display));
+      setStyle(heading, "fontSize", `var(${TYPE_SCALE_VARS.wordmark})`);
+      setStyle(heading, "letterSpacing", "0");
+      setStyle(heading, "color", resolve("design.sand"));
+      setStyle(heading, "textShadow", `0 6px 0 ${resolve("design.night")}`);
+      root.appendChild(heading);
 
+      buildFlanking(doc, root);
+
+      // -- the log-in panel --
+      const panel = doc.createElement("section");
+      panel.setAttribute("id", instance.id("login-panel"));
+      panel.setAttribute("data-panel", "login");
+      cutPaper(panel);
+      place(panel, 455, 230, 380, 310);
+      setStyle(panel, "position", "absolute");
+      buildField(doc, panel, {
+        id: "player-id",
+        key: "playerId",
+        label: t("title.playerId"),
+        type: "text",
+        autocomplete: "username",
+        top: 20,
+      });
+      buildField(doc, panel, {
+        id: "password",
+        key: "password",
+        label: t("title.password"),
+        type: "password",
+        autocomplete: "current-password",
+        top: 100,
+      });
+      const loginEl = loginButton.render(doc);
+      loginEl.setAttribute("data-action", "login");
+      place(loginEl, 30, 200, 320, 52);
+      panel.appendChild(loginEl);
+      const createEl = createAccountButton.render(doc);
+      createEl.setAttribute("data-action", "create-account");
+      place(createEl, 30, 258, 320, 44);
+      panel.appendChild(createEl);
+      root.appendChild(panel);
+
+      // -- the title menu, in the design's cut-paper panel --
+      const navPanel = doc.createElement("section");
+      navPanel.setAttribute("id", instance.id("nav-panel"));
+      navPanel.setAttribute("data-panel", "title-menu");
+      cutPaper(navPanel);
+      place(navPanel, 250, 552, 780, 84);
       const nav = doc.createElement("nav");
       nav.setAttribute("id", instance.id("menu"));
       nav.setAttribute("role", "menu");
       setAttrs(nav, { "aria-label": t("title.play") });
-      setStyle(nav, "display", "grid");
+      setStyle(nav, "display", "flex");
+      setStyle(nav, "flexWrap", "wrap");
+      setStyle(nav, "justifyContent", "center");
+      setStyle(nav, "alignItems", "center");
       setStyle(nav, "gap", "8px");
-      setStyle(nav, "maxWidth", "260px");
 
       const accentToken = budget.token("accent.neutral");
       for (const item of TITLE_MENU) {
@@ -292,36 +365,54 @@ export function createTitleScreen(options = {}) {
           onActivate,
           {
             action: item,
-            text: isPlay ? accentToken : "sky.sunCore",
-            background: "fill.near",
-            border: "fill.mid",
+            text: isPlay ? accentToken : "design.sand",
+            background: "design.night",
+            border: "design.ember",
           },
         );
         button.setAttribute("role", "menuitem");
         button.setAttribute("data-menu-item", item);
-        setStyle(button, "padding", "8px 14px");
-        setStyle(button, "textAlign", "left");
+        setStyle(button, "padding", "6px 12px");
+        setStyle(button, "fontFamily", `var(--mjolnir-font-display, "${FONT_FAMILIES.display}")`);
+        setStyle(button, "fontWeight", String(FONT_WEIGHTS.display));
+        setStyle(button, "fontSize", `var(${TYPE_SCALE_VARS.button})`);
         nav.appendChild(button);
       }
-      header.appendChild(nav);
-      root.appendChild(header);
+      navPanel.appendChild(nav);
+      root.appendChild(navPanel);
 
       // -- credits, opened from the menu --
       if (creditsOpen) {
-        const credits = makeSection(doc, instance, "credits", {
-          "data-credits": "true",
-        });
-        setStyle(credits, "position", "relative");
+        const credits = doc.createElement("section");
+        credits.setAttribute("id", instance.id("credits"));
+        credits.setAttribute("data-credits", "true");
+        credits.setAttribute("data-panel", "credits");
+        cutPaper(credits);
+        place(credits, 380, 170, 520, 380);
         setStyle(credits, "zIndex", "3");
-        credits.appendChild(makeHeading(doc, instance, "credits-title", t("title.credits"), "h2"));
+        const title = doc.createElement("h2");
+        title.setAttribute("id", instance.id("credits-title"));
+        title.textContent = t("title.credits");
+        setStyle(title, "margin", "0 0 8px");
+        setStyle(title, "fontFamily", `var(--mjolnir-font-display, "${FONT_FAMILIES.display}")`);
+        setStyle(title, "fontWeight", String(FONT_WEIGHTS.display));
+        setStyle(title, "fontSize", `var(${TYPE_SCALE_VARS.panelTitle})`);
+        credits.appendChild(title);
         const body = doc.createElement("p");
         body.setAttribute("id", instance.id("credits-body"));
         body.textContent = t("title.creditsBody");
-        setTokenStyle(body, "color", "sky.sunCore");
+        setTokenStyle(body, "color", "design.sand");
         credits.appendChild(body);
-        const close = makeButton(doc, instance, "credits-close", t("title.creditsClose"), () => {
-          creditsOpen = false;
-        }, { action: "credits-close" });
+        const close = makeButton(
+          doc,
+          instance,
+          "credits-close",
+          t("title.creditsClose"),
+          () => {
+            creditsOpen = false;
+          },
+          { action: "credits-close", text: "design.night", background: "design.sun", border: "design.sun" },
+        );
         credits.appendChild(close);
         root.appendChild(credits);
       }

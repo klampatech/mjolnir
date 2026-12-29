@@ -122,105 +122,52 @@ function luma(hex) {
 const mobilesByTypeId = Object.fromEntries(mobiles.map((m) => [m.typeId, m]));
 
 // ---------------------------------------------------------------- 1. title
-test("B43.1 the title screen is the thesis: deep sky, atmospheric depth, key-light horizon, shaped silhouettes with lit rims, one accent", () => {
+test("B43.1 the title screen is the 2026-12-29 design: wordmark, log-in panel, flanking silhouettes, hammer background, one accent", () => {
   const title = createTitleScreen({ language: "en" });
   const root = title.render(makeFakeDocument());
   assert.equal(root.attributes["data-thesis"], "silhouettes-under-deep-sky");
+  assert.equal(root.attributes["data-background-icon"], "hammer");
 
-  // The sky is a ramp of gradient bands (not five flat strips), each carrying
-  // its palette token and blending into the next.
-  const bands = findAllByAttr(root, "data-sky-layer", undefined).length
-    ? allNodes(root).filter((n) => n.attributes?.["data-sky-layer"] && n.attributes["data-sky-layer"] !== "sunCore")
-    : [];
-  assert.deepEqual(
-    bands.map((n) => n.attributes["data-sky-layer"]),
-    SKY_BANDS.map((band) => band.key),
-  );
-  for (const [index, band] of SKY_BANDS.entries()) {
-    const el = bands[index];
-    assert.equal(el.style.backgroundColor, resolve(band.token), `${band.key} backgroundColor token`);
-    assert.match(String(el.style.backgroundImage), /linear-gradient\(/, `${band.key} is a gradient`);
-    assert.ok(
-      String(el.style.backgroundImage).includes(resolve(band.token)),
-      `${band.key} gradient starts at its token`,
-    );
-    assert.ok(
-      String(el.style.backgroundImage).includes(resolve(band.to)),
-      `${band.key} gradient blends to the next stop`,
-    );
+  // Background: the one rotating dusk gradient with the hammer watermark.
+  const bg = allNodes(root).find((n) => n.attributes?.["data-family"] === "menuBackground");
+  assert.ok(bg, "the menu background renders");
+  assert.equal(bg.attributes["data-icon"], "hammer");
+
+  // The wordmark: Rowdies 700 at the wordmark step.
+  const h1 = allNodes(root).find((n) => n.tagName === "H1");
+  assert.ok(h1, "the wordmark renders");
+  assert.match(String(h1.style.fontFamily), /Rowdies/);
+  assert.equal(h1.style.fontWeight, "700");
+  assert.equal(h1.style.fontSize, "var(--mjolnir-type-wordmark)");
+
+  // The log-in panel: Player ID + Password + commit Log in + primary Create account.
+  const panel = findAllByAttr(root, "data-panel", "login")[0];
+  assert.ok(panel, "the log-in panel renders");
+  assert.equal(panel.attributes["data-family"], "panel");
+  assert.equal(panel.style.clipPath.startsWith("polygon("), true);
+  assert.equal(panel.style.borderTopWidth, "3px");
+  assert.equal(panel.style.borderTopColor, resolve("design.ember"));
+  assert.match(allText(panel), /Player ID/);
+  assert.match(allText(panel), /Password/);
+  const login = findAllByAttr(root, "data-action", "login")[0];
+  assert.equal(login.attributes["data-variant"], "commit");
+  assert.equal(login.style.backgroundColor, resolve("design.coral"));
+  assert.equal(login.style.color, resolve("design.sand"));
+  const create = findAllByAttr(root, "data-action", "create-account")[0];
+  assert.equal(create.attributes["data-variant"], "primary");
+  assert.equal(create.style.backgroundColor, resolve("design.sun"));
+  assert.equal(create.style.color, resolve("design.night"));
+
+  // Flanking silhouettes: a rim-coloured copy behind each black shape.
+  const flanking = allNodes(root).filter((n) => n.attributes?.["data-mobile-silhouette"]);
+  assert.equal(flanking.length, 2);
+  for (const svg of flanking) {
+    const shadow = svg.children.find((g) => g.attributes?.["data-role"] === "shadow");
+    const body = svg.children.find((g) => g.attributes?.["data-role"] === "body");
+    assert.equal(shadow.attributes.fill, resolve("design.rim"));
+    assert.equal(body.attributes.fill, resolve("design.night"));
+    assert.ok(svg.children.indexOf(shadow) < svg.children.indexOf(body));
   }
-  // The horizon carries the key light's colour (B36's rule).
-  const horizonBand = bands[bands.length - 1];
-  assert.equal(horizonBand.attributes["data-key-light-token"], TITLE_KEY_LIGHT);
-  assert.equal(horizonBand.attributes["data-key-light-color"], resolve(TITLE_KEY_LIGHT));
-  assert.ok(
-    String(horizonBand.style.backgroundImage).includes(resolve(TITLE_KEY_LIGHT)),
-    "the horizon gradient ends on the key light's colour",
-  );
-
-  // Value separation: the sky darkens with height, and the silhouette layers
-  // darken monotonically far -> mid -> near (style-bible §2).
-  assert.ok(luma(resolve("sky.zenith")) < luma(resolve("sky.horizon")));
-  const farFill = resolve("fill.far");
-  const midFill = resolve("fill.mid");
-  const nearFill = resolve("fill.near");
-  assert.ok(luma(farFill) > luma(midFill));
-  assert.ok(luma(midFill) > luma(nearFill));
-
-  // Atmospheric perspective: haze between the layers, stronger toward the
-  // back, inside the palette's 12-20% band.
-  const hazes = findAllByAttr(root, "data-haze", undefined).length
-    ? allNodes(root).filter((n) => n.attributes?.["data-haze"])
-    : [];
-  assert.deepEqual(
-    hazes.map((n) => n.attributes["data-haze"]),
-    TITLE_HAZE.map((h) => h.key),
-  );
-  const hazeAlphas = hazes.map((n) => Number(n.attributes["fill-opacity"]));
-  for (const alpha of hazeAlphas) {
-    assert.ok(alpha >= 0.12 && alpha <= 0.2, `haze alpha ${alpha} within 12..20%`);
-  }
-  assert.deepEqual(hazeAlphas, [...hazeAlphas].sort((a, b) => b - a), "haze gets weaker toward the front");
-
-  // Shaped silhouettes: far/mid/near groups carry their fill token and are
-  // made of shaped vector paths (never a flat rectangle).
-  const silhouettes = allNodes(root).filter((n) => n.attributes?.["data-silhouette"]);
-  assert.deepEqual(
-    silhouettes.map((n) => n.attributes["data-silhouette"]),
-    ["far", "mid", "near"],
-  );
-  for (const [index, token] of ["fill.far", "fill.mid", "fill.near"].entries()) {
-    assert.equal(silhouettes[index].style.backgroundColor, resolve(token));
-  }
-  for (const layer of TITLE_SILHOUETTES) {
-    const group = findByAttr(root, "data-silhouette", layer.key);
-    const shapes = allNodes(group).filter((n) => n.attributes?.["data-shape"]);
-    assert.ok(shapes.length > 0, `${layer.key} has shapes`);
-    let hasShapedRidge = false;
-    for (const shape of shapes) {
-      const d = shape.attributes.d;
-      assert.equal(shape.attributes.fill, resolve(layer.fill));
-      assert.ok(!/^M\s*0\s+0\s+H\s*1280\s+V\s*720\s+H\s*0\s+Z$/.test(d), "not a full-frame rectangle");
-      if ((d.match(/L/g) ?? []).length >= 8 && (d.match(/H|V/g) ?? []).length <= 2) {
-        hasShapedRidge = true;
-      }
-    }
-    assert.ok(hasShapedRidge, `${layer.key} has a shaped ridge (not a rectangle)`);
-    // Every layer carries a lit rim in the key light's colour (never a seat
-    // colour), and only the near layer is fully opaque near-black.
-    const rims = allNodes(group).filter((n) => n.attributes?.["data-rim"]);
-    assert.ok(rims.length > 0, `${layer.key} has a lit rim`);
-    for (const rim of rims) {
-      assert.equal(rim.attributes.stroke, resolve(TITLE_KEY_LIGHT));
-      const width = Number(rim.attributes["stroke-width"]);
-      assert.ok(width >= 1 && width <= 2, `rim width ${width} within 1..2px`);
-      assert.equal(rim.attributes.fill, "none");
-    }
-  }
-  assert.equal(findByAttr(root, "data-silhouette", "near").style.backgroundColor, nearFill);
-
-  // Clouds are haze-token shapes behind the silhouettes.
-  assert.ok(allNodes(root).filter((n) => n.attributes?.["data-cloud"]).length === TITLE_CLOUDS.length);
 
   // The accent is used ONCE (the Play control) — nothing else on a node's
   // style surface is a saturated accent token.

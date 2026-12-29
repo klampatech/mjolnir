@@ -160,27 +160,58 @@ def snapshot_hud(page):
 def title_metrics(page, screenshot_path):
     dom = page.evaluate(
         """() => {
-          const svg = document.querySelector('[data-role="title-art"]');
-          const bands = [...document.querySelectorAll('[data-sky-layer]')];
-          const silhouettes = [...document.querySelectorAll('[data-silhouette]')];
-          const rims = [...document.querySelectorAll('[data-rim]')];
           const title = document.querySelector('[data-screen="title"]');
           const r = title ? title.getBoundingClientRect() : null;
+          const bg = document.querySelector('[data-family="menuBackground"]');
+          const h1 = document.querySelector('[data-screen="title"] h1');
+          const h1s = h1 ? getComputedStyle(h1) : null;
+          const panel = document.querySelector('[data-panel="login"]');
+          const ps = panel ? getComputedStyle(panel) : null;
+          const login = document.querySelector('[data-action="login"]');
+          const create = document.querySelector('[data-action="create-account"]');
+          const silhouettes = [...document.querySelectorAll('[data-mobile-silhouette]')];
           return {
             screen: title ? title.getAttribute('data-screen') : null,
             thesis: title ? title.getAttribute('data-thesis') : null,
             rect: r ? { x: r.x, y: r.y, w: r.width, h: r.height } : null,
-            skyBands: bands.filter((b) => b.getAttribute('data-sky-layer') !== 'sunCore').length,
-            silhouettes: silhouettes.map((g) => g.getAttribute('data-silhouette')),
-            shapePaths: svg ? svg.querySelectorAll('[data-shape]').length : 0,
-            rimPaths: rims.length,
-            hazeRects: svg ? svg.querySelectorAll('[data-haze]').length : 0,
-            gradients: bands
-              .filter((b) => b.getAttribute('data-sky-layer') !== 'sunCore')
-              .map((b) => getComputedStyle(b).backgroundImage),
-            horizonKeyLight: bands
-              .filter((b) => b.getAttribute('data-sky-layer') === 'horizon')
-              .map((b) => b.getAttribute('data-key-light-color'))[0] || null,
+            backgroundIcon: title ? title.getAttribute('data-background-icon') : null,
+            backgroundFamily: bg ? bg.getAttribute('data-family') : null,
+            backgroundModeIcon: bg ? bg.getAttribute('data-icon') : null,
+            wordmark: h1 ? {
+              text: h1.textContent,
+              fontFamily: h1s.fontFamily,
+              fontSize: h1s.fontSize,
+              fontWeight: h1s.fontWeight,
+            } : null,
+            loginPanel: panel ? {
+              clipPath: ps.clipPath,
+              borderTopWidth: ps.borderTopWidth,
+              borderTopColor: ps.borderTopColor,
+              background: ps.backgroundColor,
+            } : null,
+            inputs: document.querySelectorAll('[data-panel="login"] input').length,
+            loginButton: login ? {
+              text: login.textContent,
+              variant: login.getAttribute('data-variant'),
+              fill: getComputedStyle(login).backgroundColor,
+              ink: getComputedStyle(login).color,
+            } : null,
+            createButton: create ? {
+              text: create.textContent,
+              variant: create.getAttribute('data-variant'),
+              fill: getComputedStyle(create).backgroundColor,
+              ink: getComputedStyle(create).color,
+            } : null,
+            silhouettes: silhouettes.map((svg) => {
+              const shadow = svg.querySelector('[data-role="shadow"]');
+              const body = svg.querySelector('[data-role="body"]');
+              return {
+                key: svg.getAttribute('data-mobile-silhouette'),
+                shadowFill: shadow ? shadow.getAttribute('fill') : null,
+                bodyFill: body ? body.getAttribute('fill') : null,
+                width: svg.getBoundingClientRect().width,
+              };
+            }),
           };
         }"""
     )
@@ -196,18 +227,20 @@ def title_metrics(page, screenshot_path):
 
         img = Image.open(screenshot_path).convert("RGB")
         counts = {
-            "far_fill": 0,
-            "mid_fill": 0,
-            "near_fill": 0,
-            "key_light": 0,
+            "night": 0,
+            "sand": 0,
+            "sun": 0,
+            "coral": 0,
+            "rim": 0,
             "accent_player": 0,
             "other": 0,
         }
         targets = {
-            (0x5A, 0x3A, 0x5E): "far_fill",
-            (0x33, 0x1F, 0x38): "mid_fill",
-            (0x12, 0x0C, 0x16): "near_fill",
-            (0xFF, 0xD1, 0x66): "key_light",
+            (0x1C, 0x0D, 0x10): "night",
+            (0xFF, 0xE6, 0xC4): "sand",
+            (0xF7, 0xBB, 0x3D): "sun",
+            (0xC4, 0x16, 0x1C): "coral",
+            (0xFF, 0xD5, 0x6A): "rim",
             (0xFF, 0x4D, 0x4D): "accent_player",
             (0x4D, 0xA6, 0xFF): "accent_player",
         }

@@ -158,12 +158,14 @@ export function createRoomScreen(state = {}, handlers = {}) {
   });
 
   const readyButton = createButton({
-    label: localReady ? "Ready" : "Mark ready",
+    label: "Ready",
+    variant: "commit",
     onActivate: () => toggleReady(!localReady),
   });
 
   const startButton = createButton({
     label: "Start match",
+    variant: "primary",
     disabled: !startable,
   });
 

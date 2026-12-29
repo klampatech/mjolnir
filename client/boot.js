@@ -74,6 +74,11 @@ export async function boot(options = {}) {
 
   const handlers = {
     onPlay: () => navigate(() => flow.go("loading")),
+    onLogIn: () => navigate(() => flow.go("serverSelect")),
+    onServers: () => navigate(() => flow.go("serverSelect")),
+    onCreateAccount: () => navigate(() => flow.go("serverSelect")),
+    onServerJoin: () =>
+      navigate(() => (flow.screen === "serverSelect" ? flow.go("roomList") : flow.go("roomList"))),
     onStore: () => navigate(() => flow.go("store")),
     onSettings: () => navigate(() => flow.go("settings")),
     onHelp: () => navigate(() => flow.go("help")),
@@ -88,6 +93,7 @@ export async function boot(options = {}) {
     onBack: () =>
       navigate(() => (flow.overlay ? flow.closeOverlay() : flow.go("title"))),
     onJoin: () => navigate(() => flow.go("readyRoom")),
+    onQuickJoin: () => navigate(() => flow.go("readyRoom")),
     onCreate: () => navigate(() => flow.go("readyRoom")),
     onLeave: () => navigate(() => flow.go("roomList")),
     onPlayAgain: () => navigate(() => flow.go("title")),
@@ -227,6 +233,29 @@ export async function boot(options = {}) {
           : null;
     if (!container || !id) return;
     try {
+      // B55: the out-of-match screens render the server's payload as given.
+      // Any payload field the server has sent reaches the screen; none is
+      // invented here when absent.
+      const shellState = shell.getState();
+      const serverExtras = {};
+      if (id === "serverSelect") {
+        serverExtras.servers = Array.isArray(shellState.servers) ? shellState.servers : [];
+        serverExtras.signedInAs = shellState.account?.ourName ?? displayName;
+        // Server select's Join opens the lobby (roomList), not a room.
+        serverExtras.onJoin = () => navigate(() => flow.go("roomList"));
+      }
+      if (id === "roomList") {
+        if (Array.isArray(shellState.rooms)) serverExtras.rooms = shellState.rooms;
+        if (Array.isArray(shellState.friends)) serverExtras.friends = shellState.friends;
+        if (Array.isArray(shellState.chat)) serverExtras.chat = shellState.chat;
+        if (shellState.serverName !== undefined) serverExtras.serverName = shellState.serverName;
+        if (shellState.gold !== undefined) serverExtras.gold = shellState.gold;
+      }
+      if (id === "readyRoom") {
+        if (shellState.turnTime !== undefined) serverExtras.turnTime = shellState.turnTime;
+        if (Array.isArray(shellState.items)) serverExtras.items = shellState.items;
+        if (Array.isArray(shellState.chat)) serverExtras.chat = shellState.chat;
+      }
       const screen = await instantiateScreen(id, {
         state,
         roomState: roomStateFor(shell.getState()),
@@ -235,6 +264,7 @@ export async function boot(options = {}) {
         shell,
         ...handlers,
         ...extra,
+        ...serverExtras,
       });
       const element = screen.render(doc);
       if (id === "battle" && element?.style) {
