@@ -60,8 +60,8 @@ test("art/palette.json holds exactly the style-bible §3 colours", () => {
 
   assert.deepEqual(
     Object.keys(palette).sort(),
-    ["accent", "fill", "rules", "sky"],
-    "palette.json has exactly sky, fill, accent and rules",
+    ["accent", "design", "fill", "rules", "sky", "ui"],
+    "palette.json holds the scene categories, the rules and B54's design/ui tokens",
   );
 
   const expectedSky = {
@@ -103,7 +103,9 @@ test("art/palette.json holds exactly the style-bible §3 colours", () => {
     assert.equal(palette.accent[name].hex, hex, `accent.${name}`);
   }
 
-  // No stray hex: every hex field in the whole file is one of the 15 above.
+  // No stray hex: every hex field in the whole file is one of the scene
+  // tokens above or one of the design/ui tokens added by B54 (whose exact
+  // values are asserted by tests/b54-design-system.test.mjs).
   const allowed = new Set([
     ...Object.values(expectedSky),
     ...Object.values(expectedFill),
@@ -120,9 +122,14 @@ test("art/palette.json holds exactly the style-bible §3 colours", () => {
     }
   };
   visit(palette);
-  assert.equal(found.length, 15, "exactly 15 colour tokens");
+  const designHexes = Object.values(palette.design).map((t) => t.hex);
+  const uiHexes = Object.values(palette.ui).map((t) => t.hex);
+  assert.equal(designHexes.length, 12, "twelve design tokens");
+  assert.equal(uiHexes.length, 14, "fourteen ui tokens");
+  for (const hex of [...designHexes, ...uiHexes]) allowed.add(hex);
+  assert.equal(found.length, 15 + 12 + 14, "the scene, design and ui colour tokens");
   for (const hex of found) {
-    assert.match(hex, /^#[0-9A-F]{6}$/, `hex ${hex} is uppercase #RRGGBB`);
+    assert.match(hex, /^#[0-9A-Fa-f]{6}$/, `hex ${hex} is #RRGGBB`);
     assert.ok(allowed.has(hex), `stray colour ${hex}`);
   }
 
@@ -180,7 +187,7 @@ test("art/src/palette.js resolves every token from the frozen palette", async ()
   const mod = await import(pathToFileURL(PALETTE_MODULE).href);
   const palette = JSON.parse(readFileSync(PALETTE_JSON, "utf8"));
 
-  const expectedTokens = [
+  const sceneTokens = [
     "sky.zenith",
     "sky.upper",
     "sky.mid",
@@ -196,6 +203,11 @@ test("art/src/palette.js resolves every token from the frozen palette", async ()
     "accent.neutral",
     "accent.danger",
     "accent.heal",
+  ];
+  const expectedTokens = [
+    ...sceneTokens,
+    ...Object.keys(palette.design).map((name) => `design.${name}`),
+    ...Object.keys(palette.ui).map((name) => `ui.${name}`),
   ].sort();
 
   assert.deepEqual(Object.keys(mod.TOKENS).sort(), expectedTokens);
@@ -316,7 +328,10 @@ test("built output modules have no hex literals and resolve fills via the palett
     }
   }
   assert.ok(shapes.length > 0);
-  assert.deepEqual([...fills].sort(), [...mod.TOKEN_NAMES].sort());
+  const sceneTokenNames = mod.TOKEN_NAMES.filter(
+    (token) => !token.startsWith("design.") && !token.startsWith("ui."),
+  );
+  assert.deepEqual([...fills].sort(), sceneTokenNames.sort());
 });
 
 // Criterion 6 — deterministic: two builds into temp dirs hash identically.

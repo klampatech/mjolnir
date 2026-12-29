@@ -99,6 +99,7 @@ function sampleOptions() {
   return {
     button: { label: "Fire" },
     panel: { title: "Room", body: "Waiting" },
+    menuBackground: { icon: "hammer" },
     valueBar: { kind: "hp", value: 60, max: 120 },
     tooltip: { label: "Wind", value: "+12" },
     itemSlot: { item: { ourName: "Volley", delay: 600, iconId: 1, recordIndex: 0 } },
@@ -113,6 +114,7 @@ test("the kit registry exposes the named component families and each is instanti
   const expected = [
     "button",
     "panel",
+    "menuBackground",
     "valueBar",
     "tooltip",
     "itemSlot",

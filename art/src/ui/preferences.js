@@ -36,6 +36,7 @@ export const DEFAULT_SETTINGS = deepFreeze({
   video: Object.freeze({
     parallax: true,
     particles: true,
+    reduceMotion: false,
     quality: "high",
   }),
   controls: Object.freeze(
@@ -78,6 +79,7 @@ export function normalizeSettings(raw) {
     video: {
       parallax: booleanOr(video.parallax, DEFAULT_SETTINGS.video.parallax),
       particles: booleanOr(video.particles, DEFAULT_SETTINGS.video.particles),
+      reduceMotion: booleanOr(video.reduceMotion, DEFAULT_SETTINGS.video.reduceMotion),
       quality: QUALITY_LEVELS.includes(video.quality)
         ? video.quality
         : DEFAULT_SETTINGS.video.quality,

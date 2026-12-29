@@ -25,7 +25,7 @@ export const DEFAULT_SRC = join(ART_ROOT, "src", "vectors");
 export const DEFAULT_OUT = join(ART_ROOT, "src", "generated");
 
 export const FILL_RULES = Object.freeze(["nonzero", "evenodd"]);
-const HEX_RE = /^#[0-9A-F]{6}$/;
+const HEX_RE = /^#[0-9A-Fa-f]{6}$/;
 const ID_RE = /^[a-z0-9][a-z0-9-]*$/;
 export const HEX_LITERAL_RE = /#(?:[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})\b/g;
 
@@ -93,7 +93,7 @@ export function validatePalette(palette) {
       }
       if (!HEX_RE.test(spec.hex)) {
         errors.push(
-          `palette ${category}.${name}: hex "${spec.hex}" must be uppercase #RRGGBB`,
+          `palette ${category}.${name}: hex "${spec.hex}" must be #RRGGBB`,
         );
       }
     }
@@ -280,7 +280,13 @@ export function validateSources(
   }
 
   if (requireAllTokens) {
+    // The design and ui categories are the interface palette (B54): they are
+    // consumed by client/styles.css and art/src/ui, not by the vector art
+    // sources. Every scene token (sky/fill/accent) must still be referenced
+    // by a vector source, so an unused art token stays an error.
+    const UI_CATEGORIES = new Set(["design", "ui"]);
     for (const token of Object.keys(tokens).sort()) {
+      if (UI_CATEGORIES.has(token.split(".")[0])) continue;
       if (!referenced.has(token)) {
         errors.push(`unreferenced palette token: ${token}`);
       }

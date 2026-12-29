@@ -1,36 +1,152 @@
 /* client/styles.css — the UI kit's stylesheet.
  *
- * THE UI FOLLOWS THE ORIGINAL'S SCREEN ARCHITECTURE, IN OUR OWN ART.
+ * The design of record is docs/design/2026-12-29-ui-mockups.md and the
+ * mockups under docs/design/mockups/. This is Kyle's 2026-12-29 design:
+ * warm and beachy, cut-paper panels, Rowdies for display and Figtree for
+ * body, and a warm dusk background on every menu.
  *
- * The reference (legal-stance §5) accepts UI screens and HUD layouts as
- * reference, so the panels are arranged the way the 2002 original arranged
- * them: a player list on the left, the room's contents in the middle, the
- * match setup on the right. What is NOT copied is the artwork — the
- * chunky border, the panel title bar and the pill buttons below are ours,
- * in our palette (§2: all artwork, including the UI, is ours).
+ * A colour has one home: art/palette.json. client/boot.js publishes its
+ * tokens as CSS custom properties (--mjolnir-<category>-<name>), so every
+ * value below resolves from the palette and this file carries no colour
+ * literal of its own.
  *
- * The colours come from art/palette.json: boot.js publishes its tokens as
- * CSS custom properties, so a colour has one home and this file cannot
- * drift from the art. The scene behind the UI is the silhouette style
- * (docs/style-bible.md) — the UI is the chrome around it.
+ * The type scale and the motion timings are named once here, in :root,
+ * and every rule uses the custom property from that one place.
  */
 
+/* ── the two typefaces (B54) ─────────────────────────────────────────────── */
+/* Rowdies + Figtree, woff2 subsets in client/fonts/ with their OFL
+ * licences. The client is served at the root, so they live at /fonts/. */
+
+@font-face {
+  font-family: "Figtree";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/figtree-f153aa07.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7,
+    U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+@font-face {
+  font-family: "Figtree";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/figtree-8330490a.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
+    U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Rowdies";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/rowdies-9efd7ab3.woff2") format("woff2");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169,
+    U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309,
+    U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: "Rowdies";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/rowdies-bdb358df.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7,
+    U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+@font-face {
+  font-family: "Rowdies";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/rowdies-45af367e.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
+    U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Rowdies";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/rowdies-3bb11c8c.woff2") format("woff2");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169,
+    U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309,
+    U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: "Rowdies";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/rowdies-4f67f2c4.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7,
+    U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+@font-face {
+  font-family: "Rowdies";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/rowdies-91ecb425.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6,
+    U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* ── the design tokens ───────────────────────────────────────────────────── */
+
 :root {
-  --mjolnir-font-display: "Iowan Old Style", "Palatino Linotype", Palatino,
-    "Book Antiqua", Georgia, serif;
-  --mjolnir-font-ui: ui-sans-serif, system-ui, -apple-system, "Segoe UI",
-    Roboto, Helvetica, Arial, sans-serif;
-  --mjolnir-ink-muted: rgba(255, 241, 201, 0.62);
-  --mjolnir-ink-faint: rgba(255, 241, 201, 0.34);
-  --mjolnir-gap: 16px;
+  /* Type families and the one type scale (design §4). */
+  --mjolnir-font-display: "Rowdies", sans-serif;
+  --mjolnir-font-body: "Figtree", sans-serif;
+  --mjolnir-font-ui: var(--mjolnir-font-body);
+  --mjolnir-type-wordmark: 110px;
+  --mjolnir-type-headline: 48px;
+  --mjolnir-type-panel-title: 30px;
+  --mjolnir-type-section-head: 24px;
+  --mjolnir-type-button: 20px;
+  --mjolnir-type-body: 16px;
+
+  /* Motion timings (design §6), named once and used from here. */
+  --mjolnir-motion-palm-sway: 7s;
+  --mjolnir-motion-ship-bob: 6s;
+  --mjolnir-motion-water-glint: 5s;
+  --mjolnir-motion-fireflies: 8s;
+  --mjolnir-motion-watermark-drift: 12s;
+  --mjolnir-motion-gradient-rotation: 48s;
+  --mjolnir-motion-mobile-idle-bob: 2.8s;
+  --mjolnir-motion-aim-arc: 1.6s;
+  --mjolnir-motion-satellite-hover: 4s;
+  --mjolnir-motion-satellite-beam: 4s;
+  --mjolnir-motion-ready-breathe: 3s;
+  --mjolnir-motion-hover-lift: 0.2s;
+
+  /* The cut-paper shapes — one polygon constant each (design §5.1/§5.2). */
+  --mjolnir-panel-clip: polygon(0 6px, 30% 0, 72% 5px, 100% 0,
+    calc(100% - 5px) 55%, 100% 100%, 62% calc(100% - 5px), 24% 100%,
+    0 calc(100% - 4px), 4px 45%);
+  --mjolnir-button-clip: polygon(3% 8%, 97% 0, 100% 90%, 0 100%);
+
+  /* Derived values — every colour comes from a palette custom property. */
+  --mjolnir-ink-muted: color-mix(in srgb, var(--mjolnir-design-sand) 62%, transparent);
+  --mjolnir-ink-faint: color-mix(in srgb, var(--mjolnir-design-sand) 34%, transparent);
+  --mjolnir-gap: 1rem;
   --mjolnir-gap-tight: 8px;
-  --mjolnir-radius: 12px;
-  --mjolnir-radius-pill: 999px;
-  --mjolnir-edge: 1px solid var(--mjolnir-fill-mid, #331f38);
-  --mjolnir-panel-edge: 2px solid var(--mjolnir-accent-neutral, #ffd166);
-  --mjolnir-panel-fill: rgba(18, 12, 22, 0.88);
-  --mjolnir-panel-shadow: 0 12px 34px rgba(0, 0, 0, 0.55),
-    inset 0 0 0 1px rgba(255, 241, 201, 0.1);
+  --mjolnir-radius: 0px;
+  --mjolnir-radius-pill: 0px;
+  --mjolnir-edge: 1px solid var(--mjolnir-ui-rule);
+  --mjolnir-panel-edge: 3px solid var(--mjolnir-design-ember);
+  --mjolnir-panel-fill: color-mix(in srgb, var(--mjolnir-design-night) 93%, transparent);
+  --mjolnir-panel-shadow: none;
 }
 
 *,
@@ -44,10 +160,11 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100%;
-  background: var(--mjolnir-fill-near, #120c16);
-  color: var(--mjolnir-sky-sunCore, #fff1c9);
-  font-family: var(--mjolnir-font-ui);
-  font-size: 15px;
+  background: var(--mjolnir-design-night);
+  color: var(--mjolnir-design-sand);
+  font-family: var(--mjolnir-font-body);
+  font-size: var(--mjolnir-type-body);
+  font-weight: 500;
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
 }
@@ -57,7 +174,7 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 18px;
-  padding: 20px;
+  padding: 1.25rem;
   min-height: 100vh;
 }
 
@@ -67,7 +184,7 @@ body {
   height: auto;
   border: var(--mjolnir-edge);
   border-radius: var(--mjolnir-radius);
-  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 18px 60px color-mix(in srgb, var(--mjolnir-design-night) 55%, transparent);
   touch-action: none;
 }
 
@@ -88,7 +205,7 @@ main[data-screen] {
   flex-direction: column;
   align-items: center;
   gap: var(--mjolnir-gap);
-  padding: 22px 24px 26px;
+  padding: 1.375rem 1.5rem 1.625rem;
   position: relative;
   z-index: 2;
 }
@@ -109,49 +226,62 @@ main[data-screen="title"] > section {
   z-index: 2;
 }
 
-/* The wordmark. */
+/* The wordmark — Rowdies 700 at 110 px (design §8.1). */
 main[data-screen] h1 {
   margin: 0;
   font-family: var(--mjolnir-font-display);
-  font-size: clamp(34px, 5.5vw, 62px);
-  font-weight: 500;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  font-size: var(--mjolnir-type-wordmark);
+  font-weight: 700;
+  letter-spacing: 0;
   text-align: center;
-  color: var(--mjolnir-sky-sunCore, #fff1c9);
-  text-shadow: 0 3px 30px rgba(255, 194, 75, 0.24);
+  color: var(--mjolnir-design-sand);
+  text-shadow: 0 6px 0 var(--mjolnir-design-night);
 }
 
 main[data-screen="title"] h1 {
-  font-size: clamp(46px, 9vw, 104px);
-  letter-spacing: 0.24em;
+  font-size: var(--mjolnir-type-wordmark);
+  letter-spacing: 0;
 }
 
-main[data-screen] h2,
+main[data-screen] h2 {
+  margin: 0 0 var(--mjolnir-gap-tight);
+  font-family: var(--mjolnir-font-display);
+  font-size: var(--mjolnir-type-panel-title);
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--mjolnir-design-sand);
+}
+
 main[data-screen] h3,
 main[data-screen] h4 {
   margin: 0 0 var(--mjolnir-gap-tight);
-  font-size: 11px;
+  font-family: var(--mjolnir-font-display);
+  font-size: var(--mjolnir-type-section-head);
   font-weight: 700;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--mjolnir-ink-muted);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--mjolnir-design-sand);
 }
 
-/* ── the panel ────────────────────────────────────────────────────────────
+/* ── the panel: a cut-paper shape (design §5.1) ────────────────────────────
  *
- * A bordered panel with a title bar across the top, the way the original
- * labelled its panels. The title text comes from the block's data-title.
+ * Every panel is the same torn-paper rectangle: night at 93 %, a 3 px ember
+ * rule along the top, and the ONE torn polygon (--mjolnir-panel-clip).
  */
 
 [data-feature],
 [data-family="panel"] {
   position: relative;
-  border: var(--mjolnir-panel-edge);
+  box-sizing: border-box;
+  border: 0;
+  border-top: var(--mjolnir-panel-edge);
   border-radius: var(--mjolnir-radius);
   background: var(--mjolnir-panel-fill);
+  color: var(--mjolnir-design-sand);
+  clip-path: var(--mjolnir-panel-clip);
   box-shadow: var(--mjolnir-panel-shadow);
-  padding: 30px 14px 14px;
+  padding: 12px 18px;
 }
 
 [data-feature]::before,
@@ -161,14 +291,15 @@ main[data-screen] h4 {
   top: 0;
   left: 0;
   right: 0;
-  padding: 6px 14px;
-  border-radius: 10px 10px 0 0;
-  background: var(--mjolnir-accent-neutral, #ffd166);
-  color: var(--mjolnir-fill-near, #120c16);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
+  padding: 6px 18px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--mjolnir-design-ember);
+  font-family: var(--mjolnir-font-display);
+  font-size: var(--mjolnir-type-section-head);
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 /* ── the room screen ───────────────────────────────────────────────────────
@@ -260,27 +391,28 @@ ul[data-family="rosterList"] > li {
   align-items: center;
   gap: 12px;
   padding: 9px 12px;
-  border: 1px solid rgba(255, 241, 201, 0.12);
-  border-radius: 8px;
-  background: rgba(51, 31, 56, 0.34);
-  font-size: 13px;
-  letter-spacing: 0.04em;
+  border: 1px solid var(--mjolnir-ui-rule);
+  border-radius: 0;
+  background: color-mix(in srgb, var(--mjolnir-ui-hover) 34%, transparent);
+  font-size: var(--mjolnir-type-body);
+  letter-spacing: 0;
 }
 
 ul[data-family="rosterList"] > li > [id$="-name"] {
   flex: 1 1 auto;
-  color: var(--mjolnir-sky-sunCore, #fff1c9);
-  font-weight: 600;
+  color: var(--mjolnir-design-sand);
+  font-weight: 700;
 }
 
 ul[data-family="rosterList"] > li > [id$="-team"] {
   flex: 0 0 auto;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  font-family: var(--mjolnir-font-display);
+  font-size: var(--mjolnir-type-body);
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
   padding: 3px 9px;
-  border-radius: var(--mjolnir-radius-pill);
+  border-radius: 0;
   border: 1px solid currentColor;
 }
 
@@ -288,23 +420,23 @@ ul[data-family="rosterList"] > li > [id$="-ready"] {
   flex: 0 0 auto;
   min-width: 74px;
   text-align: right;
-  font-size: 10px;
+  font-size: var(--mjolnir-type-body);
   font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--mjolnir-ink-muted);
 }
 
 ul[data-family="rosterList"] > li[data-team="cinder"] > [id$="-team"] {
-  color: var(--mjolnir-accent-playerA, #ff4d4d);
+  color: var(--mjolnir-design-teamRed);
 }
 
 ul[data-family="rosterList"] > li[data-team="tide"] > [id$="-team"] {
-  color: var(--mjolnir-accent-playerB, #4da6ff);
+  color: var(--mjolnir-design-teamViolet);
 }
 
 ul[data-family="rosterList"] > li[data-ready="true"] > [id$="-ready"] {
-  color: var(--mjolnir-accent-heal, #7ce38b);
+  color: var(--mjolnir-design-sun);
 }
 
 /* ── the teams block ─────────────────────────────────────────────────────── */
@@ -322,26 +454,27 @@ ul[data-family="rosterList"] > li[data-ready="true"] > [id$="-ready"] {
 }
 
 [data-feature="teams"] [id$="-label"] {
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
+  font-family: var(--mjolnir-font-display);
+  font-size: var(--mjolnir-type-body);
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 [data-feature="teams"] [id$="-cinder-label"] {
-  color: var(--mjolnir-accent-playerA, #ff4d4d);
+  color: var(--mjolnir-design-teamRed);
 }
 
 [data-feature="teams"] [id$="-tide-label"] {
-  color: var(--mjolnir-accent-playerB, #4da6ff);
+  color: var(--mjolnir-design-teamViolet);
 }
 
 [data-feature="teams"] span:not([id$="-label"]) {
-  font-size: 13px;
+  font-size: var(--mjolnir-type-body);
   color: var(--mjolnir-ink-muted);
 }
 
-/* ── the buttons: pills, like the original's ────────────────────────────── */
+/* ── the buttons: three cut-paper kinds (design §5.2) ───────────────────── */
 
 button {
   appearance: none;
@@ -349,37 +482,36 @@ button {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 30px;
-  padding: 6px 14px;
-  border: 2px solid var(--mjolnir-accent-neutral, #ffd166);
-  border-radius: var(--mjolnir-radius-pill);
-  background: rgba(18, 12, 22, 0.78);
-  color: var(--mjolnir-accent-neutral, #ffd166);
-  font-family: var(--mjolnir-font-ui);
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  min-height: 1.875rem;
+  padding: 14px 26px;
+  border: 0;
+  border-radius: 0;
+  background: var(--mjolnir-design-night);
+  color: var(--mjolnir-design-sand);
+  font-family: var(--mjolnir-font-display);
+  font-size: var(--mjolnir-type-button);
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
   cursor: pointer;
-  box-shadow: inset 0 1px 0 rgba(255, 241, 201, 0.16), 0 3px 0 rgba(0, 0, 0, 0.5);
+  clip-path: var(--mjolnir-button-clip);
+  box-shadow: none;
   transition:
-    background-color 140ms ease,
-    color 140ms ease,
-    transform 140ms ease;
+    translate var(--mjolnir-motion-hover-lift) ease,
+    filter var(--mjolnir-motion-hover-lift) ease;
 }
 
 button:hover:not(:disabled) {
-  background: var(--mjolnir-accent-neutral, #ffd166);
-  color: var(--mjolnir-fill-near, #120c16);
+  translate: 0 -3px;
+  filter: brightness(1.12);
 }
 
 button:active:not(:disabled) {
-  transform: translateY(2px);
-  box-shadow: inset 0 1px 0 rgba(255, 241, 201, 0.16), 0 1px 0 rgba(0, 0, 0, 0.5);
+  translate: 0 0;
 }
 
 button:focus-visible {
-  outline: 2px solid var(--mjolnir-sky-horizon, #ffc24b);
+  outline: 2px solid var(--mjolnir-design-sun);
   outline-offset: 3px;
 }
 
@@ -389,12 +521,53 @@ button:disabled {
 }
 
 button[data-variant="primary"] {
-  background: var(--mjolnir-accent-neutral, #ffd166);
-  color: var(--mjolnir-fill-near, #120c16);
+  background: var(--mjolnir-design-sun);
+  color: var(--mjolnir-design-night);
 }
 
-button[data-variant="primary"]:hover:not(:disabled) {
-  background: var(--mjolnir-sky-horizon, #ffc24b);
+button[data-variant="commit"] {
+  background: var(--mjolnir-design-coral);
+  color: var(--mjolnir-design-sand);
+}
+
+button[data-variant="secondary"] {
+  background: var(--mjolnir-design-night);
+  color: var(--mjolnir-design-sand);
+}
+
+/* ── the menu background: one system (design §5.6) ───────────────────────── */
+
+[data-family="menuBackground"] {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+[data-family="menuBackground"] .mjolnir-menu-gradient {
+  position: absolute;
+  left: -120px;
+  top: -400px;
+  width: 1520px;
+  height: 1520px;
+  background-image: linear-gradient(
+    160deg,
+    var(--mjolnir-design-dusk) 20%,
+    var(--mjolnir-design-plum) 52%,
+    var(--mjolnir-design-clay) 80%
+  );
+  animation: mjolnir-gradient-spin var(--mjolnir-motion-gradient-rotation) linear infinite;
+}
+
+[data-family="menuBackground"] .mjolnir-menu-pattern {
+  position: absolute;
+  inset: 0;
+  background-repeat: repeat;
+  animation: mjolnir-watermark-drift var(--mjolnir-motion-watermark-drift) linear infinite;
+}
+
+[data-family="menuBackground"] .is-still {
+  animation: none;
 }
 
 /* ── the title screen's menu ─────────────────────────────────────────────── */
@@ -405,18 +578,20 @@ main[data-screen="title"] [id$="-menu-panel"] {
   align-items: center;
   gap: 2px;
   padding: 26px 22px 22px;
-  border: var(--mjolnir-panel-edge);
-  border-radius: var(--mjolnir-radius);
+  border: 0;
+  border-top: var(--mjolnir-panel-edge);
+  border-radius: 0;
   background: var(--mjolnir-panel-fill);
-  box-shadow: var(--mjolnir-panel-shadow);
+  clip-path: var(--mjolnir-panel-clip);
+  box-shadow: none;
 }
 
 main[data-screen="title"] [id$="-tagline"] {
   margin: 0 0 4px;
-  font-family: var(--mjolnir-font-display);
-  font-size: 15px;
+  font-family: var(--mjolnir-font-body);
+  font-size: var(--mjolnir-type-body);
   font-style: italic;
-  letter-spacing: 0.06em;
+  letter-spacing: 0;
   color: var(--mjolnir-ink-muted);
 }
 
@@ -450,36 +625,183 @@ main[data-screen="battle"] > div {
   justify-content: center;
   width: 36px;
   height: 36px;
-  border: 2px solid var(--mjolnir-accent-neutral, #ffd166);
-  border-radius: 8px;
-  background: rgba(18, 12, 22, 0.78);
+  border: 1px solid var(--mjolnir-ui-rule);
+  border-radius: 0;
+  background: var(--mjolnir-design-night);
+  clip-path: var(--mjolnir-button-clip);
 }
 
 [data-family="valueBar"] {
   position: relative;
   height: 8px;
-  border-radius: var(--mjolnir-radius-pill);
-  background: rgba(51, 31, 56, 0.95);
-  border: 1px solid rgba(255, 241, 201, 0.14);
+  border-radius: 0;
+  background: var(--mjolnir-design-night);
+  border: 1px solid var(--mjolnir-ui-rule);
   overflow: hidden;
 }
 
 [data-family="tooltip"] {
   padding: 7px 11px;
-  border: var(--mjolnir-panel-edge);
-  border-radius: 8px;
-  background: rgba(18, 12, 22, 0.96);
-  font-size: 12px;
+  border: 1px solid var(--mjolnir-ui-rule);
+  border-radius: 0;
+  background: var(--mjolnir-design-night);
+  font-size: var(--mjolnir-type-body);
   color: var(--mjolnir-ink-muted);
 }
 
-/* ── the narrow and reduced-motion cases ────────────────────────────────── */
+/* ── the design's ambient motion (design §6) ─────────────────────────────── */
 
-@media (prefers-reduced-motion: reduce) {
-  button {
-    transition: none;
+@keyframes mjolnir-sway {
+  from {
+    transform: rotate(-1deg);
+  }
+  to {
+    transform: rotate(1.2deg);
   }
 }
+@keyframes mjolnir-bob {
+  from {
+    translate: 0 -2px;
+  }
+  to {
+    translate: 0 3px;
+  }
+}
+@keyframes mjolnir-drift {
+  from {
+    translate: -14px 0;
+    opacity: 0.5;
+  }
+  to {
+    translate: 14px 0;
+    opacity: 1;
+  }
+}
+@keyframes mjolnir-flow {
+  to {
+    stroke-dashoffset: -18;
+  }
+}
+@keyframes mjolnir-breathe {
+  50% {
+    scale: 1.025;
+  }
+}
+@keyframes mjolnir-fly {
+  0%,
+  100% {
+    translate: 0 0;
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.9;
+  }
+  60% {
+    translate: 18px -34px;
+    opacity: 0.6;
+  }
+}
+@keyframes mjolnir-gradient-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes mjolnir-watermark-drift {
+  to {
+    background-position: 160px -160px;
+  }
+}
+@keyframes mjolnir-satellite-hover {
+  from {
+    translate: 0 -2px;
+  }
+  to {
+    translate: 0 3px;
+  }
+}
+@keyframes mjolnir-satellite-beam {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.palm {
+  transform-origin: 100px 620px;
+  animation: mjolnir-sway var(--mjolnir-motion-palm-sway) ease-in-out infinite alternate;
+}
+.ship {
+  animation: mjolnir-bob var(--mjolnir-motion-ship-bob) ease-in-out infinite alternate;
+}
+.glint {
+  animation: mjolnir-drift var(--mjolnir-motion-water-glint) ease-in-out infinite alternate;
+}
+.fly {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--mjolnir-design-rim);
+  animation: mjolnir-fly var(--mjolnir-motion-fireflies) ease-in-out infinite;
+}
+.stream {
+  animation: mjolnir-watermark-drift var(--mjolnir-motion-watermark-drift) linear infinite;
+}
+.spin {
+  animation: mjolnir-gradient-spin var(--mjolnir-motion-gradient-rotation) linear infinite;
+}
+.idle {
+  animation: mjolnir-bob var(--mjolnir-motion-mobile-idle-bob) ease-in-out infinite alternate;
+}
+.hover {
+  animation: mjolnir-satellite-hover var(--mjolnir-motion-satellite-hover) ease-in-out infinite alternate;
+}
+.mjolnir-satellite-beam {
+  animation: mjolnir-satellite-beam var(--mjolnir-motion-satellite-beam) ease-in-out infinite alternate;
+}
+.arc {
+  animation: mjolnir-flow var(--mjolnir-motion-aim-arc) linear infinite;
+}
+.breathe {
+  animation: mjolnir-breathe var(--mjolnir-motion-ready-breathe) ease-in-out infinite;
+}
+
+/* ── reduced motion stops every loop ─────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .fly {
+    display: none;
+  }
+}
+
+[data-reduce-motion="true"],
+[data-reduce-motion="true"] *,
+[data-reduce-motion="true"] *::before,
+[data-reduce-motion="true"] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+[data-reduce-motion="true"] .fly {
+  display: none;
+}
+
+html[data-reduce-motion="true"] *,
+html[data-reduce-motion="true"] *::before,
+html[data-reduce-motion="true"] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* ── the narrow case ─────────────────────────────────────────────────────── */
 
 @media (max-width: 980px) {
   [data-family="roomScreen"] {
@@ -493,7 +815,7 @@ main[data-screen="battle"] > div {
     padding: 10px;
   }
   main[data-screen] {
-    padding: 16px 12px 20px;
+    padding: 1rem 0.75rem 1.25rem;
   }
   main[data-screen="title"] nav button {
     min-width: 0;
