@@ -36,6 +36,7 @@ export const BOOT_SCREEN = "title";
 export const SCREEN_REGISTRY = Object.freeze([
   Object.freeze({ id: "title", kind: "screen", titleKey: "title.play" }),
   Object.freeze({ id: "loading", kind: "screen", titleKey: "loading.title" }),
+  Object.freeze({ id: "serverSelect", kind: "screen", titleKey: "serverSelect.title" }),
   Object.freeze({ id: "roomList", kind: "screen", titleKey: "roomList.title" }),
   Object.freeze({ id: "readyRoom", kind: "screen", titleKey: "readyRoom.title" }),
   Object.freeze({ id: "battle", kind: "screen", titleKey: "battle.title" }),
@@ -58,8 +59,9 @@ export const OVERLAY_IDS = Object.freeze(
 // node has a way out (a screen can be left; an overlay can be closed or
 // dismissed back to the screen underneath).
 export const FLOW_TRANSITIONS = Object.freeze({
-  title: Object.freeze(["loading", "settings", "help", "store"]),
-  loading: Object.freeze(["roomList", "title"]),
+  title: Object.freeze(["loading", "serverSelect", "settings", "help", "store"]),
+  serverSelect: Object.freeze(["roomList", "title"]),
+  loading: Object.freeze(["roomList", "serverSelect", "title"]),
   roomList: Object.freeze(["readyRoom", "title"]),
   readyRoom: Object.freeze(["battle", "roomList"]),
   battle: Object.freeze([

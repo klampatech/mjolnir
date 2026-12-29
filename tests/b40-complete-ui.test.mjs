@@ -72,6 +72,7 @@ const UI_DIR = join(ROOT, "client", "ui");
 const ALL_SCREEN_IDS = [
   "title",
   "loading",
+  "serverSelect",
   "roomList",
   "readyRoom",
   "battle",
@@ -168,7 +169,7 @@ function renderDefault(id) {
 }
 
 // ---------------------------------------------------- 1. every screen exists
-test("B40.1 the registry lists all thirteen screens and each owns exactly one DOM id namespace", async () => {
+test("B40.1 the registry lists all fourteen screens and each owns exactly one DOM id namespace", async () => {
   assert.deepEqual([...SCREEN_IDS], ALL_SCREEN_IDS);
   assert.deepEqual(
     SCREEN_REGISTRY.map((entry) => entry.id),
@@ -322,7 +323,7 @@ test("B40.2 the flow is a state machine with no dead ends: every screen reachabl
 });
 
 // ------------------------------------------------------------- 3. title screen
-test("B40.3 boot lands on the title screen with the whole menu and the art thesis in one frame", async () => {
+test("B40.3 boot lands on the title screen: the 2026-12-29 log-in design plus the whole menu", async () => {
   const flow = createScreenFlow();
   assert.equal(flow.screen, "title", "boot lands on the title screen");
 
@@ -330,7 +331,82 @@ test("B40.3 boot lands on the title screen with the whole menu and the art thesi
   const doc = makeFakeDocument();
   const root = title.render(doc);
   assert.equal(root.attributes["data-thesis"], "silhouettes-under-deep-sky");
+  assert.equal(root.attributes["data-background-icon"], "hammer");
 
+  // The background is the one menu-background system, with the hammer icon.
+  const background = allNodes(root).find((n) => n.attributes?.["data-family"] === "menuBackground");
+  assert.ok(background, "the title sits on the menu background");
+  assert.equal(background.attributes["data-icon"], "hammer");
+
+  // The wordmark: Rowdies 700 at the 110 px type-scale step.
+  const heading = findById(root, `${title.namespace}-heading`);
+  assert.equal(heading.textContent, "Mjolnir");
+  assert.match(String(heading.style.fontFamily), /Rowdies/);
+  assert.equal(heading.style.fontWeight, "700");
+  assert.equal(heading.style.fontSize, "var(--mjolnir-type-wordmark)");
+
+  // The log-in panel: Player ID, Password, commit Log in, primary Create account.
+  const panel = findAllByAttr(root, "data-panel", "login")[0];
+  assert.ok(panel, "the log-in panel renders");
+  const loginText = allText(panel);
+  assert.match(loginText, /Player ID/);
+  assert.match(loginText, /Password/);
+  assert.ok(findById(root, `${title.namespace}-player-id-input`), "Player ID input");
+  assert.ok(findById(root, `${title.namespace}-password-input`), "Password input");
+  const loginButton = findAllByAttr(root, "data-action", "login")[0];
+  const createButton = findAllByAttr(root, "data-action", "create-account")[0];
+  assert.ok(loginButton && loginButton.textContent === "Log in");
+  assert.equal(loginButton.attributes["data-variant"], "commit");
+  assert.equal(loginButton.style.backgroundColor, resolve("design.coral"));
+  assert.equal(loginButton.style.color, resolve("design.sand"));
+  assert.ok(createButton && createButton.textContent === "Create account");
+  assert.equal(createButton.attributes["data-variant"], "primary");
+  assert.equal(createButton.style.backgroundColor, resolve("design.sun"));
+  assert.equal(createButton.style.color, resolve("design.night"));
+
+  // Two flanking silhouettes, each with the rim copy behind the black shape.
+  const flanking = allNodes(root).filter((n) => n.attributes?.["data-mobile-silhouette"]);
+  assert.deepEqual(flanking.map((n) => n.attributes["data-mobile-silhouette"]), ["left", "right"]);
+  for (const svg of flanking) {
+    const shadow = svg.children.find((g) => g.attributes?.["data-role"] === "shadow");
+    const body = svg.children.find((g) => g.attributes?.["data-role"] === "body");
+    assert.ok(shadow && body, "the rim copy and the black shape both render");
+    assert.equal(shadow.attributes.fill, resolve("design.rim"));
+    assert.equal(body.attributes.fill, resolve("design.night"));
+    assert.equal(svg.children.indexOf(shadow) < svg.children.indexOf(body), true);
+  }
+
+  // Enter submits when both fields are filled; an empty field renders an
+  // error UNDER that field.
+  const submitted = [];
+  const form = createTitleScreen({
+    language: "en",
+    onLogIn: (payload) => submitted.push(payload),
+  });
+  const formDoc = makeFakeDocument();
+  const formRoot = form.render(formDoc);
+  const playerInput = findById(formRoot, `${form.namespace}-player-id-input`);
+  const passInput = findById(formRoot, `${form.namespace}-password-input`);
+  const playerError = findById(formRoot, `${formRoot.attributes["data-namespace"]}-player-id-error`);
+  const passError = findById(formRoot, `${formRoot.attributes["data-namespace"]}-password-error`);
+  assert.ok(playerError && passError, "both error nodes exist under the fields");
+  assert.equal(playerError.attributes["data-error-for"], "playerId");
+  assert.equal(passError.attributes["data-error-for"], "password");
+  // The error node is the field input's next sibling (under the field).
+  const playerField = findById(formRoot, `${form.namespace}-player-id-field`);
+  const inputIndex = playerField.children.indexOf(playerInput);
+  assert.ok(inputIndex >= 0 && playerField.children[inputIndex + 1] === playerError);
+  fire(playerInput, "keydown", { key: "Enter", preventDefault() {} });
+  assert.match(playerError.textContent, /player ID/i, "empty Player ID shows an error under it");
+  assert.equal(submitted.length, 0);
+  playerInput.value = "Kiko";
+  passInput.value = "secret";
+  fire(passInput, "keydown", { key: "Enter", preventDefault() {} });
+  assert.equal(playerError.textContent, "");
+  assert.equal(passError.textContent, "");
+  assert.deepEqual(submitted, [{ playerId: "Kiko", password: "secret" }]);
+
+  // The menu: every item rendered, keyboard reachable and wired.
   const menu = findAllByAttr(root, "data-menu-item", "play")[0];
   assert.ok(menu, "a play menu item exists");
   for (const item of ["play", "settings", "help", "credits", "exit"]) {
@@ -347,26 +423,7 @@ test("B40.3 boot lands on the title screen with the whole menu and the art thesi
     );
   }
 
-  // The thesis in one frame: sky-ramp tokens + near-black silhouette fills,
-  // and the accent used once (exactly one accent-coloured style property).
-  const skyTokens = ["sky.zenith", "sky.upper", "sky.mid", "sky.lower", "sky.horizon"];
-  const usedSky = new Set(
-    allNodes(root)
-      .map((n) => n.style?.backgroundColor)
-      .filter(Boolean),
-  );
-  for (const token of skyTokens) {
-    assert.ok(usedSky.has(resolve(token)), `title uses ${token}`);
-  }
-  const silhouetteTokens = ["fill.far", "fill.mid", "fill.near"];
-  const silhouettes = allNodes(root).filter((n) => n.attributes?.["data-silhouette"]);
-  assert.deepEqual(
-    silhouettes.map((n) => n.attributes["data-silhouette"]),
-    ["far", "mid", "near"],
-  );
-  for (const [index, token] of silhouetteTokens.entries()) {
-    assert.equal(silhouettes[index].style.backgroundColor, resolve(token));
-  }
+  // The accent is used once (the Play control).
   const accentProps = [];
   for (const node of allNodes(root)) {
     for (const [prop, value] of Object.entries(node.style ?? {})) {

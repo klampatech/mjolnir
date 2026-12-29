@@ -178,26 +178,45 @@ test("B43: a human can take a turn in headless Chromium (title, HUD on the frame
       assert.fail(`probe did not print JSON:\n${probe.stdout}\n${probe.stderr}`);
     }
 
-    await t.test("B43.1 the title screen is mounted as a real rendered composition (shaped silhouettes, deep sky, key-light rim; MANUAL visual) — screenshot evidence", () => {
+    await t.test("B43.1 the title screen is mounted as a real rendered composition (2026-12-29 log-in design) — screenshot evidence", () => {
       const dom = report.title.dom;
       assert.equal(dom.screen, "title");
       assert.equal(dom.thesis, "silhouettes-under-deep-sky");
-      assert.equal(dom.skyBands, 5);
-      assert.equal(dom.silhouettes.join(","), "far,mid,near");
-      assert.ok(dom.shapePaths >= 6, "shaped silhouette paths rendered");
-      assert.ok(dom.rimPaths >= 3, "lit rim paths rendered");
-      assert.equal(dom.hazeRects, 3, "atmospheric haze between the layers");
-      assert.equal(dom.horizonKeyLight, "#FFD166", "the horizon carries the key light's colour");
-      for (const gradient of dom.gradients) {
-        assert.match(gradient, /linear-gradient/, "sky bands are gradients, not flat strips");
+      assert.equal(dom.backgroundIcon, "hammer");
+      assert.equal(dom.backgroundFamily, "menuBackground");
+      assert.equal(dom.backgroundModeIcon, "hammer");
+      assert.ok(dom.wordmark, "the wordmark rendered");
+      assert.equal(dom.wordmark.text, "Mjolnir");
+      assert.match(dom.wordmark.fontFamily, /Rowdies/);
+      assert.equal(dom.wordmark.fontSize, "110px");
+      assert.equal(dom.wordmark.fontWeight, "700");
+      assert.ok(dom.loginPanel, "the log-in panel rendered");
+      assert.match(dom.loginPanel.clipPath, /polygon/);
+      assert.equal(dom.loginPanel.borderTopWidth, "3px");
+      assert.equal(dom.loginPanel.borderTopColor, "rgb(238, 122, 42)");
+      assert.equal(dom.inputs, 2);
+      assert.equal(dom.loginButton.text, "Log in");
+      assert.equal(dom.loginButton.variant, "commit");
+      assert.equal(dom.loginButton.fill, "rgb(196, 22, 28)");
+      assert.equal(dom.loginButton.ink, "rgb(255, 230, 196)");
+      assert.equal(dom.createButton.text, "Create account");
+      assert.equal(dom.createButton.variant, "primary");
+      assert.equal(dom.createButton.fill, "rgb(247, 187, 61)");
+      assert.equal(dom.createButton.ink, "rgb(28, 13, 16)");
+      assert.deepEqual(dom.silhouettes.map((s) => s.key), ["left", "right"]);
+      for (const silhouette of dom.silhouettes) {
+        assert.equal(silhouette.shadowFill, "#ffd56a");
+        assert.equal(silhouette.bodyFill, "#1c0d10");
+        assert.ok(silhouette.width > 100, "the silhouette renders at size");
       }
       assert.ok(report.title.screenshot_bytes > 10000, "the title screenshot rendered");
       const px = report.title.pixels;
       assert.ok(px, "screenshot pixels were analysed");
-      assert.ok(px.far_fill > 500, `far silhouette pixels present (${px.far_fill})`);
-      assert.ok(px.mid_fill > 500, `mid silhouette pixels present (${px.mid_fill})`);
-      assert.ok(px.near_fill > 5000, `near-black silhouette pixels present (${px.near_fill})`);
-      assert.ok(px.key_light > 0, `key-light rim pixels present (${px.key_light})`);
+      assert.ok(px.night > 500, `silhouette/ink pixels present (${px.night})`);
+      assert.ok(px.sand > 100, `sand text pixels present (${px.sand})`);
+      assert.ok(px.sun > 500, `primary-action pixels present (${px.sun})`);
+      assert.ok(px.coral > 500, `commit-action pixels present (${px.coral})`);
+      assert.ok(px.rim > 100, `rim-copy pixels present (${px.rim})`);
       assert.equal(px.accent_player, 0, "no player seat colour in the title frame");
     });
 

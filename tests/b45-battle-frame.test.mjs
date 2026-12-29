@@ -402,9 +402,12 @@ test("B45.6 one art direction: canvas2d reuses art/src/title-art.js and does not
   assert.ok(src.includes("TITLE_SILHOUETTES"));
   assert.ok(!/const\s+SKY_BANDS\s*=/.test(src), "do not fork SKY_BANDS");
   assert.ok(!/const\s+TITLE_HAZE\s*=/.test(src), "do not fork TITLE_HAZE");
+  // B55: the title screen was reskinned to the 2026-12-29 design (the
+  // battle frame and the renderer still share title-art.js as the scene's
+  // one art direction); the title no longer uses the old title composition.
   const titleSource = readSource("client/ui/title.js");
-  assert.match(titleSource, /from\s+["']\.\.\/\.\.\/art\/src\/title-art\.js["']/);
-  // Both consumers resolve the same tokens through the same module object.
+  assert.match(titleSource, /createMenuBackground/);
+  assert.ok(!/const\s+SKY_BANDS\s*=/.test(titleSource), "title does not fork SKY_BANDS");
   const frame = buildFrame(fixture());
   assert.equal(frame.skyBands, SKY_BANDS);
   assert.equal(frame.keyLightToken, TITLE_KEY_LIGHT);
