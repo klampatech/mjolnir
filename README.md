@@ -27,8 +27,9 @@ Open a URL and play. No install, no launcher, no download.
 | Engine | **built** — server, room, protocol, turn loop, ballistics, terrain, rendering, UI, audio |
 | Rules implementation | **built** — 90 spec rows, 260 gate assertions |
 | Art & UI | **built** — 16 mobile silhouettes, 12 item icons, the UI kit, the HUD, the aim widget, the room and account screens |
-| **Playable in a browser** | **yes** — a human aims, fires and the server resolves the shot (`B43`), the navigation bar is 1:1 (`B47`), and the match declares a winner (`B51`) |
+| **Playable in a browser** | **partly** — a human aims, fires and the server resolves the shot (`B43`), the navigation bar is 1:1 (`B47`) and the match declares a winner (`B51`), **but the battlefield is a flat line, the turn hangs on timeout, and there is no movement, weather or teams** (`B68`–`B78`) |
 | **The new UI design** | **done** — `B54`–`B58`: the design system, the menus, the shop/results/settings, the battle HUD and the battle scene |
+| **The definition of done** | **the playtest, not the scorecard** — the bar fires only when the conformance matrix has zero violations, the browser playtest has zero false propositions, both are computed against the deployed build, and every gameplay bead (`B68`–`B78`) is closed |
 | **Fidelity to the original** | **in progress** — the client is runnable (`B37`), the decompilation is being mined (`B38`), the original server binary is being sought (`B39`) |
 
 ## Where things are
