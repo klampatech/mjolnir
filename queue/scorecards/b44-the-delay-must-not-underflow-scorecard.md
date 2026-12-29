@@ -1,7 +1,8 @@
 # B44 scorecard — the delay must not underflow
 
 **Bead:** `queue/b44-the-delay-must-not-underflow.md`
-**Lane:** logic
+bead: B44
+**Lane:** logic · **Status:** closed
 
 Every row must be PASS, or FAIL with the reason. A ticked row is a claim
 to verify, not proof.
