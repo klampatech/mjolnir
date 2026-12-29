@@ -19,8 +19,8 @@ to verify, not proof. A row that names a tool is checked WITH that tool.
 
 **The gap being closed:** nothing goes to Kyle until a written matrix of every scenario is green in three real browsers, with the screenshots examined and said yes.
 
-**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/000
-**Merge sha:** `PENDING`
+**PR:** ☑ merged — https://github.com/klampatech/mjolnir/pull/170
+**Merge sha:** `3846860213a92a5525aec191cef64255cc931455`
 **Verdict:** ☑ merged with a merge commit — all 7 criteria PASS; B50 closed. All 31/31 matrix rows are green in Chromium, WebKit and Firefox, the four evidence screenshots were re-captured and said YES, and the hand-over bar fires.
 
 ## Decisions taken
