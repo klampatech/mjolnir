@@ -26,11 +26,11 @@ import { MAPS } from "../shared/terrain.js";
 import LEVEL_THEMES from "../art/pack/roster-2026-12-29/level-themes.json" with { type: "json" };
 import { BY_TYPE_ID } from "../art/src/mobiles/index.js";
 import { TOKENS, resolve } from "../art/src/palette.js";
-import {
-  SCENE_LOOPS,
-  SKY_STOP_OFFSETS,
-  STAGE1_SKY,
-} from "../art/src/stage-art.js";
+import { SCENE_LOOPS } from "../art/src/stage-art.js";
+import { THEMES } from "../art/src/themes/index.js";
+
+// B90: the default frame paints the first level theme (Sunset dock).
+const DEFAULT_THEME = THEMES[0];
 import { buildFrame } from "../client/render/canvas2d.js";
 import { createLighting } from "../client/render/lighting.js";
 import { HAZE_BANDS } from "../client/render/parallax.js";
@@ -221,9 +221,13 @@ test("B46.1 the frame has depth: one sunset sky gradient, the haze washes, the f
   assert.deepEqual(buildFrame(fixture()), buildFrame(fixture({ time: 0 })));
   assert.equal(frame.passes.length, 5);
   const sky = frame.passes[0].commands.filter((c) => c.kind === "gradient");
-  assert.equal(sky.length, 1, "one sunset gradient, not the old five flat bands");
-  assert.deepEqual(sky[0].stops.map((s) => s.token), [...STAGE1_SKY]);
-  assert.deepEqual(sky[0].stops.map((s) => s.offset), [...SKY_STOP_OFFSETS]);
+  assert.equal(sky.length, 1, "one theme gradient, not the old five flat bands");
+  // B90: the sky is the theme's parsed five-stop gradient.
+  assert.deepEqual(sky[0].stops.map((s) => s.offset), DEFAULT_THEME.sky.map((s) => s.offset));
+  assert.deepEqual(
+    sky[0].stops.map((s) => s.color.toLowerCase()),
+    DEFAULT_THEME.sky.map((s) => s.color.toLowerCase()),
+  );
   const sun = frame.passes[0].commands.find((c) => c.sceneRole === "sun");
   assert.ok(sun, "the sun disc is drawn on the horizon");
   assert.equal(frame.haze.length, 4, "four haze washes between the layers");
@@ -234,11 +238,11 @@ test("B46.1 the frame has depth: one sunset sky gradient, the haze washes, the f
   const roleLayer = (role) =>
     frame.passes.find((pass) => pass.commands.some((c) => c.sceneRole === role))
       ?.index;
-  assert.equal(roleLayer("far-ridge"), 1, "the far ridge is on layer 1");
+  assert.equal(roleLayer("hills"), 1, "the hills silhouette is on layer 1");
   assert.equal(roleLayer("palm"), 2, "the palm is on layer 2");
   assert.equal(roleLayer("ship"), 4, "the ship is on layer 4");
   assert.ok(roleLayer("water") >= 0, "the water is drawn");
-  for (const role of ["water", "far-ridge", "palm", "ship"]) {
+  for (const role of ["water", "hills", "palm", "ship"]) {
     const cmd = frame.passes
       .flatMap((p) => p.commands)
       .find((c) => c.sceneRole === role);
@@ -250,7 +254,7 @@ test("B46.1 the frame has depth: one sunset sky gradient, the haze washes, the f
     const n = parseInt(hex.slice(1), 16);
     return 0.2126 * ((n >> 16) & 0xff) + 0.7152 * ((n >> 8) & 0xff) + 0.0722 * (n & 0xff);
   };
-  assert.ok(luma(resolve("design.sky")) < luma(resolve("design.ember")));
+  assert.ok(luma(DEFAULT_THEME.sky[0].color) < luma(DEFAULT_THEME.sky[2].color));
 });
 
 test("B46.2 the parallax moves: a camera pan shifts the layers by different amounts, and the crawl drifts them at different rates", () => {
@@ -409,9 +413,14 @@ test("B46.7 one art direction: the battle frame renders through stage-art.js and
   const src = readSource("client/render/canvas2d.js");
   assert.match(src, /from\s+["']\.\.\/\.\.\/art\/src\/stage-art\.js["']/);
   assert.ok(!/const\s+SCENE_LOOPS\s*=/.test(src), "do not fork SCENE_LOOPS");
-  assert.ok(!/const\s+STAGE1_SKY\s*=/.test(src), "do not fork the stage sky");
+  assert.ok(!/STAGE1_SKY/.test(src), "do not fork the stage sky");
+  assert.match(src, /art\/src\/themes\/index\.js/);
   const frame = buildFrame(fixture());
-  assert.deepEqual(frame.sky.stops.map((s) => s.token), [...STAGE1_SKY]);
+  assert.deepEqual(
+    frame.sky.stops.map((s) => s.color.toLowerCase()),
+    DEFAULT_THEME.sky.map((s) => s.color.toLowerCase()),
+  );
+  assert.equal(frame.theme, DEFAULT_THEME.id);
   assert.equal(frame.sceneLoops, SCENE_LOOPS);
   // The motion lives in the renderer's own time-driven code; stage-art.js
   // stays pure data (no animation constants forked into it).

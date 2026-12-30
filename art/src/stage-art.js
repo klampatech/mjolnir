@@ -3,12 +3,13 @@
 // Owned by: B58 — the battle scene in the new design.
 //
 // The design of record is docs/design/2026-12-29-ui-mockups.md §8.5 and §9;
-// the exact markup is docs/design/mockups/09-battle-hud.html: a sunset over
-// water, a palm at the left, a ship at the right, a sun on the horizon,
-// fireflies, and a satellite hovering overhead. This module translates that
-// scene into token-only vector data. Every colour is a palette token (never
-// a hex literal); the stage's own sky and scenery are per level, keyed on
-// the shared map table's id / mapIndex.
+// the exact markup is docs/design/mockups/09-battle-hud.html: water, a palm
+// at the left, a ship at the right, a sun on the horizon, fireflies, and a
+// satellite hovering overhead. This module translates that scenery into
+// token-only vector data. B90: the sky, sun and hills come from the level
+// theme (art/src/themes/, generated from the pack) and the parallax layers
+// read the current map's theme — stage-art keeps the per-map place (sun
+// position, horizon, scenery shifts), never a hard-coded palette sky.
 //
 // The scene is pure data: no clock, no random source, no animation
 // constants forked into it — the loop timings are the design's named
@@ -37,16 +38,6 @@ export const SCENE_INK = Object.freeze({
   signal: "ui.battleSignal",
   white: "ui.whiteMark",
 });
-
-/** The sky gradient stops, exactly as the design's SVG defines them. */
-export const SKY_STOP_OFFSETS = Object.freeze([0, 0.3, 0.65]);
-
-/** The design's stage-1 sky tokens: #625d8c → #c4553f → #ee7a2a. */
-export const STAGE1_SKY = Object.freeze([
-  "design.sky",
-  "ui.warmMid",
-  "design.ember",
-]);
 
 /** Sun radius and the visible horizon placement above the playfield (y=400
  * at the default 40-cell surface). The design's horizon sits behind the
@@ -88,12 +79,12 @@ export const FAR_CLIFF = Object.freeze({
   fill: "design.night",
 });
 
-/** The far ridge along the horizon — the depth layer the design's own
- * stage is built on; near-black against the sunset. */
-export const FAR_RIDGE = Object.freeze({
-  name: "far-ridge",
-  path: "M0 340V322L70 314L150 328L230 310L330 326L420 318L520 330L620 312L720 324L820 306L900 318L1000 302L1090 316L1180 310L1280 322V340Z",
-  fill: "ui.battleInk",
+/** B90: the hill silhouette along the horizon. Its fill is the current
+ * level theme's hills colour (never a palette token) — the rolling far
+ * land against the theme's sky, in front of the theme's sun. */
+export const HILLS = Object.freeze({
+  name: "hills",
+  path: "M0 340V314C90 286 140 306 180 306C260 306 300 294 360 300C440 308 490 322 540 318C610 312 660 300 720 306C800 314 850 326 900 322C980 316 1020 300 1080 304C1160 310 1220 322 1280 318V340Z",
 });
 
 /** The shore/foreground ridge (design mockup path). */
@@ -131,72 +122,29 @@ export const FIREFLIES = Object.freeze([
 
 /**
  * The eleven stages, keyed to the shared map table's id / mapIndex (see
- * shared/terrain.js MAPS). Stage 1 (`hollow`, mapIndex 0) is the design's
- * own sunset: its sky is design.sky (#625d8c) → ui.warmMid → design.ember.
- * Each stage brings its own sky tokens and scenery placement.
+ * shared/terrain.js MAPS). B90: the sky, sun and hills colour are the
+ * map's LEVEL THEME (MAPS[].theme → art/src/themes/), read by the
+ * renderer; each stage keeps only the place — where its sun sits, its
+ * horizon and its scenery shifts.
  */
 const STAGE_DEFS = [
-  {
-    id: "hollow", mapIndex: 0, sky: STAGE1_SKY,
-    sunX: 680, horizonY: 340, palmShiftX: 0, shipShiftX: 0, fireflies: 6,
-  },
-  {
-    id: "harbour-town", mapIndex: 1,
-    sky: ["design.dusk", "design.plum", "design.clay"],
-    sunX: 560, horizonY: 340, palmShiftX: -24, shipShiftX: 36, fireflies: 5,
-  },
-  {
-    id: "serenity", mapIndex: 2,
-    sky: ["sky.zenith", "sky.mid", "sky.horizon"],
-    sunX: 720, horizonY: 340, palmShiftX: 18, shipShiftX: -30, fireflies: 6,
-  },
-  {
-    id: "skyline", mapIndex: 3,
-    sky: ["ui.battleDeep", "design.plum", "ui.emberDeep"],
-    sunX: 600, horizonY: 340, palmShiftX: -10, shipShiftX: 10, fireflies: 4,
-  },
-  {
-    id: "heros-shore", mapIndex: 4,
-    sky: ["sky.upper", "ui.warmMid", "design.sun"],
-    sunX: 760, horizonY: 340, palmShiftX: 8, shipShiftX: -18, fireflies: 6,
-  },
-  {
-    id: "deeproot", mapIndex: 5,
-    sky: ["design.night", "ui.battleDeep", "design.dusk"],
-    sunX: 640, horizonY: 340, palmShiftX: 30, shipShiftX: 24, fireflies: 6,
-  },
-  {
-    id: "wyrmspire", mapIndex: 6,
-    sky: ["design.dusk", "design.sky", "ui.warmMid"],
-    sunX: 700, horizonY: 340, palmShiftX: -18, shipShiftX: -8, fireflies: 5,
-  },
-  {
-    id: "warmtower", mapIndex: 7,
-    sky: ["sky.mid", "sky.lower", "design.sun"],
-    sunX: 660, horizonY: 340, palmShiftX: 12, shipShiftX: 18, fireflies: 6,
-  },
-  {
-    id: "practice-slope", mapIndex: 8,
-    sky: ["design.sky", "design.dusk", "ui.warmMid"],
-    sunX: 620, horizonY: 340, palmShiftX: -6, shipShiftX: 4, fireflies: 4,
-  },
-  {
-    id: "starfall", mapIndex: 9,
-    sky: ["ui.battleDeep", "design.dusk", "sky.mid"],
-    sunX: 740, horizonY: 340, palmShiftX: 22, shipShiftX: -22, fireflies: 6,
-  },
-  {
-    id: "ironshaft", mapIndex: 10,
-    sky: ["design.night", "design.plum", "ui.emberDeep"],
-    sunX: 580, horizonY: 340, palmShiftX: -14, shipShiftX: 30, fireflies: 5,
-  },
+  { id: "hollow", mapIndex: 0, sunX: 680, horizonY: 340, palmShiftX: 0, shipShiftX: 0, fireflies: 6 },
+  { id: "harbour-town", mapIndex: 1, sunX: 560, horizonY: 340, palmShiftX: -24, shipShiftX: 36, fireflies: 5 },
+  { id: "serenity", mapIndex: 2, sunX: 720, horizonY: 340, palmShiftX: 18, shipShiftX: -30, fireflies: 6 },
+  { id: "skyline", mapIndex: 3, sunX: 600, horizonY: 340, palmShiftX: -10, shipShiftX: 10, fireflies: 4 },
+  { id: "heros-shore", mapIndex: 4, sunX: 760, horizonY: 340, palmShiftX: 8, shipShiftX: -18, fireflies: 6 },
+  { id: "deeproot", mapIndex: 5, sunX: 640, horizonY: 340, palmShiftX: 30, shipShiftX: 24, fireflies: 6 },
+  { id: "wyrmspire", mapIndex: 6, sunX: 700, horizonY: 340, palmShiftX: -18, shipShiftX: -8, fireflies: 5 },
+  { id: "warmtower", mapIndex: 7, sunX: 660, horizonY: 340, palmShiftX: 12, shipShiftX: 18, fireflies: 6 },
+  { id: "practice-slope", mapIndex: 8, sunX: 620, horizonY: 340, palmShiftX: -6, shipShiftX: 4, fireflies: 4 },
+  { id: "starfall", mapIndex: 9, sunX: 740, horizonY: 340, palmShiftX: 22, shipShiftX: -22, fireflies: 6 },
+  { id: "ironshaft", mapIndex: 10, sunX: 580, horizonY: 340, palmShiftX: -14, shipShiftX: 30, fireflies: 5 },
 ];
 
 export const STAGES = Object.freeze(
   STAGE_DEFS.map((def) =>
     Object.freeze({
       ...def,
-      sky: Object.freeze([...def.sky]),
       shoreY: 340,
     }),
   ),
@@ -229,15 +177,13 @@ export function stageFor(selector) {
 export default {
   SCENE_LOOPS,
   SCENE_INK,
-  SKY_STOP_OFFSETS,
-  STAGE1_SKY,
   SUN_RADIUS,
   WATER_FILL,
   GLINTS,
   PALM,
   SHIP,
   FAR_CLIFF,
-  FAR_RIDGE,
+  HILLS,
   SHORE,
   SATELLITE,
   SATELLITE_BEAM,

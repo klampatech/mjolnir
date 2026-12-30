@@ -43,14 +43,13 @@ import { resolve, TOKENS } from "../../art/src/palette.js";
 import { BY_TYPE_ID } from "../../art/src/mobiles/index.js";
 import {
   SCENE_LOOPS,
-  SKY_STOP_OFFSETS,
   SUN_RADIUS,
   WATER_FILL,
   GLINTS,
   PALM,
   SHIP,
   FAR_CLIFF,
-  FAR_RIDGE,
+  HILLS,
   SHORE,
   SATELLITE,
   SATELLITE_BEAM,
@@ -79,7 +78,7 @@ import {
   flashState,
   aimToSvg,
 } from "../../art/src/mobiles/rig.js";
-import LEVEL_THEMES from "../../art/pack/roster-2026-12-29/level-themes.json" with { type: "json" };
+import { DEFAULT_THEME, themeFor } from "../../art/src/themes/index.js";
 import {
   prefersReducedMotion,
   REDUCED_MOTION_ATTRIBUTE,
@@ -201,6 +200,18 @@ function trajectoryPath(trajectory) {
   return `M${launch.x} ${launch.y} Q${cx} ${cy} ${landing.x} ${landing.y}`;
 }
 
+/** B90: resolve the level theme for this frame — the full generated theme
+ * carried by the state, or one resolved by id/name, else the pack's first
+ * theme (Sunset dock). The scene's sky, sun, hills and mobile drop shadow
+ * all come from this one theme. */
+function resolveTheme(state) {
+  const requested = state.theme;
+  if (requested && typeof requested === "object" && Array.isArray(requested.sky)) {
+    return requested;
+  }
+  return themeFor(requested) ?? DEFAULT_THEME;
+}
+
 /**
  * Build the deterministic draw-command stream for `state` (plain data:
  * camera, terrain heightmap, mobiles, projectiles, trajectory, match
@@ -223,21 +234,21 @@ export function buildFrame(state) {
   const motionActive = !reduceMotion;
   const motionTime = motionActive ? time : 0;
   const stage = stageFor(state.stage ?? state.mapId);
+  const theme = resolveTheme(state);
   const lighting = createLighting({ sun: state.sun, weather });
-  const stack = buildLayerStack({ camera, palette: TOKENS });
+  const stack = buildLayerStack({ camera, palette: TOKENS, theme });
   const inFlight = projectiles.length > 0;
   const nearAlpha = nearLayerAlpha({ projectileInFlight: inFlight });
   const t = terrainRender(terrain.heights, lighting);
   const horizonY = stage.horizonY;
 
-  // The design's sunset sky: one vertical gradient, the design's three
-  // tokens at the design's three offsets (no flat bands). Match progress
-  // drifts the three stops toward night without changing the stage's
-  // identity at progress 0.
-  const skyStops = stage.sky.map((token, index) => ({
-    offset: SKY_STOP_OFFSETS[index],
-    token,
-    color: darkenHex(resolve(token), progress * 0.45),
+  // B90: the level's sky is one vertical gradient built by parsing/reading
+  // the theme's five { offset, color } stops from the pack (never a
+  // hard-coded palette sky). Match progress drifts the stops toward night
+  // without changing the level's identity at progress 0.
+  const skyStops = theme.sky.map((stop) => ({
+    offset: stop.offset,
+    color: darkenHex(stop.color, progress * 0.45),
   }));
 
   const sunPath = dotPath(stage.sunX, horizonY, SUN_RADIUS);
@@ -275,7 +286,7 @@ export function buildFrame(state) {
         layer: 0,
         sceneRole: "sun",
         path: sunPath,
-        fill: resolve("design.sun"),
+        fill: theme.sun,
         cx: stage.sunX,
         cy: horizonY,
         r: SUN_RADIUS,
@@ -358,7 +369,7 @@ export function buildFrame(state) {
       // mobile moves; the recoil, the kick and the flash fire once per
       // shot (a pure function of seconds-since-shot), reduced motion or
       // not.
-      const themeShadow = state.theme?.shadow ?? LEVEL_THEMES[0].shadow;
+      const themeShadow = theme.shadow;
       for (const m of mobiles) {
         const art = BY_TYPE_ID[m.typeId];
         const facing = m.facing ?? "right";
@@ -634,9 +645,9 @@ export function buildFrame(state) {
         kind: "fill",
         gameplay: false,
         layer: 1,
-        sceneRole: "far-ridge",
-        path: FAR_RIDGE.path,
-        fill: resolve(FAR_RIDGE.fill),
+        sceneRole: "hills",
+        path: HILLS.path,
+        fill: theme.hills,
       });
       commands.push({
         kind: "fill",
@@ -746,7 +757,9 @@ export function buildFrame(state) {
     ),
     stage: stage.id,
     stageIndex: stage.mapIndex,
-    sky: Object.freeze({ stops: Object.freeze(skyStops) }),
+    theme: theme.id,
+    themeName: theme.name,
+    sky: Object.freeze({ theme: theme.id, stops: Object.freeze(skyStops) }),
     sceneLoops: SCENE_LOOPS,
     time: motionTime,
     reduceMotion: Boolean(reduceMotion),

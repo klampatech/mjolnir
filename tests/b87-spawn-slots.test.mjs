@@ -27,10 +27,7 @@ import {
   isSolid,
 } from "../shared/terrain.js";
 import { BY_TYPE_ID } from "../art/src/mobiles/index.js";
-import {
-  MOBILE_RENDER_SCALE,
-  buildFrame,
-} from "../client/render/canvas2d.js";
+import { buildFrame } from "../client/render/canvas2d.js";
 import { buildMatrix } from "../scripts/conformance-report.mjs";
 
 const PLAYER_COUNTS = [1, 2, 3, 4, 5, 6, 7, 8];
@@ -154,9 +151,13 @@ test("B87.2 every placement's anchor is on the ground — the feet cell is solid
   }
 });
 
-// ── 3. MOBILE_GROUND_OFFSET is used by the renderer to place the feet ──────
+// ── 3. the renderer places the anchor on the spawn placement ───────────────
 
-test("B87.3 the renderer's mobile anchor transform uses MOBILE_GROUND_OFFSET to put the sprite's feet on the surface", () => {
+test("B87.3 the renderer places the mobile's ground anchor on the spawn placement, whose feet rest on the solid surface", () => {
+  // B89 superseded the B87.3 anchor formula with the pack's 1:1 ground
+  // anchor (105, 128); B90 keeps the same claim against the current
+  // renderer: the feet land on the placement, and the placement stands on
+  // solid terrain.
   const placement = assignSpawnPositions("hollow", 2, "ordered", 0).placements[0];
   const mobile = {
     id: "m0",
@@ -174,33 +175,27 @@ test("B87.3 the renderer's mobile anchor transform uses MOBILE_GROUND_OFFSET to 
   });
   const mobileCommands = frame.passes
     .flatMap((pass) => pass.commands)
-    .filter((command) => command.scale === MOBILE_RENDER_SCALE);
+    .filter((command) => command.mobileId === "m0" && command.sceneRole !== "mobile-shadow");
   assert.ok(mobileCommands.length > 0, "the renderer emits mobile commands");
-  const viewBoxHeight = BY_TYPE_ID[0].viewBox[3];
-  const expectedAnchorY =
-    viewBoxHeight - (MOBILE_GROUND_OFFSET + 8) / MOBILE_RENDER_SCALE;
+  const art = BY_TYPE_ID[0];
+  assert.deepEqual([...art.groundAnchor], [105, 128], "the pack's ground anchor is (105, 128)");
   for (const command of mobileCommands) {
+    assert.ok(Array.isArray(command.at), "the mobile command carries its placement origin");
     assert.equal(
-      command.anchorY,
-      expectedAnchorY,
-      "the mobile anchor transform is derived from the shared MOBILE_GROUND_OFFSET",
+      command.at[0] + art.groundAnchor[0],
+      placement.x,
+      "the ground anchor's x lands on the spawn placement x",
+    );
+    assert.equal(
+      command.at[1] + art.groundAnchor[1],
+      placement.y,
+      "the ground anchor's feet land on the spawn placement y",
     );
   }
-  assert.ok(
-    mobileCommands.some(
-      (command) =>
-        Array.isArray(command.at) &&
-        command.at[0] === placement.x &&
-        command.at[1] === placement.y,
-    ),
-    "the mobile is drawn at its placement anchor (x, y)",
-  );
-  // The placement y is the surface row minus the same offset: with the
-  // renderer's anchor the mobile's feet land on the terrain surface.
+  // The placement y is the surface row minus MOBILE_GROUND_OFFSET: the
+  // feet land on the terrain surface, never floating above it.
   const col = Math.floor(placement.x / CELL_SIZE);
   const surfaceTopPx = MAPS[0].heights[col] * CELL_SIZE;
-  // On the slot's lowest-ground column the placement y IS surfaceTopPx - 12;
-  // elsewhere it is at or below the local surface, never floating above it.
   const footRow = Math.floor((placement.y + MOBILE_GROUND_OFFSET) / CELL_SIZE);
   assert.ok(
     placement.y <= surfaceTopPx - MOBILE_GROUND_OFFSET,

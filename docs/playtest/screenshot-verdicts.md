@@ -52,3 +52,25 @@ tool.
   (`Bastion • Stamina 100 / 100`) is attached directly above the active
   mobile with its ember stem, not floating in the sky; the turn timer shows
   0:19 counting down.
+
+## The level themes paint the scene — added by B90, 2026-12-29
+
+`docs/playtest/themes/{sunset-dock,moonlit-jungle,glacier,lava-cavern,toxic-swamp,neon-dusk}.png`
+and `docs/playtest/themes/contact-sheet.png` were captured by
+`tests/browser/b90_probe.py` (headless Chromium, 1280×720, live two-client
+matches — one on a map naming each theme: hollow, harbour-town, serenity,
+wyrmspire, deeproot, skyline) and the contact sheet was examined with the Read
+tool.
+
+- contact-sheet.png: YES (B90) — the six 1280×720 tiles are laid out 3×2 and
+  labelled with the theme id and map id. Each tile paints its own five-stop
+  sky gradient, a sun disc in the theme's sun colour, a hills silhouette in
+  the theme's hills colour and the two mobiles' hard drop shadows in the
+  theme's shadow colour: Sunset dock (warm purple/orange sky, gold sun,
+  maroon hills, gold shadows), Moonlit jungle (deep teal sky, pale moon, teal
+  hills, cyan shadows), Glacier (blue-white sky, white sun, steel-blue hills,
+  white shadows), Lava cavern (black-red/orange sky, orange sun, dark maroon
+  hills, orange shadows), Toxic swamp (olive-green sky, pale lime sun, dark
+  green hills, lime shadows), Neon dusk (purple/pink sky, pink sun, dark
+  purple hills, pink shadows). The HUD panels and the terrain stay legible in
+  every frame; no console errors.

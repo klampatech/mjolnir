@@ -120,12 +120,23 @@ def scene_metrics(page):
             }
             return n ? sum / n : 0;
           };
+          const palette = await import('/art/src/palette.js');
+          const hexRgb = (hex) => {
+            const n = parseInt(hex.slice(1), 16);
+            return [(n >> 16) & 0xff, (n >> 8) & 0xff, n & 0xff];
+          };
+          const blend = (fg, bg, a) => fg.map((v, i) => Math.round(v * a + bg[i] * (1 - a)));
+          const distC = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+          // B90: the sky and sun are the map's level theme, so the probe
+          // reads the theme the renderer actually painted.
+          const theme = rendered.theme;
+          const haze = hexRgb(palette.resolve('fill.haze'));
+          const sunColour = blend(haze, hexRgb(theme.sun), 0.2);
           let sunCount = 0;
           for (let y = horizon - 130; y < horizon - 4; y += 1) {
             for (let x = sunX - 130; x < sunX + 130; x += 1) {
               if (x < 0 || y < 0 || x >= W || y >= H) continue;
-              const c = px(x, y);
-              if (c[0] > 225 && c[1] > 160 && c[2] < 110) sunCount += 1;
+              if (distC(px(x, y), sunColour) <= 32) sunCount += 1;
             }
           }
           let waterCount = 0;
@@ -157,39 +168,36 @@ def scene_metrics(page):
             panels[key] = r ? { x: r.x, y: r.y, w: r.width, h: r.height } : null;
           }
           const isDark = (c) => c[0] < 80 && c[1] < 80 && c[2] < 80;
-          const palette = await import('/art/src/palette.js');
-          const lighting = await import('/render/lighting.js');
-          const hexRgb = (hex) => {
-            const n = parseInt(hex.slice(1), 16);
-            return [(n >> 16) & 0xff, (n >> 8) & 0xff, n & 0xff];
+          // B90: the mobile's hard drop shadow is the level theme's shadow
+          // colour, washed by the 0.08 haze band after layer 3.
+          const shadowColour = blend(haze, hexRgb(theme.shadow), 0.08);
+          const isShadow = (c) => distC(c, shadowColour) <= 32;
+          // The terrain surface under a mobile: skip pixels at or below it
+          // so the terrain's own key-lit rim cannot be mistaken for the
+          // mobile's drop shadow.
+          const heights = rendered.terrain.heights;
+          const localGroundY = (x) => {
+            const col = Math.max(0, Math.min(heights.length - 1, Math.floor(x / 10)));
+            const next = Math.min(heights.length - 1, col + 1);
+            const frac = (x - col * 10) / 10;
+            return (heights[col] * (1 - frac) + heights[next] * frac) * 10;
           };
-          const blend = (fg, bg, a) => fg.map((v, i) => Math.round(v * a + bg[i] * (1 - a)));
-          // The mobile rim is the key light: design.rim in clear weather,
-          // the weathered light when the live server's weather is active.
-          const rimToken = lighting.isWeatherActive(rendered.weather)
-            ? lighting.keyColorFor(rendered.weather)
-            : palette.resolve('design.rim');
-          const rimColour = blend(
-            hexRgb(palette.resolve('fill.haze')),
-            hexRgb(rimToken),
-            0.08,
-          );
-          const distC = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-          const isGold = (c) => distC(c, rimColour) <= 32;
           const mobiles = (rendered.mobiles || []).map((m) => {
-            const x0 = Math.max(0, Math.floor(m.x - 4));
-            const x1 = Math.min(W - 1, Math.ceil(m.x + 160 + 4));
-            const y0 = Math.max(0, Math.floor(m.y - 100 - 4));
-            const y1 = Math.min(H - 1, Math.ceil(m.y + 20 + 4));
+            // B89: 1:1 pack scale, ground anchor (105, 128) at (m.x, m.y).
+            const x0 = Math.max(0, Math.floor(m.x - 105 - 8));
+            const x1 = Math.min(W - 1, Math.ceil(m.x + 105 + 8));
+            const y0 = Math.max(0, Math.floor(m.y - 128 - 8));
+            const y1 = Math.min(H - 1, Math.ceil(m.y + 4));
             let dark = 0;
-            let gold = 0;
+            let shadow = 0;
             let darkX = 0;
-            let goldX = 0;
+            let shadowX = 0;
             const darkBox = [W, H, -1, -1];
-            const goldBox = [W, H, -1, -1];
+            const shadowBox = [W, H, -1, -1];
             const darkSet = new Set();
             for (let y = y0; y <= y1; y += 1) {
               for (let x = x0; x <= x1; x += 1) {
+                if (y >= localGroundY(x) - 2) continue;
                 const c = px(x, y);
                 if (isDark(c)) {
                   dark += 1;
@@ -202,9 +210,9 @@ def scene_metrics(page):
                 }
               }
             }
-            // The rim hugs the black silhouette: count only key-light pixels
-            // beside the dark body, so a backdrop of the same colour cannot
-            // be mistaken for the rim.
+            // The drop shadow hugs the black silhouette: count only
+            // theme-shadow pixels beside the dark body, so a backdrop of the
+            // same colour cannot be mistaken for the shadow.
             const nearDark = (x, y) => {
               for (let dy = -5; dy <= 5; dy += 1) {
                 for (let dx = -5; dx <= 5; dx += 1) {
@@ -215,27 +223,28 @@ def scene_metrics(page):
             };
             for (let y = y0; y <= y1; y += 1) {
               for (let x = x0; x <= x1; x += 1) {
+                if (y >= localGroundY(x) - 2) continue;
                 const c = px(x, y);
-                if (isGold(c) && nearDark(x, y)) {
-                  gold += 1;
-                  goldX += x;
-                  if (x < goldBox[0]) goldBox[0] = x;
-                  if (y < goldBox[1]) goldBox[1] = y;
-                  if (x > goldBox[2]) goldBox[2] = x;
-                  if (y > goldBox[3]) goldBox[3] = y;
+                if (isShadow(c) && nearDark(x, y)) {
+                  shadow += 1;
+                  shadowX += x;
+                  if (x < shadowBox[0]) shadowBox[0] = x;
+                  if (y < shadowBox[1]) shadowBox[1] = y;
+                  if (x > shadowBox[2]) shadowBox[2] = x;
+                  if (y > shadowBox[3]) shadowBox[3] = y;
                 }
               }
             }
             const darkCentroidX = dark ? darkX / dark : 0;
-            const goldCentroidX = gold ? goldX / gold : 0;
+            const shadowCentroidX = shadow ? shadowX / shadow : 0;
             let overhang = 0;
-            if (dark && gold) {
+            if (dark && shadow) {
               overhang = Math.max(
                 0,
-                darkBox[0] - goldBox[0],
-                goldBox[2] - darkBox[2],
-                darkBox[1] - goldBox[1],
-                goldBox[3] - darkBox[3],
+                darkBox[0] - shadowBox[0],
+                shadowBox[2] - darkBox[2],
+                darkBox[1] - shadowBox[1],
+                shadowBox[3] - darkBox[3],
               );
             }
             const sx = cr.x + (m.x / 1280) * cr.width;
@@ -257,9 +266,8 @@ def scene_metrics(page):
               x: m.x,
               y: m.y,
               dark,
-              gold,
-              rim_side: goldCentroidX - darkCentroidX,
-              sun_side: sunX - (m.x + 80),
+              shadow,
+              shadow_side: shadowCentroidX - darkCentroidX,
               overhang,
               overlaps,
             };
@@ -361,7 +369,24 @@ def screenshot_metrics(page, path, canvas_rect):
         sy = int(round(cr["y"] + (300.0 / 720.0) * cr["h"]))
         c = img.getpixel((sx, sy))
         metrics["sun_pixel"] = list(c)
-        metrics["sun_dist"] = round(math.hypot(c[0] - 250, c[1] - 190, c[2] - 67), 2)
+        # B90: the sun is the map's theme sun, washed by the 0.2 haze band
+        # over the sky layer.
+        expected = page.evaluate(
+            """async () => {
+              const palette = await import('/art/src/palette.js');
+              const theme = window.__mjolnir.getLastRendered().theme;
+              const hexRgb = (hex) => {
+                const n = parseInt(hex.slice(1), 16);
+                return [(n >> 16) & 0xff, (n >> 8) & 0xff, n & 0xff];
+              };
+              const blend = (fg, bg, a) => fg.map((v, i) => Math.round(v * a + bg[i] * (1 - a)));
+              return blend(hexRgb(palette.resolve('fill.haze')), hexRgb(theme.sun), 0.2);
+            }"""
+        )
+        metrics["sun_expected"] = expected
+        metrics["sun_dist"] = round(
+            math.hypot(c[0] - expected[0], c[1] - expected[1], c[2] - expected[2]), 2
+        )
     except Exception as err:  # pragma: no cover - Pillow is present here
         metrics["pixels_error"] = str(err)
     return metrics
