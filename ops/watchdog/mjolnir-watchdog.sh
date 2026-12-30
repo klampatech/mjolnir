@@ -66,26 +66,46 @@ MAX_OUTPUT_TOKENS=65536 # the harness's own max_tokens for the lane (M3 thinks
 # Overridable so the fallback path can be TESTED without exhausting the real
 # pool: MJOLNIR_QUOTA_URL points the gate at a stub that reports every key
 # locked, which is how the local-model lease gets exercised.
-QUOTA_URL="${MJOLNIR_QUOTA_URL:-http://127.0.0.1:8789/v1/keys}"   # the lane's model pool (MiniMax)
+QUOTA_URL="${MJOLNIR_QUOTA_URL:-http://127.0.0.1:8792/v1/keys}"   # the lane's model pool (MiniMax)
+# The loop's pool is ITS OWN proxy on :8792, and that pool holds BUCKET A
+# ONLY (MINIMAX_API_KEY). The shared Evo proxy on :8789 carries both keys,
+# so pointing the lanes at it round-robined every lane request across
+# bucket A and bucket B and drained BOTH counters together. Kyle, 2026-12-30:
+# "Set the loop to only use the bucket A key instead of draining both."
+# The squad's pool (:8790) and the codex lane's (:8791) are untouched.
 # The FALLBACK model: the Mac mini's imprint qwen4. The router on :8100
 # carries the LIVE model id (/active); LM Studio on :1234 carries the
 # Anthropic wire, which is what Claude Code speaks - so the SAME harness
 # keeps working and only the endpoint changes.
 MACMINI_ROUTER="http://172.27.217.196:8100"
 MACMINI_LMSTUDIO="http://172.27.217.196:1234"
+# "Is the resident chat model OURS" is answered by the ENGINE's loaded
+# context length, not by a name: our build is 1,048,576 tokens, Tone's
+# retired one is 131,072, and the house compaction trigger (262,144) sits
+# between them. So the gate moves with the build and no model id is
+# hardcoded anywhere - a build swap cannot strand the lane.
+MACMINI_MIN_CTX=262144
+# How long the lane will hold the local-model lease while the Mac mini is
+# mid-handover (Tone's model still up, or ours still loading) before it
+# parks and says so. The handover itself takes ~20-60 s.
+MACMINI_WAIT_SEC=600
 # Tone's window: the Mac mini's GPU belongs to Tone's fork bot from 08:00
 # to 12:00 CST, WEEKDAYS ONLY. Inside it the box is not ours and contention
 # is expected; outside it the same symptoms are a fault.
 TONE_WINDOW_START=8
 TONE_WINDOW_END=12
 ROUTE_FILE="$STATE_DIR/route"
+# When this lane started waiting for the Mac mini to hand over. Absent = not
+# waiting. A lane that waits must eventually park, or it would hold the
+# local-model lease forever on a box that is never coming back.
+WAIT_FILE="$STATE_DIR/waiting_for_macmini_since"
 QUOTA_FLOOR=5          # percent of the window left below which we do NOT start a turn
 
 # --- the local model is a SINGLE-SESSION resource ---------------------------
 # The Mac mini's qwen4 (LM Studio on :1234, the router on :8100) serves ONE
 # session at a time. Two Claude Code sessions against it at once is what Kyle
 # saw break on 2026-12-29: the second one stalls, truncates, or drags the
-# model down for both. The MiniMax pool on :8789 has NO such limit - it is a
+# model down for both. The MiniMax pool on :8792 has NO such limit - it is a
 # proxy in front of a key pool - so the lease only engages on the `macmini`
 # route, and the three lanes run in parallel on the pool exactly as before.
 #
@@ -256,7 +276,8 @@ if [ -n "$PANE_PID" ]; then
 fi
 
 # --- the quota gate: the lane's model pool ----------------------------------
-# The lane's Claude Code runs on the local MiniMax pool (8789). The pool
+# The lane's Claude Code runs on the local MiniMax pool (:8792, bucket A
+# only - see QUOTA_URL above). The pool
 # round-robins across the healthy keys and fails over on a quota error, so the
 # gate asks whether the pool can still serve (its best unlocked key) rather
 # than whether every key is healthy. An unreadable quota MUST fail closed —
@@ -405,7 +426,10 @@ rotate_agent() {
 # state dir, so a rotation cannot silently change the model the lane is
 # working on.
 #
-#   pool    DeepSeek-Flash through the MiniMax key proxy on :8789
+#   pool-a  DeepSeek-Flash through the loop's own MiniMax key proxy on
+#           :8792 - a pool with BUCKET A ONLY, so the three lanes spend
+#           one key instead of draining both (Kyle, 2026-12-30)
+#   pool    the shared Evo proxy on :8789 (both keys) - the old route
 #   macmini the Mac mini's imprint qwen4 through LM Studio's Anthropic wire
 #
 # The Mac mini is NOT always available: its GPU belongs to Tone's fork bot
@@ -421,16 +445,55 @@ in_tone_window() {
   [ "$h" -ge "$TONE_WINDOW_START" ] && [ "$h" -lt "$TONE_WINDOW_END" ]
 }
 
-# The model id must track the router's LIVE id. A stale id gets a 404, which
-# the watchdog reads as "the model is away" and parks the lane forever.
+# The model id the lane may NAME comes from the ENGINE's own registry, and
+# only when the resident model is OURS.
+#
+# It used to come from the router's /active, which reports WHATEVER chat
+# model is resident - and during Tone's handover that is Tone's retired
+# `qwen/qwen4-35b-a3b` (131,072 tokens), because the keeper is hands-off
+# until 12:00 and its first pass lands at ~12:01:57. The watchdog read
+# /active at 12:01:21, took the id it found, and wrote it into the lane's
+# .claude/settings.local.json. The lane's own probe PASSED (Tone's model
+# really was servable at that instant), so the route was accepted - and
+# then every lane request made LM Studio JIT-LOAD that retired catalogue
+# entry as a SECOND ~27 GB instance on a 40 GiB budget. The keeper's
+# one-model guard evicted it every 150 s and each eviction killed the
+# lane's in-flight Anthropic stream: "Model unloaded by user or API
+# request", 21 times in one window on 2026-12-30 and the same on
+# 2026-12-29, then Splash's one-hour quarantine and a 400 "Failed to load
+# model".
+#
+# The registry is read from the ENGINE (not the router) because the engine
+# is what will serve the request. A resident id cannot be JIT-loaded, so it
+# cannot pull a second model onto the GPU, so the keeper has nothing to
+# evict mid-request. See macmini-model-id.sh for the full note.
 macmini_model_id() {
-  curl -s --max-time 8 "$MACMINI_ROUTER/active" 2>/dev/null | python3 -c "
+  curl -s --max-time 10 "$MACMINI_LMSTUDIO/api/v1/models" 2>/dev/null \
+    | MACMINI_MIN_CTX="$MACMINI_MIN_CTX" \
+      "$WATCHDOG_DIR/macmini-model-id.sh" 2>/dev/null
+}
+
+# Is the Mac mini REACHABLE? A box that is up but not yet serving OUR model
+# is mid-handover - Tone's model still resident, or ours still loading - and
+# it becomes ours in ~20-60 s. Parking the lane for that is a false "no
+# model": on 2026-12-29 it parked the logic lane three times (12:33, 13:13,
+# 13:48) while the box was seconds away from being usable. So the lane
+# WAITS, holding the local-model lease, and only parks if the box is
+# unreachable or the wait times out.
+#
+# This asks the ENGINE, not the router: the router answers even when the
+# engine is down, and "the proxy is up" is not "the model is here".
+macmini_reachable() {
+  local body
+  body=$(curl -s --max-time 10 "$MACMINI_LMSTUDIO/api/v1/models" 2>/dev/null) || return 1
+  printf '%s' "$body" | python3 -c '
 import sys, json
 try:
-    print(json.load(sys.stdin).get('model') or '')
+    doc = json.load(sys.stdin)
 except Exception:
-    print('')
-" 2>/dev/null
+    raise SystemExit(1)
+raise SystemExit(0 if isinstance(doc, dict) and "models" in doc else 1)
+' 2>/dev/null
 }
 
 # Probe the door the CLIENT uses, with a REAL completion: /v1/models answers
@@ -457,11 +520,18 @@ write_route_settings() {
   local route="$1" id
   mkdir -p "$REPO/.claude"
   case "$route" in
-    pool)
-      cat >"$REPO/.claude/settings.local.json" <<'JSON'
+    pool|pool-a)
+      # `pool-a` is the loop's own proxy on :8792 - a pool with BUCKET A
+      # ONLY, so the three lanes spend one key instead of draining both.
+      # `pool` is the shared Evo proxy on :8789 (both keys), kept as the
+      # name for the same route so an older lane's route file still reads
+      # as a pool route.
+      local base_url="http://127.0.0.1:8792"
+      [ "$route" = "pool" ] && base_url="http://127.0.0.1:8789"
+      cat >"$REPO/.claude/settings.local.json" <<JSON
 {
   "env": {
-    "ANTHROPIC_BASE_URL": "http://127.0.0.1:8789",
+    "ANTHROPIC_BASE_URL": "$base_url",
     "ANTHROPIC_AUTH_TOKEN": "unused",
     "ANTHROPIC_MODEL": "DeepSeek-Flash",
     "ANTHROPIC_DEFAULT_OPUS_MODEL": "DeepSeek-Flash",
@@ -500,7 +570,13 @@ CUR_ROUTE="$(current_route)"
 NEW_ROUTE="$CUR_ROUTE"
 quota_rc=0; quota_ok || quota_rc=$?
 case "$quota_rc" in
-  0) NEW_ROUTE=pool ;;
+  # The pool is the loop's OWN proxy on :8792 - bucket A only. The route is
+  # NAMED `pool-a` so that a lane whose route file still says `pool` is seen
+  # as CHANGING route: the watchdog then rewrites the settings file and
+  # rotates the agent at a rotation point (the endpoint cannot change under
+  # a live client). Without the distinct name the lanes would keep talking
+  # to :8789 forever.
+  0) NEW_ROUTE=pool-a ;;
   1)
     # The pool is exhausted. The local model is the only option left, and it
     # serves ONE session at a time - so the lease comes FIRST and the probe
@@ -523,6 +599,29 @@ case "$quota_rc" in
     elif macmini_can_serve; then
       NEW_ROUTE=macmini
     else
+      # The Mac mini cannot serve us YET, and there are TWO different
+      # reasons with two different answers:
+      #   * MID-HANDOVER - the box is up but not serving our model yet
+      #     (Tone's model still resident, or ours still loading). It becomes
+      #     ours in ~20-60 s, so WAIT and hold the lease. Parking here was a
+      #     false "no model": on 2026-12-29 it parked the logic lane three
+      #     times while the box was seconds away from being usable.
+      #   * UNAVAILABLE - park and say so.
+      #
+      # Inside Tone's window the box is not ours to wait on - it is his -
+      # so that case parks, exactly as it always did.
+      wait_since=$(cat "$WAIT_FILE" 2>/dev/null || echo 0)
+      case "$wait_since" in (*[!0-9]*|"") wait_since=0 ;; esac
+      t_now=$(now)
+      if [ "$wait_since" -eq 0 ]; then
+        wait_since=$t_now
+        [ "$DRYRUN" = "1" ] || printf '%s' "$t_now" >"$WAIT_FILE" 2>/dev/null || true
+      fi
+      waited=$(( t_now - wait_since ))
+      if [ "$waited" -lt "$MACMINI_WAIT_SEC" ] && ! in_tone_window && macmini_reachable; then
+        log "held: the Mac mini is up but not serving our model yet — waiting ${waited}s for the keeper to hand over"
+        exit 0
+      fi
       # No model after all: give the lease back, or a lane that cannot work
       # would hold the local model hostage for the whole lease.
       lease_release_if_mine
@@ -537,9 +636,13 @@ case "$quota_rc" in
 esac
 
 # The pool has no such limit - give the lease back if this lane had it.
-if [ "$NEW_ROUTE" = "pool" ]; then
+if [ "$NEW_ROUTE" = "pool" ] || [ "$NEW_ROUTE" = "pool-a" ]; then
   lease_release_if_mine
 fi
+
+# The wait is over: the handover branch above exits on its own, so reaching
+# here means this lane is not waiting for the Mac mini any more.
+[ "$DRYRUN" = "1" ] || rm -f "$WAIT_FILE" 2>/dev/null || true
 
 if [ "$NEW_ROUTE" != "$CUR_ROUTE" ]; then
   if [ "$STATUS" = "working" ]; then
