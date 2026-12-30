@@ -52,6 +52,6 @@ verify, not proof. A row that names a tool is checked WITH that tool.
 - **B97.2 probe is pointer-free by construction** (asserted against the
   probe source) and fail-closed on browser-launch failure (B97.2b).
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** [#248](https://github.com/klampatech/mjolnir/pull/248)
+**Merge sha:** 61a73f9fe6167baca81ba72c05e6a48879d40755
+**Verdict:** closed — merged; gate green at the PR head (627/627 tests).
