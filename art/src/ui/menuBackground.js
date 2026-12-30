@@ -108,9 +108,15 @@ export function createMenuBackground(options = {}) {
     dusk: "design.dusk",
     plum: "design.plum",
     clay: "design.clay",
+    // B95: the next colour set's stops, stop by stop — the design's own
+    // plum/clay/dusk tokens, with the stop positions unchanged.
+    shiftFirst: "design.plum",
+    shiftMid: "design.clay",
+    shiftLast: "design.dusk",
     ink: "design.sand",
   });
   const gradient = `linear-gradient(160deg, ${resolve(tokens.dusk)} 20%, ${resolve(tokens.plum)} 52%, ${resolve(tokens.clay)} 80%)`;
+  const shiftGradient = `linear-gradient(160deg, ${resolve(tokens.shiftFirst)} 20%, ${resolve(tokens.shiftMid)} 52%, ${resolve(tokens.shiftLast)} 80%)`;
   const tileUri = menuIconTileUri(icon, tokens.ink);
 
   return deepFreeze({
@@ -121,6 +127,7 @@ export function createMenuBackground(options = {}) {
     iconName: icon,
     tokens,
     gradient,
+    shiftGradient,
     tileUri,
     reducedMotion: reduced,
     motionActive: !reduced,
@@ -166,6 +173,32 @@ export function createMenuBackground(options = {}) {
           : `mjolnir-gradient-spin var(${MOTION_CSS_VARS.gradientRotation}) linear infinite`,
       );
 
+      // B95: the colour-drift layer — the next set of stops fades in over
+      // the base gradient and back out, rotating in step with it. It is a
+      // CSS opacity animation on a second static gradient: no JS loop.
+      const shiftEl = makeElement(target, "div", instance.id("gradient-shift"));
+      setAttrs(shiftEl, {
+        "data-layer": "gradient-shift",
+        "data-paper": "colour-drift",
+        class: reduced
+          ? "mjolnir-menu-gradient-shift is-still"
+          : "mjolnir-menu-gradient-shift",
+      });
+      setStyle(shiftEl, "position", "absolute");
+      setStyle(shiftEl, "left", "-120px");
+      setStyle(shiftEl, "top", "-400px");
+      setStyle(shiftEl, "width", "1520px");
+      setStyle(shiftEl, "height", "1520px");
+      setStyle(shiftEl, "opacity", "0");
+      setStyle(shiftEl, "backgroundImage", shiftGradient);
+      setStyle(
+        shiftEl,
+        "animation",
+        reduced
+          ? "none"
+          : `mjolnir-gradient-spin var(${MOTION_CSS_VARS.gradientRotation}) linear infinite, mjolnir-gradient-colours var(${MOTION_CSS_VARS.gradientColours}) ease-in-out infinite`,
+      );
+
       const patternEl = makeElement(target, "div", instance.id("pattern"));
       setAttrs(patternEl, {
         "data-layer": "pattern",
@@ -184,6 +217,7 @@ export function createMenuBackground(options = {}) {
       );
 
       root.appendChild(gradientEl);
+      root.appendChild(shiftEl);
       root.appendChild(patternEl);
       return root;
     },

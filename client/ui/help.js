@@ -14,14 +14,17 @@ import {
   makeHeading,
   makeSection,
   setAttrs,
+  setStyle,
   setTokenStyle,
 } from "../../art/src/ui/screen.js";
+import { createMenuBackground } from "../../art/src/ui/menuBackground.js";
 import { normalizeLanguage, translate } from "../../art/src/ui/i18n.js";
 import { bindingList, DEFAULT_SETTINGS } from "../../art/src/ui/preferences.js";
 
 export const SCREEN_ID = "help";
 const instance = createInstance("screen-help");
 export const SCREEN_NAMESPACE = instance.namespace;
+export const BACKGROUND_ICON = "hammer";
 
 export const KEY_BINDING_ACTIONS = Object.freeze([
   "aimLeft",
@@ -55,7 +58,16 @@ export function createHelpScreen(options = {}) {
         "role": "dialog",
         "aria-modal": "true",
         "data-binding-count": String(bindings.length),
+        "data-background-icon": BACKGROUND_ICON,
       });
+      setStyle(root, "position", "relative");
+      // B95: help shares the one menu background system (the same
+      // transitioning gradient + pattern the other menus sit on).
+      const background = createMenuBackground({
+        icon: BACKGROUND_ICON,
+        reduceMotion: Boolean(options.reduceMotion),
+      });
+      root.appendChild(background.render(doc));
       const t = (key, vars) => translate(language, key, vars);
       root.appendChild(makeHeading(doc, instance, "heading", t("help.title")));
 

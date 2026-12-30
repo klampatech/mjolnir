@@ -390,7 +390,7 @@ and `B4x`–`B5x` = art, `B3x` = research, `B5x`+ = the new UI design.
 | B92 | every mobile fires its own animated projectile | art | 2 | closed (merged) |
 | B93 | the playtest matrix covers the roster's projectiles | infra | 2 | closed (merged) |
 | B94 | the game is a full screen | art | 2 | closed (merged) |
-| B95 | the gradient's colours transition in a loop | art | 2 | — |
+| B95 | the gradient's colours transition in a loop | art | 2 | closed (merged) |
 | B96 | the character select tints the background | art | 2 | B89 |
 | B97 | the keyboard plays the game | art | 2 | — |
 | B98 | the legs, wheels, treads and barrel are drawn in the mobile's own colours | art | 2 | — |
@@ -781,6 +781,26 @@ four screenshots are committed (`docs/playtest/b94-*.png`) and examined in
 `screenshot-verdicts.md`. B45/B46's probes now measure the design frame at
 1280 × 720 (the fitted sizes are B94's own probe). Gate green 584/584.
 
+
+**B95 (the gradient's colours transition in a loop) is closed**
+(2026-12-30): the menu background's gradient colours now drift stop by stop
+and loop. `art/src/ui/menuBackground.js` adds a second static gradient layer
+(`data-layer="gradient-shift"`) carrying the next palette set
+(plum/clay/dusk) at the design's same 160deg and 20/52/80 positions; it
+cross-fades over the base gradient (dusk/plum/clay) via the CSS keyframes
+`mjolnir-gradient-colours` (opacity 0 → 1 → 0 at 0/50/100 %, ease-in-out,
+32 s, named `--mjolnir-motion-gradient-colours` / `MOTION_TIMINGS.gradientColours`),
+in step with the existing 48 s rotation. Every menu — title, credits,
+server select, lobby, ready room, shop, settings, results and help — renders
+the one `createMenuBackground` system; reduced motion (media query and the
+in-game setting) and `.is-still` hold the base colours (shift animation none,
+opacity 0). CSS-driven only; B94's battle backdrop freeze also stops the
+shift layer. Proved by `tests/b95-gradient-colours.test.mjs` and the
+fail-closed `tests/browser/b95_probe.py` in chromium, webkit and firefox
+(running CSSAnimation, background pixel colour change between two moments
+mean Δ 16.9 / max Δ 34.0, seamless wrap Δ ≤ 0.67, reduced motion still at
+the base set); `docs/playtest/b95-colours-a.png` / `b95-colours-b.png` are
+committed and examined in `screenshot-verdicts.md`. Gate green.
 
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.

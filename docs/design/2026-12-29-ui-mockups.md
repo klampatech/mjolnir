@@ -162,6 +162,11 @@ Every menu screen sits on:
 2. an **icon pattern** — a repeating 160 × 160 SVG tile in `sand` at 5 % / 16 %
    opacity, streaming diagonally on a 12 s loop.
 
+**B95:** the gradient's *colours* drift too: the stops morph from the base
+set (dusk / plum / clay) to the next set (plum / clay / dusk) and back on a
+32 s loop, keeping the 20 % / 52 % / 80 % stop positions and the 160deg
+geometry as one CSS-driven cross-fade (no seam at the wrap).
+
 The icon is per screen:
 
 | Screen | Icon |
@@ -187,6 +192,7 @@ The icon is per screen:
 | | fireflies | 8 s |
 | Menus | watermark drift (diagonal) | 12 s |
 | | gradient rotation | 48 s |
+| | gradient colour drift (B95) | 32 s |
 | Play and UI | mobile idle bob | 2.8 s |
 | | aim arc | 1.6 s |
 | | satellite hover | 4 s |

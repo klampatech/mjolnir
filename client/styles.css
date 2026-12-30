@@ -123,6 +123,7 @@
   --mjolnir-motion-fireflies: 8s;
   --mjolnir-motion-watermark-drift: 12s;
   --mjolnir-motion-gradient-rotation: 48s;
+  --mjolnir-motion-gradient-colours: 32s;
   --mjolnir-motion-mobile-idle-bob: 2.8s;
   --mjolnir-motion-aim-arc: 1.6s;
   --mjolnir-motion-satellite-hover: 4s;
@@ -628,6 +629,18 @@ button[data-variant="secondary"] {
   animation: mjolnir-gradient-spin var(--mjolnir-motion-gradient-rotation) linear infinite;
 }
 
+[data-family="menuBackground"] .mjolnir-menu-gradient-shift {
+  position: absolute;
+  left: -120px;
+  top: -400px;
+  width: 1520px;
+  height: 1520px;
+  opacity: 0;
+  animation:
+    mjolnir-gradient-spin var(--mjolnir-motion-gradient-rotation) linear infinite,
+    mjolnir-gradient-colours var(--mjolnir-motion-gradient-colours) ease-in-out infinite;
+}
+
 [data-family="menuBackground"] .mjolnir-menu-pattern {
   position: absolute;
   inset: 0;
@@ -643,6 +656,7 @@ button[data-variant="secondary"] {
  * frame; it is decoration behind live play, so its loops stop (the battle
  * canvas owns the frame budget). */
 #menu-backdrop[data-mode="battle"] [data-family="menuBackground"] .mjolnir-menu-gradient,
+#menu-backdrop[data-mode="battle"] [data-family="menuBackground"] .mjolnir-menu-gradient-shift,
 #menu-backdrop[data-mode="battle"] [data-family="menuBackground"] .mjolnir-menu-pattern {
   animation: none !important;
 }
@@ -786,6 +800,20 @@ main[data-screen="battle"] > div {
 @keyframes mjolnir-gradient-spin {
   to {
     rotate: 360deg;
+  }
+}
+/* B95: the colour stops drift from the base set (dusk/plum/clay) to the
+ * next set (plum/clay/dusk) and back, on the same 160deg geometry and
+ * 20/52/80 positions. The overlay's opacity is 0 at both ends of the loop,
+ * so the wrap-around is seamless and the base set is what reduced motion
+ * holds still. */
+@keyframes mjolnir-gradient-colours {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
   }
 }
 @keyframes mjolnir-watermark-drift {
