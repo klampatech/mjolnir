@@ -613,7 +613,12 @@ scorecard_done() {
 # whose numbering differs (main, the branch, the agent's own branch), reads
 # the finished bead as unfinished, and re-dispatches it. The ID is the bead's
 # identity; the index is where it happens to sit this week.
-scorecard_done_by_id() {
+# The PATH of the scorecard in this ref that carries THIS bead's id, or
+# nothing when this ref has no card for the bead. Split out from
+# scorecard_done_by_id so a caller can tell "this ref has no card" from
+# "this ref has a card and it is not terminal" - the two are different
+# questions, and bead_done needs both.
+scorecard_path_by_id() {
   local ref="$1" bead="$2"
   # find the scorecard in this ref that carries THIS bead's id
   local candidate
@@ -628,24 +633,50 @@ scorecard_done_by_id() {
         fi
       done)
   [ -n "$candidate" ] || return 1
+  printf '%s\n' "$candidate"
+}
+
+scorecard_done_by_id() {
+  local ref="$1" bead="$2" candidate
+  candidate=$(scorecard_path_by_id "$ref" "$bead") || return 1
   scorecard_done "$ref" "$candidate"
 }
 
 # A bead is DONE when its scorecard is terminal (all-PASS, or a closed
-# terminal failure with its merge sha) on ANY branch. Checking every
-# branch matters: a lane's own branch is pushed by URL (HTTPS cannot
-# authenticate a push, and a push by URL does NOT create
-# refs/remotes/origin/<branch>), so a scorecard read only from main and
-# lane/stack reads a FINISHED bead as unfinished and re-dispatches it
-# forever.
+# terminal failure with its merge sha).
+#
+# MAIN IS AUTHORITATIVE for a bead main has a card for. A branch's copy of
+# the same card is an OLDER snapshot of it: the branch was cut before the
+# card changed, so its all-PASS rows are a verdict Kyle has since
+# reversed. Reading "terminal on ANY branch" therefore lets a stale
+# snapshot outvote the current one - which is exactly what happened to
+# B40 (reopened 2026-12-28 with criterion 3 unchecked, while seven
+# branches still carried the older all-PASS copy), so a bead Kyle
+# deliberately reopened read as finished and was never re-dispatched.
+#
+# A branch still speaks for a bead MAIN HAS NO CARD FOR. That case is real:
+# a lane's own branch is pushed by URL (HTTPS cannot authenticate a push,
+# and a push by URL does NOT create refs/remotes/origin/<branch>), so a
+# scorecard read only from main and lane/stack reads a FINISHED bead as
+# unfinished and re-dispatches it forever.
+#
+# Blast radius, measured over all 199 refs x 98 scorecards: exactly ONE
+# bead flips (B40: done -> not-done). No other bead's verdict changes.
 all_refs() {
   printf '%s\n' origin/main origin/lane/stack
   git for-each-ref --format='%(refname:short)' refs/remotes/origin/ 2>/dev/null
 }
 
 bead_done() {
-  local bead="$1" ref
+  local bead="$1" ref card
+  # main's card decides, when main has one.
+  card=$(scorecard_path_by_id origin/main "$bead") && {
+    scorecard_done origin/main "$card" && return 0
+    return 1
+  }
+  # main has no card for this bead: any branch may carry the finished one.
   for ref in $(all_refs); do
+    [ "$ref" = origin/main ] && continue
     scorecard_done_by_id "$ref" "$bead" && return 0
   done
   return 1
