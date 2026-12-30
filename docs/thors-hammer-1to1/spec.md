@@ -255,6 +255,9 @@ The server tells the client which effects are enabled by sending a 4-byte bitmas
 | Eight boolean stage toggles: Force, Gust, Electric, Wind, Return, Heal, Fog, Version | — | asm | fact |
 | **Return** swaps two players' positions; the client plays a `teleport1` sound at both ends | — | asm | fact |
 | The client draws: water (100), tornado (500), fire wall (501), lightning (502), projectile lightning (503) | — | asm | fact |
+| **Our hazard spawn placement** (the stage.dat per-map coordinates are undecoded) | eight deterministic slots per hazard type on the map surface, seeded from the map seed (`shared/stage.js`) | ours | adaptation |
+| **Our Return pads** (the stage.dat pad layout is undecoded) | two pads per stage at 15 % and 85 % of the stage width; stepping onto one swaps with a player on the matching pad (`shared/stage.js`) | ours | adaptation |
+| **Stage Wind toggle** | on: the §8.3 wind rule runs; off: wind is calm (force 0) and does not roll | ours | adaptation |
 
 ### 8.3 The wind
 

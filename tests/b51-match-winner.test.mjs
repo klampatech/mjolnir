@@ -119,8 +119,8 @@ test("B51.1 a combatant's HP reaches 0 and the last standing winner is emitted i
 
   const result = events.find((e) => e.type === "result");
   // The result rides inside battle:damage's open events array; B71 later
-  // added the one movement intent (turn:move) — no other protocol message.
-  assert.equal(MESSAGE_LIST.length, 11, "only B71's turn:move was added");
+  // added the movement intent (turn:move) and B86 the stage choice (room:stage).
+  assert.equal(MESSAGE_LIST.length, 12, "only B71's turn:move and B86's room:stage were added");
   assert.equal(result.winner, "One", "the last-standing winner is declared");
   assert.equal(result.winnerId, "c1");
   assert.ok(Array.isArray(result.scores) && result.scores.length === 2, "scores for every player");

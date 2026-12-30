@@ -691,6 +691,22 @@ and the live headless-Chromium probe `tests/browser/b88_probe.py` (101/107 px
 mobiles, measured barrels/rim/contrast, attached plate); `battle.png` was
 regenerated and re-examined. Gate green 533/533.
 
+**B86 (the stage hazards are in the table and not in the game) is closed**
+(2026-12-29): `shared/stage.js` reads `weather.stageHazards` and exposes the
+three hazard types (eight deterministic spawn slots each per map) and the
+eight feature toggles; the Return toggle swaps two players on the matching
+return pads (with a two-endpoint `return` event in `battle:damage`) and the
+Wind toggle off keeps the stage calm, both asserted by
+`tests/b86-stage-hazards.test.mjs` B86.2. `shared/protocol.js` adds the
+twelfth message `room:stage` (`both`, `mapId` + `toggles`); the server
+validates it before the match starts, rebuilds the chosen map's terrain and
+broadcasts the authoritative stage, state and terrain; `client/boot.js`
+mounts the stage screen (hazards + seven changeable toggles + the 11 map
+buttons) inside the ready room's stage panel before the match starts.
+Proved by B86.1–B86.5 and the live two-client headless-Chromium probe
+`tests/browser/b86_probe.py`; the conformance matrix's §8.2 cells all PASS
+(rows 1, 3, 4 and 8). Gate green 558/558.
+
 
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.

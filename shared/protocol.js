@@ -147,7 +147,8 @@ function checkFieldType(name, type, value) {
   }
 }
 
-// The whole message table: B19's ten required messages plus B71's turn:move.
+// The whole message table: B19's ten required messages plus B71's turn:move
+// and B86's room:stage (the pre-match stage choice: map + feature toggles).
 const MESSAGE_DEFS = [
   Object.freeze({
     type: "room:join",
@@ -183,6 +184,13 @@ const MESSAGE_DEFS = [
     category: "tankSelect",
     direction: "c2s",
     fields: Object.freeze({ typeId: "integer" }),
+  }),
+  Object.freeze({
+    type: "room:stage",
+    group: "room",
+    category: "stage",
+    direction: "both",
+    fields: Object.freeze({ mapId: "string", toggles: "object" }),
   }),
   Object.freeze({
     type: "turn:order",
