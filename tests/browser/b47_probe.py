@@ -37,11 +37,12 @@ TANK = 1  # Sable — hp 730, shield 220 (950 effective)
 # (the server converts them with nativePower(percent, forceMaxFor(1) = 45)).
 # The turn order is 0, 1, 1, 0, 0, 1, 1, 0… because firing charges the
 # shooter's delay: slot 0's first shot is a short miss, slot 1 fires two
-# off-map passes, then slot 0's second shot (35°, 53%) lands ~13 px from
-# slot 1 — inside the 25 px radius. The B47.7 harness starts slot 1 one
-# measured hit (20 HP, no shield) from death, so that hit ends the match.
+# off-map passes, then slot 0's second shot (25°, 48%, retuned for B91's
+# muzzle launch) lands ~12 px from slot 1 — inside the 25 px radius. The
+# B47.7 harness starts slot 1 one measured hit (20 HP, no shield) from
+# death, so that hit ends the match.
 PLANS = {
-    0: [(15, 25), (35, 53)],
+    0: [(15, 25), (25, 48)],
     1: [(45, 60), (45, 60)],
 }
 
@@ -109,7 +110,17 @@ def read_aim(page):
 
 def point(page, role, current, target, span):
     """Move the real pointer on a mounted track until it reads `target`."""
-    box = page.locator(f'[data-role="{role}"]').bounding_box()
+    # The battle HUD re-renders on the turn timer's 1 s tick, replacing the
+    # aim widget's DOM; re-resolve the track until it has a laid-out box.
+    box = None
+    for _ in range(80):
+        try:
+            box = page.locator(f'[data-role="{role}"]').bounding_box()
+        except Exception:
+            box = None
+        if box and box["width"] > 0:
+            break
+        page.wait_for_timeout(25)
     if not box or not (box["width"] > 0):
         raise AssertionError(f"{role}: no bounding box for the pointer track")
     step = box["width"] / float(span)
@@ -126,6 +137,11 @@ def point(page, role, current, target, span):
         page.mouse.up()
         page.wait_for_timeout(25)
         now = read_aim(page)
+        if now is None:
+            page.wait_for_timeout(30)
+            now = read_aim(page)
+        if now is None:
+            return None, value
         return now, (now["angle"] if role == "clamp-track" else now["power"])
 
     # The track is laid out in fractional CSS pixels and the pointer reports
@@ -135,19 +151,18 @@ def point(page, role, current, target, span):
     for offset in (0.0, 1.0, -1.0, 2.0, -2.0, 0.5, -0.5, 3.0, -3.0, 4.0, -4.0, 5.0, -5.0, 6.0, -6.0):
         now, value = nudge(x + offset)
         seen.append((offset, value))
-        if value == target:
+        if now is not None and value == target:
             return now
     for _ in range(8):
         x += (target - value) * step
         now, value = nudge(x)
         seen.append(("f", value))
-        if value == target:
+        if now is not None and value == target:
             return now
     raise AssertionError(
         f"{role}: target {target} not reachable from {current} "
         f"(box={box}, step={step}, seen={seen})"
     )
-
 
 def drive_aim(page, angle, power):
     """Drive the aim widget with real pointer events to (angle, power)."""

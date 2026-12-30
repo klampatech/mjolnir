@@ -29,6 +29,8 @@ import {
   createTerrain,
 } from "../shared/terrain.js";
 import { applyServerMessage, createShellState } from "../client/app.js";
+import { BY_TYPE_ID } from "../art/src/mobiles/index.js";
+import { muzzlePoint } from "../art/src/mobiles/rig.js";
 
 function startMatch(options = {}) {
   const game = new GameServer(options);
@@ -59,16 +61,21 @@ function stateOf(messages) {
 }
 
 /** Step a projectile on fresh terrain with the given native P and wind. */
-function expectedLanding({ typeId, angle, nativeP, launchX, wind }) {
+function expectedLanding({ typeId, angle, nativeP, anchor, facing, wind }) {
   const terrain = createTerrain();
   const cell = terrain.cellSize;
-  const col = Math.max(0, Math.min(terrain.cols - 1, Math.floor(launchX / cell)));
-  const launchY = Math.max(0, terrain.heights[col] * cell - 12);
+  // B91: the shot launches from the muzzle, not the ground anchor.
+  const launch = muzzlePoint(BY_TYPE_ID[typeId], {
+    x: anchor.x,
+    y: anchor.y,
+    facing,
+    angle,
+  });
   const projectile = createProjectile({
     typeId,
     theta: angle,
     power: nativeP,
-    position: { x: launchX, y: launchY },
+    position: launch,
     wind: { force: wind.force, angle: wind.angle },
   });
   for (let i = 0; i < 4000; i += 1) {
@@ -138,21 +145,24 @@ test("B63.2 the wind changes between turns and the projectile uses it", () => {
     typeId,
     angle,
     nativeP,
-    launchX: placements[0].x,
+    anchor: placements[0],
+    facing: "right",
     wind: wind1,
   });
   const expectedNoWind = expectedLanding({
     typeId,
     angle,
     nativeP,
-    launchX: placements[0].x,
+    anchor: placements[0],
+    facing: "right",
     wind: { force: 0, angle: 90 },
   });
   const expectedOldWind = expectedLanding({
     typeId,
     angle,
     nativeP,
-    launchX: placements[0].x,
+    anchor: placements[0],
+    facing: "right",
     wind: wind0,
   });
 

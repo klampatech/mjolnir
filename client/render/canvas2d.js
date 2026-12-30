@@ -78,6 +78,7 @@ import {
   kickDeg,
   flashState,
   aimToSvg,
+  muzzlePoint,
 } from "../../art/src/mobiles/rig.js";
 import LEVEL_THEMES from "../../art/pack/roster-2026-12-29/level-themes.json" with { type: "json" };
 import {
@@ -184,21 +185,29 @@ function twoPi(time, seconds) {
   return (time / seconds) * Math.PI * 2;
 }
 
-/** A deterministic trajectory curve from the SERVER's shot payload: the
- * launch and landing points are the server's, the launch angle is the
- * server's, and no local aim or client simulation contributes. */
-function trajectoryPath(trajectory) {
-  const { launch, landing } = trajectory;
-  const theta = ((Number(trajectory.angle) || 0) * Math.PI) / 180;
-  const dirX = Math.cos(theta);
-  const dirY = -Math.sin(theta);
-  const dx = landing.x - launch.x;
-  const dy = landing.y - launch.y;
-  const distance = Math.hypot(dx, dy);
-  const reach = distance * 0.55;
-  const cx = launch.x + dirX * reach;
-  const cy = launch.y + dirY * reach;
-  return `M${launch.x} ${launch.y} Q${cx} ${cy} ${landing.x} ${landing.y}`;
+/** B91: the shot's arc is the SERVER's flight path — the polyline through
+ * every position the server stepped the projectile through, launch first,
+ * landing last. No control point is invented, so the drawn arc matches the
+ * server's path endpoints and curvature exactly. Returns null when the
+ * payload carries no valid path. */
+export function trajectoryPath(trajectory) {
+  const path = trajectory && trajectory.path;
+  if (
+    !Array.isArray(path) ||
+    path.length < 2 ||
+    !path.every(
+      (point) =>
+        point &&
+        typeof point === "object" &&
+        Number.isFinite(point.x) &&
+        Number.isFinite(point.y),
+    )
+  ) {
+    return null;
+  }
+  return path
+    .map((point, index) => `${index === 0 ? "M" : "L"}${point.x} ${point.y}`)
+    .join(" ");
 }
 
 /**
@@ -375,10 +384,10 @@ export function buildFrame(state) {
         const kickDx = kickUnits(since, art.rearFacing);
         const kickTilt = kickDeg(since, art.rearFacing);
         const recoil = recoilUnits(since);
+        const aimAngle =
+          state.aim && state.aim.typeId === m.typeId ? state.aim.angle : null;
         const barrelAngle =
-          state.aim && state.aim.typeId === m.typeId
-            ? aimToSvg(state.aim.angle)
-            : art.barrel.restAngle;
+          aimAngle !== null ? aimToSvg(aimAngle) : art.barrel.restAngle;
         const flash = flashState(since);
         // The upper chain: the bob, the kick slide and the kick tilt —
         // the accents and the barrel ride with the body; the mobility
@@ -469,25 +478,47 @@ export function buildFrame(state) {
         if (flash) {
           // The muzzle flash: fades over 0.45 s while travelling 34
           // units along the barrel — the shot's own light, played once
-          // per shot, reduced motion or not.
-          const flashChain = [
-            ...upper,
-            { t: art.barrel.pivot },
-            { r: [barrelAngle, null] },
-            { t: [flash.travel, 0] },
+          // per shot, reduced motion or not. It is anchored at the muzzle
+          // point with the same bob/kick/tilt the barrel rides (the kick
+          // slide and tilt are mirrored with the character), and travels
+          // along the barrel's world direction.
+          // B91: the muzzle point comes from the SAME computation the server
+          // launches the shot from (art/src/mobiles/rig.js muzzlePoint): the
+          // art data's pivot + muzzleDistance along the aimed barrel,
+          // mirrored and tilted. The flash plays there.
+          const muzzle = muzzlePoint(art, {
+            x: m.x,
+            y: m.y,
+            facing,
+            angle: aimAngle,
+          });
+          const sgn = mirrored ? -1 : 1;
+          const kickOriginWorld = [
+            base[0] + (mirrored ? mirrorWidth - RIG.kickOrigin[0] : RIG.kickOrigin[0]),
+            base[1] + RIG.kickOrigin[1],
           ];
+          const shakeX = muzzle.x + sgn * kickDx;
+          const shakeY = muzzle.y - bob;
+          const tilt = ((mirrored ? -kickTilt : kickTilt) * Math.PI) / 180;
+          const ox = shakeX - kickOriginWorld[0];
+          const oy = shakeY - kickOriginWorld[1];
+          const anchoredX = kickOriginWorld[0] + ox * Math.cos(tilt) - oy * Math.sin(tilt);
+          const anchoredY = kickOriginWorld[1] + ox * Math.sin(tilt) + oy * Math.cos(tilt);
+          const brad = (barrelAngle * Math.PI) / 180;
+          const dirX = Math.cos(brad) * sgn;
+          const dirY = Math.sin(brad);
+          const flashX = anchoredX + dirX * flash.travel;
+          const flashY = anchoredY + dirY * flash.travel;
           commands.push({
             kind: "fill",
             gameplay: true,
             layer: 3,
             sceneRole: "mobile-flash",
             mobileId: m.id,
-            path: dotPath(art.barrel.muzzleDistance, 0, art.barrel.width * 0.8),
+            path: dotPath(flashX, flashY, art.barrel.width * 0.8),
             fill: resolve(art.accentToken),
-            at: base,
-            chain: flashChain,
-            mirror: mirrored,
-            mirrorWidth,
+            muzzle: { x: muzzle.x, y: muzzle.y },
+            flashCenter: { x: flashX, y: flashY },
             alpha: flash.alpha,
           });
           commands.push({
@@ -496,12 +527,10 @@ export function buildFrame(state) {
             layer: 3,
             sceneRole: "mobile-flash-core",
             mobileId: m.id,
-            path: dotPath(art.barrel.muzzleDistance, 0, art.barrel.width * 0.35),
+            path: dotPath(flashX, flashY, art.barrel.width * 0.35),
             fill: resolve("ui.whiteMark"),
-            at: base,
-            chain: flashChain,
-            mirror: mirrored,
-            mirrorWidth,
+            muzzle: { x: muzzle.x, y: muzzle.y },
+            flashCenter: { x: flashX, y: flashY },
             alpha: flash.alpha,
           });
         }
@@ -585,15 +614,16 @@ export function buildFrame(state) {
           fill: resolve("accent.neutral"),
         });
       }
-      if (trajectory && trajectory.launch && trajectory.landing) {
-        // The shot's arc, drawn from the server's payload with dashes
+      const arcPath = trajectory ? trajectoryPath(trajectory) : null;
+      if (arcPath) {
+        // The shot's arc, drawn from the server's flight path with dashes
         // flowing along it on the design's 1.6 s loop.
         commands.push({
           kind: "stroke",
           gameplay: true,
           layer: 3,
           sceneRole: "trajectory",
-          path: trajectoryPath(trajectory),
+          path: arcPath,
           stroke: resolve("ui.whiteMark"),
           width: 4,
           dash: TRAJECTORY_DASH,
