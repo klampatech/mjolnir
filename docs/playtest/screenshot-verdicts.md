@@ -52,3 +52,41 @@ tool.
   (`Bastion • Stamina 100 / 100`) is attached directly above the active
   mobile with its ember stem, not floating in the sky; the turn timer shows
   0:19 counting down.
+
+## The projectiles — added by B92, 2026-12-29
+
+`docs/playtest/b92-shells.png` (the contact sheet of all sixteen shells) and
+`docs/playtest/b92-flight.png` (a shell in flight over the battlefield) were
+captured by `tests/browser/b92_probe.py` (headless Chromium, 1280×720, one
+real two-player match in which all sixteen mobiles fire) and examined with
+the Read tool by the agent.
+
+- b92-shells.png: YES — sixteen distinct shells, one per mobile, each in its
+  own signature accent colour with its own light halo: hex-bolt, triangle,
+  diamond, four-point star, ring, crescent, shield, teardrop, arrowhead,
+  five-point star, six-point star, dome, fangs, sine-wave, chevron and
+  eight-point burst. No two crops are identical.
+- b92-flight.png: YES — a shell in flight over the battlefield: the bright
+  own-light dot rides the server's flight path (the dotted arc) above the
+  terrain, with the muzzle at the shooter; the near foreground is faded and
+  the shell is the brightest thing in the frame.
+
+## The projectiles (sweep) — added by B93, 2026-12-30
+
+`docs/playtest/projectiles.png` was captured by `tests/browser/b50_sweep_probe.py`
+(headless Chromium, 1280×720) during the sixteen-mobile scenario (matrix row
+32): a live two-player match on a calm stage (Wind off through the real
+`room:stage` intent) where all sixteen mobiles fire in order, each at its S1
+clamp-min angle and power 0 (mobile 13 at 11%) so every crater lands clear of
+both players' columns. The agent examined the frame with the Read tool.
+
+- projectiles.png: YES — a shell in flight over the battlefield: the teal shell
+  with its own light halo and muzzle flash sits at the left Bastion's barrel
+  and the server's dotted flight path drops from the muzzle toward the terrain;
+  the wind panel reads `Blowing calm` (Wind off), both HP bars read 1000 (no
+  damage), and the HUD is clean. The scenario's pixel measurements for the same
+  run prove every one of the sixteen shells is drawn in its own accent colour
+  (≥ 20 own-colour pixels in the 80×80 crop), animated (its crop changes across
+  the flight), on the server's flight path and launched near the muzzle, with
+  no two crops identical — in Chromium, WebKit and Firefox, real browser
+  pixels, not DOM.

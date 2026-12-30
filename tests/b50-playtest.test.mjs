@@ -1,7 +1,7 @@
 // tests/b50-playtest.test.mjs — B50: the playtest sweep.
 //
 // The gate covers the machine-checkable part of the bead:
-//   * docs/playtest/matrix.md exists with all 31 scenarios, one row each,
+//   * docs/playtest/matrix.md exists with all 32 scenarios, one row each,
 //     a result (PASS / FAIL) and evidence naming the tool that proved it;
 //   * every row is decided (never blank) and the B49 multiplayer subset is
 //     green and not waived;
@@ -45,17 +45,17 @@ function matrixRows(text = readMatrix()) {
     });
 }
 
-test("B50.1: docs/playtest/matrix.md exists — 31 scenarios, one row each, with result and evidence", () => {
+test("B50.1: docs/playtest/matrix.md exists — 32 scenarios, one row each, with result and evidence", () => {
   assert.ok(existsSync(MATRIX), "docs/playtest/matrix.md is missing");
   const text = readMatrix();
   assert.match(text, /# B50 — the playtest matrix/);
   assert.match(text, /\| # \| Scenario \| Result \| Evidence \(tool\) \|/);
   const rows = matrixRows(text);
-  assert.equal(rows.length, 31, `expected 31 scenario rows, got ${rows.length}`);
+  assert.equal(rows.length, 32, `expected 32 scenario rows, got ${rows.length}`);
   assert.deepEqual(
     rows.map((r) => r.n),
-    Array.from({ length: 31 }, (_, i) => i + 1),
-    "the matrix rows must be numbered 1..31 with one row per scenario",
+    Array.from({ length: 32 }, (_, i) => i + 1),
+    "the matrix rows must be numbered 1..32 with one row per scenario",
   );
   for (const row of rows) {
     assert.ok(row.scenario.length > 3, `row ${row.n} has no scenario text`);
@@ -74,6 +74,10 @@ test("B50.1: docs/playtest/matrix.md exists — 31 scenarios, one row each, with
   assert.match(byNumber.get(27).scenario, /Chromium — the whole matrix/);
   assert.match(byNumber.get(30).scenario, /no console errors and no missing assets/);
   assert.match(byNumber.get(31).scenario, /screenshot.*LOOKED at and said yes/);
+  assert.match(byNumber.get(32).scenario, /every mobile fires its own animated projectile/);
+  assert.equal(byNumber.get(32).result, "PASS", "row 32 (the projectiles) must be green");
+  assert.match(byNumber.get(32).evidence, /projectiles?\.py|b50_sweep_probe/);
+  assert.match(text, /\*\*Result:\*\* 32\/32 rows PASS/, "the matrix header must recount to 32/32");
 });
 
 test("B50.2: every row is decided — PASS, or FAIL with the reason (never blank, never skipped)", () => {
@@ -107,6 +111,8 @@ test("B50.4: scripts/playtest.sh runs the whole matrix in chromium, webkit and f
   assert.match(text, /for ENGINE in chromium webkit firefox/, "the sweep must run all three engines");
   assert.match(text, /b50_sweep_probe\.py/, "the sweep must drive the B50 probe");
   assert.match(text, /matrix\.md/, "the sweep must write the matrix");
+  assert.match(text, /\{passed\}\/32 rows PASS/, "the sweep's matrix count must be 32");
+  assert.match(text, /playtest OK: 32\/32 rows PASS/, "the sweep's OK count must be 32/32");
   assert.match(text, /sys\.exit\(1\)|exit 1/, "the sweep must exit non-zero on a red row");
   assert.ok(existsSync(PROBE), "tests/browser/b50_sweep_probe.py is missing");
   assert.ok(statSync(PROBE).size > 1000);

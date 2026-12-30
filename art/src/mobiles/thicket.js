@@ -9,6 +9,18 @@ export const mobile = Object.freeze({
   typeId: 3,
   name: "Thicket",
   accentToken: "accent.mobile.thicket",
+  shell: Object.freeze({
+    shape: Object.freeze({
+      d: "M0 -21 L6.237 -6.237 L21 0 L6.237 6.237 L0 21 L-6.237 6.237 L-21 0 L-6.237 -6.237 Z",
+      fill: "accent.mobile.thicket",
+    }),
+    size: 21,
+    motion: Object.freeze({
+      kind: "spin",
+      rate: 0.75,
+      amp: 0,
+    }),
+  }),
   viewBox: Object.freeze([0, 0, 210, 156]),
   groundAnchor: Object.freeze([105, 128]),
   rearFacing: false,

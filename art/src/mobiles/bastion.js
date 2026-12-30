@@ -9,6 +9,19 @@ export const mobile = Object.freeze({
   typeId: 0,
   name: "Bastion",
   accentToken: "accent.mobile.bastion",
+  shell: Object.freeze({
+    shape: Object.freeze({
+      d: "M0 -6 L5.196 -3 L5.196 3 L0 6 L-5.196 3 L-5.196 -3 Z M-3 -3H3V3H-3Z",
+      fill: "accent.mobile.bastion",
+      fillRule: "evenodd",
+    }),
+    size: 6,
+    motion: Object.freeze({
+      kind: "spin",
+      rate: 0.5,
+      amp: 0,
+    }),
+  }),
   viewBox: Object.freeze([0, 0, 210, 156]),
   groundAnchor: Object.freeze([105, 128]),
   rearFacing: false,

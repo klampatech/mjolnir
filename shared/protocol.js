@@ -402,6 +402,48 @@ export function decodeMessage(text) {
   });
 }
 
+// ── B91: the shot outcome's flight path ─────────────────────────────────
+//
+// The server resolves the whole flight in one tick, so the shot outcome
+// (the `shot` event inside battle:damage's open events array) carries the
+// positions it actually stepped the projectile through under `path`: the
+// launch point first, every 0.05 s tick's position after it, and the landing
+// or exit point last. The client draws the arc and animates the shell from
+// this path; it never invents a flight.
+
+/** The field a shot outcome carries its server-stepped flight path under. */
+export const SHOT_PATH_FIELD = "path";
+
+/** True when `value` is a valid flight path: an array of at least two
+ * finite `{ x, y }` positions. */
+export function isFlightPath(value) {
+  return (
+    Array.isArray(value) &&
+    value.length >= 2 &&
+    value.every(
+      (point) =>
+        point !== null &&
+        typeof point === "object" &&
+        !Array.isArray(point) &&
+        typeof point.x === "number" &&
+        Number.isFinite(point.x) &&
+        typeof point.y === "number" &&
+        Number.isFinite(point.y),
+    )
+  );
+}
+
+/** Validate a shot outcome's flight path; throws a named ProtocolError. */
+export function validateFlightPath(value) {
+  if (!isFlightPath(value)) {
+    throw new ProtocolError(
+      `protocol: a shot's ${SHOT_PATH_FIELD} must be an array of at least two finite {x,y} positions`,
+      "INVALID_PAYLOAD",
+    );
+  }
+  return value;
+}
+
 /** The single exported protocol namespace: version, table, encode/decode. */
 export const PROTOCOL = Object.freeze({
   version: PROTOCOL_VERSION,
@@ -409,6 +451,11 @@ export const PROTOCOL = Object.freeze({
   messageList: MESSAGE_LIST,
   groups: PROTOCOL_GROUPS,
   weatherMask: WEATHER_MASK,
+  shotPath: Object.freeze({
+    field: SHOT_PATH_FIELD,
+    is: isFlightPath,
+    validate: validateFlightPath,
+  }),
   encode: encodeMessage,
   decode: decodeMessage,
   createMessage,

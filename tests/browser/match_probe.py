@@ -199,6 +199,16 @@ def run_scenario(browser, url):
                 " ms.some(m => m.type === 'turn:state' && m.turn === 1); }",
                 timeout=15000,
             )
+            # B91: the shot is animated from the server's flight path (and the
+            # muzzle flash plays once). Wait for both to finish before hashing
+            # the canvas so the captured frame is the settled post-shot frame.
+            page.wait_for_function(
+                "() => { const r = window.__mjolnir.getLastRendered();"
+                " return !!r && r.shotFx === null &&"
+                " Array.isArray(r.projectiles) && r.projectiles.length === 0; }",
+                timeout=15000,
+            )
+        page2.wait_for_timeout(80)
 
         after = page2.evaluate(
             """(before) => {

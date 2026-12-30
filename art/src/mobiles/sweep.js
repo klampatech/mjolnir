@@ -9,6 +9,18 @@ export const mobile = Object.freeze({
   typeId: 5,
   name: "Sweep",
   accentToken: "accent.mobile.sweep",
+  shell: Object.freeze({
+    shape: Object.freeze({
+      d: "M0 -15A15 15 0 0 1 0 15A21 21 0 0 0 0 -15Z",
+      fill: "accent.mobile.sweep",
+    }),
+    size: 15,
+    motion: Object.freeze({
+      kind: "trail",
+      rate: 0.4,
+      amp: 0,
+    }),
+  }),
   viewBox: Object.freeze([0, 0, 210, 156]),
   groundAnchor: Object.freeze([105, 128]),
   rearFacing: false,

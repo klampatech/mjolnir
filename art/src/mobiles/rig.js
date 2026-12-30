@@ -119,6 +119,35 @@ export function flashState(since) {
 export function aimToSvg(angle) {
   return ((360 - angle) % 360 + 360) % 360;
 }
+
+/**
+ * B91 — the muzzle point: where the barrel ends, in world pixels.
+ *
+ * The barrel's pivot plus `muzzleDistance` along the aimed barrel — tilted
+ * by `angle` in game degrees (or its rest angle when `angle` is null) — and
+ * mirrored horizontally when the mobile faces left. The renderer's muzzle
+ * flash and the server's shot launch are this SAME computation read from
+ * this same art data: the art and the physics cannot disagree about where
+ * the gun is.
+ */
+export function muzzlePoint(
+  mobile,
+  { x = 0, y = 0, facing = "right", angle = null } = {},
+) {
+  const { barrel, groundAnchor, viewBox } = mobile;
+  const svgAngle =
+    angle === null || angle === undefined ? barrel.restAngle : aimToSvg(angle);
+  const rad = (svgAngle * Math.PI) / 180;
+  const along = barrel.muzzleDistance;
+  const localX = barrel.pivot[0] + Math.cos(rad) * along;
+  const localY = barrel.pivot[1] + Math.sin(rad) * along;
+  const baseX = x - groundAnchor[0];
+  const baseY = y - groundAnchor[1];
+  if (facing === "left") {
+    return { x: baseX + viewBox[2] - localX, y: baseY + localY };
+  }
+  return { x: baseX + localX, y: baseY + localY };
+}
 // ------------------------------------------------------------ DOM view
 //
 // The surfaces that show a mobile off the battlefield (the roster card,

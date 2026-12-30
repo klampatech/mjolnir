@@ -9,6 +9,18 @@ export const mobile = Object.freeze({
   typeId: 10,
   name: "Hoarfrost",
   accentToken: "accent.mobile.hoarfrost",
+  shell: Object.freeze({
+    shape: Object.freeze({
+      d: "M0 -8 L1.6 -2.771 L6.928 -4 L3.2 0 L6.928 4 L1.6 2.771 L0 8 L-1.6 2.771 L-6.928 4 L-3.2 0 L-6.928 -4 L-1.6 -2.771 Z",
+      fill: "accent.mobile.hoarfrost",
+    }),
+    size: 8,
+    motion: Object.freeze({
+      kind: "spin",
+      rate: 1.25,
+      amp: 0,
+    }),
+  }),
   viewBox: Object.freeze([0, 0, 210, 156]),
   groundAnchor: Object.freeze([105, 128]),
   rearFacing: false,

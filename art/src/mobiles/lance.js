@@ -9,6 +9,18 @@ export const mobile = Object.freeze({
   typeId: 8,
   name: "Lance",
   accentToken: "accent.mobile.lance",
+  shell: Object.freeze({
+    shape: Object.freeze({
+      d: "M0 -14L8.68 5.6L0 1.96L-8.68 5.6Z",
+      fill: "accent.mobile.lance",
+    }),
+    size: 14,
+    motion: Object.freeze({
+      kind: "spin",
+      rate: 1,
+      amp: 0,
+    }),
+  }),
   viewBox: Object.freeze([0, 0, 210, 156]),
   groundAnchor: Object.freeze([105, 128]),
   rearFacing: false,

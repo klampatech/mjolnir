@@ -385,9 +385,9 @@ and `B4x`–`B5x` = art, `B3x` = research, `B5x`+ = the new UI design.
 | B88 | the mobiles are unreadable | art | 2 | B69 |
 | B89 | the 16 character designs land 1:1 | art | 2 | closed (merged) |
 | B90 | the six level themes paint the scene | art | 2 | B89 |
-| B91 | the shot is the server's: a path to play, from the right place | logic | 2 | B89 |
-| B92 | every mobile fires its own animated projectile | art | 2 | B89, B91 |
-| B93 | the playtest matrix covers the roster's projectiles | infra | 2 | B92 |
+| B91 | the shot is the server's: a path to play, from the right place | logic | 2 | closed (merged) |
+| B92 | every mobile fires its own animated projectile | art | 2 | closed (merged) |
+| B93 | the playtest matrix covers the roster's projectiles | infra | 2 | closed (merged) |
 | B94 | the game is a full screen | art | 2 | — |
 | B95 | the gradient's colours transition in a loop | art | 2 | — |
 | B96 | the character select tints the background | art | 2 | B89 |

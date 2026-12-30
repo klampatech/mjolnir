@@ -18,6 +18,14 @@ import { GameServer } from "../server/server.js";
 import { createMessage, MESSAGE_LIST } from "../shared/protocol.js";
 import { DAMAGE_CONSTANTS, shotDamage, winnerOf } from "../shared/damage.js";
 import { GOLD_AWARD } from "../server/meta.js";
+import { BY_TYPE_ID } from "../art/src/mobiles/index.js";
+import { muzzlePoint } from "../art/src/mobiles/rig.js";
+import {
+  createProjectile,
+  forceMaxFor,
+  nativePower,
+  stepProjectile,
+} from "../shared/ballistics.js";
 import {
   applyServerMessage,
   createScreenFlow,
@@ -51,6 +59,38 @@ function eventsOf(messages) {
   return battle ? battle.events : [];
 }
 
+/** B91: the landing point of an intent, from the muzzle and shared physics. */
+function predictLanding(game, clientId, typeId, angle, powerPercent) {
+  const shooter = game.combatants.get(clientId);
+  const facing = shooter.side === "left" ? "right" : "left";
+  const launch = muzzlePoint(BY_TYPE_ID[typeId], {
+    x: shooter.x,
+    y: shooter.y,
+    facing,
+    angle,
+  });
+  const projectile = createProjectile({
+    typeId,
+    theta: angle,
+    power: nativePower(powerPercent, forceMaxFor(typeId)),
+    position: launch,
+    wind: { force: game.wind.force, angle: game.wind.angle },
+  });
+  const terrain = game.terrain;
+  const cell = terrain.cellSize;
+  for (let i = 0; i < 4000; i += 1) {
+    stepProjectile(projectile);
+    const px = projectile.position.x / 256;
+    const py = projectile.position.y / 256;
+    const c = Math.floor(px / cell);
+    const r = Math.floor(py / cell);
+    if (c < 0 || c >= terrain.cols || r >= terrain.rows || r >= terrain.heights[c]) {
+      return { x: px, y: py };
+    }
+  }
+  return { x: projectile.position.x / 256, y: projectile.position.y / 256 };
+}
+
 // ── criterion 1: HP reaches 0, last standing -> result frame ───────────────
 
 test("B51.1 a combatant's HP reaches 0 and the last standing winner is emitted in a result frame", () => {
@@ -65,11 +105,12 @@ test("B51.1 a combatant's HP reaches 0 and the last standing winner is emitted i
   }
   // Slot 1 (Sweep, 480 cells) is first.
   assert.equal(game.activeSlot(), 1);
-  // B62: the server converts the UI percent to native P. 10% is a short
-  // in-band shot that lands inside the shooter's own blast radius.
+  // B62/B91: the server converts the UI percent to native P and launches
+  // from the muzzle. 13% at 33° is a short in-band shot that lands inside
+  // the shooter's own blast radius.
   const c2 = game.combatants.get("c2");
   const c2Before = { x: c2.x, y: c2.y };
-  const first = fire(game, "c2", 5, 50, 10);
+  const first = fire(game, "c2", 5, 33, 13);
   const firstEvents = eventsOf(first);
   assert.ok(!firstEvents.some((e) => e.type === "result"), "no result while both live");
   assert.equal(game.matchEnded, false, "a non-lethal blast does not end the match");
@@ -80,7 +121,7 @@ test("B51.1 a combatant's HP reaches 0 and the last standing winner is emitted i
     c2Before.x - firstShot.landing.x,
     c2Before.y - firstShot.landing.y,
   );
-  const expectedDamage = shotDamage(5, "S1", 50, c2Distance);
+  const expectedDamage = shotDamage(5, "S1", 33, c2Distance);
   const damageEvent = firstEvents.find((e) => e.type === "damage");
   assert.ok(damageEvent, "the blast reports its damage");
   const c2Hit = damageEvent.hits.find((h) => h.id === "c2");
@@ -100,8 +141,11 @@ test("B51.1 a combatant's HP reaches 0 and the last standing winner is emitted i
   assert.equal(game.activeSlot(), 0);
   const shooter = game.combatants.get("c1");
   const opponent = game.combatants.get("c2");
-  opponent.x = shooter.x;
-  opponent.y = shooter.y;
+  // B91: the shot leaves the muzzle; stand the opponent where the shot lands
+  // so it is inside the blast radius.
+  const lethalLanding = predictLanding(game, "c1", 0, 45, 1);
+  opponent.x = lethalLanding.x;
+  opponent.y = lethalLanding.y;
   opponent.hp = 10;
   opponent.shield = 0;
 
@@ -154,9 +198,11 @@ test("B51.2 the turn queue stops and the results screen is reached from the resu
   const otherId = activeId === "c1" ? "c2" : "c1";
   const activeCombatant = game.combatants.get(activeId);
   const other = game.combatants.get(otherId);
-  // Put the only opponent inside the active shooter's blast radius at 1 HP.
-  other.x = activeCombatant.x;
-  other.y = activeCombatant.y;
+  // B91: put the only opponent at the shot's landing point (inside the
+  // blast radius) at 1 HP.
+  const lethalLanding = predictLanding(game, activeId, activeType, 45, 1);
+  other.x = lethalLanding.x;
+  other.y = lethalLanding.y;
   other.hp = 1;
   other.shield = 0;
   const lethal = fire(game, activeId, activeType, 45, 1);

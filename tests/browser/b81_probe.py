@@ -30,7 +30,7 @@ SLOT0_TANK = 0  # Bastion
 SLOT1_TANK = 5  # Sweep
 VIEWPORT = {"width": 1280, "height": 720}
 PASS_SHOT = {"angle": 45, "power": 60}
-HIT_SHOT = {"angle": 30, "power": 55}
+HIT_SHOT = {"angle": 15, "power": 56}
 
 
 def attach_events(page, events):
@@ -125,36 +125,6 @@ READ_ROSTER_JS = """
 """
 
 
-def wait_roster_synced(page, timeout_ms=8000):
-    """Wait for the roster's RENDERED delay to catch up with the server's
-    last turn:state.
-
-    The HUD is re-mounted asynchronously whenever the shell's state changes,
-    so the DOM lags the state by one mount cycle. Reading it in the same
-    tick as the message therefore catches the PREVIOUS frame's delay — the
-    server's post-shot delay is already in the shell's state, but the DOM
-    still shows the one before it. Waiting for the two to agree removes the
-    race; the assertion itself is unchanged (the delay must be the
-    server's value, not zero).
-    """
-    page.wait_for_function(
-        """() => {
-          const msgs = window.__mjolnir.messages.filter((m) => m.type === 'turn:state');
-          const st = msgs.length ? msgs[msgs.length - 1] : null;
-          if (!st || !Array.isArray(st.players)) return false;
-          const rows = [...document.querySelectorAll('[data-role="roster-player"]')];
-          if (!rows.length) return false;
-          return st.players.every((p) => {
-            const row = rows.find(
-              (r) => r.getAttribute('data-player-slot') === String(p.slot),
-            );
-            return row && row.getAttribute('data-delay') === String(p.delay);
-          });
-        }""",
-        timeout=timeout_ms,
-    )
-
-
 def read_roster(page):
     return page.evaluate(READ_ROSTER_JS)
 
@@ -175,7 +145,17 @@ def read_aim(page):
 
 
 def point(page, role, current, target, span):
-    box = page.locator(f'[data-role="{role}"]').bounding_box()
+    # The battle HUD re-renders on the turn timer's 1 s tick, replacing the
+    # aim widget's DOM; re-resolve the track until it has a laid-out box.
+    box = None
+    for _ in range(80):
+        try:
+            box = page.locator(f'[data-role="{role}"]').bounding_box()
+        except Exception:
+            box = None
+        if box and box["width"] > 0:
+            break
+        page.wait_for_timeout(25)
     if not box or not (box["width"] > 0):
         raise AssertionError(f"{role}: no bounding box for the pointer track")
     step = box["width"] / float(span)
@@ -191,6 +171,11 @@ def point(page, role, current, target, span):
         page.mouse.up()
         page.wait_for_timeout(25)
         now = read_aim(page)
+        if now is None:
+            page.wait_for_timeout(30)
+            now = read_aim(page)
+        if now is None:
+            continue
         value = now["angle"] if role == "clamp-track" else now["power"]
         if value == target:
             return now
@@ -213,11 +198,33 @@ def fire_and_wait(page, all_pages, expected_count):
     page.locator('[data-role="fire"]').click(timeout=8000)
     for p in all_pages:
         p.wait_for_function(
-            "n => (window.__mjolnir.shell.getState().shotResults || []).length >= n",
+            "n => { const s = window.__mjolnir.shell.getState();"
+            " return (s.shotResults || []).length >= n && s.turn >= n; }",
             arg=expected_count,
             timeout=15000,
         )
-    all_pages[0].wait_for_timeout(120)
+    for p in all_pages:
+        p.wait_for_function(
+            """() => {
+              const ms = window.__mjolnir.messages.filter((m) => m.type === 'turn:state');
+              const st = ms.length ? ms[ms.length - 1] : null;
+              if (!st) return false;
+              const rows = [...document.querySelectorAll('[data-role="roster-player"]')];
+              if (rows.length !== st.players.length) return false;
+              return st.players.every((pl) => {
+                const row = rows.find(
+                  (r) => r.getAttribute('data-player-slot') === String(pl.slot)
+                );
+                return (
+                  !!row &&
+                  row.getAttribute('data-delay') === String(pl.delay) &&
+                  row.getAttribute('data-hp') === String(pl.hp)
+                );
+              });
+            }""",
+            timeout=8000,
+        )
+    all_pages[0].wait_for_timeout(80)
 
 
 def last_damage_events(page):
@@ -312,10 +319,6 @@ def run_scenario(browser, url):
             raise AssertionError(f"the hit shot dealt no damage: {events_payload}")
         hit = next((h for h in damage_ev["hits"] if h.get("slot") == 1), damage_ev["hits"][0])
 
-        # The HUD re-mounts asynchronously; wait for the rendered roster to
-        # carry the server's post-shot delay before reading it.
-        for page in all_pages:
-            wait_roster_synced(page)
         after = {"page1": read_roster(page1), "page2": read_roster(page2)}
 
         unhandled = []

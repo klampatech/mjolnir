@@ -5,6 +5,18 @@
  "typeId": 6,
  "name": "Marshal",
  "accentToken": "accent.mobile.marshal",
+ "shell": {
+  "shape": {
+   "d": "M-20 -20H20V0Q20 14 0 20Q-20 14 -20 0Z",
+   "fill": "accent.mobile.marshal"
+  },
+  "size": 20,
+  "motion": {
+   "kind": "trail",
+   "rate": 0.55,
+   "amp": 0
+  }
+ },
  "viewBox": [
   0,
   0,

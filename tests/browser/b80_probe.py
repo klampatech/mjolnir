@@ -148,7 +148,17 @@ def read_aim(page):
 
 def point(page, role, current, target, span):
     """Move the real pointer on a mounted track until it reads `target`."""
-    box = page.locator(f'[data-role="{role}"]').bounding_box()
+    # The battle HUD re-renders on the turn timer's 1 s tick, replacing the
+    # aim widget's DOM; re-resolve the track until it has a laid-out box.
+    box = None
+    for _ in range(80):
+        try:
+            box = page.locator(f'[data-role="{role}"]').bounding_box()
+        except Exception:
+            box = None
+        if box and box["width"] > 0:
+            break
+        page.wait_for_timeout(25)
     if not box or not (box["width"] > 0):
         raise AssertionError(f"{role}: no bounding box for the pointer track")
     step = box["width"] / float(span)
@@ -164,6 +174,11 @@ def point(page, role, current, target, span):
         page.mouse.up()
         page.wait_for_timeout(25)
         now = read_aim(page)
+        if now is None:
+            page.wait_for_timeout(30)
+            now = read_aim(page)
+        if now is None:
+            continue
         value = now["angle"] if role == "clamp-track" else now["power"]
         if value == target:
             return now
@@ -339,28 +354,42 @@ def run_scenario(browser, url):
         steps.append(step)
 
         # ── 4. keyboard: focus a shot button and press Enter / Space ──
+        # The battle HUD re-renders on the turn timer's 1 s tick, replacing
+        # the button DOM; re-focus and press until the widget reflects the
+        # key (the focus snapshot is taken on the focused attempt).
         keyboard = {}
-        page1.locator('[data-role="shot-type"][data-shot="S2"]').first.focus()
-        keyboard["focus_s2"] = page1.evaluate(
-            "() => ({ tag: document.activeElement?.tagName,"
-            " shot: document.activeElement?.getAttribute?.('data-shot') ?? null })"
-        )
-        page1.keyboard.press("Enter")
-        page1.wait_for_function(
-            "() => { const w = document.querySelector('[data-family=\"aimWidget\"]');"
-            " return !!w && w.getAttribute('data-shot') === 'S2'; }",
-            timeout=8000,
-        )
-        page1.wait_for_timeout(60)
+
+        def focus_and_press(shot_name, key):
+            focus_snapshot = None
+            for _ in range(12):
+                btn = page1.locator(
+                    f'[data-role="shot-type"][data-shot="{shot_name}"]'
+                ).first
+                try:
+                    btn.focus(timeout=5000)
+                except Exception:
+                    page1.wait_for_timeout(80)
+                    continue
+                snap = page1.evaluate(
+                    "() => ({ tag: document.activeElement?.tagName,"
+                    " shot: document.activeElement?.getAttribute?.('data-shot') ?? null })"
+                )
+                if snap["tag"] == "BUTTON" and snap["shot"] == shot_name:
+                    focus_snapshot = snap
+                page1.keyboard.press(key)
+                page1.wait_for_timeout(120)
+                ok = page1.evaluate(
+                    """(s) => { const w = document.querySelector('[data-family="aimWidget"]');
+                    return !!w && w.getAttribute('data-shot') === s; }""",
+                    shot_name,
+                )
+                if ok:
+                    return focus_snapshot or snap
+            raise AssertionError(f"keyboard {key} did not select {shot_name}")
+
+        keyboard["focus_s2"] = focus_and_press("S2", "Enter")
         keyboard["after_enter_s2"] = read_state(page1)
-        page1.locator('[data-role="shot-type"][data-shot="SS"]').first.focus()
-        page1.keyboard.press("Space")
-        page1.wait_for_function(
-            "() => { const w = document.querySelector('[data-family=\"aimWidget\"]');"
-            " return !!w && w.getAttribute('data-shot') === 'SS'; }",
-            timeout=8000,
-        )
-        page1.wait_for_timeout(60)
+        focus_and_press("SS", "Space")
         keyboard["after_space_ss"] = read_state(page1)
 
         unhandled = []

@@ -20,7 +20,10 @@ import {
   decodeMessage,
   encodeMessage,
   mobileByTypeId,
+  validateFlightPath,
 } from "../shared/protocol.js";
+import { BY_TYPE_ID } from "../art/src/mobiles/index.js";
+import { muzzlePoint } from "../art/src/mobiles/rig.js";
 import { Room } from "./room.js";
 import { MATCH_TURN_LIMIT, TICK_HZ, TURN_WINDOW_TICKS } from "../shared/turn.js";
 import {
@@ -1016,14 +1019,30 @@ export class GameServer {
     const placement =
       placements.find((p) => p.playerIndex === player.slot) ?? placements[0];
     const shooter = this.combatants.get(clientId);
-    const launchX = shooter ? shooter.x : placement.x;
-    const launchCol = Math.max(
+    const anchorX = shooter ? shooter.x : placement.x;
+    const anchorSide = shooter ? shooter.side : placement.side;
+    const anchorCol = Math.max(
       0,
-      Math.min(this.terrain.cols - 1, Math.floor(launchX / cell)),
+      Math.min(this.terrain.cols - 1, Math.floor(anchorX / cell)),
     );
-    const launchY = shooter
+    const anchorY = shooter
       ? shooter.y
-      : surfaceYAtColumn(this.terrain.heights, launchCol);
+      : placement.y ?? surfaceYAtColumn(this.terrain.heights, anchorCol);
+    // B91: the shot launches from the gun's muzzle, not the tank's ground
+    // anchor. The muzzle is the art data's barrel pivot + muzzleDistance
+    // along the aimed barrel, mirrored by facing and tilted by the aim
+    // angle — the SAME computation the renderer draws the flash with
+    // (art/src/mobiles/rig.js muzzlePoint, spec.md §5). The art supplies
+    // only where the gun is; the rules of the shot are unchanged.
+    const facing = anchorSide === "left" ? "right" : "left";
+    const muzzle = muzzlePoint(BY_TYPE_ID[message.typeId], {
+      x: anchorX,
+      y: anchorY,
+      facing,
+      angle: message.angle,
+    });
+    const launchX = muzzle.x;
+    const launchY = muzzle.y;
 
     // B64: resolve the selected item on this shot from the player's owned
     // inventory; its structured effect (shared/items.js) modifies the shot.
@@ -1060,12 +1079,18 @@ export class GameServer {
     // out-of-bounds (its exit point is still on the shot event) and it does
     // not carve a crater, move the terrain or deal blast damage. Only a
     // shot that hit the terrain inside the world carves at its surface.
+    // B91: the flight path is the positions the server actually stepped
+    // through — the launch point first, each 0.05 s tick's position after
+    // it, the landing/exit point last. The client plays this path back; it
+    // computes nothing itself.
+    const path = [{ x: launchX, y: launchY }];
     let landing = null;
     const maxTicks = 4000;
     for (let i = 0; i < maxTicks; i += 1) {
       stepProjectile(projectile);
       const px = projectile.position.x / 256;
       const py = projectile.position.y / 256;
+      path.push({ x: px, y: py });
       const c = Math.floor(px / cell);
       const r = Math.floor(py / cell);
       if (c < 0 || c >= this.terrain.cols || r >= this.terrain.rows) {
@@ -1078,14 +1103,16 @@ export class GameServer {
       }
     }
     if (!landing) {
-      const px = projectile.position.x / 256;
-      const py = projectile.position.y / 256;
+      const last = path[path.length - 1];
+      const px = last.x;
+      const py = last.y;
       const c = Math.floor(px / cell);
       const r = Math.floor(py / cell);
       const outOfBounds =
         c < 0 || c >= this.terrain.cols || r >= this.terrain.rows;
       landing = { x: px, y: py, col: c, row: r, outOfBounds };
     }
+    validateFlightPath(path);
 
     const seed = this.room.turn;
     const crater = landing.outOfBounds
@@ -1114,6 +1141,7 @@ export class GameServer {
       nativePower: power,
       launch: { x: launchX, y: launchY },
       landing: { ...landing },
+      path,
       outOfBounds: landing.outOfBounds,
       ticks: projectile.ticks,
       timeSeconds: projectile.timeSeconds,

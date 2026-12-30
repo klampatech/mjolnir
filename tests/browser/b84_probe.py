@@ -5,7 +5,7 @@ Usage: python3 tests/browser/b84_probe.py <page-url>
 
 Opens two clients (Bastion typeId 0 in slot 0, Sweep typeId 5 in slot 1),
 starts a live match, and fires the real shot that carves the ground under
-slot 1 (slot 1 passes off-map; slot 0 fires (30°, 55%)):
+slot 1 (slot 1 passes off-map; slot 0 fires (15°, 56%)):
 
   1. both clients receive the server's `fall` event for slot 1 (fromY 448
      to the new surface below it, dead: false);
@@ -31,7 +31,7 @@ SLOT0_TANK = 0  # Bastion
 SLOT1_TANK = 5  # Sweep
 VIEWPORT = {"width": 1280, "height": 720}
 PASS_SHOT = {"angle": 45, "power": 60}
-HIT_SHOT = {"angle": 30, "power": 55}
+HIT_SHOT = {"angle": 15, "power": 56}
 
 
 def attach_events(page, events):
@@ -95,7 +95,17 @@ def read_aim(page):
 
 
 def point(page, role, current, target, span):
-    box = page.locator(f'[data-role="{role}"]').bounding_box()
+    # The battle HUD re-renders on the turn timer's 1 s tick, replacing the
+    # aim widget's DOM; re-resolve the track until it has a laid-out box.
+    box = None
+    for _ in range(80):
+        try:
+            box = page.locator(f'[data-role="{role}"]').bounding_box()
+        except Exception:
+            box = None
+        if box and box["width"] > 0:
+            break
+        page.wait_for_timeout(25)
     if not box or not (box["width"] > 0):
         raise AssertionError(f"{role}: no bounding box for the pointer track")
     step = box["width"] / float(span)
@@ -111,6 +121,11 @@ def point(page, role, current, target, span):
         page.mouse.up()
         page.wait_for_timeout(25)
         now = read_aim(page)
+        if now is None:
+            page.wait_for_timeout(30)
+            now = read_aim(page)
+        if now is None:
+            continue
         value = now["angle"] if role == "clamp-track" else now["power"]
         if value == target:
             return now
@@ -271,7 +286,7 @@ def run_scenario(browser, url):
         start_fall_sampler(page1)
         start_fall_sampler(page2)
         fire_and_wait(page1, all_pages, 2)
-        page1.wait_for_timeout(700)
+        page1.wait_for_timeout(1200)
         page2.wait_for_timeout(50)
         report1 = read_fall_report(page1)
         report2 = read_fall_report(page2)

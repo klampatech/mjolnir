@@ -277,14 +277,14 @@ test("B81.3 the roster updates on every turn:state and on every battle:damage", 
   for (const message of pass) shell = applyServerMessage(shell, message);
   assert.equal(shell.activeSlot, 0);
 
-  // Slot 0 fires a real hit at slot 1 (30°, 55% — inside B83's measured
-  // 25 px blast radius). Apply battle:damage FIRST (before turn:state) and
+  // Slot 0 fires a real hit at slot 1 (15°, 56% under B91's muzzle launch —
+  // inside B83's measured 25 px blast radius). Apply battle:damage FIRST (before turn:state) and
   // prove the roster already shows the hit HP. (The measured formula deals
   // 20 damage here, so this live HP is whole; fractional rendering is still
   // covered by B81.1/B81.2 and the later synthetic 700.4 turn:state.)
   const hitMessages = game.handleIntent(
     "c1",
-    createMessage("turn:shot", { typeId: 0, shot: "S1", angle: 30, power: 55, itemId: null }),
+    createMessage("turn:shot", { typeId: 0, shot: "S1", angle: 15, power: 56, itemId: null }),
   );
   const battle = hitMessages.find((m) => m.type === "battle:damage");
   const stateAfter = hitMessages.find((m) => m.type === "turn:state");
