@@ -825,6 +825,21 @@ screenshot pair differs mean Δ 34.2). `docs/playtest/b96-ready-room-a.png` /
 `b96-ready-room-b.png` committed and examined in `screenshot-verdicts.md`.
 Gate green.
 
+**B40 (the complete UI) is re-closed** (2026-12-30): its MANUAL criterion 3
+was reopened on 2026-12-28 against the B40-band title frame (five flat sky
+bands and three flat ridge rectangles). That frame was replaced by B43 and
+then rebuilt by B55 on the 2026-12-29 design of record (style-bible §0), so
+the title screen now shows one smooth dusk→plum→clay gradient with the
+drifting next colour set and hammer watermark tile, two shaped near-black
+character silhouettes flanking the panel with their hard lit drop-shadow
+copies, the whole six-item menu, and the accent used once (Play); the
+interface's sun/coral action buttons are the two action accents §0
+authorises. `docs/playtest/title.png` was regenerated from the live client
+in headless Chromium and re-judged PASS in `screenshot-verdicts.md`; `B40.3`
+now pins the smooth gradient, drift and tile layers, zero flat sky bands and
+the silhouettes' design boxes, alongside the B43/B59 browser pixel and
+pointer probes. No human visual judgment is claimed. Gate green.
+
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.
 
