@@ -28,12 +28,27 @@ character models should be relative to the angle the ground is they stand
 on … The original game did this as well, so we should too."* And it did —
 the original's client has a function named for it:
 `GunBound-Decomp/src/battle/AlignMobileToTerrain.c` (0x0045ba50) aligns a
-mobile to the terrain **once per physics tick**, probing three ground
-columns around it, and **mirrors the result by the mobile's facing flag**
-(+0x1c54) — negated and +180° when the flag is clear. The rule it
-produces is the one our own reference doc records as **[BINARY]**:
-`θ = aim + slope`, or `180 − (aim + slope)` when the mobile faces the
-other way (`gunbound-original-mechanics.md` §2.3, `spec.md` §5).
+mobile to the terrain **once per physics tick**, probing the ground at the
+mobile's column and ± half its width, and **mirrors the result by the
+mobile's facing flag** (+0x1c54) — negated and +180° when the flag is
+clear. The rule it produces is the one our own reference doc records as
+**[BINARY]**: `θ = aim + slope`, or `180 − (aim + slope)` when the mobile
+faces the other way (`gunbound-original-mechanics.md` §2.3, `spec.md` §5).
+
+**And the original DRAWS the tilt the same way.** The mobile's sprite is
+rotated by the same slope, and the aim indicator is drawn at the **world**
+angle — not the mobile's:
+
+```
+battle/RenderMobile.c:171-194                       anchor = mobile + 18·(cos, sin)(90 − tilt(+0x62f8))
+state_machine/State11_InBattle_Render.c:1655-1665   BuildSizedSpriteQuad(..., rotation = −tilt(+0x62f8))
+state_machine/State11_InBattle_Render.c:1937-1948   BuildRotatedBeamQuad(..., angle = +0x4fb4)   ← the world angle
+```
+
+So this bead reproduces the original's own drawing, not a look we invented:
+the rig rotates about its ground anchor by the tilt, and the aim indicator
+— the thing that shows the player where the barrel points — is drawn at
+the angle the shot will actually leave at.
 
 So this bead draws the **original's** rule, from the **same shared
 function** the server launches with.
@@ -46,7 +61,10 @@ function** the server launches with.
    the SAME shared tilt from the SAME heightmap the server used; it does
    not compute a second answer. **This is the original's rule**
    (`AlignMobileToTerrain`; `spec.md` §5, `Prov: asm`), not a drawing
-   trick layered on top of the physics.
+   trick layered on top of the physics — and the original drew it the same
+   way: the sprite rotated by the negated tilt cell (+0x62f8), the aim
+   indicator at the world angle (+0x4fb4)
+   (`State11_InBattle_Render.c:1655-1665`, `:1937-1948`).
 
 2. **The drop shadow offset stays up and right on screen.** The shadow
    copy is offset by the theme's `shadowOffset` (2.5, −2.5) in **screen**

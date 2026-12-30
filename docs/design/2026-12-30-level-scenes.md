@@ -86,15 +86,36 @@ worldTheta = (facingRight ? aim : 180 - aim) - degrees(s)
 **The 25-unit sample and the ±0.8 rad cap are design picks, not values from
 the original.**
 
-**The RULE is the original's.** The original's client aligns a mobile to the
-terrain once per physics tick — `AlignMobileToTerrain` (0x0045ba50),
-probing three ground columns around it and mirroring the slope by the
-facing flag — which is exactly `θ = aim + slope`, or `180 − (aim + slope)`
-when the mobile faces the other way
-(`gunbound-original-mechanics.md` §2.3, **[BINARY]**; `spec.md` §5). The
-aim and the true-angle band stay in the **player's own frame**, so the
-ground changes the world angle and the reach — it never changes the legal
-aim. See §6.
+**The RULE is the original's**, and the second pass over the decompilation
+read it straight out of the original's code, at three sites:
+`State11_InBattle_HandleFireInput.c:672-719` (all three shot types),
+`State11_InBattle_HandleMouseInput.c:842-897`, and
+`AlignMobileToTerrain.c:292-330` for the absolute angle itself —
+`θ = aim + slope`, or `180 − (aim + slope)` when the mobile faces the
+other way (`gunbound-original-mechanics.md` §2.3, **[BINARY]**; `spec.md`
+§5). The shot spawner is handed that absolute angle
+(`Mobile07_MainAction.c:100-110`), the model is drawn tilted by the same
+slope and the aim indicator at the **world** angle
+(`RenderMobile.c:171-194`, `State11_InBattle_Render.c:1655-1665`,
+`:1937-1948`).
+
+Three details the original settles, and one it does not:
+
+- **The aim clamp is the aim ALONE** — the original's clamp comparison
+  carries no terrain term (`HandleFireInput.c:410-441`), so the ground
+  changes the world angle and the reach and never the legal aim. ✓
+- **The original's span is half the mobile's width** (three probes: the
+  mobile's column and ± W/2), so it is **per-mobile**; ours is a fixed 25
+  units. The original also **folds** the angle into (−90°, +90°] rather
+  than clipping a magnitude — our ±0.8 rad cap is ours.
+- **The true-angle band's axis is NOT settled by the original** — no
+  impact-angle-vs-band comparison exists in the port — so ours is a
+  decision, recorded as `ours` and never claimed as the original's. ✓
+- **The original's maths ran CLIENT-side** (it broadcast the resulting
+  world velocity); we run a server-authoritative simulation, so both ends
+  must derive the identical tilt from the identical heightmap.
+
+See §6.
 
 ---
 

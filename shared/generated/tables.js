@@ -1179,9 +1179,9 @@ export const weatherDoc = {
     "objectFields": "world-X position, width, lifetime in ticks, animation frame counter"
   },
   "serverProtocolEffects": {
-    "provenance": "fact",
-    "source": "jglim/gunbound-server, GunBoundServer/gameserver.py, the FunctionRestrict class",
-    "note": "The server tells the client which effects it has enabled by sending a 4-byte bitmask on login (login_packet: 'weather, event etc'). These are the effects the ORIGINAL SERVER could switch on and off. This is protocol, so it is the original's own vocabulary - not a remake's guess.",
+    "provenance": "adaptation",
+    "source": "jglim/gunbound-server, GunBoundServer/gameserver.py, the FunctionRestrict class; cross-checked against kyll3r/gunbound-java's FunctionRestrict.java",
+    "note": "The server tells the client which effects it has enabled by sending a 4-byte bitmask on login (login_packet: 'weather, event etc'). The FIELD is protocol vocabulary, and both emulators agree on it. The BIT-TO-NAME MAPPING is not a recovered fact: no ported client code tests bit 17 (0x20000 appears nowhere as a mask in the decompilation) and no login parser is ported, so the mapping rests on two reimplementations agreeing with each other. Relabelled from fact to adaptation on 2026-12-30 for that reason; the maskBits and namedEffects below are unchanged.",
     "maskBits": {
       "AVATAR_ENABLED": 4,
       "EFFECT_FORCE": 13,

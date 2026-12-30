@@ -612,6 +612,18 @@ formula is not**
 - It is **not a per-turn weather column** in the client's model — the
   per-turn weather descriptor carries three effect slots only (firewall,
   tornado, lightning).
+- **The biggest gap is named**: the satellite's vtable (0x5565cc) has
+  slots 2 and 3 **unported** — `0x4abda0` (the per-frame tick) and
+  `0x4abf60` (the render). By the shape of the weather-hazard vtable
+  (tick / render / lifetime countdown), the satellite's **slot 4 is a
+  no-op**, so the client does not count its lifetime down.
+- **The two textures are render targets**: `ThorTexture1`/`ThorTexture2` are
+  cleared — locked, zero-filled, unlocked — **every frame**
+  (`State11_InBattle_ClearEffectTextures.c:138-139`). The client composes
+  the picture in two passes; it does not decide what the picture means.
+- **Nobody in the ported tree writes** `+0x23244`/`+0x23248`/`+0x2324c`
+  except the end-of-frame clear, so the visibility and the position are the
+  server's to give.
 
 **So the trigger, the damage, the crater and the timing are the original
 SERVER's decisions**, and the server binary was never obtained (B39, U2).
@@ -647,6 +659,49 @@ made.
 
 ---
 
+## U11 — The ground tilt's two open corners
+
+**Status:** 🟡 **the rule recovered (asm); two corners of it not**
+
+**What the original's own client proves** (`asm`, second pass over the
+decompilation, 2026-12-30):
+
+- The launch angle is `aim + slope`, or `180 − (aim + slope)` when the
+  mobile faces the other way — at three independent sites
+  (`State11_InBattle_HandleFireInput.c:672-719`,
+  `State11_InBattle_HandleMouseInput.c:842-897`,
+  `AlignMobileToTerrain.c:292-330`), and the shot spawner is handed that
+  absolute angle (`Mobile07_MainAction.c:100-110`).
+- The model is drawn tilted by the same slope and the aim indicator at the
+  **world** angle (`RenderMobile.c:171-194`,
+  `State11_InBattle_Render.c:1655-1665`, `:1937-1948`).
+- The **aim clamp** is applied to the aim alone — no terrain term in the
+  comparison (`HandleFireInput.c:410-441`).
+- The alignment is recomputed every physics tick and after a position
+  restore; the tilt is sampled at the mobile's column and ± half its
+  width, in degrees, folded into (−90°, +90°] rather than clipped.
+
+**Two corners stay open:**
+
+1. **How the three probe heights are combined into the angle.** The port
+   drops the probe results and the lookup table's arguments
+   (`AlignMobileToTerrain.c:92, 121, 168, 195`), so the exact
+   height-to-angle combination is not recoverable from it. The probe
+   *positions* are.
+2. **The true-angle band's axis** — compared in world space, or in the
+   mobile's own frame. **No impact-angle-vs-band comparison exists
+   anywhere in the port**, so the original does not settle it, and ours is
+   a decision (labelled `ours` in `spec.md` §5).
+
+**A correction, recorded here rather than quietly dropped.** The divisor
+at `+0xbff0` was read as a per-mobile scale on the tilt. It is
+`m_type13Field` (`src/cxx/Mobile.h:170`) — 2 for the type-13 constructor,
+**0** for the other fifteen types — so the division is a divide-by-zero
+for fifteen of sixteen mobiles: **a decompilation artifact, divisor 1**.
+The original does **not** scale the tilt per mobile.
+
+---
+
 ## Summary
 
 | # | Item | Route | State |
@@ -661,9 +716,10 @@ made.
 | U8 | delay tie-breaks | R2 | ✅ **closed** |
 | U9 | the 2001 closed beta | — | ⛔ out of scope |
 | U10 | the Warden's server-side numbers | R2 → period docs | 🟡 behaviour + ladder recovered (period); the server's exact formula and the hole's radius are not |
+| U11 | the ground tilt's two open corners | R2 → decompilation | 🟡 the rule recovered (asm); the height-to-angle combination and the true-angle band's axis are not |
 
 **Six CLOSED (U1 client half, U3, U4, U5, U6, U8), two ADAPTATION (U2, U7),
-zero STILL-OPEN, one excluded (U9), one partly answered (U10).** Every
+zero STILL-OPEN, one excluded (U9), two partly answered (U10, U11).** Every
 closed or adapted value is single-source labelled in its section (artefact +
 sha256 + capture, and whether a second source agrees — its absence is
 recorded, not used to reopen the item).
