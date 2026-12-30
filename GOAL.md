@@ -367,6 +367,40 @@ So the bar now also carries:
 The notification fires when B45, B46, B47, B49 and B50 are all closed. It
 does not fire on a claim: the scorecards are the evidence.
 
+### The frame and the feel (Kyle, 2026-12-29)
+
+*Added the same day, after Kyle played the deployed build and sent a
+screenshot of it. These are part of the bar, in his words.*
+
+> *"Also file a bead for the loop to fix this to be a normal full screen
+> with the background and game window. right now it's an awkward window shape
+> depending on the screen. Also i had an idea for the gradient colors to
+> slowly transitition in a loop. Also on the character select screen, when
+> you pick a character, the background color changes to match their
+> signature accent color (like you can see in the design mock). Make sure we
+> add those to the DoD."*
+
+| Bar | What it means | Beads |
+|---|---|---|
+| **THE GAME IS A FULL SCREEN** | the page IS the game: the background fills the window, the frame scales to fit it, no dead space and no scrollbars at any window size, and the picture is crisp at any zoom | B94 |
+| **THE GRADIENT IS ALIVE** | the background gradient's **colours** transition slowly in a loop — not just a gradient that rotates | B95 |
+| **THE CHARACTER SET RESPONDS** | picking a character tints the background with that character's signature accent colour | B96 |
+| **THE KEYBOARD PLAYS** | the eight key bindings the game advertises actually play the game, from anywhere, with no click first | B97 |
+
+**And the roster is part of the bar**: the sixteen characters land 1:1 from
+the pack (`B89`), the six level themes paint the scene (`B90`), the shot is
+the server's and leaves the muzzle (`B91`), every mobile fires its own
+animated projectile (`B92`), the playtest matrix carries the projectile row
+(`B93`), and the characters draw their own legs, wheels, treads and barrel
+rather than only their drop shadow (`B98` — the fix for B89's pixels).
+
+⇒ **The bar watcher's bead list is this list.** `ops/watchdog/mjolnir-bar-watch.sh`
+carries every gameplay bead — `b68` … `b98` — and the notification fires
+only when all of them are closed AND the two playtest reports are clean
+against the deployed build. **Edit the repo copy, then
+`bash scripts/sync-watchdog.sh`** — the gate checks the deployed copy for
+drift, byte for byte.
+
 ---
 
 ## 13. The one-paragraph version, for anyone who skims

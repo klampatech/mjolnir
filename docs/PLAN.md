@@ -388,6 +388,36 @@ and `B4x`–`B5x` = art, `B3x` = research, `B5x`+ = the new UI design.
 | B91 | the shot is the server's: a path to play, from the right place | logic | 2 | closed (merged) |
 | B92 | every mobile fires its own animated projectile | art | 2 | closed (merged) |
 | B93 | the playtest matrix covers the roster's projectiles | infra | 2 | closed (merged) |
+| B94 | the game is a full screen | art | 2 | — |
+| B95 | the gradient's colours transition in a loop | art | 2 | — |
+| B96 | the character select tints the background | art | 2 | B89 |
+| B97 | the keyboard plays the game | art | 2 | — |
+| B98 | the legs, wheels, treads and barrel are drawn in the mobile's own colours | art | 2 | — |
+| B99 | the mobile's feet land on the surface | art | 2 | — |
+
+**B94–B97 are Kyle's 2026-12-29 bars** (GOAL.md §12a, *"the frame and the
+feel"*): the game is a full screen instead of a card floating in a page
+(B94), the background gradient's colours transition in a loop instead of
+only rotating (B95), the character select tints the background with the
+picked mobile's signature colour (B96), and the eight key bindings the game
+advertises actually play it (B97). All four are in the bar watcher's bead
+list, so the definition of done is the playtest — these included.
+
+**B98 is the fix for B89's pixels.** B89 landed the pack, but the battle
+renderer emitted the mobility layer and the barrel **only as the drop
+shadow** — so the characters arrived with no legs, wheels, treads or gun,
+just a cream shadow standing in for them. The art data was right (the
+roster sheet renders it correctly); the canvas renderer was wrong. B98
+draws them in the mobile's own colours.
+
+**B99 is the other half of B89's pixels**: B89 moved the art into the
+pack's own coordinate space and the renderer now subtracts the pack's
+ground anchor, so the treads' bottom lands 12 px **above** the surface
+(the placement's y is the surface row minus `MOBILE_GROUND_OFFSET`, and
+neither of B87's two branches holds any more). B89's landing also left
+`main` RED — B87's test pinned the old anchor transform — which blocked
+every lane's merge; the pin is updated to the new mechanism and B99 owns
+the fix.
 
 **B89–B93 are the roster pack** (Kyle's silhouette pack, 2026-12-29, in
 `art/pack/roster-2026-12-29/`). The pack is the art's design of record: the

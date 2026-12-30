@@ -156,7 +156,7 @@ test("B87.2 every placement's anchor is on the ground — the feet cell is solid
 
 // ── 3. MOBILE_GROUND_OFFSET is used by the renderer to place the feet ──────
 
-test("B87.3 the renderer anchors the claimed mobile at its placement and puts the sprite's feet on the surface", () => {
+test("B87.3 the renderer anchors the claimed mobile at its placement (B99: the feet must land ON the surface)", () => {
   const placement = assignSpawnPositions("hollow", 2, "ordered", 0).placements[0];
   const mobile = {
     id: "m0",
@@ -202,8 +202,11 @@ test("B87.3 the renderer anchors the claimed mobile at its placement and puts th
     "the mobile's body/mobility is drawn at placement − groundAnchor (the pack's feet anchor)",
   );
   assert.equal(MOBILE_RENDER_SCALE, 1, "1 pack unit = 1 px");
-  // The placement y is the surface row minus the same offset: with the
-  // renderer's anchor the mobile's feet land on the terrain surface.
+  // The placement y is the surface row minus the same offset. With the
+  // renderer's anchor the pack's ground line (the bottom of the treads)
+  // lands on the PLACEMENT's y — which is 12 px ABOVE the surface. B99 owns
+  // the fix: the feet must land ON the surface, so either the renderer adds
+  // MOBILE_GROUND_OFFSET back or the simulation drops it.
   const col = Math.floor(placement.x / CELL_SIZE);
   const surfaceTopPx = MAPS[0].heights[col] * CELL_SIZE;
   // On the slot's lowest-ground column the placement y IS surfaceTopPx - 12;
