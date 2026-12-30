@@ -134,6 +134,11 @@ scorecard before starting the next bead.
 
 `DeepSeek-Flash` is served by the **MiniMax key proxy** at
 `http://127.0.0.1:8789/v1`, on the Anthropic wire as well as the OpenAI one.
+The mjolnir lanes use their OWN proxy on `:8792` — a pool with **bucket A
+only** (Kyle, 2026-12-30: *"Set the loop to only use the bucket A key
+instead of draining both"*), so the loop spends one key and leaves bucket B
+alone. `:8789` (both keys) stays for Evo, gbrain and the codex lane;
+`:8790` is the squad's pool and `:8791` the codex lane's.
 The model id is the **bare `DeepSeek-Flash`** — every versioned spelling
 (`deepseek-v4.1-flash-1214`, `DeepSeek-Flash-4.1-1214`, …) returns HTTP 400
 `unknown model`. `GET /v1/models` is the authority.

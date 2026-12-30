@@ -66,7 +66,13 @@ MAX_OUTPUT_TOKENS=65536 # the harness's own max_tokens for the lane (M3 thinks
 # Overridable so the fallback path can be TESTED without exhausting the real
 # pool: MJOLNIR_QUOTA_URL points the gate at a stub that reports every key
 # locked, which is how the local-model lease gets exercised.
-QUOTA_URL="${MJOLNIR_QUOTA_URL:-http://127.0.0.1:8789/v1/keys}"   # the lane's model pool (MiniMax)
+QUOTA_URL="${MJOLNIR_QUOTA_URL:-http://127.0.0.1:8792/v1/keys}"   # the lane's model pool (MiniMax)
+# The loop's pool is ITS OWN proxy on :8792, and that pool holds BUCKET A
+# ONLY (MINIMAX_API_KEY). The shared Evo proxy on :8789 carries both keys,
+# so pointing the lanes at it round-robined every lane request across
+# bucket A and bucket B and drained BOTH counters together. Kyle, 2026-12-30:
+# "Set the loop to only use the bucket A key instead of draining both."
+# The squad's pool (:8790) and the codex lane's (:8791) are untouched.
 # The FALLBACK model: the Mac mini's imprint qwen4. The router on :8100
 # carries the LIVE model id (/active); LM Studio on :1234 carries the
 # Anthropic wire, which is what Claude Code speaks - so the SAME harness
@@ -85,7 +91,7 @@ QUOTA_FLOOR=5          # percent of the window left below which we do NOT start 
 # The Mac mini's qwen4 (LM Studio on :1234, the router on :8100) serves ONE
 # session at a time. Two Claude Code sessions against it at once is what Kyle
 # saw break on 2026-12-29: the second one stalls, truncates, or drags the
-# model down for both. The MiniMax pool on :8789 has NO such limit - it is a
+# model down for both. The MiniMax pool on :8792 has NO such limit - it is a
 # proxy in front of a key pool - so the lease only engages on the `macmini`
 # route, and the three lanes run in parallel on the pool exactly as before.
 #
@@ -256,7 +262,8 @@ if [ -n "$PANE_PID" ]; then
 fi
 
 # --- the quota gate: the lane's model pool ----------------------------------
-# The lane's Claude Code runs on the local MiniMax pool (8789). The pool
+# The lane's Claude Code runs on the local MiniMax pool (:8792, bucket A
+# only - see QUOTA_URL above). The pool
 # round-robins across the healthy keys and fails over on a quota error, so the
 # gate asks whether the pool can still serve (its best unlocked key) rather
 # than whether every key is healthy. An unreadable quota MUST fail closed —
@@ -405,7 +412,10 @@ rotate_agent() {
 # state dir, so a rotation cannot silently change the model the lane is
 # working on.
 #
-#   pool    DeepSeek-Flash through the MiniMax key proxy on :8789
+#   pool-a  DeepSeek-Flash through the loop's own MiniMax key proxy on
+#           :8792 - a pool with BUCKET A ONLY, so the three lanes spend
+#           one key instead of draining both (Kyle, 2026-12-30)
+#   pool    the shared Evo proxy on :8789 (both keys) - the old route
 #   macmini the Mac mini's imprint qwen4 through LM Studio's Anthropic wire
 #
 # The Mac mini is NOT always available: its GPU belongs to Tone's fork bot
@@ -457,11 +467,18 @@ write_route_settings() {
   local route="$1" id
   mkdir -p "$REPO/.claude"
   case "$route" in
-    pool)
-      cat >"$REPO/.claude/settings.local.json" <<'JSON'
+    pool|pool-a)
+      # `pool-a` is the loop's own proxy on :8792 - a pool with BUCKET A
+      # ONLY, so the three lanes spend one key instead of draining both.
+      # `pool` is the shared Evo proxy on :8789 (both keys), kept as the
+      # name for the same route so an older lane's route file still reads
+      # as a pool route.
+      local base_url="http://127.0.0.1:8792"
+      [ "$route" = "pool" ] && base_url="http://127.0.0.1:8789"
+      cat >"$REPO/.claude/settings.local.json" <<JSON
 {
   "env": {
-    "ANTHROPIC_BASE_URL": "http://127.0.0.1:8789",
+    "ANTHROPIC_BASE_URL": "$base_url",
     "ANTHROPIC_AUTH_TOKEN": "unused",
     "ANTHROPIC_MODEL": "DeepSeek-Flash",
     "ANTHROPIC_DEFAULT_OPUS_MODEL": "DeepSeek-Flash",
@@ -500,7 +517,13 @@ CUR_ROUTE="$(current_route)"
 NEW_ROUTE="$CUR_ROUTE"
 quota_rc=0; quota_ok || quota_rc=$?
 case "$quota_rc" in
-  0) NEW_ROUTE=pool ;;
+  # The pool is the loop's OWN proxy on :8792 - bucket A only. The route is
+  # NAMED `pool-a` so that a lane whose route file still says `pool` is seen
+  # as CHANGING route: the watchdog then rewrites the settings file and
+  # rotates the agent at a rotation point (the endpoint cannot change under
+  # a live client). Without the distinct name the lanes would keep talking
+  # to :8789 forever.
+  0) NEW_ROUTE=pool-a ;;
   1)
     # The pool is exhausted. The local model is the only option left, and it
     # serves ONE session at a time - so the lease comes FIRST and the probe
@@ -537,7 +560,7 @@ case "$quota_rc" in
 esac
 
 # The pool has no such limit - give the lease back if this lane had it.
-if [ "$NEW_ROUTE" = "pool" ]; then
+if [ "$NEW_ROUTE" = "pool" ] || [ "$NEW_ROUTE" = "pool-a" ]; then
   lease_release_if_mine
 fi
 
