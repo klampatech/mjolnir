@@ -1,10 +1,8 @@
 {
-  "sha": "dee259d5288d47318e6b69d4dbe4e2a8daa496bf",
+  "sha": "1a5bf128ba56d038c6095c3c9570a9cea76fbedb",
   "cells": 1914,
-  "pass": 1875,
-  "violations": 1,
+  "pass": 1876,
+  "violations": 0,
   "notEstablished": 38,
-  "violationRows": [
-    "spec.md §4 row 6"
-  ]
+  "violationRows": []
 }

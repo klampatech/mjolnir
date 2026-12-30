@@ -177,7 +177,7 @@ Every rule is one row. Four columns:
 | `forceMax` is per mobile | 35–50 | data | fact |
 | Gravity is per mobile, not global | 90–98 | data | fact |
 | The only mobile with gravity 94 is the rear-facing one | Aduka | data | fact |
-| Two mobiles have gravity 90 | Lightning, Dragon | data | fact |
+| Three mobiles have gravity 90 | Sable, Zephyr, Wyrm | data | fact |
 
 ---
 

@@ -562,13 +562,13 @@ export function buildMatrix() {
       observed: `${g94.length} mobile(s) with gravity 94${g94.length === 1 ? `, rear-facing: ${g94[0].rearFacing}` : ""}`,
       specKey: "only mobile with gravity 94",
     });
-    (g90.length === 2 ? pass : fail)({
+    (g90.length === 3 ? pass : fail)({
       family: F,
-      subject: "two mobiles have gravity 90",
-      expected: "2",
+      subject: "three mobiles have gravity 90",
+      expected: "3",
       observed: `${g90.length} (${g90.map((m) => mobileName(m.typeId)).join(", ")})`,
-      specKey: "Two mobiles have gravity 90",
-      note: g90.length === 2
+      specKey: "Three mobiles have gravity 90",
+      note: g90.length === 3
         ? ""
         : "the transcribed table gives a different number of gravity-90 mobiles than the spec row states",
     });

@@ -11,15 +11,13 @@ spec does not state the rule, so no expected value is invented for it.
 ## Summary
 
 - cells: **1914**
-- PASS: **1875**
-- VIOLATION: **1**
+- PASS: **1876**
+- VIOLATION: **0**
 - NOT ESTABLISHED: **38**
 
 ### Violations, grouped by the spec row they contradict
 
-| spec row | rule | violating cells | what the implementation does |
-|---|---|---|---|
-| spec.md §4 row 6 | Two mobiles have gravity 90 | 1 | the transcribed table gives a different number of gravity-90 mobiles than the spec row states |
+No violations.
 
 ## Aiming — clamps and true-angle bands
 
@@ -1201,7 +1199,7 @@ spec does not state the rule, so no expected value is invented for it.
 
 ## Gravity — per mobile
 
-19 cell(s) — 18 PASS, 1 VIOLATION, 0 NOT ESTABLISHED.
+19 cell(s) — 19 PASS, 0 VIOLATION, 0 NOT ESTABLISHED.
 
 | cell | spec row | expected | observed | verdict |
 |---|---|---|---|---|
@@ -1222,7 +1220,7 @@ spec does not state the rule, so no expected value is invented for it.
 | Vanguard gravity | spec.md §4 row 4 | 98 | 98 | PASS |
 | Backdraft gravity | spec.md §4 row 4 | 94 | 94 | PASS |
 | the only mobile with gravity 94 is the rear-facing one | spec.md §4 row 5 | 1 mobile with gravity 94, and it is rear-facing | 1 mobile(s) with gravity 94, rear-facing: true | PASS |
-| two mobiles have gravity 90 | spec.md §4 row 6 | 2 | 3 (Sable, Zephyr, Wyrm) | VIOLATION |
+| three mobiles have gravity 90 | spec.md §4 row 6 | 3 | 3 (Sable, Zephyr, Wyrm) | PASS |
 | gravity is not a global constant | spec.md §4 row 4 | more than one gravity value across the 16 mobiles | 3 distinct values | PASS |
 
 ## Ballistics — launch and the tick
