@@ -10,9 +10,9 @@ spec does not state the rule, so no expected value is invented for it.
 
 ## Summary
 
-- cells: **1880**
-- PASS: **1720**
-- VIOLATION: **122**
+- cells: **1882**
+- PASS: **1724**
+- VIOLATION: **120**
 - NOT ESTABLISHED: **38**
 
 ### Violations, grouped by the spec row they contradict
@@ -22,8 +22,6 @@ spec does not state the rule, so no expected value is invented for it.
 | spec.md §2 row 1 | Delay = `base + seconds × perSecond + shotCost + itemTerm` | 96 | expected 800; observed 8000 |
 | spec.md §2 row 8 | `itemTerm` comes from the carried item's delay value | 12 | expected 1370; observed 13700 |
 | spec.md §4 row 6 | Two mobiles have gravity 90 | 1 | the transcribed table gives a different number of gravity-90 mobiles than the spec row states |
-| spec.md §8.2 row 1 | Three hazard types, eight spawn slots each | 1 | the three stage hazard types live in the table only; no module in shared/ exposes a hazard model |
-| spec.md §8.2 row 3 | Eight boolean stage toggles: Force, Gust, Electric, Wind, Return, Heal, Fog, Version | 1 | the eight stage feature toggles live in the table only; no module in shared/ exposes them |
 | spec.md §9 row 7 | Each side has 8 spawn slots, each with `x_min`, `x_max`, `y` | 11 | expected every placement's y equals its slot's y; observed a placement's y does not match its slot's y — the slot table's y was not regenerated for the generated profile |
 
 ## Aiming — clamps and true-angle bands
@@ -1378,7 +1376,7 @@ spec does not state the rule, so no expected value is invented for it.
 
 ## Weather — effects, weights, rounds and the heal
 
-61 cell(s) — 48 PASS, 2 VIOLATION, 11 NOT ESTABLISHED.
+63 cell(s) — 52 PASS, 0 VIOLATION, 11 NOT ESTABLISHED.
 
 | cell | spec row | expected | observed | verdict |
 |---|---|---|---|---|
@@ -1441,8 +1439,10 @@ spec does not state the rule, so no expected value is invented for it.
 | Wyrm Nightsong heal | spec.md §8.3 row 6 | floor(0.08 × 1000) = 80 | 80 | PASS |
 | Vanguard Nightsong heal | spec.md §8.3 row 6 | floor(0.08 × 1000) = 80 | 80 | PASS |
 | Backdraft Nightsong heal | spec.md §8.3 row 6 | floor(0.08 × 1000) = 80 | 80 | PASS |
-| the stage-hazard model (3 types × 8 spawn slots) is available to the simulation | spec.md §8.2 row 1 | 3 hazard types with 8 spawn slots each, reachable from the simulation modules | the tables carry 3 hazard types × 8 slots, but no module in shared/ exports a hazard model | VIOLATION |
-| the eight stage feature toggles are available to the simulation | spec.md §8.2 row 3 | 8 toggles, reachable from the simulation modules | the table carries 8 toggles; the simulation exports none | VIOLATION |
+| the stage-hazard model (3 types × 8 spawn slots) is available to the simulation | spec.md §8.2 row 1 | 3 hazard types with 8 spawn slots each, reachable from the simulation modules | shared/stage.js exposes 3 hazard type(s): tornado×8, amplification×8, electricity×8 | PASS |
+| the eight stage feature toggles are available to the simulation | spec.md §8.2 row 3 | 8 toggles, reachable from the simulation modules | shared/stage.js exposes 8 toggle(s): force, gust, electric, wind, return, heal, fog, version | PASS |
+| the Return stage toggle swaps two players' positions | spec.md §8.2 row 4 | toggle on: both endpoints swap; toggle off: no swap | on: two endpoints swap positions; off: no swap | PASS |
+| the stage Wind toggle controls the wind rule | spec.md §8.2 row 8 | wind on: enabled; wind off: calm (disabled) | wind on: true; wind off: false | PASS |
 
 ## Delay — the economy
 

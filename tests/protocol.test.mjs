@@ -37,9 +37,9 @@ test("the protocol is defined in one place with a single version byte on every m
   assert.ok(Object.isFrozen(PROTOCOL.messages));
 
   // Whole table reachable from the single exported namespace.
-  assert.equal(Object.keys(PROTOCOL.messages).length, 11);
-  assert.equal(PROTOCOL.messageList.length, 11);
-  assert.equal(MESSAGE_LIST.length, 11);
+  assert.equal(Object.keys(PROTOCOL.messages).length, 12);
+  assert.equal(PROTOCOL.messageList.length, 12);
+  assert.equal(MESSAGE_LIST.length, 12);
   for (const type of MESSAGE_TYPES) {
     assert.ok(PROTOCOL.messages[type], `PROTOCOL.messages missing ${type}`);
     assert.equal(PROTOCOL.messages[type], MESSAGES[type]);
@@ -75,8 +75,8 @@ test("the protocol is defined in one place with a single version byte on every m
 });
 
 // ---------------------------------------------------------------- 2. message set
-test("the message table covers the required grounds plus B71 movement", () => {
-  assert.equal(MESSAGE_TYPES.length, 11);
+test("the message table covers the required grounds plus B71 movement and B86 stage", () => {
+  assert.equal(MESSAGE_TYPES.length, 12);
   const categories = MESSAGE_LIST.map((def) => def.category);
   const required = [
     "roomJoin",
@@ -84,6 +84,7 @@ test("the message table covers the required grounds plus B71 movement", () => {
     "ready",
     "itemLock",
     "tankSelect",
+    "stage",
     "turnOrder",
     "shotParams",
     "move",
@@ -91,9 +92,9 @@ test("the message table covers the required grounds plus B71 movement", () => {
     "damageEvents",
     "chat",
   ];
-  assert.equal(new Set(categories).size, 11);
+  assert.equal(new Set(categories).size, 12);
   assert.deepEqual([...categories].sort(), [...required].sort());
-  assert.equal(new Set(MESSAGE_TYPES).size, 11);
+  assert.equal(new Set(MESSAGE_TYPES).size, 12);
 });
 
 // ---------------------------------------------------------------- 3. server-authoritative
@@ -135,6 +136,7 @@ test("every message type round-trips; unknown type and truncated payload throw n
     ["room:ready", { ready: true }],
     ["room:itemLock", { locked: true }],
     ["room:tankSelect", { typeId: 2 }],
+    ["room:stage", { mapId: "hollow", toggles: { wind: true, return: true } }],
     ["turn:order", { order: [2, 0, 1], activeSlot: 2 }],
     [
       "turn:shot",

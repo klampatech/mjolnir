@@ -22,6 +22,13 @@ import { createMessage } from "../shared/protocol.js";
 import { getAimClamp, SHOTS } from "../shared/aim.js";
 import { shotDelayCost } from "../shared/delay.js";
 import { TICK_HZ, TURN_WINDOW_TICKS } from "../shared/turn.js";
+import { DEFAULT_MAP, MAP_BY_ID } from "../shared/terrain.js";
+import {
+  DEFAULT_STAGE_TOGGLES,
+  STAGE_FEATURE_TOGGLES,
+  normaliseStageToggles,
+  stageForMap,
+} from "../shared/stage.js";
 import { TOKENS } from "../art/src/palette.js";
 
 /**
@@ -143,6 +150,157 @@ export async function boot(options = {}) {
         btn.setAttribute?.("aria-label", base.includes("locked for") ? base : base + suffix);
         btn.setAttribute?.("title", `SS locked for ${activeLock} more own turn${activeLock === 1 ? "" : "s"}`);
       }
+    }
+  }
+
+  /**
+   * B86: the client's stage screen, mounted inside the ready room's stage
+   * panel before the match starts. It renders the shared/stage.js stage model
+   * — the three hazard types (eight spawn slots each) and the eight feature
+   * toggles — and turns the stage panel's map picker and the toggle controls
+   * into room:stage intents. The server's authoritative room:stage reply
+   * updates the shell and the screen re-renders from that state; nothing is
+   * mutated locally. The stage's ART is out of scope for this lane.
+   */
+  function currentStageState() {
+    const s = shell.getState();
+    const mapId = MAP_BY_ID[s.mapId] ? s.mapId : DEFAULT_MAP.id;
+    let toggles;
+    try {
+      toggles = normaliseStageToggles(
+        s.stageToggles ?? {},
+        DEFAULT_STAGE_TOGGLES,
+      );
+    } catch {
+      toggles = DEFAULT_STAGE_TOGGLES;
+    }
+    return { mapId, toggles };
+  }
+
+  function decorateStageScreen() {
+    if (typeof doc?.querySelector !== "function") return;
+    const panel = doc.querySelector('[data-panel="stage"]');
+    if (!panel) return;
+    const { mapId, toggles } = currentStageState();
+    const model = stageForMap(mapId, toggles);
+    panel.setAttribute("data-role", "stage-screen");
+    panel.setAttribute("data-stage-map-id", model.mapId);
+    panel.setAttribute("data-stage-name", model.name);
+    panel.setAttribute("data-hazard-count", String(model.hazards.length));
+    panel.setAttribute("data-toggle-count", String(STAGE_FEATURE_TOGGLES.length));
+
+    // The design's stage thumbnail is a placeholder; hide it so the rules
+    // (hazards + toggles) fit the panel's 380 x 200 box without overflow.
+    const thumbnail = panel.querySelector('[data-role="stage-thumbnail"]');
+    if (thumbnail?.style) thumbnail.style.display = "none";
+
+    const old = panel.querySelector('[data-role="stage-rules"]');
+    if (old && typeof old.remove === "function") old.remove();
+
+    const rules = doc.createElement("div");
+    rules.setAttribute("data-role", "stage-rules");
+    rules.style.display = "flex";
+    rules.style.flexDirection = "column";
+    rules.style.gap = "2px";
+    rules.style.marginTop = "4px";
+
+    const hazardRow = doc.createElement("div");
+    hazardRow.setAttribute("data-role", "stage-hazards");
+    hazardRow.style.display = "flex";
+    hazardRow.style.flexWrap = "wrap";
+    hazardRow.style.gap = "4px";
+    for (const hazard of model.hazards) {
+      const el = doc.createElement("span");
+      el.setAttribute("data-role", "stage-hazard");
+      el.setAttribute("data-hazard-id", hazard.id);
+      el.setAttribute("data-hazard-name", hazard.ourName);
+      el.setAttribute("data-spawn-slots", String(hazard.spawnSlots));
+      el.setAttribute("title", `${hazard.ourName}: ${hazard.spawnSlots} spawn slots`);
+      el.textContent = `${hazard.ourName} (${hazard.spawnSlots})`;
+      el.style.fontSize = "10px";
+      el.style.lineHeight = "12px";
+      el.style.whiteSpace = "nowrap";
+      el.style.color = "var(--mjolnir-design-sand)";
+      hazardRow.appendChild(el);
+    }
+    rules.appendChild(hazardRow);
+
+    const toggleRow = doc.createElement("div");
+    toggleRow.setAttribute("data-role", "stage-toggles");
+    toggleRow.style.display = "flex";
+    toggleRow.style.flexWrap = "wrap";
+    toggleRow.style.gap = "2px";
+    for (const toggle of STAGE_FEATURE_TOGGLES) {
+      const enabled = model.toggles[toggle.id] === true;
+      const changeable = toggle.changeable === true;
+      const el = doc.createElement(changeable ? "button" : "span");
+      el.setAttribute("data-role", "stage-toggle");
+      el.setAttribute("data-toggle-id", toggle.id);
+      el.setAttribute("data-toggle-name", toggle.ourName);
+      el.setAttribute("data-enabled", String(enabled));
+      el.setAttribute("data-changeable", String(changeable));
+      if (changeable) {
+        el.setAttribute("type", "button");
+        el.setAttribute("aria-pressed", String(enabled));
+        el.setAttribute("aria-label", `${toggle.ourName}: ${enabled ? "on" : "off"}`);
+      } else {
+        el.setAttribute(
+          "title",
+          `${toggle.ourName}: a version field, not a hazard`,
+        );
+      }
+      el.textContent = `${toggle.ourName}: ${enabled ? "on" : "off"}`;
+      el.style.fontSize = "10px";
+      el.style.lineHeight = "12px";
+      el.style.padding = "0px";
+      el.style.margin = "0px";
+      el.style.minHeight = "0px";
+      el.style.height = "auto";
+      el.style.border = "0px";
+      el.style.backgroundColor = "transparent";
+      el.style.fontFamily = "inherit";
+      el.style.whiteSpace = "nowrap";
+      el.style.color = "var(--mjolnir-design-sand)";
+      el.style.cursor = changeable ? "pointer" : "default";
+      if (changeable) {
+        el.addEventListener("click", () => {
+          const current = currentStageState();
+          const nextToggles = normaliseStageToggles(
+            { ...current.toggles, [toggle.id]: !current.toggles[toggle.id] },
+            current.toggles,
+          );
+          handlers.onIntent(
+            createMessage("room:stage", {
+              mapId: current.mapId,
+              toggles: nextToggles,
+            }),
+          );
+        });
+      }
+      toggleRow.appendChild(el);
+    }
+    rules.appendChild(toggleRow);
+    panel.appendChild(rules);
+
+    // The map picker becomes the stage picker: choosing a map emits the
+    // room:stage intent with the current toggles; the server decides.
+    for (const option of panel.querySelectorAll("[data-map-id]")) {
+      const optionMapId = option.getAttribute("data-map-id");
+      if (!optionMapId) continue;
+      const button =
+        typeof option.querySelector === "function"
+          ? option.querySelector('[data-family="button"]')
+          : null;
+      const target = button ?? option;
+      target.addEventListener("click", () => {
+        const current = currentStageState();
+        handlers.onIntent(
+          createMessage("room:stage", {
+            mapId: optionMapId,
+            toggles: current.toggles,
+          }),
+        );
+      });
     }
   }
 
@@ -699,6 +857,7 @@ export async function boot(options = {}) {
         battle ? battleHandlers : {},
       );
       if (battle) decorateSuperShotLock();
+      if (flowState.screen === "readyRoom") decorateStageScreen();
     }
     if (flowState.overlay !== mounted.overlay) {
       mounted.overlay = flowState.overlay;
