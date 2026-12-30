@@ -117,11 +117,16 @@ test("B84.2 a mobile that falls out of the world dies outright with no fall-dama
 
 test("B84.2b a real blast that removes the last ground under a mobile kills it outright (no damage number, no score)", () => {
   const game = startTwoPlayerMatch();
-  // Fixture: a deep basin so the shot's crater removes the last solid ground
-  // under slot 1 (placed at the landing column 114).
+  // Fixture: a deep basin. Slot 1 (Sweep) fires first and its own shot
+  // flies BEHIND it (B101: the shot leaves the way the barrel points) —
+  // a harmless crater. Slot 0's blast is the one that removes the last
+  // solid ground under slot 1: it stands at column 76 — inside the
+  // blast's crater columns, 36 px from the landing point, outside the
+  // 25 px blast radius, so the death is the instant fall and no damage
+  // number touches it.
   game.terrain.heights.fill(game.terrain.rows - 3);
   const target = game.combatants.get("c2");
-  target.x = 1140;
+  target.x = 760;
   target.y = 400;
   fire(game, "c2", 5, 45, 60);
   const messages = fire(game, "c1", 0, 13, 55);
@@ -163,9 +168,11 @@ test("B84.3 a fall death is removed from the turn order while the match continue
   game.handleIntent("c3", createMessage("room:ready", { ready: true }));
   game.terrain.heights.fill(game.terrain.rows - 3);
   const target = game.combatants.get("c2");
-  target.x = 1140;
+  target.x = 760;
   target.y = 400;
-  // Sweep (slot 1) is fastest; it passes off-map, then slot 0 fires the blast.
+  // Sweep (slot 1) is fastest; its own shot flies behind it (harmless
+  // crater), then slot 0 fires the blast under it — slot 1 stands at
+  // column 76, inside the crater columns, outside the 25 px blast radius.
   fire(game, "c2", 5, 45, 60);
   const active = game.room.players.find((p) => p.slot === game.activeSlot());
   assert.equal(active.id, "c1", "slot 0 fires next");
@@ -186,12 +193,15 @@ test("B84.3 a fall death is removed from the turn order while the match continue
 class DeepBasinGame extends GameServer {
   startMatch() {
     const out = super.startMatch();
-    // A deep basin plus the right-side mobile at the shot's landing column,
-    // so the real blast's crater removes the last ground beneath it.
+    // A deep basin plus the right-side mobile at column 76 — inside
+    // client A's 13°/55% blast's crater columns, outside its 25 px blast
+    // radius — so the real blast's crater removes the last ground beneath
+    // it and the death is the instant fall (B101: client B's own 45°
+    // shot flies behind it).
     this.terrain.heights.fill(this.terrain.rows - 3);
     const right = [...this.combatants.values()].find((c) => c.side === "right");
     if (right) {
-      right.x = 1140;
+      right.x = 760;
       right.y = 400;
     }
     return out;
@@ -298,10 +308,14 @@ test("B84.4/B84.5b a blast that drops a mobile into the water kills it and the d
       const battle = client.received
         .filter((m) => m.type === "battle:damage")
         .flatMap((m) => m.events);
-      const fall = battle.find((e) => e.type === "fall");
-      assert.ok(fall, `${name} received the fall event`);
-      const dead = fall.falls.find((f) => f.slot === 1);
-      assert.equal(dead.dead, true, `${name}: the fall death is reported`);
+      // B101: client B's own 45° shot flies behind it and settles it
+      // (a dead:false fall); the death is the later fall — slot 1's
+      // dead fall out of the world.
+      const dead = battle
+        .filter((e) => e.type === "fall")
+        .flatMap((e) => e.falls)
+        .find((f) => f.slot === 1 && f.dead === true);
+      assert.ok(dead, `${name} received the fall death`);
       assert.equal(dead.toY, 720, `${name}: fallen out of the world`);
       const result = battle.find((e) => e.type === "result");
       assert.ok(result, `${name} received the result event`);
@@ -312,7 +326,7 @@ test("B84.4/B84.5b a blast that drops a mobile into the water kills it and the d
       assert.equal(deadPlayer.y, 720, `${name}: turn:state carries the fall-out y`);
       assert.deepEqual(lastState.order, [], `${name}: the dead mobile is out of the order`);
     }
-    assert.equal(game.terrain.heights[114], game.terrain.rows, "the crater removed the last ground");
+    assert.equal(game.terrain.heights[76], game.terrain.rows, "the crater removed the last ground");
   } finally {
     try {
       a?.ws.close();

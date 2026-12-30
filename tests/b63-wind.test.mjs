@@ -29,6 +29,7 @@ import {
   createTerrain,
 } from "../shared/terrain.js";
 import { applyServerMessage, createShellState } from "../client/app.js";
+import { worldAngleFor } from "../shared/aim.js";
 import { BY_TYPE_ID } from "../art/src/mobiles/index.js";
 import { muzzlePoint } from "../art/src/mobiles/rig.js";
 
@@ -73,7 +74,7 @@ function expectedLanding({ typeId, angle, nativeP, anchor, facing, wind }) {
   });
   const projectile = createProjectile({
     typeId,
-    theta: angle,
+    theta: worldAngleFor(angle, facing === "right"),
     power: nativeP,
     position: launch,
     wind: { force: wind.force, angle: wind.angle },

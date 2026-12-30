@@ -46,8 +46,9 @@ function eventsOf(messages) {
 test("B75.1/3/4 a shot that leaves the map is recorded OUT OF BOUNDS and carves no crater and deals no damage", () => {
   const game = startMatch();
   // Slot 1 (Sweep) is active first. angle 50 / power 100 sends the shell
-  // out past the right edge of the 1280 px world (the measured defect was
-  // landing x > 1280, clamped to col 127 in mid-air).
+  // out past the LEFT edge of the 1280 px world: Sweep faces left, so the
+  // world angle is 130 and the exit is x < 0 (B101: the shot leaves the way
+  // the barrel points — a left-facing shooter's shell exits the left edge).
   assert.equal(game.activeSlot(), 1);
   const before = {
     heights: [...game.terrain.heights],
@@ -55,9 +56,9 @@ test("B75.1/3/4 a shot that leaves the map is recorded OUT OF BOUNDS and carves 
   };
   // Put the opponent right at the exit point inside the world: a blast
   // there would damage it if the out-of-bounds shot were treated as a
-  // landing.
+  // landing. The exit is the LEFT edge, so the target sits at x = 10.
   const target = game.combatants.get("c1");
-  target.x = 1270;
+  target.x = 10;
   target.y = 131;
   target.shield = 0;
   target.hp = 1000;
@@ -73,10 +74,10 @@ test("B75.1/3/4 a shot that leaves the map is recorded OUT OF BOUNDS and carves 
   // Criterion 3: the landing point is still recorded, as OUT OF BOUNDS.
   assert.equal(landing.outOfBounds, true, "the landing is marked out of bounds");
   assert.equal(shot.outOfBounds, true, "the shot event carries the out-of-bounds flag");
-  assert.ok(landing.x > game.terrain.cols * game.terrain.cellSize,
-    `landing x ${landing.x} is past the world edge ${game.terrain.cols * game.terrain.cellSize}`);
-  assert.ok(landing.col >= game.terrain.cols,
-    `landing col ${landing.col} is not clamped back onto the last terrain column`);
+  assert.ok(landing.x < 0,
+    `landing x ${landing.x} is past the left edge`);
+  assert.ok(landing.col < 0,
+    `landing col ${landing.col} is not clamped back onto the first terrain column`);
   assert.ok(Number.isFinite(landing.y) && Number.isFinite(landing.x), "the exit point x/y is recorded");
   assert.equal(shot.crater, null, "the shot carries no crater");
   assert.equal(game.lastShot.crater, null);

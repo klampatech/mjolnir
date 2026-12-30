@@ -33,7 +33,7 @@ import {
   validateDirection,
 } from "../shared/movement.js";
 import { defaultDbPath } from "./db.js";
-import { validateAim } from "../shared/aim.js";
+import { validateAim, worldAngleFor } from "../shared/aim.js";
 import {
   createProjectile,
   forceMaxFor,
@@ -1034,7 +1034,12 @@ export class GameServer {
     // angle — the SAME computation the renderer draws the flash with
     // (art/src/mobiles/rig.js muzzlePoint, spec.md §5). The art supplies
     // only where the gun is; the rules of the shot are unchanged.
-    const facing = anchorSide === "left" ? "right" : "left";
+    const facingRight = anchorSide === "left";
+    const facing = facingRight ? "right" : "left";
+    // B101: the aim is in the player's own frame (0 = straight ahead along
+    // the facing); the ballistics read the world frame (0 = +x/right). The
+    // shared mapping decides the world angle; the aim stays on the wire.
+    const worldAngle = worldAngleFor(message.angle, facingRight);
     const muzzle = muzzlePoint(BY_TYPE_ID[message.typeId], {
       x: anchorX,
       y: anchorY,
@@ -1069,7 +1074,7 @@ export class GameServer {
         : basePower;
     const projectile = createProjectile({
       typeId: message.typeId,
-      theta: message.angle,
+      theta: worldAngle,
       power,
       position: { x: launchX, y: launchY },
       wind: { force: this.wind.force, angle: this.wind.angle },

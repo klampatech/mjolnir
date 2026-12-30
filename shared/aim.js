@@ -196,6 +196,28 @@ export function resolveAim(mobile, shot, angle) {
 }
 
 /**
+ * B101 — the world angle of a shot, from the aim and the facing.
+ *
+ * The aim a player sends is in the player's own frame: 0° is straight
+ * ahead along the mobile's facing, 90° is straight up, 180° is straight
+ * back. The ballistics read the world frame: 0° flies +x (right), 90° up,
+ * 180° flies −x (left). This is the ONE place the two frames are mapped:
+ *   worldAngleFor(aim, facingRight) = facingRight ? aim : 180 - aim
+ *
+ * The aim clamp, the true-angle band and the 3° quantiser apply to the
+ * aim, never to the world angle. The renderer draws the barrel in the
+ * player's own frame and the server launches with this world angle.
+ */
+export function worldAngleFor(aim, facingRight) {
+  if (typeof aim !== "number" || !Number.isFinite(aim)) {
+    throw new TypeError(
+      `aim: worldAngleFor expects a finite aim angle (got ${JSON.stringify(aim)})`,
+    );
+  }
+  return facingRight ? aim : 180 - aim;
+}
+
+/**
  * The native angle LUT quantiser (adaptation, faithful port):
  *   3 * int((raw + 1) / 3)
  * Pinned: 0->0, 2->3, 44->45, 46->45, 45->45.
