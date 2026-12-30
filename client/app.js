@@ -17,7 +17,7 @@
 // The simulation is DETERMINISTIC and RENDERER-AGNOSTIC.
 // See tests/README.md, 'The layout rule'.
 
-import { createMessage } from "../shared/protocol.js";
+import { createMessage, isFlightPath } from "../shared/protocol.js";
 import { MATCH_TURN_LIMIT, isTurnsRemainingNotice } from "../shared/turn.js";
 import {
   DEFAULT_STAGE_TOGGLES,
@@ -535,11 +535,17 @@ export function buildRenderState(state = {}, renderOverrides = {}) {
         seatColor: player.team === "tide" ? "#4DA6FF" : "#FF4D4D",
       };
     });
-  // B58: the trajectory is the SERVER's last shot payload (its launch,
-  // landing and angle), never a local aim guess. The client computes no
-  // flight path; it draws the arc the server reported.
+  // B58/B91: the trajectory is the SERVER's last shot payload — its
+  // launch, landing, angle AND the flight path the server actually stepped
+  // the projectile through. The client computes no flight path and invents
+  // no arc: the renderer draws the server's path, and the projectile
+  // playback below samples that same path.
   const shots = Array.isArray(state.shotResults) ? state.shotResults : [];
   const lastShot = shots.length > 0 ? shots[shots.length - 1] : null;
+  const shotPath =
+    lastShot && isFlightPath(lastShot.path)
+      ? lastShot.path.map((point) => ({ x: point.x, y: point.y }))
+      : null;
   const trajectory =
     lastShot && lastShot.launch && lastShot.landing
       ? {
@@ -551,8 +557,42 @@ export function buildRenderState(state = {}, renderOverrides = {}) {
           landing: { ...lastShot.landing },
           ticks: lastShot.ticks,
           timeSeconds: lastShot.timeSeconds,
+          path: shotPath,
         }
       : null;
+  // B91: the projectile is a PLAYBACK of the server's flight path. The
+  // elapsed time is a render override supplied by the caller (boot's
+  // playback timer); the shell's position is sampled from the server's
+  // path — it is never simulated, aimed or interpolated from two endpoints.
+  const flightOverride =
+    renderOverrides &&
+    typeof renderOverrides === "object" &&
+    renderOverrides.flight &&
+    typeof renderOverrides.flight === "object"
+      ? renderOverrides.flight
+      : null;
+  let projectiles = [];
+  if (shotPath && flightOverride && Number.isFinite(flightOverride.seconds)) {
+    const span = shotPath.length - 1;
+    const duration = Number.isFinite(lastShot.timeSeconds)
+      ? lastShot.timeSeconds
+      : span * 0.05;
+    const seconds = Math.max(0, Math.min(duration, flightOverride.seconds));
+    const ticksElapsed = duration > 0 ? (seconds / duration) * span : span;
+    const index = Math.max(0, Math.min(span, Math.floor(ticksElapsed)));
+    const next = Math.min(span, index + 1);
+    const frac = ticksElapsed - Math.floor(ticksElapsed);
+    const from = shotPath[index];
+    const to = shotPath[next];
+    projectiles = [
+      {
+        id: `shot-${shots.length - 1}`,
+        typeId: lastShot.typeId,
+        x: from.x + (to.x - from.x) * frac,
+        y: from.y + (to.y - from.y) * frac,
+      },
+    ];
+  }
   // B89: the level's shadow colour — the pack's themes, one per map in
   // order (B90 gives each map a named theme; until then the six themes
   // cycle across the eleven maps, deterministically).
@@ -568,7 +608,7 @@ export function buildRenderState(state = {}, renderOverrides = {}) {
     shotFx: shotFxOverride,
     theme: { name: theme.level, shadow: theme.shadow },
     mobiles,
-    projectiles: [],
+    projectiles,
     trajectory,
   };
 }

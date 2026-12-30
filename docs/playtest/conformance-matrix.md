@@ -10,8 +10,8 @@ spec does not state the rule, so no expected value is invented for it.
 
 ## Summary
 
-- cells: **1882**
-- PASS: **1735**
+- cells: **1914**
+- PASS: **1767**
 - VIOLATION: **109**
 - NOT ESTABLISHED: **38**
 
@@ -1251,6 +1251,45 @@ spec does not state the rule, so no expected value is invented for it.
 | Backdraft launch velocity at 45° with P=480 | spec.md §5 row 4 | x=8678, y=-8678 | x=8678, y=-8678 | PASS |
 | the simulation ticks at 20 Hz | spec.md §5 row 1 | 20 | 20 | PASS |
 | a 45° projectile rises and falls under gravity | spec.md §5 row 5 | apex above the launch point and the projectile returns below it | apex=-107851, after 400 ticks y=17062400 (launch y=0) | PASS |
+
+## Ballistics — the muzzle origin
+
+32 cell(s) — 32 PASS, 0 VIOLATION, 0 NOT ESTABLISHED.
+
+| cell | spec row | expected | observed | verdict |
+|---|---|---|---|---|
+| Bastion launches from the muzzle, not the ground anchor | spec.md §5 row 8 | the launch point is the muzzle, not the tank's reference point | muzzle=(362.94, 318.06), anchor=(300, 400) | PASS |
+| Bastion muzzle geometry at three aims | spec.md §5 row 9 | pivot + 48 along the barrel, mirrored and tilted | 3/3 aims match the art data | PASS |
+| Sable launches from the muzzle, not the ground anchor | spec.md §5 row 8 | the launch point is the muzzle, not the tank's reference point | muzzle=(340.25, 292.75), anchor=(300, 400) | PASS |
+| Sable muzzle geometry at three aims | spec.md §5 row 9 | pivot + 64 along the barrel, mirrored and tilted | 3/3 aims match the art data | PASS |
+| Antipode launches from the muzzle, not the ground anchor | spec.md §5 row 8 | the launch point is the muzzle, not the tank's reference point | muzzle=(290.70, 332.30), anchor=(300, 400) | PASS |
+| Antipode muzzle geometry at three aims | spec.md §5 row 9 | pivot + 42 along the barrel, mirrored and tilted | 3/3 aims match the art data | PASS |
+| Thicket launches from the muzzle, not the ground anchor | spec.md §5 row 8 | the launch point is the muzzle, not the tank's reference point | muzzle=(349.53, 335.47), anchor=(300, 400) | PASS |
+| Thicket muzzle geometry at three aims | spec.md §5 row 9 | pivot + 46 along the barrel, mirrored and tilted | 3/3 aims match the art data | PASS |
+| Cairn launches from the muzzle, not the ground anchor | spec.md §5 row 8 | the launch point is the muzzle, not the tank's reference point | muzzle=(356.11, 334.89), anchor=(300, 400) | PASS |
+| Cairn muzzle geometry at three aims | spec.md §5 row 9 | pivot + 44 along the barrel, mirrored and tilted | 3/3 aims match the art data | PASS |
+| Sweep launches from the muzzle, not the ground anchor | spec.md §5 row 8 | the launch point is the muzzle, not the tank's reference point | muzzle=(358.46, 322.54), anchor=(300, 400) | PASS |
+| Sweep muzzle geometry at three aims | spec.md §5 row 9 | pivot + 36 along the barrel, mirrored and tilted | 3/3 aims match the art data | PASS |
+| Marshal launches from the muzzle, not the ground anchor | spec.md §5 row 8 | the launch point is the muzzle, not the tank's reference point | muzzle=(346.94, 320.06), anchor=(300, 400) | PASS |
+| Marshal muzzle geometry at three aims | spec.md §5 row 9 | pivot + 48 along the barrel, mirrored and tilted | 3/3 aims match the art data | PASS |
+| Zephyr launches from the muzzle, not the ground anchor | spec.md §5 row 8 | the launch point is the muzzle, not the tank's reference point | muzzle=(364.46, 300.54), anchor=(300, 400) | PASS |
+| Zephyr muzzle geometry at three aims | spec.md §5 row 9 | pivot + 36 along the barrel, mirrored and tilted | 3/3 aims match the art data | PASS |
+| Lance launches from the muzzle, not the ground anchor | spec.md §5 row 8 | the launch point is the muzzle, not the tank's reference point | muzzle=(353.67, 297.33), anchor=(300, 400) | PASS |
+| Lance muzzle geometry at three aims | spec.md §5 row 9 | pivot + 66 along the barrel, mirrored and tilted | 3/3 aims match the art data | PASS |
+| Vesper launches from the muzzle, not the ground anchor | spec.md §5 row 8 | the launch point is the muzzle, not the tank's reference point | muzzle=(369.28, 333.72), anchor=(300, 400) | PASS |
+| Vesper muzzle geometry at three aims | spec.md §5 row 9 | pivot + 40 along the barrel, mirrored and tilted | 3/3 aims match the art data | PASS |
+| Hoarfrost launches from the muzzle, not the ground anchor | spec.md §5 row 8 | the launch point is the muzzle, not the tank's reference point | muzzle=(361.53, 335.47), anchor=(300, 400) | PASS |
+| Hoarfrost muzzle geometry at three aims | spec.md §5 row 9 | pivot + 46 along the barrel, mirrored and tilted | 3/3 aims match the art data | PASS |
+| Carapace launches from the muzzle, not the ground anchor | spec.md §5 row 8 | the launch point is the muzzle, not the tank's reference point | muzzle=(358.70, 312.30), anchor=(300, 400) | PASS |
+| Carapace muzzle geometry at three aims | spec.md §5 row 9 | pivot + 42 along the barrel, mirrored and tilted | 3/3 aims match the art data | PASS |
+| Maw launches from the muzzle, not the ground anchor | spec.md §5 row 8 | the launch point is the muzzle, not the tank's reference point | muzzle=(364.46, 312.54), anchor=(300, 400) | PASS |
+| Maw muzzle geometry at three aims | spec.md §5 row 9 | pivot + 36 along the barrel, mirrored and tilted | 3/3 aims match the art data | PASS |
+| Wyrm launches from the muzzle, not the ground anchor | spec.md §5 row 8 | the launch point is the muzzle, not the tank's reference point | muzzle=(335.53, 293.47), anchor=(300, 400) | PASS |
+| Wyrm muzzle geometry at three aims | spec.md §5 row 9 | pivot + 46 along the barrel, mirrored and tilted | 3/3 aims match the art data | PASS |
+| Vanguard launches from the muzzle, not the ground anchor | spec.md §5 row 8 | the launch point is the muzzle, not the tank's reference point | muzzle=(354.36, 304.64), anchor=(300, 400) | PASS |
+| Vanguard muzzle geometry at three aims | spec.md §5 row 9 | pivot + 50 along the barrel, mirrored and tilted | 3/3 aims match the art data | PASS |
+| Backdraft launches from the muzzle, not the ground anchor | spec.md §5 row 8 | the launch point is the muzzle, not the tank's reference point | muzzle=(297.53, 319.47), anchor=(300, 400) | PASS |
+| Backdraft muzzle geometry at three aims | spec.md §5 row 9 | pivot + 46 along the barrel, mirrored and tilted | 3/3 aims match the art data | PASS |
 
 ## Wind — the wire range, the vector and the oscillation
 

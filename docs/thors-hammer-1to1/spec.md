@@ -192,8 +192,10 @@ Every rule is one row. Four columns:
 | Acceleration: `ax = q(W·sin(φ+90) << 8, 100)`, `ay = q((G − W·sin(φ)) << 8, 100)` | — | port | fact |
 | Wind enters the **same** acceleration as gravity | — | port | fact |
 | Wind angle 90° means straight up | — | port | fact |
+| The shot launches from the muzzle, not the tank's reference point | `Mobile00_MainAction` passes `SpawnPrimaryShot` (0x42bbb0) X = pair-sum of the mobile's X cell (`m_pad908+4`, byte 0x90c) and its weapon-0 muzzle-offset cell (`m_pad908+0x4af4`, byte 0x53fc), and Y = pair-diff of the mobile's Y cell (`m_pad908+0x228`, byte 0xb30) and its offset (`m_pad908+0x4d18`, byte 0x5620); `SpawnPrimaryShot` reads argument 6 into the projectile X cell (obj+0xf54, 0x42cbaa) and argument 7 into Y (obj+0x1178, 0x42cbf2); S2 uses offsets 0x5844/0x5a68 and SS uses 0x5384/0x55a8 | asm | fact |
+| Our muzzle geometry (B91) | the art data's barrel pivot + `muzzleDistance` along the aimed barrel, mirrored by facing and tilted by the aim angle — one `muzzlePoint` computation in `art/src/mobiles/rig.js`, read by both the renderer's flash and the server's launch | ours | ours |
 
-Every formula here is confirmed twice: the study, and the faithful rewrite's own `classic_ballistics.gd`.
+Every formula here is confirmed twice: the study, and the faithful rewrite's own `classic_ballistics.gd`. The launch origin is the measured muzzle above; the launch **velocity** formula is unchanged.
 
 ---
 

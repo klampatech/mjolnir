@@ -437,6 +437,13 @@ test("B58.6 the trajectory is the server's shot arc, drawn with dashes flowing a
     power: 60,
     launch: { x: 249, y: 388 },
     landing: { x: 700, y: 400 },
+    // B91: the server's flight path — the arc is drawn through these points.
+    path: [
+      { x: 249, y: 388 },
+      { x: 420, y: 300 },
+      { x: 560, y: 320 },
+      { x: 700, y: 400 },
+    ],
     ticks: 100,
     timeSeconds: 5,
   };
@@ -477,7 +484,17 @@ test("B58.6 the trajectory is the server's shot arc, drawn with dashes flowing a
     players: [],
     terrain: null,
     turn: 1,
-    shotResults: [{ ...shot, landing: { x: 900, y: 380 } }],
+    shotResults: [
+      {
+        ...shot,
+        landing: { x: 900, y: 380 },
+        path: [
+          { x: 249, y: 388 },
+          { x: 520, y: 290 },
+          { x: 900, y: 380 },
+        ],
+      },
+    ],
   });
   const otherArc = findRole(
     buildFrame(fixture({ trajectory: otherRender.trajectory, time: 0 })),

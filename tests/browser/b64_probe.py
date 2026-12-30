@@ -92,7 +92,17 @@ def read_aim(page):
 
 
 def point(page, role, current, target, span):
-    box = page.locator(f'[data-role="{role}"]').bounding_box()
+    # The battle HUD re-renders on the turn timer's 1 s tick, replacing the
+    # aim widget's DOM; re-resolve the track until it has a laid-out box.
+    box = None
+    for _ in range(80):
+        try:
+            box = page.locator(f'[data-role="{role}"]').bounding_box()
+        except Exception:
+            box = None
+        if box and box["width"] > 0:
+            break
+        page.wait_for_timeout(25)
     if not box or not (box["width"] > 0):
         raise AssertionError(f"{role}: no bounding box for the pointer track")
     step = box["width"] / float(span)
@@ -108,6 +118,11 @@ def point(page, role, current, target, span):
         page.mouse.up()
         page.wait_for_timeout(25)
         now = read_aim(page)
+        if now is None:
+            page.wait_for_timeout(30)
+            now = read_aim(page)
+        if now is None:
+            continue
         value = now["angle"] if role == "clamp-track" else now["power"]
         if value == target:
             return now

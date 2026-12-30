@@ -302,6 +302,17 @@ def run_scenario(browser, url):
               };
             }"""
         )
+        # B91: from the muzzle, the default 50°/60% shot leaves the map; drive
+        # the mounted aim widget with the pointer to an in-bounds shot (20°,
+        # 40%) so the server carves a crater.
+        for role, value, span in (("clamp-track", 20, 180), ("power-track", 40, 100)):
+            box = page2.locator(f'[data-role="{role}"]').bounding_box()
+            tx = box["x"] + box["width"] * (value / float(span))
+            ty = box["y"] + box["height"] / 2.0
+            page2.mouse.move(box["x"] + 2, ty)
+            page2.mouse.move(tx, ty)
+            page2.mouse.down()
+            page2.mouse.up()
         page2.locator('[data-role="fire"]').click()
         for page in (page1, page2):
             page.wait_for_function(

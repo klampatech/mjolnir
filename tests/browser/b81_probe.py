@@ -30,7 +30,7 @@ SLOT0_TANK = 0  # Bastion
 SLOT1_TANK = 5  # Sweep
 VIEWPORT = {"width": 1280, "height": 720}
 PASS_SHOT = {"angle": 45, "power": 60}
-HIT_SHOT = {"angle": 30, "power": 55}
+HIT_SHOT = {"angle": 15, "power": 56}
 
 
 def attach_events(page, events):
@@ -145,7 +145,17 @@ def read_aim(page):
 
 
 def point(page, role, current, target, span):
-    box = page.locator(f'[data-role="{role}"]').bounding_box()
+    # The battle HUD re-renders on the turn timer's 1 s tick, replacing the
+    # aim widget's DOM; re-resolve the track until it has a laid-out box.
+    box = None
+    for _ in range(80):
+        try:
+            box = page.locator(f'[data-role="{role}"]').bounding_box()
+        except Exception:
+            box = None
+        if box and box["width"] > 0:
+            break
+        page.wait_for_timeout(25)
     if not box or not (box["width"] > 0):
         raise AssertionError(f"{role}: no bounding box for the pointer track")
     step = box["width"] / float(span)
@@ -161,6 +171,11 @@ def point(page, role, current, target, span):
         page.mouse.up()
         page.wait_for_timeout(25)
         now = read_aim(page)
+        if now is None:
+            page.wait_for_timeout(30)
+            now = read_aim(page)
+        if now is None:
+            continue
         value = now["angle"] if role == "clamp-track" else now["power"]
         if value == target:
             return now
@@ -183,11 +198,33 @@ def fire_and_wait(page, all_pages, expected_count):
     page.locator('[data-role="fire"]').click(timeout=8000)
     for p in all_pages:
         p.wait_for_function(
-            "n => (window.__mjolnir.shell.getState().shotResults || []).length >= n",
+            "n => { const s = window.__mjolnir.shell.getState();"
+            " return (s.shotResults || []).length >= n && s.turn >= n; }",
             arg=expected_count,
             timeout=15000,
         )
-    all_pages[0].wait_for_timeout(120)
+    for p in all_pages:
+        p.wait_for_function(
+            """() => {
+              const ms = window.__mjolnir.messages.filter((m) => m.type === 'turn:state');
+              const st = ms.length ? ms[ms.length - 1] : null;
+              if (!st) return false;
+              const rows = [...document.querySelectorAll('[data-role="roster-player"]')];
+              if (rows.length !== st.players.length) return false;
+              return st.players.every((pl) => {
+                const row = rows.find(
+                  (r) => r.getAttribute('data-player-slot') === String(pl.slot)
+                );
+                return (
+                  !!row &&
+                  row.getAttribute('data-delay') === String(pl.delay) &&
+                  row.getAttribute('data-hp') === String(pl.hp)
+                );
+              });
+            }""",
+            timeout=8000,
+        )
+    all_pages[0].wait_for_timeout(80)
 
 
 def last_damage_events(page):

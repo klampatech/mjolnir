@@ -277,13 +277,13 @@ test("B85.5 the SS shot keeps its table cost, measured damage formula and shot e
   const game = startMatch();
   fire(game, "c2", 5, "S1", 45, 60);
   const delayBefore = game.room.delays[0];
-  const messages = fire(game, "c1", 0, "SS", 30, 55);
+  const messages = fire(game, "c1", 0, "SS", 15, 56);
   const events = eventsOf(messages);
   const shot = events.find((e) => e.type === "shot");
   assert.equal(shot.shot, "SS");
   assert.equal(shot.typeId, 0);
-  assert.equal(shot.angle, 30);
-  assert.equal(shot.power, 55);
+  assert.equal(shot.angle, 15);
+  assert.equal(shot.power, 56);
   assert.ok(shot.launch && shot.landing && shot.ticks > 0, "the SS has its projectile flight");
   const damage = events.find((e) => e.type === "damage");
   const hit = damage.hits.find((h) => h.slot === 1);
@@ -295,7 +295,7 @@ test("B85.5 the SS shot keeps its table cost, measured damage formula and shot e
   assert.ok(distance < 25, `the SS landed inside the 25 px blast radius (${distance.toFixed(1)})`);
   assert.equal(
     hit.damage,
-    shotDamage(0, "SS", 30, distance),
+    shotDamage(0, "SS", 15, distance),
     "the SS damage is the shared measured formula",
   );
   assert.equal(game.room.delays[0] - delayBefore, delayIncrement(0, "SS", 0, 0));

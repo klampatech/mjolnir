@@ -32,6 +32,8 @@ import {
   createTerrain,
 } from "../shared/terrain.js";
 import { DAMAGE_CONSTANTS } from "../shared/damage.js";
+import { BY_TYPE_ID } from "../art/src/mobiles/index.js";
+import { muzzlePoint } from "../art/src/mobiles/rig.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, "..");
@@ -205,16 +207,21 @@ function eventsOf(messages) {
  * return the landing point, using the same launch/terrain logic as the
  * server (independent of the server's adapter call).
  */
-function expectedLanding({ typeId, angle, nativeP, launchX, wind = { force: 0, angle: 90 } }) {
+function expectedLanding({ typeId, angle, nativeP, anchor, facing, wind = { force: 0, angle: 90 } }) {
   const terrain = createTerrain();
   const cell = terrain.cellSize;
-  const col = Math.max(0, Math.min(terrain.cols - 1, Math.floor(launchX / cell)));
-  const launchY = Math.max(0, terrain.heights[col] * cell - 12);
+  // B91: the shot launches from the muzzle, not the ground anchor.
+  const launch = muzzlePoint(BY_TYPE_ID[typeId], {
+    x: anchor.x,
+    y: anchor.y,
+    facing,
+    angle,
+  });
   const projectile = createProjectile({
     typeId,
     theta: angle,
     power: nativeP,
-    position: { x: launchX, y: launchY },
+    position: launch,
     wind: { force: wind.force, angle: wind.angle },
   });
   for (let i = 0; i < 4000; i += 1) {
@@ -268,7 +275,8 @@ test("B62.1 the server converts the UI percent to native P before createProjecti
     typeId,
     angle: 10,
     nativeP,
-    launchX: placements[0].x,
+    anchor: placements[0],
+    facing: "right",
     wind: shotWind,
   });
   assert.ok(
@@ -281,7 +289,8 @@ test("B62.1 the server converts the UI percent to native P before createProjecti
     typeId,
     angle: 10,
     nativeP: missPower,
-    launchX: placements[0].x,
+    anchor: placements[0],
+    facing: "right",
     wind: shotWind,
   });
   assert.ok(
@@ -293,15 +302,15 @@ test("B62.1 the server converts the UI percent to native P before createProjecti
     "the miss deals no damage",
   );
 
-  // Slot 1 passes again; slot 0 then aims at (30°, 55%) — the shot lands in
-  // slot 1's blast radius (measured: radius 25) and drops the opponent's HP
-  // through shared/damage.
+  // Slot 1 passes again; slot 0 then aims at (15°, 56%) — with B91's
+  // muzzle launch the shot lands in slot 1's blast radius (measured: radius
+  // 25) and drops the opponent's HP through shared/damage.
   fire(game, "c2", 5, 45, 60);
   assert.equal(game.activeSlot(), 0);
   const opponent = game.combatants.get("c2");
   const hpBefore = opponent.hp;
   const opponentBefore = { x: opponent.x, y: opponent.y };
-  const hit = fire(game, "c1", typeId, 30, 55);
+  const hit = fire(game, "c1", typeId, 15, 56);
   const hitShot = eventsOf(hit).find((e) => e.type === "shot");
   const damage = eventsOf(hit).find((e) => e.type === "damage");
   assert.ok(damage, "the hit shot reports blast damage");

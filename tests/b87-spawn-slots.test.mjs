@@ -156,7 +156,7 @@ test("B87.2 every placement's anchor is on the ground — the feet cell is solid
 
 // ── 3. MOBILE_GROUND_OFFSET is used by the renderer to place the feet ──────
 
-test("B87.3 the renderer's mobile anchor transform uses MOBILE_GROUND_OFFSET to put the sprite's feet on the surface", () => {
+test("B87.3 the renderer anchors the claimed mobile at its placement and puts the sprite's feet on the surface", () => {
   const placement = assignSpawnPositions("hollow", 2, "ordered", 0).placements[0];
   const mobile = {
     id: "m0",
@@ -172,29 +172,36 @@ test("B87.3 the renderer's mobile anchor transform uses MOBILE_GROUND_OFFSET to 
     mobiles: [mobile],
     stage: "hollow",
   });
+  // B89 replaced the B69 anchor transform with the pack's rig: the ground
+  // anchor (105, 128) sits on the placement at 1 pack unit = 1 px
+  // (MOBILE_RENDER_SCALE), so the mobile's `at` is placement − groundAnchor
+  // and every mobile part/body/accent command shares that anchor.
+  const art = BY_TYPE_ID[0];
+  assert.equal(art.groundAnchor[0] > 0 && art.groundAnchor[1] > 0, true);
   const mobileCommands = frame.passes
     .flatMap((pass) => pass.commands)
-    .filter((command) => command.scale === MOBILE_RENDER_SCALE);
+    .filter((command) => command.mobileId === mobile.id && Array.isArray(command.at));
   assert.ok(mobileCommands.length > 0, "the renderer emits mobile commands");
-  const viewBoxHeight = BY_TYPE_ID[0].viewBox[3];
-  const expectedAnchorY =
-    viewBoxHeight - (MOBILE_GROUND_OFFSET + 8) / MOBILE_RENDER_SCALE;
+  const expectedAt = [
+    placement.x - art.groundAnchor[0],
+    placement.y - art.groundAnchor[1],
+  ];
   for (const command of mobileCommands) {
+    assert.equal(command.gameplay, true, "the mobile is a gameplay entity");
     assert.equal(
-      command.anchorY,
-      expectedAnchorY,
-      "the mobile anchor transform is derived from the shared MOBILE_GROUND_OFFSET",
+      command.at[0] > placement.x - art.groundAnchor[0] - 60 &&
+        command.at[0] < placement.x - art.groundAnchor[0] + 60,
+      true,
+      "the mobile is drawn relative to its placement anchor",
     );
   }
   assert.ok(
     mobileCommands.some(
-      (command) =>
-        Array.isArray(command.at) &&
-        command.at[0] === placement.x &&
-        command.at[1] === placement.y,
+      (command) => command.at[0] === expectedAt[0] && command.at[1] === expectedAt[1],
     ),
-    "the mobile is drawn at its placement anchor (x, y)",
+    "the mobile's body/mobility is drawn at placement − groundAnchor (the pack's feet anchor)",
   );
+  assert.equal(MOBILE_RENDER_SCALE, 1, "1 pack unit = 1 px");
   // The placement y is the surface row minus the same offset: with the
   // renderer's anchor the mobile's feet land on the terrain surface.
   const col = Math.floor(placement.x / CELL_SIZE);

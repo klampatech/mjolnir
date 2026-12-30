@@ -65,10 +65,10 @@ function eventsOf(messages) {
 test("B84.1 a blast that removes the ground under a mobile makes the mobile fall", () => {
   const game = startTwoPlayerMatch();
   const before = { ...game.combatants.get("c2") };
-  // Slot 1 passes off-map; slot 0's shot lands at column 89 and its crater
-  // lowers the ground under slot 1 (x=898, column 89).
+  // Slot 1 passes off-map; slot 0's shot (B91: from the muzzle) lands at
+  // column 89 and its crater lowers the ground under slot 1 (x=898, column 89).
   fire(game, "c2", 5, 45, 60);
-  const messages = fire(game, "c1", 0, 30, 55);
+  const messages = fire(game, "c1", 0, 15, 56);
   const events = eventsOf(messages);
   const crater = events.find((e) => e.type === "crater");
   assert.ok(crater, "the blast carved a crater");
@@ -124,7 +124,7 @@ test("B84.2b a real blast that removes the last ground under a mobile kills it o
   target.x = 1140;
   target.y = 400;
   fire(game, "c2", 5, 45, 60);
-  const messages = fire(game, "c1", 0, 30, 55);
+  const messages = fire(game, "c1", 0, 13, 55);
   const events = eventsOf(messages);
   const fall = events.find((e) => e.type === "fall");
   assert.ok(fall, "the blast reports the fall");
@@ -169,7 +169,7 @@ test("B84.3 a fall death is removed from the turn order while the match continue
   fire(game, "c2", 5, 45, 60);
   const active = game.room.players.find((p) => p.slot === game.activeSlot());
   assert.equal(active.id, "c1", "slot 0 fires next");
-  const messages = fire(game, "c1", 0, 30, 55);
+  const messages = fire(game, "c1", 0, 13, 55);
   const events = eventsOf(messages);
   const result = events.find((e) => e.type === "result");
   assert.equal(result, undefined, "two mobiles still live — the match continues");
@@ -281,7 +281,7 @@ test("B84.4/B84.5b a blast that drops a mobile into the water kills it and the d
       ms.some((m) => m.type === "turn:state" && m.activeSlot === 0 && m.turn === 1);
     await a.waitFor(slot0Turn);
     await b.waitFor(slot0Turn);
-    a.send("turn:shot", { typeId: 0, shot: "S1", angle: 30, power: 55, itemId: null });
+    a.send("turn:shot", { typeId: 0, shot: "S1", angle: 13, power: 55, itemId: null });
     const gotDeath = (ms) =>
       ms.some(
         (m) =>
