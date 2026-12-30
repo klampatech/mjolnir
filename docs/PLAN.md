@@ -392,7 +392,7 @@ and `B4x`–`B5x` = art, `B3x` = research, `B5x`+ = the new UI design.
 | B94 | the game is a full screen | art | 2 | closed (merged) |
 | B95 | the gradient's colours transition in a loop | art | 2 | closed (merged) |
 | B96 | the character select tints the background | art | 2 | closed (merged) |
-| B97 | the keyboard plays the game | art | 2 | — |
+| B97 | the keyboard plays the game | art | 2 | closed (merged) |
 | B98 | the legs, wheels, treads and barrel are drawn in the mobile's own colours | art | 2 | — |
 | B99 | the mobile's feet land on the surface | art | 2 | — |
 | B100 | the gravity-90 count: the spec says two, the table says three | logic | 2 | closed (merged) |
@@ -840,6 +840,35 @@ in headless Chromium and re-judged PASS in `screenshot-verdicts.md`; `B40.3`
 now pins the smooth gradient, drift and tile layers, zero flat sky bands and
 the silhouettes' design boxes, alongside the B43/B59 browser pixel and
 pointer probes. No human visual judgment is claimed. Gate green.
+
+**B97 (the keyboard plays the game) is closed** (2026-12-30): the eight
+advertised bindings — aim left/right, power up/down, fire, chat, help and
+pause — act from anywhere without clicking first. `client/ui/keyboard.js` is
+the global dispatcher: it reads the one binding list (`CONTROL_DEFS` /
+`bindingList` in `art/src/ui/preferences.js`) fresh on every keydown so a
+rebind takes effect at once, ignores text-entry targets (input / textarea /
+select / contenteditable / textbox), Ctrl/⌘/Alt chords and already-claimed
+events (event.defaultPrevented). `client/boot.js` wires it through guarded
+dynamic imports: arrows/power mutate the local aim then re-sync and redraw;
+Enter builds the same `turn:shot` intent through `validateAim` +
+`createMessage` and sends it through `battleHandlers.onFire`; chat opens the
+chat overlay and focuses its input; help opens the Help screen from the
+title and the overlay elsewhere; Escape closes any overlay, opens pause in
+battle, and goes back on menus. The Settings Controls panel now renders and
+edits the same eight bindings from `bindingList` (B56's
+unit/probe/browser assertions and design doc §8.8 updated in-commit), and
+Help reads the passed settings. The battle controls show their key hints
+from the same list (controls-row buttons carry aria-keyshortcuts + `<kbd>`
+hints; an aim/power/fire hint strip sits in the free gap between the top
+panels). Overlay Escape handlers preventDefault so the dispatcher never
+double-handles. Proved by `tests/b97-keyboard-plays-game.test.mjs` and the
+fail-closed `tests/browser/b97_probe.py`, which sends NO pointer events:
+Tab/Enter/Space walk title → Help → Settings → Play → Ready → battle,
+arrows aim, Enter fires and the server resolves the shot, a typed "f" in the
+name field/chat box does not fire, Ctrl/⌘/Alt do nothing, Help opens over
+the battle without leaving it, Escape closes/pauses correctly, and rebinding
+fire→F / aimLeft→J acts at once with Help showing the new keys. The existing
+pointer playtests stay green. Gate green.
 
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.

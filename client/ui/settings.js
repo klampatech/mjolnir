@@ -3,7 +3,8 @@
 // Design §8.8: the title bar (24, 18) 1232 × 64; three panels at
 // (24/440/856, 96) 400 × 510 — Sound (Music, Effects, Ambience sliders),
 // Display (Fullscreen, Animated backgrounds, Reduce motion, Large text) and
-// Controls (the five key bindings) — with Back bottom-left and the commit
+// Controls (the eight key bindings — the same bindingList the Help screen and
+// the keyboard dispatcher read, B97) — with Back bottom-left and the commit
 // Save changes bottom-right. The language switch stays in the Display
 // panel, and every control still writes through the persisted settings
 // store (B40's contract). Reduce motion calls B54's mechanism:
@@ -31,6 +32,7 @@ import { LANGUAGES, normalizeLanguage, translate } from "../../art/src/ui/i18n.j
 import {
   CONTROL_DEFS,
   QUALITY_LEVELS,
+  bindingList,
   createSettingsStore,
 } from "../../art/src/ui/preferences.js";
 import { resolve } from "../../art/src/palette.js";
@@ -47,14 +49,6 @@ export const SCREEN_NAMESPACE = instance.namespace;
 
 export const SETTINGS_SECTIONS = Object.freeze(["sound", "video", "controls", "language"]);
 export const BACKGROUND_ICON = "gear";
-
-const CONTROL_ROWS = Object.freeze([
-  Object.freeze({ key: "aim", labelKey: "settings.aim", valueKey: "settings.keyAim" }),
-  Object.freeze({ key: "move", labelKey: "settings.move", valueKey: "settings.keyMove" }),
-  Object.freeze({ key: "charge", labelKey: "settings.chargeShot", valueKey: "settings.keyCharge" }),
-  Object.freeze({ key: "switch", labelKey: "settings.switchShot", valueKey: "settings.keySwitch" }),
-  Object.freeze({ key: "item", labelKey: "settings.useItem", valueKey: "settings.keyItem" }),
-]);
 
 const DISPLAY_CHECKBOXES = Object.freeze([
   Object.freeze({ key: "fullscreen", labelKey: "settings.fullscreen", setting: "video.fullscreen" }),
@@ -466,9 +460,18 @@ export function createSettingsScreen(options = {}) {
       cutPaper(controls);
       place(controls, 856, 96, 400, 510);
       controls.appendChild(panelHeading(t("settings.controls"), "controls-title"));
-      for (const rowSpec of CONTROL_ROWS) {
+      // B97: the Controls panel renders the ONE binding list — the same
+      // CONTROL_DEFS / bindingList the Help screen lists and the keyboard
+      // dispatcher reads — and each key is editable through the store, so a
+      // rebind takes effect at once everywhere.
+      for (const binding of bindingList(settings)) {
+        const action = binding.action;
         const row = doc.createElement("div");
-        row.setAttribute("id", instance.id(`control-${rowSpec.key}`));
+        row.setAttribute("id", instance.id(`control-${action}`));
+        setAttrs(row, {
+          "data-control-action": action,
+          "data-key": binding.key,
+        });
         setStyle(row, "display", "flex");
         setStyle(row, "justifyContent", "space-between");
         setStyle(row, "alignItems", "center");
@@ -481,43 +484,44 @@ export function createSettingsScreen(options = {}) {
         setStyle(row, "fontSize", `var(${TYPE_SCALE_VARS.body})`);
         setStyle(row, "color", resolve("design.sand"));
         const label = doc.createElement("span");
-        label.setAttribute("id", instance.id(`control-${rowSpec.key}-label`));
-        label.textContent = t(rowSpec.labelKey);
+        label.setAttribute("id", instance.id(`control-${action}-label`));
+        label.textContent = t(binding.labelKey);
         row.appendChild(label);
-        const value = doc.createElement("span");
-        value.setAttribute("id", instance.id(`control-${rowSpec.key}-value`));
-        value.textContent = t(rowSpec.valueKey);
-        setStyle(value, "color", resolve("design.sun"));
-        if (rowSpec.key === "charge") {
-          // B40's interactive fire-key binding (id control-fire-input; the
-          // text shown to the player is the design's "Hold Space").
-          row.setAttribute("data-control-action", "fire");
-          row.setAttribute("data-key", settings.controls.fire);
-          const input = doc.createElement("input");
-          input.setAttribute("id", instance.id("control-fire-input"));
-          setAttrs(input, {
-            type: "text",
-            value: settings.controls.fire,
-            tabindex: "0",
-            "data-setting": "controls.fire",
-            "aria-label": t("controls.fire"),
-          });
-          input.value = settings.controls.fire;
-          setStyle(input, "display", "none");
-          input.addEventListener("change", () => {
-            api.setControl("fire", input.value);
-          });
-          input.addEventListener("keydown", (event) => {
-            if (event && event.key === "Enter") {
-              if (typeof event.preventDefault === "function") event.preventDefault();
-              api.setControl("fire", input.value);
-            }
-          });
-          row.appendChild(input);
-          row.appendChild(value);
-        } else {
-          row.appendChild(value);
-        }
+        const input = doc.createElement("input");
+        input.setAttribute("id", instance.id(`control-${action}-input`));
+        setAttrs(input, {
+          type: "text",
+          value: binding.key,
+          tabindex: "0",
+          "data-setting": `controls.${action}`,
+          "aria-label": t(binding.labelKey),
+        });
+        input.value = binding.key;
+        setStyle(input, "width", "132px");
+        setStyle(input, "height", "26px");
+        setStyle(input, "padding", "2px 6px");
+        setStyle(input, "boxSizing", "border-box");
+        setStyle(input, "borderStyle", "solid");
+        setStyle(input, "borderWidth", "1px");
+        setStyle(input, "borderColor", resolve("ui.rule"));
+        setStyle(input, "backgroundColor", resolve("design.night"));
+        setStyle(input, "color", resolve("design.sun"));
+        setStyle(input, "fontFamily", `var(--mjolnir-font-body, "${FONT_FAMILIES.body}")`);
+        setStyle(input, "fontSize", `var(${TYPE_SCALE_VARS.body})`);
+        const commit = () => {
+          const next = String(input.value ?? "").trim();
+          if (!next) return;
+          api.setControl(action, next);
+          row.setAttribute("data-key", next);
+        };
+        input.addEventListener("change", commit);
+        input.addEventListener("keydown", (event) => {
+          if (event && event.key === "Enter") {
+            if (typeof event.preventDefault === "function") event.preventDefault();
+            commit();
+          }
+        });
+        row.appendChild(input);
         controls.appendChild(row);
       }
       root.appendChild(controls);

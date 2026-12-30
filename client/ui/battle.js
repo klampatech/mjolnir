@@ -19,6 +19,8 @@ import {
   setTokenStyle,
 } from "../../art/src/ui/screen.js";
 import { normalizeLanguage, translate } from "../../art/src/ui/i18n.js";
+import { DEFAULT_SETTINGS, bindingList } from "../../art/src/ui/preferences.js";
+import { resolve } from "../../art/src/palette.js";
 import { createHud } from "./hud.js";
 
 export const SCREEN_ID = "battle";
@@ -27,6 +29,13 @@ export const SCREEN_NAMESPACE = instance.namespace;
 
 export function createBattleScreen(options = {}) {
   const language = normalizeLanguage(options.language ?? "en");
+  // B97: the battle controls show their key hints from the same binding list
+  // the Help screen lists and the keyboard dispatcher reads.
+  const bindings = Object.freeze(
+    Object.fromEntries(
+      bindingList(options.settings ?? DEFAULT_SETTINGS).map((b) => [b.action, b.key]),
+    ),
+  );
   const state = { mobile: 0, ...(options.state ?? {}) };
   const hud = createHud(state, {
     onAimChange: options.onAimChange,
@@ -112,9 +121,90 @@ export function createBattleScreen(options = {}) {
         setStyle(btn, "padding", "4px 10px");
         setStyle(btn, "minHeight", "24px");
         setStyle(btn, "fontSize", "11px");
+        const keyForBinding = bindings[spec[0]];
+        if (keyForBinding) {
+          btn.setAttribute("aria-keyshortcuts", keyForBinding);
+          btn.setAttribute("title", `${spec[1]} (${keyForBinding})`);
+          const kbd = doc.createElement("kbd");
+          kbd.setAttribute("id", instance.id(`key-hint-${spec[0]}`));
+          setAttrs(kbd, {
+            "data-role": "key-hint",
+            "data-binding": spec[0],
+            "aria-hidden": "true",
+          });
+          kbd.textContent = keyForBinding;
+          setStyle(kbd, "marginLeft", "6px");
+          setStyle(kbd, "padding", "0 4px");
+          setStyle(kbd, "borderStyle", "solid");
+          setStyle(kbd, "borderWidth", "1px");
+          setStyle(kbd, "fontFamily", `var(--mjolnir-font-body, "Figtree", sans-serif)`);
+          setStyle(kbd, "fontSize", "10px");
+          setTokenStyle(kbd, "color", "design.sun");
+          setTokenStyle(kbd, "borderColor", "design.ember");
+          btn.appendChild(kbd);
+        }
         controls.appendChild(btn);
       }
       root.appendChild(controls);
+
+      // B97: the aim / power / fire key hints, in the free strip between the
+      // top panels. The controls row above carries Chat/Help/Pause hints.
+      const keyHints = doc.createElement("div");
+      keyHints.setAttribute("id", instance.id("key-hints"));
+      setAttrs(keyHints, {
+        "data-role": "battle-key-hints",
+        "aria-label": t("battle.keyHints"),
+      });
+      setStyle(keyHints, "position", "absolute");
+      // The free gap between the moon and wind panels (x 244..540, y 16..106).
+      setStyle(keyHints, "left", "252px");
+      setStyle(keyHints, "top", "24px");
+      setStyle(keyHints, "width", "276px");
+      setStyle(keyHints, "display", "flex");
+      setStyle(keyHints, "flexWrap", "wrap");
+      setStyle(keyHints, "alignItems", "center");
+      setStyle(keyHints, "columnGap", "8px");
+      setStyle(keyHints, "rowGap", "4px");
+      setStyle(keyHints, "pointerEvents", "none");
+      setStyle(keyHints, "fontFamily", `"Figtree", sans-serif`);
+      setStyle(keyHints, "fontSize", "10px");
+      setStyle(keyHints, "lineHeight", "1.4");
+      setStyle(keyHints, "color", resolve("design.sand"));
+      const addHintGroup = (label, actions) => {
+        const group = doc.createElement("span");
+        group.setAttribute("data-role", "key-hint-group");
+        setAttrs(group, { "data-hint": actions.join(",") });
+        group.textContent = `${label} `;
+        actions.forEach((action, index) => {
+          const key = bindings[action];
+          if (!key) return;
+          if (index > 0) {
+            const sep = doc.createElement("span");
+            sep.textContent = "/";
+            setStyle(sep, "margin", "0 2px");
+            group.appendChild(sep);
+          }
+          const kbd = doc.createElement("kbd");
+          kbd.setAttribute("id", instance.id(`key-hint-${action}`));
+          setAttrs(kbd, {
+            "data-role": "key-hint",
+            "data-binding": action,
+            "aria-hidden": "true",
+          });
+          kbd.textContent = key;
+          setStyle(kbd, "padding", "0 4px");
+          setStyle(kbd, "borderStyle", "solid");
+          setStyle(kbd, "borderWidth", "1px");
+          setTokenStyle(kbd, "color", "design.sun");
+          setTokenStyle(kbd, "borderColor", "design.ember");
+          group.appendChild(kbd);
+        });
+        keyHints.appendChild(group);
+      };
+      addHintGroup(t("battle.aim"), ["aimLeft", "aimRight"]);
+      addHintGroup(t("battle.power"), ["powerUp", "powerDown"]);
+      addHintGroup(t("battle.fire"), ["fire"]);
+      root.appendChild(keyHints);
 
       finalizeScreenRoot(root, budget);
       return root;

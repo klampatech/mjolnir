@@ -178,6 +178,7 @@ export function createChatPanel(options = {}) {
           const sent = api.send(input.value);
           if (sent) input.value = "";
         } else if (event.key === "Escape" && typeof options.onClose === "function") {
+          if (typeof event.preventDefault === "function") event.preventDefault();
           options.onClose(event);
         }
       });
@@ -203,6 +204,7 @@ export function createChatPanel(options = {}) {
       root.appendChild(closeButton);
       root.addEventListener("keydown", (event) => {
         if (event && event.key === "Escape" && typeof options.onClose === "function") {
+          if (typeof event.preventDefault === "function") event.preventDefault();
           options.onClose(event);
         }
       });

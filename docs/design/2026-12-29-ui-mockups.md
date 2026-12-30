@@ -323,6 +323,10 @@ Spec notes: *Select to equip; 6 item slots. Ready breathes on a 3 s loop.*
   `0 · 100 · 200 · 300 · 400`, the **shot type** buttons `1`, `2`, `SS`, the
   **item** buttons (`Dual`, `Tele`, `Heal`, `Gust`, `Blast`), and `Skip`.
 
+**B97:** the battle controls show their key hints from the binding list
+(Help/Pause/Chat on the controls row, Aim/Power/Fire in the free gap between
+the top panels), so the keys are discoverable without opening Help.
+
 Spec notes:
 
 1. **Level background** — placeholder stage, unique per level. Palm sways,
@@ -375,9 +379,11 @@ count up in turn (proposed).
 - The **Sound** panel holds three sliders: `Music`, `Effects`, `Ambience`.
 - The **Display** panel holds four checkboxes: `Fullscreen`,
   `Animated backgrounds`, `Reduce motion`, `Large text`.
-- The **Controls** panel holds the key bindings: `Aim` → `Up, Down`;
-  `Move` → `Left, Right`; `Charge shot` → `Hold Space`; `Switch shot` → `Tab`;
-  `Use item` → `1 to 6`.
+- The **Controls** panel holds the eight advertised key bindings from the one
+  preferences list (B97): Aim left → `ArrowLeft`, Aim right → `ArrowRight`,
+  Power up → `ArrowUp`, Power down → `ArrowDown`, Fire → `Enter`, Chat → `T`,
+  Help → `H`, Pause → `Escape` — each editable in place, so the Settings
+  screen, the Help screen and the keyboard dispatcher read the same list.
 
 Spec notes: *Sliders apply live. Reduce motion stops all loops. Sample key
 bindings; rebinding not mocked.*

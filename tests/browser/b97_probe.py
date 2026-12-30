@@ -1,0 +1,567 @@
+#!/usr/bin/env python3
+"""B97 — the keyboard plays the game, proved in a headless browser.
+
+Usage: python3 tests/browser/b97_probe.py <page-url>
+
+Sends NO pointer events at all (no pointer moves, no click calls): every
+screen is driven with keyboard events only. It proves:
+
+  - Help is reachable by its own binding ("h") from the title screen (and
+    Escape goes back) and lists the eight bindings from settings;
+  - the Settings screen's Controls panel renders the same eight bindings and
+    is reachable/leavable by keyboard (Tab/Enter, Escape);
+  - a title text field turns typed letters into text, not commands;
+  - title → Play → ready room → Ready → battle is walked with Tab/Enter/Space
+    alone;
+  - the battle controls show their key hints for the eight bindings;
+  - aim left/right and power up/down adjust the mounted aim widget from the
+    page (no click first);
+  - Enter (the fire binding) sends the server the turn:shot intent with the
+    aimed angle/power and the server resolves it (turn + shot event);
+  - Ctrl/⌘/Alt combinations do nothing;
+  - "t" (chat) opens the chat overlay focused in its input, typing "f" there
+    is a letter and does not fire, and Escape closes it;
+  - "h" opens Help over the battle without leaving it; Escape closes the
+    overlay (does not open pause); Escape again in battle opens pause and
+    Escape closes pause;
+  - rebinding fire/aimLeft in the stored settings takes effect at once
+    ("f" fires, "j" aims) and the Help list then shows the rebound keys.
+
+Fails non-zero (no JSON) when Chromium cannot launch — never skips.
+"""
+
+import json
+import sys
+
+from playwright.sync_api import sync_playwright
+
+VIEWPORT = {"width": 1280, "height": 720}
+
+DEFAULT_BINDINGS = [
+    ("aimLeft", "ArrowLeft"),
+    ("aimRight", "ArrowRight"),
+    ("powerUp", "ArrowUp"),
+    ("powerDown", "ArrowDown"),
+    ("fire", "Enter"),
+    ("chat", "T"),
+    ("help", "H"),
+    ("pause", "Escape"),
+]
+
+
+def attach_events(page, events):
+    page.on(
+        "console",
+        lambda msg: events["console_errors"].append(msg.text)
+        if msg.type == "error"
+        else None,
+    )
+    page.on("pageerror", lambda err: events["page_errors"].append(str(err)))
+    page.on(
+        "response",
+        lambda res: events["bad_responses"].append({"status": res.status, "url": res.url})
+        if res.status >= 400
+        else None,
+    )
+
+
+def wait_title(page, timeout=20000):
+    page.wait_for_function(
+        "() => !!document.querySelector('[data-screen=\"title\"]')",
+        timeout=timeout,
+    )
+    page.wait_for_function(
+        "() => window.__mjolnir && window.__mjolnir.shell &&"
+        " window.__mjolnir.shell.getState().connection === 'connected'",
+        timeout=timeout,
+    )
+
+
+def active_info(page):
+    return page.evaluate(
+        """() => {
+          const el = document.activeElement;
+          if (!el) return null;
+          return {
+            tag: el.tagName,
+            id: el.id || null,
+            text: (el.textContent || '').trim().slice(0, 60),
+            menuItem: el.getAttribute ? el.getAttribute('data-menu-item') : null,
+            role: el.getAttribute ? el.getAttribute('role') : null,
+            value: 'value' in el ? String(el.value) : null,
+          };
+        }"""
+    )
+
+
+def tab_until(page, js_condition, max_tabs=200):
+    for count in range(1, max_tabs + 1):
+        page.keyboard.press("Tab")
+        ok = page.evaluate(
+            "() => { const el = document.activeElement; return !!(el && ("
+            + js_condition
+            + ")); }"
+        )
+        if ok:
+            return count, active_info(page)
+    return None, active_info(page)
+
+
+def flow_state(page):
+    return page.evaluate("() => window.__mjolnir.flow.getState()")
+
+
+def help_bindings(page):
+    return page.evaluate(
+        """() => {
+          const root = document.querySelector('[data-screen="help"]');
+          if (!root) return null;
+          return {
+            count: Number(root.getAttribute('data-binding-count') || 0),
+            bindings: [...root.querySelectorAll('[data-keybinding]')].map((row) => ({
+              action: row.getAttribute('data-keybinding'),
+              key: row.getAttribute('data-key'),
+              text: (row.textContent || '').trim(),
+            })),
+          };
+        }"""
+    )
+
+
+def aim_state(page):
+    return page.evaluate(
+        """() => {
+          const w = document.querySelector('[data-family="aimWidget"]');
+          if (!w) return null;
+          const a = w.getAttribute('data-angle');
+          const p = w.getAttribute('data-power');
+          return {
+            angle: a === null ? null : Number(a),
+            power: p === null ? null : Number(p),
+            shot: w.getAttribute('data-shot'),
+            clampMin: Number(w.getAttribute('data-clamp-min') || 0),
+            clampMax: Number(w.getAttribute('data-clamp-max') || 180),
+            local: window.__mjolnir && window.__mjolnir.aim
+              ? { ...window.__mjolnir.aim }
+              : null,
+          };
+        }"""
+    )
+
+
+def wait_aim(page, expected_angle=None, expected_power=None, timeout=5000):
+    page.wait_for_function(
+        """({ angle, power }) => {
+          const w = document.querySelector('[data-family="aimWidget"]');
+          if (!w) return false;
+          if (angle !== null && angle !== undefined &&
+              Number(w.getAttribute('data-angle')) !== angle) return false;
+          if (power !== null && power !== undefined &&
+              Number(w.getAttribute('data-power')) !== power) return false;
+          return true;
+        }""",
+        arg={"angle": expected_angle, "power": expected_power},
+        timeout=timeout,
+    )
+
+
+def arm_send_capture(page):
+    page.evaluate(
+        """() => {
+          window.__b97Sent = [];
+          const net = window.__mjolnir.net;
+          if (!net.__b97Wrapped) {
+            const orig = net.sendIntent.bind(net);
+            net.sendIntent = (message) => {
+              window.__b97Sent.push(message);
+              return orig(message);
+            };
+            net.__b97Wrapped = true;
+          }
+        }"""
+    )
+
+
+def sent_messages(page):
+    return page.evaluate("() => (window.__b97Sent || []).slice()")
+
+
+def reset_sent(page):
+    page.evaluate("() => { window.__b97Sent = []; }")
+
+
+def shell_turn(page):
+    return page.evaluate(
+        """() => {
+          const s = window.__mjolnir.shell.getState();
+          return {
+            turn: s.turn,
+            activeSlot: s.activeSlot,
+            shotResults: s.shotResults.length,
+            craters: s.craters.length,
+          };
+        }"""
+    )
+
+
+def main():
+    if len(sys.argv) < 2:
+        print("usage: b97_probe.py <page-url>", file=sys.stderr)
+        sys.exit(2)
+    url = sys.argv[1]
+    events = {"console_errors": [], "page_errors": [], "bad_responses": []}
+    report = {"engine": "chromium", "viewport": VIEWPORT, "events": events}
+
+    with sync_playwright() as p:
+        try:
+            browser = p.chromium.launch()
+        except Exception as err:  # noqa: BLE001 — fail closed, never skip
+            print(f"b97 probe: chromium could not launch: {err}", file=sys.stderr)
+            sys.exit(1)
+        try:
+            ctx = browser.new_context(viewport=VIEWPORT)
+            page = ctx.new_page()
+            attach_events(page, events)
+            page.goto(url, wait_until="load")
+            wait_title(page)
+            page.evaluate(
+                "() => document.fonts && document.fonts.ready ? document.fonts.ready.then(() => true) : true"
+            )
+            page.wait_for_timeout(250)
+
+            report["initial_focus"] = active_info(page)
+
+            # ── Help by its own binding from the title; Escape goes back ────
+            page.keyboard.press("h")
+            page.wait_for_function(
+                "() => !!document.querySelector('[data-screen=\"help\"]')",
+                timeout=10000,
+            )
+            report["help_from_title"] = {
+                "flow": flow_state(page),
+                "help": help_bindings(page),
+            }
+            page.keyboard.press("Escape")
+            page.wait_for_function(
+                "() => !!document.querySelector('[data-screen=\"title\"]') &&"
+                " !document.querySelector('[data-screen=\"help\"]')",
+                timeout=10000,
+            )
+            report["escape_from_help"] = flow_state(page)
+
+            # ── Settings reached by Tab/Enter: the Controls panel reads the
+            # same eight bindings, and Escape goes back ─────────────────────
+            settings_tabs, settings_focus = tab_until(
+                page, "el.getAttribute('data-menu-item') === 'settings'"
+            )
+            page.keyboard.press("Enter")
+            page.wait_for_function(
+                "() => !!document.querySelector('[data-screen=\"settings\"]')",
+                timeout=10000,
+            )
+            page.wait_for_timeout(200)
+            settings_controls = page.evaluate(
+                """() => {
+                  const panel = document.querySelector('[data-panel="controls"]');
+                  if (!panel) return null;
+                  return [...panel.querySelectorAll('[data-control-action]')].map((row) => ({
+                    action: row.getAttribute('data-control-action'),
+                    key: row.getAttribute('data-key'),
+                    label: (row.querySelector('span')?.textContent || '').trim(),
+                    input: row.querySelector('input')?.value ?? null,
+                  }));
+                }"""
+            )
+            report["settings_from_title"] = {
+                "tabs": settings_tabs,
+                "focus": settings_focus,
+                "controls": settings_controls,
+            }
+            page.keyboard.press("Escape")
+            page.wait_for_function(
+                "() => !!document.querySelector('[data-screen=\"title\"]')",
+                timeout=10000,
+            )
+            report["escape_from_settings"] = flow_state(page)
+
+            # ── Typing in the title name field is a letter, not a command ─
+            name_tabs, name_focus = tab_until(
+                page, "el.tagName === 'INPUT' && el.type === 'text'"
+            )
+            page.keyboard.type("f")
+            report["title_name_field"] = {
+                "tabs": name_tabs,
+                "focus": name_focus,
+                "value": active_info(page)["value"],
+                "flow": flow_state(page),
+            }
+            page.evaluate(
+                "() => { const el = document.activeElement; if (el && el.blur) el.blur(); }"
+            )
+
+            # ── Title → Play with keyboard only ─────────────────────────────
+            play_tabs, play_focus = tab_until(
+                page, "el.getAttribute('data-menu-item') === 'play'"
+            )
+            page.keyboard.press("Enter")
+            page.wait_for_function(
+                "() => !!document.querySelector('[data-screen=\"readyRoom\"]')",
+                timeout=15000,
+            )
+            report["title_to_ready_room"] = {"tabs": play_tabs, "focus": play_focus}
+
+            # ── Ready room → Ready with keyboard only (Space activates) ─────
+            page.wait_for_timeout(250)
+            ready_tabs, ready_focus = tab_until(
+                page,
+                "el.tagName === 'BUTTON' && el.textContent.trim() === 'Ready'",
+                max_tabs=200,
+            )
+            page.keyboard.press("Space")
+            page.wait_for_function(
+                "() => window.__mjolnir.flow.getState().screen === 'battle' &&"
+                " !!document.querySelector('[data-screen=\"battle\"]') &&"
+                " !!document.querySelector('[data-role=\"fire\"]') &&"
+                " !!document.querySelector('[data-family=\"aimWidget\"]')",
+                timeout=20000,
+            )
+            page.wait_for_timeout(300)
+            report["ready_room_to_battle"] = {"tabs": ready_tabs, "focus": ready_focus}
+
+            # ── Battle key hints ────────────────────────────────────────────
+            report["battle_hints"] = page.evaluate(
+                """() => {
+                  const kbd = [...document.querySelectorAll('[data-role="key-hint"]')].map((el) => ({
+                    binding: el.getAttribute('data-binding'),
+                    key: (el.textContent || '').trim(),
+                    visible: (() => {
+                      const r = el.getBoundingClientRect();
+                      return r.width > 0 && r.height > 0;
+                    })(),
+                  }));
+                  const strip = document.querySelector('[data-role="battle-key-hints"]');
+                  const canvas = document.getElementById('game-canvas');
+                  const cr = canvas ? canvas.getBoundingClientRect() : null;
+                  const sr = strip ? strip.getBoundingClientRect() : null;
+                  return {
+                    kbd,
+                    stripText: strip ? strip.textContent.trim() : null,
+                    stripInsideCanvas: !!(cr && sr &&
+                      sr.x >= cr.x - 1 && sr.y >= cr.y - 1 &&
+                      sr.right <= cr.right + 1 && sr.bottom <= cr.bottom + 1),
+                    stripRect: sr ? { x: sr.x, y: sr.y, w: sr.width, h: sr.height } : null,
+                  };
+                }"""
+            )
+
+            # Make sure focus is not in a text field and no button is focused:
+            # the bindings must work with nothing focused in particular.
+            page.evaluate(
+                "() => { const el = document.activeElement; if (el && el.blur) el.blur(); }"
+            )
+            page.wait_for_timeout(80)
+            report["battle_focus"] = active_info(page)
+
+            # ── Aim and power from the keyboard (no click first) ───────────
+            before = aim_state(page)
+            report["aim_before"] = before
+            # Aim right +1
+            page.keyboard.press("ArrowRight")
+            wait_aim(page, expected_angle=before["angle"] + 1)
+            report["aim_after_right"] = aim_state(page)
+            # Aim left -1 (back to start)
+            page.keyboard.press("ArrowLeft")
+            wait_aim(page, expected_angle=before["angle"])
+            report["aim_after_left"] = aim_state(page)
+            # Power up +1
+            page.keyboard.press("ArrowUp")
+            wait_aim(page, expected_power=before["power"] + 1)
+            report["aim_after_up"] = aim_state(page)
+            # Power down -1 (back to start)
+            page.keyboard.press("ArrowDown")
+            wait_aim(page, expected_power=before["power"])
+            report["aim_after_down"] = aim_state(page)
+
+            # ── Fire through the binding; the server resolves the shot ─────
+            arm_send_capture(page)
+            reset_sent(page)
+            turn_before = shell_turn(page)
+            aimed = aim_state(page)
+            page.keyboard.press("Enter")
+            page.wait_for_function(
+                "() => { const s = window.__mjolnir.shell.getState();"
+                " const ms = window.__mjolnir.messages;"
+                " return s.turn >= 1 && s.shotResults.length >= 1 &&"
+                " ms.some(m => m.type === 'battle:damage' && Array.isArray(m.events) &&"
+                " m.events.some(e => e.type === 'shot')); }",
+                timeout=15000,
+            )
+            page.wait_for_timeout(200)
+            sent = sent_messages(page)
+            shot_event = page.evaluate(
+                """() => {
+                  const ms = window.__mjolnir.messages.filter((m) => m.type === 'battle:damage');
+                  for (const m of ms) {
+                    for (const e of m.events || []) {
+                      if (e.type === 'shot') {
+                        return {
+                          typeId: e.typeId,
+                          shot: e.shot,
+                          angle: e.angle,
+                          power: e.power,
+                        };
+                      }
+                    }
+                  }
+                  return null;
+                }"""
+            )
+            report["fire"] = {
+                "aimed": aimed,
+                "sent": [m for m in sent if m.get("type") == "turn:shot"],
+                "all_sent": [m.get("type") for m in sent],
+                "server_shot": shot_event,
+                "turn_before": turn_before,
+                "turn_after": shell_turn(page),
+            }
+
+            # ── Modified keys are never commands ───────────────────────────
+            reset_sent(page)
+            turn_frozen = shell_turn(page)
+            for chord in ("Control+Enter", "Meta+Enter", "Alt+Enter", "Control+h", "Alt+t"):
+                page.keyboard.press(chord)
+            page.wait_for_timeout(400)
+            report["modified"] = {
+                "sent": sent_messages(page),
+                "flow": flow_state(page),
+                "turn_before": turn_frozen,
+                "turn_after": shell_turn(page),
+            }
+
+            # ── Typing in the chat box is a letter, not a command ──────────
+            reset_sent(page)
+            turn_chat = shell_turn(page)
+            page.keyboard.press("t")
+            page.wait_for_function(
+                "() => !!document.querySelector('[data-screen=\"chat\"]')",
+                timeout=10000,
+            )
+            page.wait_for_timeout(200)
+            chat_focus = active_info(page)
+            page.keyboard.type("f")
+            page.keyboard.type("h")
+            page.wait_for_timeout(300)
+            report["chat_typing"] = {
+                "focus": chat_focus,
+                "value": active_info(page)["value"],
+                "sent": sent_messages(page),
+                "flow": flow_state(page),
+                "turn_before": turn_chat,
+                "turn_after": shell_turn(page),
+            }
+            page.keyboard.press("Escape")
+            page.wait_for_function(
+                "() => !document.querySelector('[data-screen=\"chat\"]') &&"
+                " window.__mjolnir.flow.getState().overlay === null",
+                timeout=10000,
+            )
+            report["chat_closed"] = flow_state(page)
+
+            # ── Help binding over the battle; Escape closes it (not pause) ─
+            page.keyboard.press("h")
+            page.wait_for_function(
+                "() => window.__mjolnir.flow.getState().overlay === 'help' &&"
+                " !!document.querySelector('[data-screen=\"help\"]')",
+                timeout=10000,
+            )
+            report["help_in_battle"] = {
+                "flow": flow_state(page),
+                "help": help_bindings(page),
+            }
+            page.keyboard.press("Escape")
+            page.wait_for_function(
+                "() => window.__mjolnir.flow.getState().overlay === null &&"
+                " !document.querySelector('[data-screen=\"help\"]')",
+                timeout=10000,
+            )
+            report["help_closed_in_battle"] = flow_state(page)
+
+            # ── Pause binding: Escape opens pause, Escape closes it ────────
+            page.keyboard.press("Escape")
+            page.wait_for_function(
+                "() => window.__mjolnir.flow.getState().overlay === 'pause' &&"
+                " !!document.querySelector('[data-screen=\"pause\"]')",
+                timeout=10000,
+            )
+            report["pause_opened"] = flow_state(page)
+            page.keyboard.press("Escape")
+            page.wait_for_function(
+                "() => window.__mjolnir.flow.getState().overlay === null &&"
+                " window.__mjolnir.flow.getState().screen === 'battle'",
+                timeout=10000,
+            )
+            report["pause_closed"] = flow_state(page)
+
+            # ── A rebind in the stored settings takes effect at once ───────
+            page.evaluate(
+                """() => {
+                  const KEY = 'mjolnir.settings.v1';
+                  const current = JSON.parse(localStorage.getItem(KEY) || 'null') || {};
+                  const controls = Object.assign(
+                    { aimLeft: 'ArrowLeft', aimRight: 'ArrowRight', powerUp: 'ArrowUp',
+                      powerDown: 'ArrowDown', fire: 'Enter', chat: 'T', help: 'H', pause: 'Escape' },
+                    current.controls || {},
+                    { fire: 'F', aimLeft: 'J' },
+                  );
+                  const next = Object.assign({}, current, { controls });
+                  localStorage.setItem(KEY, JSON.stringify(next));
+                }"""
+            )
+            reset_sent(page)
+            angle_before_rebind = aim_state(page)["angle"]
+            page.keyboard.press("j")
+            wait_aim(page, expected_angle=angle_before_rebind - 1)
+            report["rebind_aim"] = {
+                "before": angle_before_rebind,
+                "after": aim_state(page)["angle"],
+            }
+            turn_rebind = shell_turn(page)
+            aimed_rebind = aim_state(page)
+            page.keyboard.press("f")
+            page.wait_for_function(
+                f"() => window.__mjolnir.shell.getState().turn >= {turn_rebind['turn'] + 1}",
+                timeout=15000,
+            )
+            page.wait_for_timeout(200)
+            rebind_sent = [
+                m for m in sent_messages(page) if m.get("type") == "turn:shot"
+            ]
+            report["rebind_fire"] = {
+                "aimed": aimed_rebind,
+                "sent": rebind_sent,
+                "turn_before": turn_rebind,
+                "turn_after": shell_turn(page),
+            }
+            # And the Help list now shows the rebound keys.
+            page.keyboard.press("h")
+            page.wait_for_function(
+                "() => window.__mjolnir.flow.getState().overlay === 'help'",
+                timeout=10000,
+            )
+            report["help_after_rebind"] = help_bindings(page)
+            page.keyboard.press("Escape")
+            page.wait_for_function(
+                "() => window.__mjolnir.flow.getState().overlay === null",
+                timeout=10000,
+            )
+
+            report["final_flow"] = flow_state(page)
+            ctx.close()
+        finally:
+            browser.close()
+
+    print(json.dumps(report))
+
+
+if __name__ == "__main__":
+    main()

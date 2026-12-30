@@ -256,9 +256,22 @@ test("B56 real browser: shop, results and settings render the design with real f
     boxNear(settings.settingsPanels.controls, 856, 96, 400, 510, "Controls panel");
     assert.equal(settings.sliders.length, 3);
     assert.equal(settings.checkboxes.length, 4);
-    assert.equal(settings.controlRows.length, 5);
-    assert.ok(settings.controlRows.some((r) => r.text.includes("Aim") && r.text.includes("Up, Down")));
-    assert.ok(settings.controlRows.some((r) => r.text.includes("Charge shot") && r.text.includes("Hold Space")));
+    assert.equal(settings.controlRows.length, 8, "B97: the eight advertised bindings");
+    assert.ok(
+      settings.controlRows.some(
+        (r) => r.action === "aimLeft" && r.text.includes("Aim left") && r.key === "ArrowLeft",
+      ),
+    );
+    assert.ok(
+      settings.controlRows.some(
+        (r) => r.action === "fire" && r.text.includes("Fire") && r.key === "Enter" && r.inputs.includes("Enter"),
+      ),
+    );
+    assert.ok(
+      settings.controlRows.some(
+        (r) => r.action === "pause" && r.text.includes("Pause") && r.key === "Escape",
+      ),
+    );
     assert.equal(settings.saveButton.text, "Save changes");
     assert.equal(settings.saveButton.style.backgroundColor, "rgb(196, 22, 28)");
     boxNear(settings.saveButton.rect, 856, 630, 400, 60, "Save changes");

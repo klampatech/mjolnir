@@ -104,6 +104,7 @@ export function createHelpScreen(options = {}) {
       root.appendChild(close);
       root.addEventListener("keydown", (event) => {
         if (event && event.key === "Escape" && typeof options.onClose === "function") {
+          if (typeof event.preventDefault === "function") event.preventDefault();
           options.onClose(event);
         }
       });
