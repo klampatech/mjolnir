@@ -43,6 +43,6 @@ instant fall with no damage number; the WS test finds the DEAD fall
 across fall events), b85 (the hit fixture stands the locked player at
 the predicted landing).
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** #256 (merged 2026-12-30)
+**Merge sha:** `5bb66657eefcbeebaa993daee466f31e6793fab0`
+**Verdict:** CLOSED — all seven rows PASS; gate green at the PR head (`cc7c214`, 645/645); the probe fails without the fix on flight properties; the fix is the one shared `worldAngleFor` mapping, the wire keeps the aim.
