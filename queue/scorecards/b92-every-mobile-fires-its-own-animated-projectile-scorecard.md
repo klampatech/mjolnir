@@ -38,6 +38,6 @@ verify, not proof. A row that names a tool is checked WITH that tool.
   committed evidence is from a real passing run; the race is noted here so
   the lane is not misled into thinking the probe is deterministic.
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** #226
+**Merge sha:** bcf70eb3ed5957153f35397352a57d8bc9d335ba
+**Verdict:** closed — merged; gate green at a7993cc (local-ci marker); 575/576 → the one red was the Norse-vocabulary scan tripped by the generator's own `hexBoltPath` name, renamed to `hexCorePath`; suite green.
