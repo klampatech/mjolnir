@@ -76,6 +76,7 @@ BEADS=(
   b97-the-keyboard-plays-the-game
   b98-the-legs-wheels-treads-and-barrel-are-drawn-in-the-mobiles-own-colours
   b99-the-mobiles-feet-land-on-the-surface
+  b100-the-gravity-90-count-the-spec-says-two-the-table-says-three
 )
 
 # The bar was NOT met. Record the transition (0) only when we could
