@@ -20,7 +20,6 @@ import {
   GRID_ROWS,
   MAPS,
   MAP_BY_ID,
-  MOBILE_GROUND_OFFSET,
   NORMAL_MODE,
   SLOTS_PER_SIDE,
   SMALL_MODE,
@@ -228,13 +227,12 @@ test("position assignment is deterministic given a seed; another seed changes ra
     assert.ok(placement.x >= slot.x_min && placement.x <= slot.x_max);
     // B87: the placement carries its slot's y (regenerated with the map's
     // profile), and its ground is checked against the terrain with isSolid,
-    // not against the function that generated the height.
+    // not against the function that generated the height. The placement's
+    // y IS the surface row — there is no standing offset (B87.3).
     assert.equal(placement.y, slot.y);
     const col = Math.floor(placement.x / CELL_SIZE);
     const terrain = createTerrain({ heights: [...MAP_BY_ID.hollow.heights] });
-    const footRow = Math.floor(
-      (placement.y + MOBILE_GROUND_OFFSET) / CELL_SIZE,
-    );
+    const footRow = Math.floor(placement.y / CELL_SIZE);
     assert.equal(isSolid(terrain, col, footRow), true);
   }
 });

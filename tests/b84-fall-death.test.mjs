@@ -26,7 +26,7 @@ import {
   isOutOfWorld,
   killByFall,
 } from "../shared/damage.js";
-import { surfaceYAtColumn } from "../shared/terrain.js";
+import { assignSpawnPositions, surfaceYAtColumn } from "../shared/terrain.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, "..");
@@ -468,12 +468,15 @@ test("B84.4 the fall is animated in the frame the player is watching, in a real 
     assert.deepEqual(report.errors.bad_responses, [], "no bad responses");
     assert.deepEqual(report.errors.failed_requests, [], "no failed requests");
 
-    // Both clients received the server's fall event.
+    // Both clients received the server's fall event. B87.3: the placement's
+    // y IS the surface row (no 12 px standing offset), so slot 1 starts at
+    // its slot's surface row — 460 on Hollow, not the old offset 448.
+    const slotOneY = assignSpawnPositions("hollow", 2, "ordered", 0).placements[1].y;
     for (const key of ["page1", "page2"]) {
       const fall = report.fall_events[key];
       assert.ok(fall, `${key}: received the fall event`);
       assert.equal(fall.dead, false, `${key}: slot 1 fell onto solid ground`);
-      assert.equal(fall.fromY, 448);
+      assert.equal(fall.fromY, slotOneY);
       assert.ok(fall.toY > fall.fromY, `${key}: the fall is downward`);
     }
     // The frame the player is watching animates the mobile down to the new

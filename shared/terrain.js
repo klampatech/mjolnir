@@ -34,8 +34,6 @@ const DEFAULT_SURFACE_ROW = Math.floor(GRID_ROWS * 0.56);
 // generate the default level's profile without touching MAPS during module
 // initialisation.
 const DEFAULT_MAP_SEED = 104729;
-/** Distance in pixels between the surface and a mobile's standing y. */
-export const MOBILE_GROUND_OFFSET = 12;
 
 // ── B68: seeded level profiles ──────────────────────────────────────────
 
@@ -101,14 +99,19 @@ export function generateHeights(seed) {
   return heights;
 }
 
-/** The pixel y of a mobile standing on the surface of a column. */
+/**
+ * The pixel y of the ground surface at a column — the top edge of its first
+ * solid cell. A mobile's placement `y` IS this surface row: the renderer's
+ * pack ground anchor (the bottom of the treads) sits on it directly, with no
+ * extra standing offset (B87 criterion 3, B99).
+ */
 export function surfaceYAtColumn(heights, col) {
   if (!Number.isInteger(col) || col < 0 || col >= GRID_COLS) {
     throw new RangeError(
       `terrain: column ${JSON.stringify(col)} is outside 0..${GRID_COLS - 1}`,
     );
   }
-  return Math.max(0, heights[col] * CELL_SIZE - MOBILE_GROUND_OFFSET);
+  return Math.max(0, heights[col] * CELL_SIZE);
 }
 
 function assertGridCell(terrain, col, row) {
@@ -345,11 +348,12 @@ function generateSpawnTable(seed, width, height, heights) {
       // B87: the slot's y is regenerated with the map's profile and is the
       // single anchor y every placement in this slot uses. Because a mode can
       // place the mobile anywhere in [x_min, x_max] (random picks any x), the
-      // y is the surface at the slot's LOWEST ground — the largest height row
-      // in the slot's column range — so the mobile's feet rest on solid
+      // y is the surface row at the slot's LOWEST ground — the largest height
+      // row in the slot's column range — so the mobile's feet rest on solid
       // terrain at every placement column (checked with isSolid, never with
-      // surfaceYAtColumn). Keep the old PRNG draw so the B04 x_min/x_max
-      // slots stay where they were.
+      // surfaceYAtColumn). The placement's y IS the surface row: the pack's
+      // ground anchor lands the treads on it with no standing offset. Keep
+      // the old PRNG draw so the B04 x_min/x_max slots stay where they were.
       rand();
       const firstCol = clamp(Math.floor(x_min / CELL_SIZE), 0, GRID_COLS - 1);
       const lastCol = clamp(Math.floor(x_max / CELL_SIZE), 0, GRID_COLS - 1);
