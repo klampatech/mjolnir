@@ -34,6 +34,12 @@ import {
   createSettingsStore,
 } from "../../art/src/ui/preferences.js";
 import { resolve } from "../../art/src/palette.js";
+import {
+  fullscreenSupported,
+  isFullscreen,
+  onFullscreenChange,
+  setFullscreen,
+} from "../fullscreen.js";
 
 export const SCREEN_ID = "settings";
 const instance = createInstance("screen-settings");
@@ -87,9 +93,40 @@ export function createSettingsScreen(options = {}) {
   const store = options.store ?? createSettingsStore(options.storage);
   let currentDoc = null;
   let currentRoot = null;
+  let fullscreenDoc = null;
+  let fullscreenCleanup = null;
   const notify = () => {
     if (typeof options.onChange === "function") options.onChange(store.getSettings());
   };
+
+  // B94: the Fullscreen checkbox is wired to the browser's Fullscreen API.
+  // The game fills the browser window by default; this toggle means
+  // OS-level fullscreen (no browser chrome). The checkbox follows the
+  // browser's real state, never an optimistic guess.
+  function setFullscreenControl(doc, input, actual) {
+    if (input) {
+      input.checked = actual;
+      input.setAttribute("data-value", String(actual));
+      if (actual) input.setAttribute("checked", "");
+      else if (typeof input.removeAttribute === "function") input.removeAttribute("checked");
+    }
+    return actual;
+  }
+
+  function watchFullscreen(doc, renderInput) {
+    if (!doc || fullscreenDoc === doc) return;
+    if (typeof fullscreenCleanup === "function") fullscreenCleanup();
+    fullscreenDoc = doc;
+    fullscreenCleanup = onFullscreenChange(doc, () => {
+      const actual = isFullscreen(doc);
+      const queried =
+        currentRoot && typeof currentRoot.querySelector === "function"
+          ? currentRoot.querySelector('[data-setting="video.fullscreen"]')
+          : null;
+      setFullscreenControl(doc, queried ?? renderInput, actual);
+      api.setVideo("fullscreen", actual);
+    });
+  }
 
   function applyMotionToDoc(doc, value) {
     const target = doc?.documentElement ?? null;
@@ -291,8 +328,12 @@ export function createSettingsScreen(options = {}) {
       display.appendChild(panelHeading(t("settings.display"), "video-title"));
       display.appendChild(subHeading(t("settings.video"), "video-subtitle"));
 
+      const usesFullscreenApi = Boolean(options.onFullscreen) || fullscreenSupported(doc);
       for (const box of DISPLAY_CHECKBOXES) {
-        const value = Boolean(settings.video[box.key]);
+        const value =
+          box.key === "fullscreen" && usesFullscreenApi
+            ? isFullscreen(doc)
+            : Boolean(settings.video[box.key]);
         const row = doc.createElement("label");
         row.setAttribute("id", instance.id(`video-${box.key}-row`));
         setStyle(row, "display", "flex");
@@ -323,7 +364,31 @@ export function createSettingsScreen(options = {}) {
         setStyle(input, "width", "22px");
         setStyle(input, "height", "22px");
         setStyle(input, "accentColor", resolve("design.sun"));
-        input.addEventListener("click", () => {
+        input.addEventListener("click", (event) => {
+          if (box.key === "fullscreen" && usesFullscreenApi) {
+            if (event && typeof event.preventDefault === "function") event.preventDefault();
+            const want = !isFullscreen(doc);
+            let pending;
+            try {
+              pending =
+                typeof options.onFullscreen === "function"
+                  ? options.onFullscreen(want)
+                  : setFullscreen(doc, want);
+            } catch {
+              pending = Promise.resolve(isFullscreen(doc));
+            }
+            Promise.resolve(pending)
+              .then((result) => {
+                const actual =
+                  typeof result === "boolean" ? result : isFullscreen(doc);
+                setFullscreenControl(doc, input, actual);
+                api.setVideo("fullscreen", actual);
+              })
+              .catch(() => {
+                setFullscreenControl(doc, input, isFullscreen(doc));
+              });
+            return;
+          }
           const next = !store.getSettings().video[box.key];
           api.setVideo(box.key, next);
           input.checked = next;
@@ -331,6 +396,9 @@ export function createSettingsScreen(options = {}) {
         });
         row.appendChild(input);
         display.appendChild(row);
+        if (box.key === "fullscreen" && usesFullscreenApi) {
+          watchFullscreen(doc, input);
+        }
       }
 
       // Legacy video.quality control kept for B40's settings contract; it

@@ -18,6 +18,7 @@ import {
   selectRenderer,
 } from "./app.js";
 import { NetClient, websocketUrl } from "./net.js";
+import { adoptMenuBackground, attachStage } from "./stage.js";
 import { createMessage } from "../shared/protocol.js";
 import { getAimClamp, SHOTS } from "../shared/aim.js";
 import { shotDelayCost } from "../shared/delay.js";
@@ -64,6 +65,20 @@ export async function boot(options = {}) {
   }
 
   const canvas = doc?.getElementById ? doc.getElementById("game-canvas") : null;
+
+  // B94: the page IS the game. Fit the fixed 1280 × 720 design stage to the
+  // viewport (contain, centred) and size the canvas backing store by
+  // devicePixelRatio; a resize or a zoom re-fits and re-rasterises.
+  let drawNow = null;
+  const stage = attachStage({
+    document: doc,
+    window: win,
+    canvas,
+    onResize: () => {
+      if (typeof drawNow === "function") drawNow();
+    },
+  });
+
   const renderer = await selectRenderer({ search, canvas, loaders });
   const shell = createShell({ renderer: renderer.id, rendererFallback: renderer.id === "2d" && /renderer=three/.test(search) });
   if (canvas && canvas.dataset) canvas.dataset.renderer = renderer.id;
@@ -409,30 +424,11 @@ export async function boot(options = {}) {
   // The battle screen used to mount below the canvas, in normal flow, so
   // the frame a player saw was the canvas alone. B43 wraps the canvas in a
   // positioned stage and mounts the battle HUD into an overlay over it.
-  let battleOverlay = null;
-  if (doc && canvas && typeof doc.createElement === "function") {
-    const parent = canvas.parentNode ?? (doc.getElementById ? doc.getElementById("app") : null);
-    if (parent && typeof parent.insertBefore === "function" && typeof parent.appendChild === "function") {
-      const stage = doc.createElement("div");
-      stage.setAttribute("id", "battle-stage");
-      stage.style.position = "relative";
-      stage.style.display = "inline-block";
-      stage.style.maxWidth = "100%";
-      stage.style.lineHeight = "0";
-      parent.insertBefore(stage, canvas);
-      stage.appendChild(canvas);
-      battleOverlay = doc.createElement("div");
-      battleOverlay.setAttribute("id", "battle-overlay");
-      battleOverlay.style.position = "absolute";
-      battleOverlay.style.left = "0";
-      battleOverlay.style.top = "0";
-      battleOverlay.style.width = "100%";
-      battleOverlay.style.height = "100%";
-      battleOverlay.style.pointerEvents = "none";
-      battleOverlay.style.lineHeight = "normal";
-      stage.appendChild(battleOverlay);
-    }
-  }
+  // B94: the stage now lives inside #stage (the fitted 1280 × 720 frame),
+  // created by index.html or by client/stage.js's ensureStage.
+  const battleOverlay =
+    stage?.nodes?.overlay ??
+    (doc?.getElementById ? doc.getElementById("battle-overlay") : null);
 
   // The player's local aim input and power. These are INPUTS, not outcomes:
   // the widget clamps the pointer into the mobile's clamp and builds a
@@ -813,6 +809,12 @@ export async function boot(options = {}) {
         ...serverExtras,
       });
       const element = screen.render(doc);
+      // B94: the menu background (design §5.6) covers the WHOLE viewport,
+      // not only the frame — hoist it to the viewport-level backdrop and let
+      // the frame's own root stay transparent so the one scene shows through.
+      if (id !== "battle" && id !== "notice" && element) {
+        if (adoptMenuBackground(doc, element) && typeof stage?.fit === "function") stage.fit();
+      }
       if (id === "battle" && element?.style) {
         element.style.position = "absolute";
         element.style.left = "0";
@@ -887,6 +889,12 @@ export async function boot(options = {}) {
       if (canvas && canvas.style) {
         canvas.style.display = flowState.screen === "battle" ? "block" : "none";
       }
+      // B94: the viewport-level menu scene stays behind the frame; during a
+      // battle its loops freeze so the live canvas keeps the frame budget.
+      doc?.getElementById?.("menu-backdrop")?.setAttribute?.(
+        "data-mode",
+        flowState.screen === "battle" ? "battle" : "screen",
+      );
       // The battle screen lives in the overlay ON the canvas, so the screen
       // that was in the room mount (the ready room) must be taken down —
       // otherwise the player sees the waiting room UNDER the battle.
@@ -1021,6 +1029,7 @@ export async function boot(options = {}) {
       lastRenderError = String(err?.message ?? err);
     }
   };
+  drawNow = draw;
   const publishConnection = () => {
     if (canvas && canvas.dataset) {
       canvas.dataset.connection = shell.getState().connection;

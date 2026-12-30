@@ -144,6 +144,8 @@
   --mjolnir-radius: 0px;
   --mjolnir-radius-pill: 0px;
   --mjolnir-edge: 1px solid var(--mjolnir-ui-rule);
+  /* B94: the 1280 × 720 design stage's fit scale, set by client/stage.js. */
+  --mjolnir-stage-scale: 1;
   --mjolnir-panel-edge: 3px solid var(--mjolnir-design-ember);
   --mjolnir-panel-fill: color-mix(in srgb, var(--mjolnir-design-night) 93%, transparent);
   --mjolnir-panel-shadow: none;
@@ -159,7 +161,9 @@ html,
 body {
   margin: 0;
   padding: 0;
-  min-height: 100%;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
   background: var(--mjolnir-design-night);
   color: var(--mjolnir-design-sand);
   font-family: var(--mjolnir-font-body);
@@ -169,48 +173,87 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* B94 — the game is a full screen. #app IS the viewport: no scrollbar, no
+ * card, no dead area. The menu background sits at viewport level behind
+ * everything; the fixed 1280 × 720 design stage is fitted (contain) and
+ * centred by client/stage.js through --mjolnir-stage-scale. */
 #app {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 18px;
-  padding: 1.25rem;
-  min-height: 100vh;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  padding: 0;
+  margin: 0;
+}
+
+#menu-backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: 0;
+  background: var(--mjolnir-design-night);
+}
+
+#stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1280px;
+  height: 720px;
+  transform: translate(-50%, -50%) scale(var(--mjolnir-stage-scale, 1));
+  transform-origin: 50% 50%;
+  overflow: hidden;
+  z-index: 1;
+}
+
+#battle-stage {
+  position: absolute;
+  inset: 0;
+  width: 1280px;
+  height: 720px;
+  line-height: 0;
 }
 
 #game-canvas {
   display: block;
-  max-width: 100%;
-  height: auto;
-  border: var(--mjolnir-edge);
-  border-radius: var(--mjolnir-radius);
-  box-shadow: 0 18px 60px color-mix(in srgb, var(--mjolnir-design-night) 55%, transparent);
+  width: 1280px;
+  height: 720px;
   touch-action: none;
+}
+
+#battle-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  line-height: normal;
 }
 
 /* ── the screens ────────────────────────────────────────────────────────── */
 
 #room-mount {
-  width: 100%;
-  max-width: 1280px;
-  display: flex;
-  justify-content: center;
+  position: absolute;
+  inset: 0;
+  width: 1280px;
+  height: 720px;
+  z-index: 2;
+}
+
+#room-mount:empty {
+  display: none;
 }
 
 #hud-mount {
-  width: 100%;
-  max-width: 1180px;
+  position: absolute;
+  inset: 0;
+  width: 1280px;
+  height: 720px;
   display: flex;
   justify-content: center;
+  z-index: 3;
+  pointer-events: none;
 }
 
-/* B65: the ready room is a 1280×720 stage — no shell padding, no gap above
- * it, so its design coordinates land on the viewport itself (24 px margins)
- * with nothing below the fold. The idle canvas stage and an empty HUD mount
- * must not reserve layout space above it. */
-#app:has(main[data-screen="readyRoom"]) {
-  padding: 0;
-  gap: 0;
+#hud-mount > * {
+  pointer-events: auto;
 }
 
 #hud-mount:empty {
@@ -596,6 +639,14 @@ button[data-variant="secondary"] {
   animation: none;
 }
 
+/* B94: during a battle the frozen menu scene is the area around the 16:9
+ * frame; it is decoration behind live play, so its loops stop (the battle
+ * canvas owns the frame budget). */
+#menu-backdrop[data-mode="battle"] [data-family="menuBackground"] .mjolnir-menu-gradient,
+#menu-backdrop[data-mode="battle"] [data-family="menuBackground"] .mjolnir-menu-pattern {
+  animation: none !important;
+}
+
 /* ── the title screen's menu ─────────────────────────────────────────────── */
 
 main[data-screen="title"] [data-panel="title-menu"] {
@@ -832,24 +883,9 @@ html[data-reduce-motion="true"] *::after {
   transition: none !important;
 }
 
-/* ── the narrow case ─────────────────────────────────────────────────────── */
-
-@media (max-width: 980px) {
-  [data-family="roomScreen"] {
-    grid-template-columns: 1fr;
-  }
-  [data-feature] {
-    grid-column: 1 !important;
-    grid-row: auto !important;
-  }
-  #app {
-    padding: 10px;
-  }
-  main[data-screen] {
-    padding: 1rem 0.75rem 1.25rem;
-  }
-  main[data-screen="title"] nav button {
-    min-width: 0;
-    width: 100%;
-  }
-}
+/* ── the narrow case ───────────────────────────────────────────────────────
+ *
+ * B94: the 1280 × 720 stage is always the same 16:9 frame and scales to fit
+ * the window (client/stage.js). A viewport-width media query must NOT reflow
+ * the design inside it, so the old single-column narrow-screen rules are
+ * gone: a narrow window shows the same stage, scaled down. */

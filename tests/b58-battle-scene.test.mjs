@@ -665,9 +665,14 @@ test("B58.10 the scene's focal point (the mobiles) is never hidden behind an ins
 test("B58.11 the canvas layout is the 1280 × 720 frame scaled to fit both 1280 × 720 and 1920 × 1080", () => {
   const html = readSource("client/index.html");
   assert.match(html, /<canvas[^>]*id="game-canvas"[^>]*width="1280" height="720"/);
+  // B94: the 1280 × 720 canvas is no longer a shrink-to-fit card in a flex
+  // page — it fills the fixed design stage (#stage), which scales to fit the
+  // viewport (contain) through --mjolnir-stage-scale (client/stage.js).
   const css = readSource("client/styles.css");
-  assert.match(css, /#game-canvas[\s\S]*?max-width:\s*100%/);
-  assert.match(css, /#game-canvas[\s\S]*?height:\s*auto/);
+  assert.match(css, /#stage\s*\{[\s\S]*?width:\s*1280px/);
+  assert.match(css, /#stage\s*\{[\s\S]*?height:\s*720px/);
+  assert.match(css, /#stage\s*\{[\s\S]*?scale\(var\(--mjolnir-stage-scale/);
+  assert.match(css, /#game-canvas\s*\{[\s\S]*?width:\s*1280px[\s\S]*?height:\s*720px/);
 });
 
 // ── 12. the live browser probe ─────────────────────────────────────────────
