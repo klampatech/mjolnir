@@ -18,8 +18,8 @@ verify, not proof. A row that names a tool is checked WITH that tool.
 
 **PR:** #219 — https://github.com/klampatech/mjolnir/pull/219
 **Merge sha:** `a6fad4452d0c5b1f8391001568a200ff25363ac5`
-**Reopened fix PR:** —
-**Reopened fix merge sha:** —
+**Reopened fix PR:** #244 — https://github.com/klampatech/mjolnir/pull/244
+**Reopened fix merge sha:** `8ae912080cd4ee32bfc9dd33de916d58aab5289a`
 **Verdict:** ☑ closed — criteria 1–6 PASS (row 3 re-closed 2026-12-30 by removing `MOBILE_GROUND_OFFSET` so the placement's y IS the surface row; the B84.4 browser probe and conformance report updated); `./scripts/gate.sh` green at the reopened fix PR head.
 
 ## Decisions taken
