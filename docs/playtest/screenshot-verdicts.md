@@ -232,3 +232,32 @@ five-flat-band frame.
   frame, with the machine half enforced by `B40.3` and the B43/B59 browser
   probes (which fail closed when Chromium cannot launch).
 
+
+## The mobile's feet land on the surface — added by B99, 2026-12-30
+
+`docs/playtest/b99-feet.png` is a 3x zoomed crop of the live battle frame
+around Bastion (typeId 0), captured by `tests/browser/b99_probe.py`
+(headless Chromium at 1280 × 720, a real two-client match on Hollow; the
+probe spawns its own game host, and fails closed when Chromium cannot
+launch). The crop is 270 × 185 live pixels around the mobile's pack cell
+plus the terrain below it, scaled to 810 × 555, and was examined with the
+Read tool by the agent.
+
+- b99-feet.png: YES — Bastion's near-black treads (with its red dashed
+  signature marks) sit directly on the terrain's surface line (the light
+  rim edge of the near-black ground polyline); there is no sky gap under
+  the treads. The level's gold drop-shadow copy sits behind the mobile up
+  and to the right, and the terrain strata run below the surface. The
+  probe measured the geometry and the pixels on the same live frame: both
+  mobiles' placement y equals the terrain surface row (`heights[col] * 10`)
+  and equals `base.y + groundAnchor[1]` — Bastion 430 = 430 (`gap: 0`),
+  Sweep 460 = 460 (`gap: 0`); near-black mobile pixels are present at the
+  surface line rows (`surfaceY-1`/`surfaceY-2`: 135/138 px for Bastion,
+  73/75 px for Sweep), the terrain below the surface row is solid
+  near-black (96/87 px), and the drop shadow colour is behind each mobile
+  (362/434 px); zero console errors and zero page errors.
+
+No human visual judgment is claimed — this is the lane agent's examination
+of the live crop, with the geometry and pixel thresholds enforced in
+`tests/b99-mobiles-feet.test.mjs` (which runs the probe in the gate) and
+the renderer placement pinned by `tests/b87-spawn-slots.test.mjs` B87.3.

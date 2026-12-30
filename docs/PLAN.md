@@ -870,6 +870,21 @@ the battle without leaving it, Escape closes/pauses correctly, and rebinding
 fire→F / aimLeft→J acts at once with Help showing the new keys. The existing
 pointer playtests stay green. Gate green.
 
+**B99 (the mobile's feet land on the surface) is closed** (2026-12-30):
+B87.3's preferred branch had already landed on main via the logic lane
+(PR #244): `MOBILE_GROUND_OFFSET` is removed from `shared/terrain.js`, so
+`surfaceYAtColumn` returns `heights[col] * 10` and the renderer's pack
+ground anchor (105, 128) lands the bottom of the treads on the placement's
+y — the surface row. B99 verifies it for all 16 mobiles × 11 maps × 4
+modes in `tests/b99-mobiles-feet.test.mjs` B99.1, corrects the stale B99
+comment in `client/render/canvas2d.js`, and proves the live pixels with the
+fail-closed `tests/browser/b99_probe.py`: on a live two-client match both
+mobiles have gap 0 (Bastion 430=430, Sweep 460=460), near-black tread pixels
+sit at the surface line rows (`surfaceY-1`/`-2`: 135/138 and 73/75 px), and
+the drop shadow sits behind (362/434 px). `docs/playtest/b99-feet.png`
+(810×555 3× crop around Bastion) is committed and its verdict recorded in
+`screenshot-verdicts.md`. No human visual judgment is claimed. Gate green.
+
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.
 
