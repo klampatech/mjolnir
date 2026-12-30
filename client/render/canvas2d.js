@@ -65,6 +65,7 @@ import {
 } from "./parallax.js";
 import { createLighting } from "./lighting.js";
 import { terrainRender } from "./terrain.js";
+import { worldAngleFor } from "../../shared/aim.js";
 import {
   RIG,
   bobUnits,
@@ -542,8 +543,16 @@ export function buildFrame(state) {
           const anchoredX = kickOriginWorld[0] + ox * Math.cos(tilt) - oy * Math.sin(tilt);
           const anchoredY = kickOriginWorld[1] + ox * Math.sin(tilt) + oy * Math.cos(tilt);
           const brad = (barrelAngle * Math.PI) / 180;
-          const dirX = Math.cos(brad) * sgn;
-          const dirY = Math.sin(brad);
+          // B101: the flash travels along the SAME world direction the
+          // server launches the shot with — the shared aim-to-world mapping,
+          // not a second local-frame guess. At rest (no aim yet) it follows
+          // the drawn barrel.
+          const worldRad =
+            aimAngle === null
+              ? null
+              : (worldAngleFor(aimAngle, facing === "right") * Math.PI) / 180;
+          const dirX = worldRad === null ? Math.cos(brad) * sgn : Math.cos(worldRad);
+          const dirY = worldRad === null ? Math.sin(brad) : -Math.sin(worldRad);
           const flashX = anchoredX + dirX * flash.travel;
           const flashY = anchoredY + dirY * flash.travel;
           commands.push({

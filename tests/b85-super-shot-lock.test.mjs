@@ -32,6 +32,15 @@ import {
 import { delayIncrement, shotDelayCost } from "../shared/delay.js";
 import { applyServerMessage, createShellState } from "../client/app.js";
 import { buildMatrix } from "../scripts/conformance-report.mjs";
+import { worldAngleFor } from "../shared/aim.js";
+import {
+  createProjectile,
+  forceMaxFor,
+  nativePower,
+  stepProjectile,
+} from "../shared/ballistics.js";
+import { BY_TYPE_ID } from "../art/src/mobiles/index.js";
+import { muzzlePoint } from "../art/src/mobiles/rig.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, "..");
@@ -59,6 +68,39 @@ function fire(game, clientId, typeId, shot, angle = 45, power = 60, itemId = nul
 function eventsOf(messages) {
   const battle = messages.find((m) => m.type === "battle:damage");
   return battle ? battle.events : [];
+}
+
+/** B91/B101: the landing point of an intent, from the muzzle and shared
+ * physics — the same computation the server resolves the shot with. */
+function predictLanding(game, clientId, typeId, angle, powerPercent) {
+  const shooter = game.combatants.get(clientId);
+  const facing = shooter.side === "left" ? "right" : "left";
+  const launch = muzzlePoint(BY_TYPE_ID[typeId], {
+    x: shooter.x,
+    y: shooter.y,
+    facing,
+    angle,
+  });
+  const projectile = createProjectile({
+    typeId,
+    theta: worldAngleFor(angle, facing === "right"),
+    power: nativePower(powerPercent, forceMaxFor(typeId)),
+    position: launch,
+    wind: { force: game.wind.force, angle: game.wind.angle },
+  });
+  const terrain = game.terrain;
+  const cell = terrain.cellSize;
+  for (let i = 0; i < 4000; i += 1) {
+    stepProjectile(projectile);
+    const px = projectile.position.x / 256;
+    const py = projectile.position.y / 256;
+    const c = Math.floor(px / cell);
+    const r = Math.floor(py / cell);
+    if (c < 0 || c >= terrain.cols || r >= terrain.rows || r >= terrain.heights[c]) {
+      return { x: px, y: py };
+    }
+  }
+  return { x: projectile.position.x / 256, y: projectile.position.y / 256 };
 }
 
 function stateOf(messages) {
@@ -253,12 +295,14 @@ test("B85.4 the lock does not stop the player being hit, moving, or using an ite
   assert.deepEqual(game._inventoryItems("c1"), [], "the item was consumed");
   assert.equal(lockOf(game, "c1"), 3, "the own turn counted down the lock");
 
-  // Being hit: the locked Bastion still takes damage from a blast. Put the
-  // Sweep at the locked Bastion's spot and fire Sweep's short self-splash.
+  // Being hit: the locked Bastion still takes damage from a blast. Sweep
+  // fires its short 50°/10% shot; B101 maps the aim to the world angle
+  // (130° — the shot flies behind Sweep), so stand the locked Bastion at
+  // the shot's landing point: the blast lands exactly on it.
   ensureActive(game, "c2");
-  const sweeper = game.combatants.get("c2");
-  sweeper.x = locked.x;
-  sweeper.y = locked.y;
+  const landing = predictLanding(game, "c2", 5, 50, 10);
+  locked.x = landing.x;
+  locked.y = landing.y;
   const lockBeforeHit = lockOf(game, "c1");
   assert.ok(lockBeforeHit > 0, "the Bastion is still locked when the hit lands");
   const hpBefore = locked.hp;

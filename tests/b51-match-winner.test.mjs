@@ -18,6 +18,7 @@ import { GameServer } from "../server/server.js";
 import { createMessage, MESSAGE_LIST } from "../shared/protocol.js";
 import { DAMAGE_CONSTANTS, shotDamage, winnerOf } from "../shared/damage.js";
 import { GOLD_AWARD } from "../server/meta.js";
+import { worldAngleFor } from "../shared/aim.js";
 import { BY_TYPE_ID } from "../art/src/mobiles/index.js";
 import { muzzlePoint } from "../art/src/mobiles/rig.js";
 import {
@@ -71,7 +72,7 @@ function predictLanding(game, clientId, typeId, angle, powerPercent) {
   });
   const projectile = createProjectile({
     typeId,
-    theta: angle,
+    theta: worldAngleFor(angle, facing === "right"),
     power: nativePower(powerPercent, forceMaxFor(typeId)),
     position: launch,
     wind: { force: game.wind.force, angle: game.wind.angle },
@@ -105,35 +106,46 @@ test("B51.1 a combatant's HP reaches 0 and the last standing winner is emitted i
   }
   // Slot 1 (Sweep, 480 cells) is first.
   assert.equal(game.activeSlot(), 1);
-  // B62/B91: the server converts the UI percent to native P and launches
-  // from the muzzle. 13% at 33° is a short in-band shot that lands inside
-  // the shooter's own blast radius.
+  // B62/B91/B101: the server converts the UI percent to native P, launches
+  // from the muzzle and with the world angle. Stand the opponent at the
+  // shot's landing point so the non-lethal blast hits it.
   const c2 = game.combatants.get("c2");
-  const c2Before = { x: c2.x, y: c2.y };
+  const c1 = game.combatants.get("c1");
+  const firstLanding = predictLanding(game, "c2", 5, 33, 13);
+  c1.x = firstLanding.x;
+  c1.y = firstLanding.y;
+  const c1Before = { x: c1.x, y: c1.y };
   const first = fire(game, "c2", 5, 33, 13);
   const firstEvents = eventsOf(first);
   assert.ok(!firstEvents.some((e) => e.type === "result"), "no result while both live");
   assert.equal(game.matchEnded, false, "a non-lethal blast does not end the match");
   const firstShot = firstEvents.find((e) => e.type === "shot");
+  assert.ok(
+    Math.hypot(firstShot.landing.x - c1Before.x, firstShot.landing.y - c1Before.y) <
+      DAMAGE_CONSTANTS.blast.radius,
+    "the first blast lands inside the target's blast radius",
+  );
   // The blast resolves at the pre-fall position (B84 drops the mobile after
   // the blast), so measure the hit distance against the position at fire time.
-  const c2Distance = Math.hypot(
-    c2Before.x - firstShot.landing.x,
-    c2Before.y - firstShot.landing.y,
+  const c1Distance = Math.hypot(
+    c1Before.x - firstShot.landing.x,
+    c1Before.y - firstShot.landing.y,
   );
-  const expectedDamage = shotDamage(5, "S1", 33, c2Distance);
+  const expectedDamage = shotDamage(5, "S1", 33, c1Distance);
+  assert.ok(expectedDamage > 0, "the short in-band shot deals non-lethal damage");
   const damageEvent = firstEvents.find((e) => e.type === "damage");
   assert.ok(damageEvent, "the blast reports its damage");
-  const c2Hit = damageEvent.hits.find((h) => h.id === "c2");
-  assert.ok(c2Hit, "the blast hits a combatant in its radius");
-  assert.equal(c2Hit.damage, expectedDamage, "the blast uses shared/damage.js shotDamage");
-  assert.equal(c2.hp, 1000 - expectedDamage, "the server owns the combatant's HP");
+  const c1Hit = damageEvent.hits.find((h) => h.id === "c1");
+  assert.ok(c1Hit, "the blast hits a combatant in its radius");
+  assert.equal(c1Hit.damage, expectedDamage, "the blast uses shared/damage.js shotDamage");
+  assert.equal(c1.hp, 1000 - expectedDamage, "the server owns the combatant's HP");
+  assert.equal(c1.alive, true, "the non-lethal blast leaves the target alive");
   // turn:state carries the authoritative HP to the client.
   const firstState = first.find((m) => m.type === "turn:state");
-  const c2State = firstState.players.find((p) => p.id === "c2");
-  assert.equal(c2State.hp, c2.hp);
-  assert.equal(c2State.maxHp, 1000);
-  assert.equal(c2State.alive, true);
+  const c1State = firstState.players.find((p) => p.id === "c1");
+  assert.equal(c1State.hp, c1.hp);
+  assert.equal(c1State.maxHp, 1000);
+  assert.equal(c1State.alive, true);
 
   // Now make the next active shooter's blast lethal to the only opponent:
   // put the opponent inside the blast radius with 10 HP left. Slot 0
