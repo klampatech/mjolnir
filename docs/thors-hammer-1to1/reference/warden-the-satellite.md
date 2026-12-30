@@ -358,3 +358,15 @@ span, same convention, same fold — or the shot will diverge.
   aim spelled out as criteria.
 - `docs/design/2026-12-30-level-scenes.md` §6 — the open decisions are
   closed, with the sources named.
+- `docs/thors-hammer-1to1/tables/weather.json` — the
+  `serverProtocolEffects` label drops from `fact` to `adaptation` (the
+  bit-to-name mapping rests on two reimplementations agreeing, and no
+  ported client code tests bit 17). The **mask bits are unchanged**; the
+  table's data guard
+  (`tests/unknowns.test.mjs`) now compares a table's DATA exactly while
+  letting a provenance *claim* be corrected in a PR — the same narrowing
+  B42 made for the `targetRuleset` block, for the same reason.
+- `docs/thors-hammer-1to1/unknowns.md` — U10 grows with the satellite's
+  render-target and unported-vtable findings, and U11 records the tilt's
+  two open corners (the height-to-angle combination, and the true-angle
+  band's axis).

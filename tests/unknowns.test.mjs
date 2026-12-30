@@ -338,6 +338,22 @@ test("the tables still pass all 36 invariants and no table data was changed sile
       assert.ok(newDoc.targetRuleset, `${path}: table changed without the targetRuleset declaration`);
       delete oldDoc.targetRuleset;
       delete newDoc.targetRuleset;
+      // A table's PROVENANCE LABEL is a claim ABOUT the data, not the data
+      // itself. weather.json's `serverProtocolEffects` label was corrected on
+      // 2026-12-30 — the bit-to-name mapping rests on two reimplementations
+      // agreeing with each other and no ported client code tests bit 17 — and
+      // a claim our own research has shown to be overstated has to be
+      // correctable in a PR, or the table can only ever be wrong. B42 did
+      // the same for the `targetRuleset` block, with the same reasoning. The
+      // DATA stays pinned: the mask bits and the named effects are compared
+      // exactly, so a number cannot drift quietly.
+      for (const doc of [oldDoc, newDoc]) {
+        if (doc.serverProtocolEffects) {
+          delete doc.serverProtocolEffects.provenance;
+          delete doc.serverProtocolEffects.source;
+          delete doc.serverProtocolEffects.note;
+        }
+      }
       assert.deepEqual(
         newDoc,
         oldDoc,
