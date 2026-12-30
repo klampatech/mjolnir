@@ -443,18 +443,28 @@ test("B56.6 the settings screen is the design's: three panels at 24/440/856, thr
     ["video.fullscreen", "video.parallax", "video.reduceMotion", "video.largeText"],
   );
 
-  // Five key bindings: Aim, Move, Charge shot, Switch shot, Use item.
-  const rows = allNodes(controls).filter((n) => attrOf(n, "id") && /control-(aim|move|charge|switch|item)$/.test(attrOf(n, "id")));
-  assert.equal(rows.length, 5);
-  for (const [label, value] of [
-    ["Aim", "Up, Down"],
-    ["Move", "Left, Right"],
-    ["Charge shot", "Hold Space"],
-    ["Switch shot", "Tab"],
-    ["Use item", "1 to 6"],
+  // B97: the eight advertised bindings from the one preferences list.
+  const rows = allNodes(controls).filter(
+    (n) => attrOf(n, "data-control-action") !== undefined,
+  );
+  assert.equal(rows.length, 8, "the eight advertised bindings render in the Controls panel");
+  for (const [action, label, key] of [
+    ["aimLeft", "Aim left", "ArrowLeft"],
+    ["aimRight", "Aim right", "ArrowRight"],
+    ["powerUp", "Power up", "ArrowUp"],
+    ["powerDown", "Power down", "ArrowDown"],
+    ["fire", "Fire", "Enter"],
+    ["chat", "Chat", "T"],
+    ["help", "Help", "H"],
+    ["pause", "Pause", "Escape"],
   ]) {
-    assert.ok(allText(controls).includes(label), `Controls label ${label}`);
-    assert.ok(allText(controls).includes(value), `Controls value ${value}`);
+    const row = rows.find((n) => attrOf(n, "data-control-action") === action);
+    assert.ok(row, `Controls row for ${action}`);
+    assert.equal(attrOf(row, "data-key"), key, `${action} row carries the current key`);
+    assert.ok(allText(row).includes(label), `Controls label ${label}`);
+    const input = allNodes(row).find((n) => attrOf(n, "data-setting") === `controls.${action}`);
+    assert.ok(input, `${action} input exists`);
+    assert.equal(input.value, key, `${action} input shows ${key}`);
   }
   assert.equal(allNodes(display).filter((n) => attrOf(n, "data-language")).length, 2);
 

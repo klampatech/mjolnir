@@ -20,7 +20,7 @@ import {
 import { NetClient, websocketUrl } from "./net.js";
 import { adoptMenuBackground, attachStage } from "./stage.js";
 import { createMessage } from "../shared/protocol.js";
-import { getAimClamp, SHOTS } from "../shared/aim.js";
+import { getAimClamp, SHOTS, validateAim } from "../shared/aim.js";
 import { shotDelayCost } from "../shared/delay.js";
 import { TICK_HZ, TURN_WINDOW_TICKS } from "../shared/turn.js";
 import { DEFAULT_MAP, MAP_BY_ID } from "../shared/terrain.js";
@@ -53,6 +53,28 @@ export async function boot(options = {}) {
   // so the roster nameplates do not duplicate).
   const searchParams = new URLSearchParams(search);
   const displayName = options.displayName ?? searchParams.get("name") ?? "Player";
+
+  // B97: the player's own settings (the same bindingList the Settings store
+  // writes and the Help screen lists). Loaded through a guarded dynamic
+  // import so the shell keeps its boundary; read fresh whenever the
+  // dispatcher, the battle hints or the Help screen need them.
+  let loadSettingsFn = null;
+  try {
+    const prefsMod = await import("../art/src/ui/preferences.js");
+    if (prefsMod && typeof prefsMod.loadSettings === "function") {
+      loadSettingsFn = prefsMod.loadSettings;
+    }
+  } catch {
+    loadSettingsFn = null;
+  }
+  function currentSettings() {
+    try {
+      if (loadSettingsFn) return loadSettingsFn();
+    } catch {
+      /* a storage that refuses reads falls back to defaults in the caller */
+    }
+    return null;
+  }
 
   // The stylesheet reads the SAME palette the components do: art/palette.json
   // is published as CSS custom properties, so a colour has one home and the
@@ -720,6 +742,122 @@ export async function boot(options = {}) {
     },
   };
 
+  // ── B97: the keyboard dispatcher's battle/menu actions ──────────────────
+  function keyboardBattleActive() {
+    const st = flow.getState();
+    return st.screen === "battle" && !st.overlay;
+  }
+  function adjustAimFromKeyboard(kind, delta) {
+    if (!keyboardBattleActive()) return false;
+    const state = battleState();
+    if (kind === "angle") {
+      let clamp;
+      try {
+        clamp = getAimClamp(state.mobile, state.shot);
+      } catch {
+        return false;
+      }
+      const cur = Number.isFinite(localAim.angle) ? localAim.angle : state.angle;
+      localAim.angle = Math.max(clamp.min, Math.min(clamp.max, Math.round(cur) + delta));
+    } else {
+      const cur = Number.isFinite(localAim.power) ? localAim.power : state.power;
+      localAim.power = Math.max(0, Math.min(100, Math.round(cur) + delta));
+    }
+    requestSync();
+    draw();
+    return true;
+  }
+  function fireFromKeyboard() {
+    if (!keyboardBattleActive()) return false;
+    const state = battleState();
+    if (!Number.isInteger(state.angle) || !Number.isInteger(state.power)) return false;
+    let accepted;
+    try {
+      accepted = validateAim(state.mobile, state.shot, state.angle);
+    } catch {
+      return false;
+    }
+    const message = createMessage("turn:shot", {
+      typeId: state.mobile,
+      shot: state.shot,
+      angle: accepted,
+      power: state.power,
+      itemId: state.itemId,
+    });
+    battleHandlers.onFire(message);
+    return true;
+  }
+  function focusChatInput() {
+    const input = doc?.querySelector?.('[data-screen="chat"] input');
+    if (input && typeof input.focus === "function") input.focus();
+  }
+  function keyboardChat() {
+    const st = flow.getState();
+    if (st.overlay === "chat") {
+      focusChatInput();
+      return true;
+    }
+    const ok = flow.openOverlay("chat");
+    if (!ok) return false;
+    const pending = navigate(() => {});
+    Promise.resolve(pending).then(focusChatInput, () => {});
+    return true;
+  }
+  function keyboardHelp() {
+    const st = flow.getState();
+    if (st.overlay === "help") return true;
+    if (st.screen === "help" && !st.overlay) return true;
+    if (st.overlay) {
+      const ok = flow.openOverlay("help");
+      if (!ok) return false;
+      navigate(() => {});
+      return true;
+    }
+    if (st.screen === "title") {
+      navigate(() => flow.go("help"));
+      return true;
+    }
+    const ok = flow.openOverlay("help");
+    if (ok) {
+      navigate(() => {});
+      return true;
+    }
+    navigate(() => flow.go("help"));
+    return true;
+  }
+  function keyboardEscape() {
+    const st = flow.getState();
+    if (st.overlay) {
+      navigate(() => flow.closeOverlay());
+      return true;
+    }
+    if (st.screen === "title") return false;
+    if (st.screen === "battle") {
+      navigate(() => flow.openOverlay("pause"));
+      return true;
+    }
+    if (st.screen === "readyRoom") {
+      navigate(() => flow.go("roomList"));
+      return true;
+    }
+    if (st.screen === "results" || st.screen === "store") {
+      navigate(() => flow.go("roomList"));
+      return true;
+    }
+    navigate(() => flow.go("title"));
+    return true;
+  }
+  const keyboardHandlers = {
+    aimLeft: () => adjustAimFromKeyboard("angle", -1),
+    aimRight: () => adjustAimFromKeyboard("angle", 1),
+    powerUp: () => adjustAimFromKeyboard("power", 1),
+    powerDown: () => adjustAimFromKeyboard("power", -1),
+    fire: () => fireFromKeyboard(),
+    chat: () => keyboardChat(),
+    help: () => keyboardHelp(),
+    pause: () => keyboardEscape(),
+  };
+
   /**
    * The room's state as the screens read it: the players with the names
    * the room screen shows, and the local player's slot. Every number of
@@ -798,12 +936,15 @@ export async function boot(options = {}) {
             : [];
         if (notices.length > 0) serverExtras.notices = notices;
       }
+      const screenSettings =
+        id === "battle" || id === "help" ? currentSettings() : null;
       const screen = await instantiateScreen(id, {
         state,
         roomState: roomStateFor(shell.getState()),
         handlers,
         flow,
         shell,
+        ...(screenSettings ? { settings: screenSettings } : {}),
         ...handlers,
         ...extra,
         ...serverExtras,
@@ -1149,6 +1290,24 @@ export async function boot(options = {}) {
   draw();
   await syncScreens();
 
+  // B97: wire the global keyboard dispatcher (client/ui/keyboard.js) — a
+  // guarded dynamic import keeps the shell's art-lane boundary.
+  let keyboardDispatcher = null;
+  try {
+    const keyboardMod = await import("./ui/keyboard.js");
+    if (keyboardMod && typeof keyboardMod.createKeyDispatcher === "function") {
+      keyboardDispatcher = keyboardMod.createKeyDispatcher({
+        window: win,
+        document: doc,
+        getSettings: () => currentSettings() ?? { controls: {} },
+        handlers: keyboardHandlers,
+      });
+      keyboardDispatcher.attach();
+    }
+  } catch {
+    keyboardDispatcher = null;
+  }
+
   const api = {
     shell,
     flow,
@@ -1162,6 +1321,7 @@ export async function boot(options = {}) {
     getLastRenderError: () => lastRenderError,
     getConnectionNotice: () => connectionNotice,
     getConnectionError: () => connectionError,
+    keyboard: keyboardDispatcher,
   };
   if (typeof globalThis === "object" && globalThis) {
     globalThis.__mjolnir = api;

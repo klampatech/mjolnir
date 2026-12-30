@@ -63,6 +63,7 @@ export function createPauseOverlay(options = {}) {
       root.appendChild(panel);
       root.addEventListener("keydown", (event) => {
         if (event && event.key === "Escape" && typeof options.onResume === "function") {
+          if (typeof event.preventDefault === "function") event.preventDefault();
           options.onResume(event);
         }
       });

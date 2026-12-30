@@ -892,3 +892,26 @@ memory of how the last iteration got here.*
   sand/sun/neutral all >= 9.9:1 for every accent/stop; panels keep identical computed styles across picks. Probe
   easing check: click pick B, then poll getComputedStyle(tint).backgroundColor from Python every ~20 ms (rAF loops on a
   second/background page can be throttled) and assert >=3 distinct colours between old and new accent.
+
+- **B97: one binding list, a global dispatcher, and the Settings panel shows the real eight keys.**
+  The one source of truth is `art/src/ui/preferences.js` (`CONTROL_DEFS` / `bindingList`). `client/ui/keyboard.js`
+  exports pure `parseBinding` / `matchBinding` / `isTypingTarget` / `isModifiedEvent` + `createKeyDispatcher`;
+  `handleKeyDown` ignores `event.defaultPrevented` (so the aim widget's focused arrows, button Enter/Space and overlay
+  Escape are not double-handled), Ctrl/⌘/Alt, text-entry targets (input/textarea/select/contenteditable/role textbox),
+  reads settings fresh every keydown (immediate rebind; storage loadSettings or injected store/settings). `client/boot.js`
+  cannot static-import `client/ui/*` or `art/src/ui/*` (client-shell boundary test) — it loads `./ui/keyboard.js` and
+  `../art/src/ui/preferences.js` through guarded dynamic `import()` lines (the boundary test allows a line with `import(`).
+  Boot callbacks: arrows/power mutate `localAim` then `requestSync()` + `draw()`; fire builds `createMessage("turn:shot",
+  {typeId, shot, angle: validateAim(...), power, itemId})` and calls `battleHandlers.onFire` (same channel as Fire button);
+  chat opens overlay then focuses `[data-screen="chat"] input`; help → `flow.go("help")` from title, `flow.openOverlay`
+  elsewhere; Escape → close overlay, open pause in battle, go back otherwise. Add `preventDefault()` to the overlay Escape
+  handlers (help/chat/pause) so the global Escape doesn't see the overlay already closed and open pause.
+  `client/ui/settings.js` Controls panel now renders/edits all 8 bindings from `bindingList(settings)` (rows keyed
+  `data-control-action`, `data-key`, input `data-setting="controls.<action>"`, `children[1]` is the input — B40 pins that);
+  B56 unit/probe/browser tests updated from the old static five design hints to the real eight; design doc §8.8 updated.
+  Battle key hints: `battle.js` imports `bindingList` and renders `<kbd data-role="key-hint" data-binding>` hints inside the
+  Help/Pause/Chat controls buttons (with `aria-keyshortcuts`) plus a `[data-role="battle-key-hints"]` strip in the free gap
+  x252-528, y24 between the moon/wind panels (NOT at x760 top50 — 8px longer and it overlaps the timer panel from x1100).
+  `boot.js` passes `settings` to battle and help screens on every mount. Probe keyboard-only check: Tab loops to focus,
+  never call page.mouse/locator.click; Playwright `wait_for_function(arg=...)` dict values that are None arrive as
+  undefined in JS — test `!== null && !== undefined`. Chat binding needs the focus after `requestSync` (`.then(focusChatInput)`).
