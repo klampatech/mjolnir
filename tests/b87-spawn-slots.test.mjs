@@ -6,8 +6,9 @@
 // Criterion 2: a mobile's anchor is ON the ground: the cell it stands in, or
 //   the cell its feet rest on, is solid terrain — measured with isSolid, never
 //   with surfaceYAtColumn (the function that generated the value).
-// Criterion 3: MOBILE_GROUND_OFFSET is used by the renderer to place the
-//   sprite's feet on the surface (observed through the renderer's own frame
+// Criterion 3: MOBILE_GROUND_OFFSET is removed and the placement's y IS the
+//   surface row, so the renderer's pack ground anchor (bottom of the treads)
+//   lands the feet on the surface (observed through the renderer's own frame
 //   command anchor transform, not a source text match).
 // Criterion 4: the conformance matrix's §9 row 7 reports ZERO violations for
 //   all eleven maps.
@@ -17,10 +18,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
+import * as TerrainModule from "../shared/terrain.js";
 import {
   CELL_SIZE,
   MAPS,
-  MOBILE_GROUND_OFFSET,
   SPAWN_MODES,
   assignSpawnPositions,
   createTerrainForMap,
@@ -90,11 +91,16 @@ test("B87.1/2/5 every slot's y stands on solid terrain across its whole x range,
       for (let col = firstCol; col <= lastCol; col += 1) {
         maxHeightRow = Math.max(maxHeightRow, terrain.heights[col]);
       }
-      const footRow = Math.floor((slot.y + MOBILE_GROUND_OFFSET) / CELL_SIZE);
+      const footRow = Math.floor(slot.y / CELL_SIZE);
       assert.equal(
         footRow,
         maxHeightRow,
         `${map.id} ${slot.side} ${slot.slotIndex}: the slot's y is the surface at its lowest ground`,
+      );
+      assert.equal(
+        slot.y,
+        maxHeightRow * CELL_SIZE,
+        `${map.id} ${slot.side} ${slot.slotIndex}: the slot's y sits on the surface row boundary`,
       );
       for (let col = firstCol; col <= lastCol; col += 1) {
         assert.equal(
@@ -124,9 +130,7 @@ test("B87.2 every placement's anchor is on the ground — the feet cell is solid
         for (const placement of placements) {
           const col = Math.floor(placement.x / CELL_SIZE);
           const anchorRow = Math.floor(placement.y / CELL_SIZE);
-          const footRow = Math.floor(
-            (placement.y + MOBILE_GROUND_OFFSET) / CELL_SIZE,
-          );
+          const footRow = Math.floor(placement.y / CELL_SIZE);
           assert.equal(
             isSolid(terrain, col, footRow) || isSolid(terrain, col, anchorRow),
             true,
@@ -154,10 +158,52 @@ test("B87.2 every placement's anchor is on the ground — the feet cell is solid
   }
 });
 
-// ── 3. MOBILE_GROUND_OFFSET is used by the renderer to place the feet ──────
+// ── 3. the standing offset is removed; placement.y IS the surface row ──────
 
-test("B87.3 the renderer anchors the claimed mobile at its placement (B99: the feet must land ON the surface)", () => {
+test("B87.3 MOBILE_GROUND_OFFSET is removed and the placement's y IS the surface row (B99: the feet land ON the surface)", () => {
+  assert.equal(
+    "MOBILE_GROUND_OFFSET" in TerrainModule,
+    false,
+    "the standing offset is removed from shared/terrain.js",
+  );
+  const terrain = createTerrainForMap("hollow");
   const placement = assignSpawnPositions("hollow", 2, "ordered", 0).placements[0];
+  const slot = slotOf(MAPS[0], placement);
+  assert.ok(slot, "the placement names its slot");
+  const firstCol = Math.floor(slot.x_min / CELL_SIZE);
+  const lastCol = Math.floor(slot.x_max / CELL_SIZE);
+  let lowCol = firstCol;
+  for (let col = firstCol + 1; col <= lastCol; col += 1) {
+    if (terrain.heights[col] > terrain.heights[lowCol]) lowCol = col;
+  }
+  // The placement's y is the top edge of the surface row at the slot's
+  // lowest ground: the cell above it is air and the cell at it is solid —
+  // measured with isSolid, not with the generator.
+  const footRow = Math.floor(placement.y / CELL_SIZE);
+  assert.equal(
+    placement.y,
+    footRow * CELL_SIZE,
+    "placement.y sits on a row boundary",
+  );
+  assert.equal(placement.y, slot.y, "every placement carries the slot's y");
+  assert.equal(
+    isSolid(terrain, lowCol, footRow),
+    true,
+    "the feet cell is solid terrain",
+  );
+  assert.equal(
+    isSolid(terrain, lowCol, footRow - 1),
+    false,
+    "the cell above the surface row is air",
+  );
+  assert.equal(
+    terrain.heights[lowCol] * CELL_SIZE,
+    placement.y,
+    "the placement's y is the surface row at the slot's lowest ground",
+  );
+  // The renderer places the mobile by subtracting the pack's ground anchor
+  // (105, 128) at 1 pack unit = 1 px, so the bottom of the treads lands on
+  // the placement's y — which now IS the surface row, not 12 px above it.
   const mobile = {
     id: "m0",
     typeId: 0,
@@ -172,10 +218,6 @@ test("B87.3 the renderer anchors the claimed mobile at its placement (B99: the f
     mobiles: [mobile],
     stage: "hollow",
   });
-  // B89 replaced the B69 anchor transform with the pack's rig: the ground
-  // anchor (105, 128) sits on the placement at 1 pack unit = 1 px
-  // (MOBILE_RENDER_SCALE), so the mobile's `at` is placement − groundAnchor
-  // and every mobile part/body/accent command shares that anchor.
   const art = BY_TYPE_ID[0];
   assert.equal(art.groundAnchor[0] > 0 && art.groundAnchor[1] > 0, true);
   const mobileCommands = frame.passes
@@ -202,24 +244,15 @@ test("B87.3 the renderer anchors the claimed mobile at its placement (B99: the f
     "the mobile's body/mobility is drawn at placement − groundAnchor (the pack's feet anchor)",
   );
   assert.equal(MOBILE_RENDER_SCALE, 1, "1 pack unit = 1 px");
-  // The placement y is the surface row minus the same offset. With the
-  // renderer's anchor the pack's ground line (the bottom of the treads)
-  // lands on the PLACEMENT's y — which is 12 px ABOVE the surface. B99 owns
-  // the fix: the feet must land ON the surface, so either the renderer adds
-  // MOBILE_GROUND_OFFSET back or the simulation drops it.
-  const col = Math.floor(placement.x / CELL_SIZE);
-  const surfaceTopPx = MAPS[0].heights[col] * CELL_SIZE;
-  // On the slot's lowest-ground column the placement y IS surfaceTopPx - 12;
-  // elsewhere it is at or below the local surface, never floating above it.
-  const footRow = Math.floor((placement.y + MOBILE_GROUND_OFFSET) / CELL_SIZE);
-  assert.ok(
-    placement.y <= surfaceTopPx - MOBILE_GROUND_OFFSET,
-    "the anchor never floats above the local surface",
+  assert.equal(
+    expectedAt[1] + art.groundAnchor[1],
+    footRow * CELL_SIZE,
+    "the pack ground line (bottom of the treads) lands on the surface row",
   );
   assert.equal(
-    isSolid(createTerrainForMap("hollow"), col, footRow),
+    isSolid(terrain, Math.floor(placement.x / CELL_SIZE), footRow),
     true,
-    "the feet rest on solid terrain",
+    "the cell under the treads is solid terrain",
   );
 });
 
