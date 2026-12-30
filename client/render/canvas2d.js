@@ -492,8 +492,29 @@ export function buildFrame(state) {
           { r: [barrelAngle, null] },
           { t: [-recoil, 0] },
         ];
+        //
+        // The pack's rule (art/pack/roster-2026-12-29/DESIGN-NOTES.md):
+        // "draw the legs, wheels, barrel and hull (not accents or muzzle
+        // flash) in the level's shadow color at +2.5, -2.5, THEN DRAW THE
+        // MOBILE ON TOP." The shadow is a COPY of the whole silhouette — it
+        // follows the character's overall shape, and it never REPLACES a
+        // part of the character.
+        //
+        // B98: the shadow copy is the mobility + the barrel + the hull, all
+        // monochrome in the level's shadow colour.
         walkMobility(art.mobility, [], true);
         for (const shape of art.barrel.shapes) emit(shape, barrelChain, "mobile-barrel", true);
+        for (const shape of art.body.shapes) emit(shape, upper, "mobile-body", true);
+        // THE CHARACTER, on top, in its own colours: the mobility in the
+        // pack's own fills and strokes (the near-black treads, the
+        // signature-coloured rotor dashes), the barrel in its own colours
+        // (near-black, with the slim colour band at the muzzle), and the
+        // hull in the near-black. B98: before this, the mobility and the
+        // barrel were drawn ONLY as the shadow, so the characters arrived
+        // with no legs, no wheels, no treads and no gun - just the shadow
+        // standing in for them.
+        walkMobility(art.mobility, [], false);
+        for (const shape of art.barrel.shapes) emit(shape, barrelChain, "mobile-barrel", false);
         if (flash) {
           // The muzzle flash: fades over 0.45 s while travelling 34
           // units along the barrel — the shot's own light, played once

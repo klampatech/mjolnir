@@ -3,6 +3,17 @@
 **Lane:** art · **Tier:** 2 · **Depends on:** —
 **Scorecard:** `queue/scorecards/b98-the-legs-wheels-treads-and-barrel-are-drawn-in-the-mobiles-own-colours-scorecard.md`
 **Filed by:** Evo, 2026-12-29, after reading the pixels of B89's landed work.
+**Sharpened by:** Kyle, 2026-12-29 (verbatim):
+
+> *"the drop shadow color is being used in place of the barrel and legs
+> actual black and accent colors. If you look at the design mock again,
+> you'll see the drop shadow follows the characters overall shape. Make
+> sure we get that detail correct (again just double check the design mock
+> for each character for accuracy)"*
+
+Kyle's second point is the one the pixel zoom added: the shadow copy was
+the mobility and the barrel but **not the hull**, so the shadow did not
+follow the character's overall shape either. Both halves are fixed here.
 
 ## The gap
 
@@ -59,7 +70,10 @@ bead is the fix; the scorecard's claims are not the proof.
    the legs, wheels, treads, barrel and hull — never the accents, never the
    flash — in the level's shadow colour, offset +2.5 / −2.5 in screen
    space, drawn **behind** the mobile, and it must not cover the mobile's
-   own drawing.
+   own drawing. **It follows the character's OVERALL shape** (Kyle, verbatim
+   above): the shadow copy carries the mobility, the barrel *and* the hull,
+   so the shadow reads as the character offset up and right. A shadow that
+   is missing the hull is not the character's shadow.
 
 3. **The barrel reads as a barrel**: a near-black barrel with the slim
    signature-coloured band at the muzzle, aimed at the player's real aim,
@@ -79,6 +93,14 @@ bead is the fix; the scorecard's claims are not the proof.
    from the roster sheet, and they match. The frame is examined and the
    verdict recorded in `docs/playtest/screenshot-verdicts.md` in that file's
    format.
+
+6b. **Every one of the sixteen is checked, one by one** (Kyle: *"double
+   check the design mock for each character for accuracy"*): each character
+   against its own SVG in `art/pack/roster-2026-12-29/svg/<id>.svg` and
+   the roster sheet — its own legs, in its own colours, in its own place —
+   and one crop per character plus a contact sheet of all sixteen are
+   committed under `docs/playtest/mobiles/`. A character that merely
+   "has legs" is not enough; it must have *its* legs.
 
 7. **The gate is green.**
 
