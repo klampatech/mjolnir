@@ -48,6 +48,6 @@ ESTABLISHED**.
   passed 589/589 (`GATE GREEN`). `docs/playtest/battle.png` was regenerated
   as a browser-probe side-effect and reverted — B100 names no screenshot.
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** #236
+**Merge sha:** d3f6231973416ebc519f6e7fc8ec921b685f5d1f
+**Verdict:** closed — merged; gate green; 589/589 tests.
