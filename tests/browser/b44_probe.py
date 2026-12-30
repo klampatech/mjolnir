@@ -198,8 +198,21 @@ def run_scenario(browser, url):
                     f" ms.some(m => m.type === 'turn:state' && m.turn >= {shot_number}); }}",
                     timeout=15000,
                 )
-            # Let the HUD re-render from the server's cycle settle.
-            page1.wait_for_timeout(120)
+            # The HUD re-mounts asynchronously when the shell's state
+            # changes, so the DOM lags the state by a mount cycle. Wait for
+            # each page's HUD to carry the server's turn before reading it -
+            # a fixed pause is a race with the mount, and it was page2's
+            # turn that still read 0.
+            for page in (page1, page2):
+                page.wait_for_function(
+                    """() => {
+                      const s = window.__mjolnir.shell.getState();
+                      const t = document.querySelector('[data-role="turn"]');
+                      if (!t) return false;
+                      return t.getAttribute('data-turn') === String(s.turn);
+                    }""",
+                    timeout=15000,
+                )
             after = latest_state(page1)
             steps.append(
                 {

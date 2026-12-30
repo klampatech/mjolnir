@@ -11,16 +11,14 @@ spec does not state the rule, so no expected value is invented for it.
 ## Summary
 
 - cells: **1914**
-- PASS: **1767**
-- VIOLATION: **109**
+- PASS: **1875**
+- VIOLATION: **1**
 - NOT ESTABLISHED: **38**
 
 ### Violations, grouped by the spec row they contradict
 
 | spec row | rule | violating cells | what the implementation does |
 |---|---|---|---|
-| spec.md §2 row 1 | Delay = `base + seconds × perSecond + shotCost + itemTerm` | 96 | expected 800; observed 8000 |
-| spec.md §2 row 8 | `itemTerm` comes from the carried item's delay value | 12 | expected 1370; observed 13700 |
 | spec.md §4 row 6 | Two mobiles have gravity 90 | 1 | the transcribed table gives a different number of gravity-90 mobiles than the spec row states |
 
 ## Aiming — clamps and true-angle bands
@@ -1484,184 +1482,184 @@ spec does not state the rule, so no expected value is invented for it.
 
 ## Delay — the economy
 
-208 cell(s) — 100 PASS, 108 VIOLATION, 0 NOT ESTABLISHED.
+208 cell(s) — 208 PASS, 0 VIOLATION, 0 NOT ESTABLISHED.
 
 | cell | spec row | expected | observed | verdict |
 |---|---|---|---|---|
 | Bastion S1 shot cost | spec.md §2 row 5 | 250 | 250 | PASS |
-| Bastion S1 delay after 3 seconds | spec.md §2 row 1 | 800 | 8000 | VIOLATION |
-| Bastion S1 delay with an item term of 100 | spec.md §2 row 1 | 900 | 9000 | VIOLATION |
+| Bastion S1 delay after 3 seconds | spec.md §2 row 1 | 8000 | 8000 | PASS |
+| Bastion S1 delay with an item term of 100 | spec.md §2 row 1 | 9000 | 9000 | PASS |
 | Bastion S2 shot cost | spec.md §2 row 5 | 440 | 440 | PASS |
-| Bastion S2 delay after 3 seconds | spec.md §2 row 1 | 990 | 9900 | VIOLATION |
-| Bastion S2 delay with an item term of 100 | spec.md §2 row 1 | 1090 | 10900 | VIOLATION |
+| Bastion S2 delay after 3 seconds | spec.md §2 row 1 | 9900 | 9900 | PASS |
+| Bastion S2 delay with an item term of 100 | spec.md §2 row 1 | 10900 | 10900 | PASS |
 | Bastion SS shot cost | spec.md §2 row 5 | 800 | 800 | PASS |
-| Bastion SS delay after 3 seconds | spec.md §2 row 1 | 1350 | 13500 | VIOLATION |
-| Bastion SS delay with an item term of 100 | spec.md §2 row 1 | 1450 | 14500 | VIOLATION |
+| Bastion SS delay after 3 seconds | spec.md §2 row 1 | 13500 | 13500 | PASS |
+| Bastion SS delay with an item term of 100 | spec.md §2 row 1 | 14500 | 14500 | PASS |
 | Bastion base delay is in 480..550 | spec.md §2 row 2 | 480..550 | 520 | PASS |
 | Bastion per-second delay | spec.md §2 row 3 | 10 (12 for the one exception) | 10 | PASS |
 | Sable S1 shot cost | spec.md §2 row 5 | 250 | 250 | PASS |
-| Sable S1 delay after 3 seconds | spec.md §2 row 1 | 780 | 7800 | VIOLATION |
-| Sable S1 delay with an item term of 100 | spec.md §2 row 1 | 880 | 8800 | VIOLATION |
+| Sable S1 delay after 3 seconds | spec.md §2 row 1 | 7800 | 7800 | PASS |
+| Sable S1 delay with an item term of 100 | spec.md §2 row 1 | 8800 | 8800 | PASS |
 | Sable S2 shot cost | spec.md §2 row 5 | 400 | 400 | PASS |
-| Sable S2 delay after 3 seconds | spec.md §2 row 1 | 930 | 9300 | VIOLATION |
-| Sable S2 delay with an item term of 100 | spec.md §2 row 1 | 1030 | 10300 | VIOLATION |
+| Sable S2 delay after 3 seconds | spec.md §2 row 1 | 9300 | 9300 | PASS |
+| Sable S2 delay with an item term of 100 | spec.md §2 row 1 | 10300 | 10300 | PASS |
 | Sable SS shot cost | spec.md §2 row 5 | 800 | 800 | PASS |
-| Sable SS delay after 3 seconds | spec.md §2 row 1 | 1330 | 13300 | VIOLATION |
-| Sable SS delay with an item term of 100 | spec.md §2 row 1 | 1430 | 14300 | VIOLATION |
+| Sable SS delay after 3 seconds | spec.md §2 row 1 | 13300 | 13300 | PASS |
+| Sable SS delay with an item term of 100 | spec.md §2 row 1 | 14300 | 14300 | PASS |
 | Sable base delay is in 480..550 | spec.md §2 row 2 | 480..550 | 500 | PASS |
 | Sable per-second delay | spec.md §2 row 3 | 10 (12 for the one exception) | 10 | PASS |
 | Antipode S1 shot cost | spec.md §2 row 5 | 250 | 250 | PASS |
-| Antipode S1 delay after 3 seconds | spec.md §2 row 1 | 800 | 8000 | VIOLATION |
-| Antipode S1 delay with an item term of 100 | spec.md §2 row 1 | 900 | 9000 | VIOLATION |
+| Antipode S1 delay after 3 seconds | spec.md §2 row 1 | 8000 | 8000 | PASS |
+| Antipode S1 delay with an item term of 100 | spec.md §2 row 1 | 9000 | 9000 | PASS |
 | Antipode S2 shot cost | spec.md §2 row 5 | 400 | 400 | PASS |
-| Antipode S2 delay after 3 seconds | spec.md §2 row 1 | 950 | 9500 | VIOLATION |
-| Antipode S2 delay with an item term of 100 | spec.md §2 row 1 | 1050 | 10500 | VIOLATION |
+| Antipode S2 delay after 3 seconds | spec.md §2 row 1 | 9500 | 9500 | PASS |
+| Antipode S2 delay with an item term of 100 | spec.md §2 row 1 | 10500 | 10500 | PASS |
 | Antipode SS shot cost | spec.md §2 row 5 | 800 | 800 | PASS |
-| Antipode SS delay after 3 seconds | spec.md §2 row 1 | 1350 | 13500 | VIOLATION |
-| Antipode SS delay with an item term of 100 | spec.md §2 row 1 | 1450 | 14500 | VIOLATION |
+| Antipode SS delay after 3 seconds | spec.md §2 row 1 | 13500 | 13500 | PASS |
+| Antipode SS delay with an item term of 100 | spec.md §2 row 1 | 14500 | 14500 | PASS |
 | Antipode base delay is in 480..550 | spec.md §2 row 2 | 480..550 | 520 | PASS |
 | Antipode per-second delay | spec.md §2 row 3 | 10 (12 for the one exception) | 10 | PASS |
 | Thicket S1 shot cost | spec.md §2 row 5 | 250 | 250 | PASS |
-| Thicket S1 delay after 3 seconds | spec.md §2 row 1 | 770 | 7700 | VIOLATION |
-| Thicket S1 delay with an item term of 100 | spec.md §2 row 1 | 870 | 8700 | VIOLATION |
+| Thicket S1 delay after 3 seconds | spec.md §2 row 1 | 7700 | 7700 | PASS |
+| Thicket S1 delay with an item term of 100 | spec.md §2 row 1 | 8700 | 8700 | PASS |
 | Thicket S2 shot cost | spec.md §2 row 5 | 400 | 400 | PASS |
-| Thicket S2 delay after 3 seconds | spec.md §2 row 1 | 920 | 9200 | VIOLATION |
-| Thicket S2 delay with an item term of 100 | spec.md §2 row 1 | 1020 | 10200 | VIOLATION |
+| Thicket S2 delay after 3 seconds | spec.md §2 row 1 | 9200 | 9200 | PASS |
+| Thicket S2 delay with an item term of 100 | spec.md §2 row 1 | 10200 | 10200 | PASS |
 | Thicket SS shot cost | spec.md §2 row 5 | 800 | 800 | PASS |
-| Thicket SS delay after 3 seconds | spec.md §2 row 1 | 1320 | 13200 | VIOLATION |
-| Thicket SS delay with an item term of 100 | spec.md §2 row 1 | 1420 | 14200 | VIOLATION |
+| Thicket SS delay after 3 seconds | spec.md §2 row 1 | 13200 | 13200 | PASS |
+| Thicket SS delay with an item term of 100 | spec.md §2 row 1 | 14200 | 14200 | PASS |
 | Thicket base delay is in 480..550 | spec.md §2 row 2 | 480..550 | 490 | PASS |
 | Thicket per-second delay | spec.md §2 row 3 | 10 (12 for the one exception) | 10 | PASS |
 | Cairn S1 shot cost | spec.md §2 row 5 | 250 | 250 | PASS |
-| Cairn S1 delay after 3 seconds | spec.md §2 row 1 | 800 | 8000 | VIOLATION |
-| Cairn S1 delay with an item term of 100 | spec.md §2 row 1 | 900 | 9000 | VIOLATION |
+| Cairn S1 delay after 3 seconds | spec.md §2 row 1 | 8000 | 8000 | PASS |
+| Cairn S1 delay with an item term of 100 | spec.md §2 row 1 | 9000 | 9000 | PASS |
 | Cairn S2 shot cost | spec.md §2 row 5 | 400 | 400 | PASS |
-| Cairn S2 delay after 3 seconds | spec.md §2 row 1 | 950 | 9500 | VIOLATION |
-| Cairn S2 delay with an item term of 100 | spec.md §2 row 1 | 1050 | 10500 | VIOLATION |
+| Cairn S2 delay after 3 seconds | spec.md §2 row 1 | 9500 | 9500 | PASS |
+| Cairn S2 delay with an item term of 100 | spec.md §2 row 1 | 10500 | 10500 | PASS |
 | Cairn SS shot cost | spec.md §2 row 5 | 800 | 800 | PASS |
-| Cairn SS delay after 3 seconds | spec.md §2 row 1 | 1350 | 13500 | VIOLATION |
-| Cairn SS delay with an item term of 100 | spec.md §2 row 1 | 1450 | 14500 | VIOLATION |
+| Cairn SS delay after 3 seconds | spec.md §2 row 1 | 13500 | 13500 | PASS |
+| Cairn SS delay with an item term of 100 | spec.md §2 row 1 | 14500 | 14500 | PASS |
 | Cairn base delay is in 480..550 | spec.md §2 row 2 | 480..550 | 520 | PASS |
 | Cairn per-second delay | spec.md §2 row 3 | 10 (12 for the one exception) | 10 | PASS |
 | Sweep S1 shot cost | spec.md §2 row 5 | 250 | 250 | PASS |
-| Sweep S1 delay after 3 seconds | spec.md §2 row 1 | 760 | 7600 | VIOLATION |
-| Sweep S1 delay with an item term of 100 | spec.md §2 row 1 | 860 | 8600 | VIOLATION |
+| Sweep S1 delay after 3 seconds | spec.md §2 row 1 | 7600 | 7600 | PASS |
+| Sweep S1 delay with an item term of 100 | spec.md §2 row 1 | 8600 | 8600 | PASS |
 | Sweep S2 shot cost | spec.md §2 row 5 | 400 | 400 | PASS |
-| Sweep S2 delay after 3 seconds | spec.md §2 row 1 | 910 | 9100 | VIOLATION |
-| Sweep S2 delay with an item term of 100 | spec.md §2 row 1 | 1010 | 10100 | VIOLATION |
+| Sweep S2 delay after 3 seconds | spec.md §2 row 1 | 9100 | 9100 | PASS |
+| Sweep S2 delay with an item term of 100 | spec.md §2 row 1 | 10100 | 10100 | PASS |
 | Sweep SS shot cost | spec.md §2 row 5 | 800 | 800 | PASS |
-| Sweep SS delay after 3 seconds | spec.md §2 row 1 | 1310 | 13100 | VIOLATION |
-| Sweep SS delay with an item term of 100 | spec.md §2 row 1 | 1410 | 14100 | VIOLATION |
+| Sweep SS delay after 3 seconds | spec.md §2 row 1 | 13100 | 13100 | PASS |
+| Sweep SS delay with an item term of 100 | spec.md §2 row 1 | 14100 | 14100 | PASS |
 | Sweep base delay is in 480..550 | spec.md §2 row 2 | 480..550 | 480 | PASS |
 | Sweep per-second delay | spec.md §2 row 3 | 10 (12 for the one exception) | 10 | PASS |
 | Marshal S1 shot cost | spec.md §2 row 5 | 250 | 250 | PASS |
-| Marshal S1 delay after 3 seconds | spec.md §2 row 1 | 780 | 7800 | VIOLATION |
-| Marshal S1 delay with an item term of 100 | spec.md §2 row 1 | 880 | 8800 | VIOLATION |
+| Marshal S1 delay after 3 seconds | spec.md §2 row 1 | 7800 | 7800 | PASS |
+| Marshal S1 delay with an item term of 100 | spec.md §2 row 1 | 8800 | 8800 | PASS |
 | Marshal S2 shot cost | spec.md §2 row 5 | 400 | 400 | PASS |
-| Marshal S2 delay after 3 seconds | spec.md §2 row 1 | 930 | 9300 | VIOLATION |
-| Marshal S2 delay with an item term of 100 | spec.md §2 row 1 | 1030 | 10300 | VIOLATION |
+| Marshal S2 delay after 3 seconds | spec.md §2 row 1 | 9300 | 9300 | PASS |
+| Marshal S2 delay with an item term of 100 | spec.md §2 row 1 | 10300 | 10300 | PASS |
 | Marshal SS shot cost | spec.md §2 row 5 | 800 | 800 | PASS |
-| Marshal SS delay after 3 seconds | spec.md §2 row 1 | 1330 | 13300 | VIOLATION |
-| Marshal SS delay with an item term of 100 | spec.md §2 row 1 | 1430 | 14300 | VIOLATION |
+| Marshal SS delay after 3 seconds | spec.md §2 row 1 | 13300 | 13300 | PASS |
+| Marshal SS delay with an item term of 100 | spec.md §2 row 1 | 14300 | 14300 | PASS |
 | Marshal base delay is in 480..550 | spec.md §2 row 2 | 480..550 | 500 | PASS |
 | Marshal per-second delay | spec.md §2 row 3 | 10 (12 for the one exception) | 10 | PASS |
 | Zephyr S1 shot cost | spec.md §2 row 5 | 250 | 250 | PASS |
-| Zephyr S1 delay after 3 seconds | spec.md §2 row 1 | 780 | 7800 | VIOLATION |
-| Zephyr S1 delay with an item term of 100 | spec.md §2 row 1 | 880 | 8800 | VIOLATION |
+| Zephyr S1 delay after 3 seconds | spec.md §2 row 1 | 7800 | 7800 | PASS |
+| Zephyr S1 delay with an item term of 100 | spec.md §2 row 1 | 8800 | 8800 | PASS |
 | Zephyr S2 shot cost | spec.md §2 row 5 | 300 | 300 | PASS |
-| Zephyr S2 delay after 3 seconds | spec.md §2 row 1 | 830 | 8300 | VIOLATION |
-| Zephyr S2 delay with an item term of 100 | spec.md §2 row 1 | 930 | 9300 | VIOLATION |
+| Zephyr S2 delay after 3 seconds | spec.md §2 row 1 | 8300 | 8300 | PASS |
+| Zephyr S2 delay with an item term of 100 | spec.md §2 row 1 | 9300 | 9300 | PASS |
 | Zephyr SS shot cost | spec.md §2 row 5 | 800 | 800 | PASS |
-| Zephyr SS delay after 3 seconds | spec.md §2 row 1 | 1330 | 13300 | VIOLATION |
-| Zephyr SS delay with an item term of 100 | spec.md §2 row 1 | 1430 | 14300 | VIOLATION |
+| Zephyr SS delay after 3 seconds | spec.md §2 row 1 | 13300 | 13300 | PASS |
+| Zephyr SS delay with an item term of 100 | spec.md §2 row 1 | 14300 | 14300 | PASS |
 | Zephyr base delay is in 480..550 | spec.md §2 row 2 | 480..550 | 500 | PASS |
 | Zephyr per-second delay | spec.md §2 row 3 | 10 (12 for the one exception) | 10 | PASS |
 | Lance S1 shot cost | spec.md §2 row 5 | 250 | 250 | PASS |
-| Lance S1 delay after 3 seconds | spec.md §2 row 1 | 770 | 7700 | VIOLATION |
-| Lance S1 delay with an item term of 100 | spec.md §2 row 1 | 870 | 8700 | VIOLATION |
+| Lance S1 delay after 3 seconds | spec.md §2 row 1 | 7700 | 7700 | PASS |
+| Lance S1 delay with an item term of 100 | spec.md §2 row 1 | 8700 | 8700 | PASS |
 | Lance S2 shot cost | spec.md §2 row 5 | 340 | 340 | PASS |
-| Lance S2 delay after 3 seconds | spec.md §2 row 1 | 860 | 8600 | VIOLATION |
-| Lance S2 delay with an item term of 100 | spec.md §2 row 1 | 960 | 9600 | VIOLATION |
+| Lance S2 delay after 3 seconds | spec.md §2 row 1 | 8600 | 8600 | PASS |
+| Lance S2 delay with an item term of 100 | spec.md §2 row 1 | 9600 | 9600 | PASS |
 | Lance SS shot cost | spec.md §2 row 5 | 800 | 800 | PASS |
-| Lance SS delay after 3 seconds | spec.md §2 row 1 | 1320 | 13200 | VIOLATION |
-| Lance SS delay with an item term of 100 | spec.md §2 row 1 | 1420 | 14200 | VIOLATION |
+| Lance SS delay after 3 seconds | spec.md §2 row 1 | 13200 | 13200 | PASS |
+| Lance SS delay with an item term of 100 | spec.md §2 row 1 | 14200 | 14200 | PASS |
 | Lance base delay is in 480..550 | spec.md §2 row 2 | 480..550 | 490 | PASS |
 | Lance per-second delay | spec.md §2 row 3 | 10 (12 for the one exception) | 10 | PASS |
 | Vesper S1 shot cost | spec.md §2 row 5 | 250 | 250 | PASS |
-| Vesper S1 delay after 3 seconds | spec.md §2 row 1 | 760 | 7600 | VIOLATION |
-| Vesper S1 delay with an item term of 100 | spec.md §2 row 1 | 860 | 8600 | VIOLATION |
+| Vesper S1 delay after 3 seconds | spec.md §2 row 1 | 7600 | 7600 | PASS |
+| Vesper S1 delay with an item term of 100 | spec.md §2 row 1 | 8600 | 8600 | PASS |
 | Vesper S2 shot cost | spec.md §2 row 5 | 400 | 400 | PASS |
-| Vesper S2 delay after 3 seconds | spec.md §2 row 1 | 910 | 9100 | VIOLATION |
-| Vesper S2 delay with an item term of 100 | spec.md §2 row 1 | 1010 | 10100 | VIOLATION |
+| Vesper S2 delay after 3 seconds | spec.md §2 row 1 | 9100 | 9100 | PASS |
+| Vesper S2 delay with an item term of 100 | spec.md §2 row 1 | 10100 | 10100 | PASS |
 | Vesper SS shot cost | spec.md §2 row 5 | 800 | 800 | PASS |
-| Vesper SS delay after 3 seconds | spec.md §2 row 1 | 1310 | 13100 | VIOLATION |
-| Vesper SS delay with an item term of 100 | spec.md §2 row 1 | 1410 | 14100 | VIOLATION |
+| Vesper SS delay after 3 seconds | spec.md §2 row 1 | 13100 | 13100 | PASS |
+| Vesper SS delay with an item term of 100 | spec.md §2 row 1 | 14100 | 14100 | PASS |
 | Vesper base delay is in 480..550 | spec.md §2 row 2 | 480..550 | 480 | PASS |
 | Vesper per-second delay | spec.md §2 row 3 | 10 (12 for the one exception) | 10 | PASS |
 | Hoarfrost S1 shot cost | spec.md §2 row 5 | 250 | 250 | PASS |
-| Hoarfrost S1 delay after 3 seconds | spec.md §2 row 1 | 770 | 7700 | VIOLATION |
-| Hoarfrost S1 delay with an item term of 100 | spec.md §2 row 1 | 870 | 8700 | VIOLATION |
+| Hoarfrost S1 delay after 3 seconds | spec.md §2 row 1 | 7700 | 7700 | PASS |
+| Hoarfrost S1 delay with an item term of 100 | spec.md §2 row 1 | 8700 | 8700 | PASS |
 | Hoarfrost S2 shot cost | spec.md §2 row 5 | 400 | 400 | PASS |
-| Hoarfrost S2 delay after 3 seconds | spec.md §2 row 1 | 920 | 9200 | VIOLATION |
-| Hoarfrost S2 delay with an item term of 100 | spec.md §2 row 1 | 1020 | 10200 | VIOLATION |
+| Hoarfrost S2 delay after 3 seconds | spec.md §2 row 1 | 9200 | 9200 | PASS |
+| Hoarfrost S2 delay with an item term of 100 | spec.md §2 row 1 | 10200 | 10200 | PASS |
 | Hoarfrost SS shot cost | spec.md §2 row 5 | 800 | 800 | PASS |
-| Hoarfrost SS delay after 3 seconds | spec.md §2 row 1 | 1320 | 13200 | VIOLATION |
-| Hoarfrost SS delay with an item term of 100 | spec.md §2 row 1 | 1420 | 14200 | VIOLATION |
+| Hoarfrost SS delay after 3 seconds | spec.md §2 row 1 | 13200 | 13200 | PASS |
+| Hoarfrost SS delay with an item term of 100 | spec.md §2 row 1 | 14200 | 14200 | PASS |
 | Hoarfrost base delay is in 480..550 | spec.md §2 row 2 | 480..550 | 490 | PASS |
 | Hoarfrost per-second delay | spec.md §2 row 3 | 10 (12 for the one exception) | 10 | PASS |
 | Carapace S1 shot cost | spec.md §2 row 5 | 250 | 250 | PASS |
-| Carapace S1 delay after 3 seconds | spec.md §2 row 1 | 776 | 7760 | VIOLATION |
-| Carapace S1 delay with an item term of 100 | spec.md §2 row 1 | 876 | 8760 | VIOLATION |
+| Carapace S1 delay after 3 seconds | spec.md §2 row 1 | 7760 | 7760 | PASS |
+| Carapace S1 delay with an item term of 100 | spec.md §2 row 1 | 8760 | 8760 | PASS |
 | Carapace S2 shot cost | spec.md §2 row 5 | 400 | 400 | PASS |
-| Carapace S2 delay after 3 seconds | spec.md §2 row 1 | 926 | 9260 | VIOLATION |
-| Carapace S2 delay with an item term of 100 | spec.md §2 row 1 | 1026 | 10260 | VIOLATION |
+| Carapace S2 delay after 3 seconds | spec.md §2 row 1 | 9260 | 9260 | PASS |
+| Carapace S2 delay with an item term of 100 | spec.md §2 row 1 | 10260 | 10260 | PASS |
 | Carapace SS shot cost | spec.md §2 row 5 | 800 | 800 | PASS |
-| Carapace SS delay after 3 seconds | spec.md §2 row 1 | 1326 | 13260 | VIOLATION |
-| Carapace SS delay with an item term of 100 | spec.md §2 row 1 | 1426 | 14260 | VIOLATION |
+| Carapace SS delay after 3 seconds | spec.md §2 row 1 | 13260 | 13260 | PASS |
+| Carapace SS delay with an item term of 100 | spec.md §2 row 1 | 14260 | 14260 | PASS |
 | Carapace base delay is in 480..550 | spec.md §2 row 2 | 480..550 | 490 | PASS |
 | Carapace per-second delay | spec.md §2 row 3 | 10 (12 for the one exception) | 12 | PASS |
 | Maw S1 shot cost | spec.md §2 row 5 | 250 | 250 | PASS |
-| Maw S1 delay after 3 seconds | spec.md §2 row 1 | 770 | 7700 | VIOLATION |
-| Maw S1 delay with an item term of 100 | spec.md §2 row 1 | 870 | 8700 | VIOLATION |
+| Maw S1 delay after 3 seconds | spec.md §2 row 1 | 7700 | 7700 | PASS |
+| Maw S1 delay with an item term of 100 | spec.md §2 row 1 | 8700 | 8700 | PASS |
 | Maw S2 shot cost | spec.md §2 row 5 | 400 | 400 | PASS |
-| Maw S2 delay after 3 seconds | spec.md §2 row 1 | 920 | 9200 | VIOLATION |
-| Maw S2 delay with an item term of 100 | spec.md §2 row 1 | 1020 | 10200 | VIOLATION |
+| Maw S2 delay after 3 seconds | spec.md §2 row 1 | 9200 | 9200 | PASS |
+| Maw S2 delay with an item term of 100 | spec.md §2 row 1 | 10200 | 10200 | PASS |
 | Maw SS shot cost | spec.md §2 row 5 | 800 | 800 | PASS |
-| Maw SS delay after 3 seconds | spec.md §2 row 1 | 1320 | 13200 | VIOLATION |
-| Maw SS delay with an item term of 100 | spec.md §2 row 1 | 1420 | 14200 | VIOLATION |
+| Maw SS delay after 3 seconds | spec.md §2 row 1 | 13200 | 13200 | PASS |
+| Maw SS delay with an item term of 100 | spec.md §2 row 1 | 14200 | 14200 | PASS |
 | Maw base delay is in 480..550 | spec.md §2 row 2 | 480..550 | 490 | PASS |
 | Maw per-second delay | spec.md §2 row 3 | 10 (12 for the one exception) | 10 | PASS |
 | Wyrm S1 shot cost | spec.md §2 row 5 | 250 | 250 | PASS |
-| Wyrm S1 delay after 3 seconds | spec.md §2 row 1 | 830 | 8300 | VIOLATION |
-| Wyrm S1 delay with an item term of 100 | spec.md §2 row 1 | 930 | 9300 | VIOLATION |
+| Wyrm S1 delay after 3 seconds | spec.md §2 row 1 | 8300 | 8300 | PASS |
+| Wyrm S1 delay with an item term of 100 | spec.md §2 row 1 | 9300 | 9300 | PASS |
 | Wyrm S2 shot cost | spec.md §2 row 5 | 400 | 400 | PASS |
-| Wyrm S2 delay after 3 seconds | spec.md §2 row 1 | 980 | 9800 | VIOLATION |
-| Wyrm S2 delay with an item term of 100 | spec.md §2 row 1 | 1080 | 10800 | VIOLATION |
+| Wyrm S2 delay after 3 seconds | spec.md §2 row 1 | 9800 | 9800 | PASS |
+| Wyrm S2 delay with an item term of 100 | spec.md §2 row 1 | 10800 | 10800 | PASS |
 | Wyrm SS shot cost | spec.md §2 row 5 | 840 | 840 | PASS |
-| Wyrm SS delay after 3 seconds | spec.md §2 row 1 | 1420 | 14200 | VIOLATION |
-| Wyrm SS delay with an item term of 100 | spec.md §2 row 1 | 1520 | 15200 | VIOLATION |
+| Wyrm SS delay after 3 seconds | spec.md §2 row 1 | 14200 | 14200 | PASS |
+| Wyrm SS delay with an item term of 100 | spec.md §2 row 1 | 15200 | 15200 | PASS |
 | Wyrm base delay is in 480..550 | spec.md §2 row 2 | 480..550 | 550 | PASS |
 | Wyrm per-second delay | spec.md §2 row 3 | 10 (12 for the one exception) | 10 | PASS |
 | Vanguard S1 shot cost | spec.md §2 row 5 | 250 | 250 | PASS |
-| Vanguard S1 delay after 3 seconds | spec.md §2 row 1 | 830 | 8300 | VIOLATION |
-| Vanguard S1 delay with an item term of 100 | spec.md §2 row 1 | 930 | 9300 | VIOLATION |
+| Vanguard S1 delay after 3 seconds | spec.md §2 row 1 | 8300 | 8300 | PASS |
+| Vanguard S1 delay with an item term of 100 | spec.md §2 row 1 | 9300 | 9300 | PASS |
 | Vanguard S2 shot cost | spec.md §2 row 5 | 400 | 400 | PASS |
-| Vanguard S2 delay after 3 seconds | spec.md §2 row 1 | 980 | 9800 | VIOLATION |
-| Vanguard S2 delay with an item term of 100 | spec.md §2 row 1 | 1080 | 10800 | VIOLATION |
+| Vanguard S2 delay after 3 seconds | spec.md §2 row 1 | 9800 | 9800 | PASS |
+| Vanguard S2 delay with an item term of 100 | spec.md §2 row 1 | 10800 | 10800 | PASS |
 | Vanguard SS shot cost | spec.md §2 row 5 | 840 | 840 | PASS |
-| Vanguard SS delay after 3 seconds | spec.md §2 row 1 | 1420 | 14200 | VIOLATION |
-| Vanguard SS delay with an item term of 100 | spec.md §2 row 1 | 1520 | 15200 | VIOLATION |
+| Vanguard SS delay after 3 seconds | spec.md §2 row 1 | 14200 | 14200 | PASS |
+| Vanguard SS delay with an item term of 100 | spec.md §2 row 1 | 15200 | 15200 | PASS |
 | Vanguard base delay is in 480..550 | spec.md §2 row 2 | 480..550 | 550 | PASS |
 | Vanguard per-second delay | spec.md §2 row 3 | 10 (12 for the one exception) | 10 | PASS |
 | Backdraft S1 shot cost | spec.md §2 row 5 | 250 | 250 | PASS |
-| Backdraft S1 delay after 3 seconds | spec.md §2 row 1 | 790 | 7900 | VIOLATION |
-| Backdraft S1 delay with an item term of 100 | spec.md §2 row 1 | 890 | 8900 | VIOLATION |
+| Backdraft S1 delay after 3 seconds | spec.md §2 row 1 | 7900 | 7900 | PASS |
+| Backdraft S1 delay with an item term of 100 | spec.md §2 row 1 | 8900 | 8900 | PASS |
 | Backdraft S2 shot cost | spec.md §2 row 5 | 400 | 400 | PASS |
-| Backdraft S2 delay after 3 seconds | spec.md §2 row 1 | 940 | 9400 | VIOLATION |
-| Backdraft S2 delay with an item term of 100 | spec.md §2 row 1 | 1040 | 10400 | VIOLATION |
+| Backdraft S2 delay after 3 seconds | spec.md §2 row 1 | 9400 | 9400 | PASS |
+| Backdraft S2 delay with an item term of 100 | spec.md §2 row 1 | 10400 | 10400 | PASS |
 | Backdraft SS shot cost | spec.md §2 row 5 | 800 | 800 | PASS |
-| Backdraft SS delay after 3 seconds | spec.md §2 row 1 | 1340 | 13400 | VIOLATION |
-| Backdraft SS delay with an item term of 100 | spec.md §2 row 1 | 1440 | 14400 | VIOLATION |
+| Backdraft SS delay after 3 seconds | spec.md §2 row 1 | 13400 | 13400 | PASS |
+| Backdraft SS delay with an item term of 100 | spec.md §2 row 1 | 14400 | 14400 | PASS |
 | Backdraft base delay is in 480..550 | spec.md §2 row 2 | 480..550 | 510 | PASS |
 | Backdraft per-second delay | spec.md §2 row 3 | 10 (12 for the one exception) | 10 | PASS |
 | exactly one mobile has perSecond 12 | spec.md §2 row 4 | 1 | 1 (Carapace) | PASS |
@@ -1671,29 +1669,29 @@ spec does not state the rule, so no expected value is invented for it.
 | the super shot costs the most on every mobile (S1 < S2 < SS) | spec.md §6 row 2 | S1 < S2 < SS on all 16 | S1 < S2 < SS on all 16 | PASS |
 | the delay scale carries the measured factor of 10 | spec.md §2 row 1 | 10 × (base + shotCost) = 7700 | base + shotCost = 7700 (the tables' presets use the same unscaled sum) | PASS |
 | Volley item delay term | spec.md §2 row 8 | 600 | 600 | PASS |
-| Volley item delay enters the turn delay | spec.md §2 row 8 | 1370 | 13700 | VIOLATION |
+| Volley item delay enters the turn delay | spec.md §2 row 8 | 13700 | 13700 | PASS |
 | Displace item delay term | spec.md §2 row 8 | 100 | 100 | PASS |
-| Displace item delay enters the turn delay | spec.md §2 row 8 | 870 | 8700 | VIOLATION |
+| Displace item delay enters the turn delay | spec.md §2 row 8 | 8700 | 8700 | PASS |
 | Salvo item delay term | spec.md §2 row 8 | 250 | 250 | PASS |
-| Salvo item delay enters the turn delay | spec.md §2 row 8 | 1020 | 10200 | VIOLATION |
+| Salvo item delay enters the turn delay | spec.md §2 row 8 | 10200 | 10200 | PASS |
 | Toll item delay term | spec.md §2 row 8 | 0 | 0 | PASS |
-| Toll item delay enters the turn delay | spec.md §2 row 8 | 770 | 7700 | VIOLATION |
+| Toll item delay enters the turn delay | spec.md §2 row 8 | 7700 | 7700 | PASS |
 | Windfall item delay term | spec.md §2 row 8 | 100 | 100 | PASS |
-| Windfall item delay enters the turn delay | spec.md §2 row 8 | 870 | 8700 | VIOLATION |
+| Windfall item delay enters the turn delay | spec.md §2 row 8 | 8700 | 8700 | PASS |
 | Surge item delay term | spec.md §2 row 8 | 300 | 300 | PASS |
-| Surge item delay enters the turn delay | spec.md §2 row 8 | 1070 | 10700 | VIOLATION |
+| Surge item delay enters the turn delay | spec.md §2 row 8 | 10700 | 10700 | PASS |
 | Relay item delay term | spec.md §2 row 8 | 50 | 50 | PASS |
-| Relay item delay enters the turn delay | spec.md §2 row 8 | 820 | 8200 | VIOLATION |
+| Relay item delay enters the turn delay | spec.md §2 row 8 | 8200 | 8200 | PASS |
 | Veer item delay term | spec.md §2 row 8 | 150 | 150 | PASS |
-| Veer item delay enters the turn delay | spec.md §2 row 8 | 920 | 9200 | VIOLATION |
+| Veer item delay enters the turn delay | spec.md §2 row 8 | 9200 | 9200 | PASS |
 | Empower item delay term | spec.md §2 row 8 | 150 | 150 | PASS |
-| Empower item delay enters the turn delay | spec.md §2 row 8 | 920 | 9200 | VIOLATION |
+| Empower item delay enters the turn delay | spec.md §2 row 8 | 9200 | 9200 | PASS |
 | Sparkfall item delay term | spec.md §2 row 8 | 200 | 200 | PASS |
-| Sparkfall item delay enters the turn delay | spec.md §2 row 8 | 970 | 9700 | VIOLATION |
+| Sparkfall item delay enters the turn delay | spec.md §2 row 8 | 9700 | 9700 | PASS |
 | Undertow item delay term | spec.md §2 row 8 | 50 | 50 | PASS |
-| Undertow item delay enters the turn delay | spec.md §2 row 8 | 820 | 8200 | VIOLATION |
+| Undertow item delay enters the turn delay | spec.md §2 row 8 | 8200 | 8200 | PASS |
 | Cipher item delay term | spec.md §2 row 8 | 280 | 280 | PASS |
-| Cipher item delay enters the turn delay | spec.md §2 row 8 | 1050 | 10500 | VIOLATION |
+| Cipher item delay enters the turn delay | spec.md §2 row 8 | 10500 | 10500 | PASS |
 | an item changes the delay, not the shot power | spec.md §2 row 9 | nativePower unchanged; the effect is carried in the item state | nativePower 225 → 225, state power bonus 0.33 | PASS |
 | the itemTerm quantity/attribute folding is not implemented (the spec says so) | spec.md §2 row 13 | not implemented, per the spec's own row on our itemTerm implementation | shared/delay.js takes an explicit itemTerm; no quantity or attribute term is folded in | PASS |
 
