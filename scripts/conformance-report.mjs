@@ -60,6 +60,7 @@ import {
 } from "../shared/ballistics.js";
 import {
   CONSUMED_DELAY,
+  DELAY_SCALE,
   consumeTurn,
   delay,
   deductDelay,
@@ -1040,7 +1041,12 @@ export function buildMatrix() {
           observed: String(shotDelayCost(m.typeId, shot)),
           specKey: "flat 250",
         });
-        const expected = m.baseDelay + 3 * m.perSecond + m.shotCost[shot];
+        // The delay is the spec's sum carried in a CELL: the stored cell is
+        // 10 x the displayed delay (spec.md §2), so the expectation carries
+        // the same scale the implementation does. Comparing a scaled value
+        // against an unscaled sum called all sixteen mobiles a violation.
+        const expected =
+          DELAY_SCALE * (m.baseDelay + 3 * m.perSecond + m.shotCost[shot]);
         (delay(m.typeId, shot, 3, 0) === expected ? pass : fail)({
           family: F,
           subject: `${name} ${shot} delay after 3 seconds`,
@@ -1049,10 +1055,10 @@ export function buildMatrix() {
           specKey: "base + seconds",
         });
         const withItem = delay(m.typeId, shot, 3, 100);
-        (withItem === expected + 100 ? pass : fail)({
+        (withItem === expected + DELAY_SCALE * 100 ? pass : fail)({
           family: F,
           subject: `${name} ${shot} delay with an item term of 100`,
-          expected: String(expected + 100),
+          expected: String(expected + DELAY_SCALE * 100),
           observed: String(withItem),
           specKey: "base + seconds",
         });
@@ -1126,7 +1132,7 @@ export function buildMatrix() {
       expected: `10 × (base + shotCost) = ${scaled}`,
       observed: `base + shotCost = ${sample} (the tables' presets use the same unscaled sum)`,
       specKey: "base + seconds",
-      note: "the delay is returned unscaled (base + seconds × perSecond + shotCost + itemTerm); the spec's measured row states that sum is multiplied by 10",
+      note: "the delay is returned in CELLS: the spec's sum (base + seconds × perSecond + shotCost + itemTerm) multiplied by 10, so the displayed delay is the cell divided by 10",
     });
     // Item terms.
     for (const item of diskItems) {
@@ -1139,7 +1145,9 @@ export function buildMatrix() {
         specKey: "carried item",
       });
       const applied = delay(0, "S1", 0, item.delay);
-      const expected = diskMobiles[0].baseDelay + diskMobiles[0].shotCost.S1 + item.delay;
+      const expected =
+        DELAY_SCALE *
+        (diskMobiles[0].baseDelay + diskMobiles[0].shotCost.S1 + item.delay);
       (applied === expected ? pass : fail)({
         family: F,
         subject: `${name} item delay enters the turn delay`,
