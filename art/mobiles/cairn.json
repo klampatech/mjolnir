@@ -5,6 +5,19 @@
  "typeId": 4,
  "name": "Cairn",
  "accentToken": "accent.mobile.cairn",
+ "shell": {
+  "shape": {
+   "d": "M-10 0A10 10 0 1 0 10 0A10 10 0 1 0 -10 0Z M-5.5 0A5.5 5.5 0 1 0 5.5 0A5.5 5.5 0 1 0 -5.5 0Z",
+   "fill": "accent.mobile.cairn",
+   "fillRule": "evenodd"
+  },
+  "size": 10,
+  "motion": {
+   "kind": "pulse",
+   "rate": 1.5,
+   "amp": 0.3
+  }
+ },
  "viewBox": [
   0,
   0,

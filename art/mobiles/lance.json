@@ -5,6 +5,18 @@
  "typeId": 8,
  "name": "Lance",
  "accentToken": "accent.mobile.lance",
+ "shell": {
+  "shape": {
+   "d": "M0 -14L8.68 5.6L0 1.96L-8.68 5.6Z",
+   "fill": "accent.mobile.lance"
+  },
+  "size": 14,
+  "motion": {
+   "kind": "spin",
+   "rate": 1,
+   "amp": 0
+  }
+ },
  "viewBox": [
   0,
   0,

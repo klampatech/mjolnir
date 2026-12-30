@@ -5,6 +5,18 @@
  "typeId": 7,
  "name": "Zephyr",
  "accentToken": "accent.mobile.zephyr",
+ "shell": {
+  "shape": {
+   "d": "M0 -9Q5.94 -5.94 5.94 0A5.94 5.94 0 1 1 -5.94 0Q-5.94 -5.94 0 -9Z",
+   "fill": "accent.mobile.zephyr"
+  },
+  "size": 9,
+  "motion": {
+   "kind": "tumble",
+   "rate": 0.8,
+   "amp": 0.25
+  }
+ },
  "viewBox": [
   0,
   0,
