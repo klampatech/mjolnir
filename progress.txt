@@ -847,3 +847,11 @@ memory of how the last iteration got here.*
   / `document.exitFullscreen()` and `fullscreenchange`; the checkbox shows the browser's real `document.fullscreenElement`
   state, not the stored default, and a refused request reverts. `docs/playtest/*` is gitignored — `git add -f` the four
   b94 screenshots.
+
+- **B94 follow-up: cache the resolved screen module (`client/app.js` `loadScreenModule`).**
+  The battle screen re-mounts on every server message; Chromium's `await import("./ui/battle.js")` of the
+  already-loaded module took 50–150 ms per mount, so the HUD lagged the server message by 130–270 ms and
+  B44's browser probe (which sleeps 120 ms after the message before reading the HUD) was flaky in the full
+  suite (both before and after B94). A Map cache of the resolved namespace after a successful import drops
+  the mount to ~5 ms and the HUD update to 15–25 ms; failed imports are not cached so the guarded fallback
+  still works. Verify HUD update latency with a poll probe rather than trusting fixed sleeps.

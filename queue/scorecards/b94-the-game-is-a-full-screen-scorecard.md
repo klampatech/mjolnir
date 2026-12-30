@@ -62,6 +62,14 @@ verify, not proof. A row that names a tool is checked WITH that tool.
   unchanged.
 - **Ready room root `minHeight: 100vh` → `720px`** so a tall window does not
   stretch the frame root beyond the stage.
+- **Resolved screen modules are cached in `client/app.js`
+  (`loadScreenModule`).** Every battle re-render mounts the battle screen
+  again; in Chromium each `await import("./ui/battle.js")` of the
+  already-loaded module took 50–150 ms, leaving the HUD 130–270 ms behind
+  the server message and making B44's existing 120 ms settle flaky in the
+  full suite. Caching the module namespace after a successful import (a
+  failed import is never cached) brings the HUD update to ~15–25 ms with no
+  behaviour change; B44's browser test passes reliably.
 
 **PR:** —
 **Merge sha:** —

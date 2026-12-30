@@ -181,9 +181,23 @@ export function createScreenFlow(options = {}) {
   return api;
 }
 
+// B94: the resolved screen module is cached after its first successful
+// import. Every battle re-render mounts the battle screen again, and in
+// Chromium each `await import()` of an already-loaded module still took
+// 50-150 ms, leaving the HUD a message behind the server; a cached module
+// renders in ~5 ms. A failed import is never cached (the guarded fallback
+// must keep working). The namespace is the module itself — nothing is
+// copied or mutated.
+const screenModuleCache = new Map();
+
 async function loadScreenModule(name) {
+  if (screenModuleCache.has(name)) return screenModuleCache.get(name);
   try {
-    return await import(`./ui/${name}.js`);
+    const module = await import(`./ui/${name}.js`);
+    if (module && typeof module.createScreen === "function") {
+      screenModuleCache.set(name, module);
+    }
+    return module;
   } catch (err) {
     return null;
   }
