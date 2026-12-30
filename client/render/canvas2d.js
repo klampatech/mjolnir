@@ -385,15 +385,12 @@ export function buildFrame(state) {
         const mirrored = facing === "left";
         const mirrorWidth = art.viewBox[2];
         // The ground anchor (105, 128) sits on the terrain at the pack's
-        // scale: 1 pack unit = 1 px.
-        //
-        // B99: a placement's y is the surface row MINUS MOBILE_GROUND_OFFSET
-        // (shared/terrain.js's surfaceYAtColumn), and the pack's ground
-        // line is the bottom of the treads — so the mobile's feet land 12 px
-        // ABOVE the surface. B87's criterion 3 wants the feet ON the
-        // surface: either the renderer adds the offset back, or the
-        // simulation drops it and the placement's y IS the surface row.
-        // Until that lands, this is where the mobile stands.
+        // scale: 1 pack unit = 1 px. B87.3/B99: shared/terrain.js's
+        // MOBILE_GROUND_OFFSET is gone — a placement's y IS the surface row
+        // (the top of the column's first solid cell, `heights[col]*CELL_SIZE`)
+        // — and the pack's ground line is the bottom of the treads, so
+        // `base = placement − groundAnchor` lands the treads ON the surface
+        // with no standing offset.
         const base = [m.x - art.groundAnchor[0], m.y - art.groundAnchor[1]];
         const shadowAt = [base[0] + RIG.shadowOffset[0], base[1] + RIG.shadowOffset[1]];
         const moving = m.moving === true && motionActive;
