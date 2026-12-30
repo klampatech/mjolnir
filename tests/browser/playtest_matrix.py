@@ -1082,15 +1082,23 @@ def phase_long_match(browser, world):
         off_with_crater = [s for s in off_map if s["crater"]]
         if off_map:
             shot = off_map[0]
+            # A shot that leaves the map carves NO crater — so the crater is
+            # often None here. Describing it must not assume it is there
+            # (the harness used to crash on the very behaviour it measured).
+            crater = shot["crater"]
+            crater_text = (
+                f"the server still carved a crater at column {crater['col']} "
+                f"row {crater['row']} (radius {crater['radius']})"
+                if crater
+                else "the server carved no crater at all"
+            )
             REC.establish(
                 "P07",
                 not off_with_crater,
                 f"the shot {shot['server']['shot']}@{shot['server']['angle']}deg/"
                 f"{shot['server']['power']}% left the map (landing x "
                 f"{shot['server']['landing']['x']:.1f} px, column "
-                f"{shot['server']['landing']['col']}) and the server still carved a crater at "
-                f"column {shot['crater']['col']} row {shot['crater']['row']} "
-                f"(radius {shot['crater']['radius']})",
+                f"{shot['server']['landing']['col']}) and {crater_text}",
             )
         else:
             REC.decide(
