@@ -130,7 +130,6 @@ import {
   WORLD_WIDTH,
   assignSpawnPositions,
   carveCrater,
-  MOBILE_GROUND_OFFSET,
   createTerrain,
   createTerrainForMap,
   isSolid,
@@ -1373,10 +1372,9 @@ export function buildMatrix() {
       for (const p of placement.placements) {
         if (p.x < 0 || p.x >= WORLD_WIDTH || p.y < 0 || p.y >= WORLD_HEIGHT) inBounds = false;
         const col = Math.floor(p.x / CELL_SIZE);
-        // The mobile's anchor sits MOBILE_GROUND_OFFSET above the surface row
-        // (that is the sprite's own convention), so the ground it STANDS ON
-        // is the cell at the bottom of that offset — check that one.
-        const footRow = Math.floor((p.y + MOBILE_GROUND_OFFSET) / CELL_SIZE);
+        // The placement's y IS the surface row (B87 criterion 3, B99): the
+        // cell its feet rest on is the cell at that row — check it directly.
+        const footRow = Math.floor(p.y / CELL_SIZE);
         if (!isSolid(terrain, col, footRow)) onSurface = false;
         const slot = map.spawn.slots.find((s) => s.side === p.side && s.slotIndex === p.slotIndex);
         if (!slot || p.x < slot.x_min || p.x > slot.x_max) inSlotX = false;

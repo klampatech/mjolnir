@@ -16,7 +16,6 @@ import {
   GRID_ROWS,
   MAPS,
   MAP_BY_ID,
-  MOBILE_GROUND_OFFSET,
   assignSpawnPositions,
   carveCrater,
   createTerrainForMap,
@@ -156,11 +155,10 @@ test("B68.5/B87 spawn placements carry their slot's y and stand on solid terrain
             `${map.id} ${mode} ${playerCount}: placement.y is its slot's y`,
           );
           // B87: the ground is checked against the TERRAIN (isSolid), not
-          // against the generator (surfaceYAtColumn). The mobile stands on
-          // the cell its feet rest on (placement.y + MOBILE_GROUND_OFFSET).
-          const footRow = Math.floor(
-            (placement.y + MOBILE_GROUND_OFFSET) / CELL_SIZE,
-          );
+          // against the generator (surfaceYAtColumn). The placement's y IS
+          // the surface row (B87.3: the old standing offset is gone), so
+          // the feet rest on the cell at that row.
+          const footRow = Math.floor(placement.y / CELL_SIZE);
           assert.equal(
             isSolid(terrain, col, footRow),
             true,
