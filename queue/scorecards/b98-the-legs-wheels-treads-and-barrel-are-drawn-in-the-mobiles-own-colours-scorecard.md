@@ -33,6 +33,7 @@ are fixed: the character is drawn in its own colours (row 1) and the shadow
 follows the whole silhouette, hull included (row 2), checked one character
 at a time against the pack's own SVG (rows 1, 5, 6).
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** 239
+**Merge sha:** cb31547
+**Verdict:** closed — merged; the gate green; the characters are drawn in
+their own colours and the drop shadow follows the whole silhouette.
