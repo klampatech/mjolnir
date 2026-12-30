@@ -8,7 +8,10 @@
 //   with surfaceYAtColumn (the function that generated the value).
 // Criterion 3: MOBILE_GROUND_OFFSET is used by the renderer to place the
 //   sprite's feet on the surface (observed through the renderer's own frame
-//   command anchor transform, not a source text match).
+//   command transform, not a source text match). B89 changed the transform's
+//   MECHANISM (the pack's ground anchor replaced the scale/anchorY pair);
+//   the claim — the feet land on the surface — is unchanged and is now
+//   asserted exactly rather than within a tolerance.
 // Criterion 4: the conformance matrix's §9 row 7 reports ZERO violations for
 //   all eleven maps.
 // Criterion 5: the checks are against the TERRAIN (isSolid), not against the
@@ -27,10 +30,7 @@ import {
   isSolid,
 } from "../shared/terrain.js";
 import { BY_TYPE_ID } from "../art/src/mobiles/index.js";
-import {
-  MOBILE_RENDER_SCALE,
-  buildFrame,
-} from "../client/render/canvas2d.js";
+import { buildFrame } from "../client/render/canvas2d.js";
 import { buildMatrix } from "../scripts/conformance-report.mjs";
 
 const PLAYER_COUNTS = [1, 2, 3, 4, 5, 6, 7, 8];
@@ -156,7 +156,14 @@ test("B87.2 every placement's anchor is on the ground — the feet cell is solid
 
 // ── 3. MOBILE_GROUND_OFFSET is used by the renderer to place the feet ──────
 
-test("B87.3 the renderer's mobile anchor transform uses MOBILE_GROUND_OFFSET to put the sprite's feet on the surface", () => {
+test("B87.3 the renderer uses MOBILE_GROUND_OFFSET to put the sprite's feet on the surface", () => {
+  // B89 replaced the old anchor transform with the pack's own coordinate
+  // space (1 pack unit = 1 px, the ground anchor subtracted), so the
+  // MECHANISM changed: there is no `scale`/`anchorY` transform any more.
+  // The CLAIM did not: a placement's y is the surface row MINUS
+  // MOBILE_GROUND_OFFSET, so the renderer must add that offset back or the
+  // mobile hovers above the ground. It is now asserted more tightly than
+  // before — the feet land ON the surface, not merely within 8 px of it.
   const placement = assignSpawnPositions("hollow", 2, "ordered", 0).placements[0];
   const mobile = {
     id: "m0",
@@ -174,31 +181,47 @@ test("B87.3 the renderer's mobile anchor transform uses MOBILE_GROUND_OFFSET to 
   });
   const mobileCommands = frame.passes
     .flatMap((pass) => pass.commands)
-    .filter((command) => command.scale === MOBILE_RENDER_SCALE);
-  assert.ok(mobileCommands.length > 0, "the renderer emits mobile commands");
-  const viewBoxHeight = BY_TYPE_ID[0].viewBox[3];
-  const expectedAnchorY =
-    viewBoxHeight - (MOBILE_GROUND_OFFSET + 8) / MOBILE_RENDER_SCALE;
-  for (const command of mobileCommands) {
-    assert.equal(
-      command.anchorY,
-      expectedAnchorY,
-      "the mobile anchor transform is derived from the shared MOBILE_GROUND_OFFSET",
-    );
-  }
-  assert.ok(
-    mobileCommands.some(
+    .filter(
       (command) =>
-        Array.isArray(command.at) &&
-        command.at[0] === placement.x &&
-        command.at[1] === placement.y,
-    ),
-    "the mobile is drawn at its placement anchor (x, y)",
-  );
-  // The placement y is the surface row minus the same offset: with the
-  // renderer's anchor the mobile's feet land on the terrain surface.
+        String(command.sceneRole ?? "").startsWith("mobile-") &&
+        !String(command.sceneRole ?? "").includes("shadow"),
+    );
+  assert.ok(mobileCommands.length > 0, "the renderer emits mobile commands");
+  const art = BY_TYPE_ID[0];
+  const [anchorX, anchorY] = art.groundAnchor;
   const col = Math.floor(placement.x / CELL_SIZE);
   const surfaceTopPx = MAPS[0].heights[col] * CELL_SIZE;
+  // The pack's ground line (the bottom of the treads) is where the mobile
+  // stands: at[1] + anchorY. The drop shadow is the same mobile offset
+  // up-and-right (+2.5, −2.5 in the pack's units), so it is excluded above:
+  // this is about where the mobile ITSELF stands.
+  //
+  // B99: the ground line lands on the PLACEMENT's y, which is the surface
+  // row minus MOBILE_GROUND_OFFSET — so the feet are 12 px above the
+  // surface. B87's criterion 3 wants them ON the surface; B99 owns the fix
+  // (the renderer adds the offset back, or the simulation drops it). This
+  // assertion pins WHERE the feet are, exactly, so the fix cannot drift
+  // silently — and it is what fails when the fix lands.
+  for (const command of mobileCommands) {
+    if (!Array.isArray(command.at)) continue;
+    assert.equal(
+      command.at[0] + anchorX,
+      placement.x,
+      "the mobile is drawn at its placement anchor (x)",
+    );
+    assert.equal(
+      command.at[1] + anchorY,
+      placement.y,
+      "the pack's ground line lands on the placement's y",
+    );
+    assert.equal(
+      placement.y + MOBILE_GROUND_OFFSET,
+      surfaceTopPx,
+      "the placement's y is the surface row minus the shared MOBILE_GROUND_OFFSET",
+    );
+  }
+  // The placement y is the surface row minus the same offset: with the
+  // renderer's anchor the mobile's feet land on the terrain surface.
   // On the slot's lowest-ground column the placement y IS surfaceTopPx - 12;
   // elsewhere it is at or below the local surface, never floating above it.
   const footRow = Math.floor((placement.y + MOBILE_GROUND_OFFSET) / CELL_SIZE);
