@@ -49,6 +49,35 @@ and position are **per-frame client state**, set by the server:
 | `+ 0x2324c` | the satellite's Y |
 | `+ 0x23250` | an animation parameter |
 
+**The two textures are render targets, cleared every frame.** They are
+`ThorTexture1` and `ThorTexture2` (`src/globals.c:943-944`), preloaded at
+`src/rendering/PreloadBattleTextures.c:49-50` and **cleared — locked,
+zero-filled, unlocked — every single frame** at
+`src/state_machine/State11_InBattle_ClearEffectTextures.c:138-139`. A
+preloaded static sprite is not cleared per frame; a *render target* is. So
+the client draws the satellite in **two passes into a texture it owns**,
+which is where a beam would live, and the beam's content comes from what
+the frame drew into it — from the server's per-frame state. The client
+composes the picture; it does not decide what the picture means.
+
+**The biggest gap is named.** The satellite's vtable (0x5565cc, five slots:
+`DeleteThor`, `ResolveNamedState`, and three more) has slots 2 and 3
+**unported** — `0x4abda0` and `0x4abf60`, the per-frame tick and the render.
+By the shape of the weather-hazard vtable (whose slots 2/3/4 are the tick,
+the render and the lifetime countdown), the satellite's **slot 4 is a
+no-op**, so the client does **not** count its lifetime down; the death flag
+is set from the server's side. And **nobody in the ported tree writes**
+`+0x23244`/`+0x23248`/`+0x2324c` except the end-of-frame clear — the
+writer is the unported tick, which is why the position and the visibility
+are the server's to give.
+
+**The client never tests bit 17.** `0x20000` / `131072` appears nowhere as
+a mask test in the ported tree, and no login-packet parser is ported. The
+`EFFECT_THOR` bit's existence therefore rests on **two reimplementations
+agreeing** with each other — the protocol field is original's vocabulary,
+but the bit-to-name mapping is not a recovered fact. The table's label is
+lowered to `adaptation` for that reason.
+
 **The client computes no damage, no crater, no timing and no target for the
 satellite.** There is no client-side constant for a blast radius, a damage
 number, a tick count or a spawn fraction — the numbers that exist in the
@@ -192,52 +221,114 @@ incline facing up hill. The original game did this as well, so we should
 too, it also added strategy for the terrain for different angles and
 characters."*
 
-**It did. Here is the function.**
+**It did, and the rule is now read straight out of the original's own
+code.** Three independent sites, all in the original's client:
+
+```
+state_machine/State11_InBattle_HandleFireInput.c:672-719   (all three shot types)
+  if (facing != 0)  iAngle = aim(+0x273c) + tilt(+0x1476);
+  else               iAngle = 180 - tilt(+0x1476) - aim;
+  vx = power * cos(iAngle);  vy = power * sin(iAngle)
+
+state_machine/State11_InBattle_HandleMouseInput.c:842-897   (the same, a second record)
+  iAngle = aim(+0x9cf0) + tilt(+0x51d8);   /   180 - tilt(+0x51d8) - aim
+
+battle/AlignMobileToTerrain.c:292-330        (the absolute angle itself)
+  +0x4d90 = aim(+0x4948) + tilt
+  if (facing == 0):  +0x4d90 = 180 - (aim + tilt)
+```
+
+**So the launch angle is `aim + slope`, or `180 − (aim + slope)` when the
+mobile faces the other way** — the rule our repo already recorded as
+**[BINARY]** (`gunbound-original-mechanics.md` §2.3). The mock-up's formula
+is that rule written for screen coordinates:
+`worldTheta = (facingRight ? aim : 180 - aim) - degrees(s)`, with
+`s = atan2(surfaceY(x+25) - surfaceY(x-25), 50)`. The two are the same
+rule: the original stores its tilt **negated** (`local_ad4 = -iVar3`), so
+adding it is subtracting the screen-space slope.
+
+**The shot spawner is handed that absolute angle** — not the raw aim:
+
+```
+battle/Mobile07_MainAction.c:100-110
+  SpawnPrimaryShot(..., origin x = +0x90c + muzzle(+0x53fc),
+                        origin y = +0xb30 - muzzle(+0x5620),
+                        angle   = +0x4d90,  power = +0x7864)
+```
+
+**The model is drawn tilted by the same angle**, and the aim indicator is
+drawn at the **world** angle:
+
+```
+battle/RenderMobile.c:171-194                       anchor = mobile + 18 * (cos, sin)(90 - tilt(+0x62f8))
+state_machine/State11_InBattle_Render.c:1655-1665   BuildSizedSpriteQuad(..., rotation = -tilt(+0x62f8))
+state_machine/State11_InBattle_Render.c:1937-1948   BuildRotatedBeamQuad(..., angle = +0x4fb4)   ← the world angle
+```
+
+**And the aim clamp is applied to the AIM ONLY** — `HandleFireInput.c:410-441`
+clamps the aim against the per-type min/max (characterdata, the same source
+as our `tables/mobiles.json`) with **no terrain term anywhere in the
+comparison**. So the legal aim is the barrel's angle against the mobile,
+and the world angle may legitimately leave the clamp band. That is exactly
+what makes *"flat ground cannot shoot as high as an incline facing uphill"*
+true.
+
+### The alignment routine
+
 `GunBound-Decomp/src/battle/AlignMobileToTerrain.c` (0x0045ba50):
 
-- **It runs once per physics tick** — from `SimulateMobileFrame` and from
-  the mobile's own tick, and again from `RestorePlayerStateSnapshot` after
-  a position restore. The alignment is recomputed as the ground changes,
-  not fixed at spawn. (Which is also why the rule survives a walk, a
-  crater and a fall without any special case.)
-- **It probes the ground at three offset columns around the mobile** —
-  three `FindGroundHeightAtColumn` rounds — and derives the **slope** from
-  them with `CalculateAngleFromDelta`. The angle is in **degrees**: it
-  wraps at 270/360, and the later cells are clamped to ±180 and ±90.
-- **It scales the angle by a per-mobile value** before writing it. The
-  port names the divisor *"the per-mobile step"*; the same offset is
-  `m_type13Field` in the C++ header, set to 2 by the type-13 constructor
-  and 0 for the other types — so the divisor's exact meaning is **not
-  resolved**. What **is** resolved is that the alignment is **per-mobile**,
-  which is the designer's *"strategy for … different angles and
-  characters"*.
-- **It writes the tilt into the mobile's tilt cells** (+0x1e78, +0x51d8,
-  +0x4fb4, +0x60d4, +0x4d90) and **mirrors it by the facing flag** at
-  +0x1c54: with the flag set the tilt is used as it stands; with it clear
-  the tilt is **negated and 180° is added**.
+- **It runs once per physics tick** — from `SimulateMobileFrame`, from the
+  mobile's own tick, and again from `RestorePlayerStateSnapshot` after a
+  position restore. The alignment is recomputed as the ground changes, not
+  fixed at spawn — which is why the rule survives a walk, a crater and a
+  fall with no special case.
+- **It probes the ground at THREE columns: the mobile's own column and
+  ± half the mobile's width** (`+0xd54` = the width, from the per-type
+  stat block). The span is therefore **per-mobile**.
+- **It derives the angle with `CalculateAngleFromDelta`** — an atan2 lookup
+  table — **in degrees**: the result is folded into (−90°, +90°] by
+  subtracting 360 when it exceeds 270. There is **no magnitude clamp**.
+- **It writes the tilt into the mobile's tilt cells** (+0x1e78, +0x62f8,
+  +0x51d8, +0x4fb4, +0x60d4, +0x4d90) and **mirrors it by the facing flag**
+  at +0x1c54: with the flag set the tilt is used as it stands; with it
+  clear the tilt is **negated and 180° is added**.
 
-That last branch **is** our repo's rule, read out of the original's own
-code:
+**ONE CORRECTION TO AN EARLIER CLAIM.** An earlier reading of this
+decompilation took the line `iVar3 = iVar3 / *(int *)(param_1 + 0xbff0)` as
+a **per-mobile scale** on the tilt. It is not: `+0xbff0` is `m_type13Field`
+(`src/cxx/Mobile.h:170`), set to **2** by the type-13 constructor and **0**
+for the other fifteen types — so the division would be a divide-by-zero
+for fifteen of the sixteen mobiles. **It is a decompilation artifact; the
+divisor is 1.** The original does **not** scale the tilt per mobile. (The
+original's *sampling* is per-mobile — the span is half the mobile's width
+— and that is where the per-mobile character difference lives.)
 
-> `gunbound-original-mechanics.md` §2.3 **[BINARY]**: *"Terrain incline is
-> folded into the native launch angle: `θ = aim + slope`, or
-> `180 − (aim + slope)` when the mobile faces the other way."*
+### What stays ours, and what stays unknown
 
-**So the tilt is not a design pick — it is the original's rule.** The
-mock-up's formula is that rule written for screen coordinates:
-`worldTheta = (facingRight ? aim : 180 - aim) - degrees(s)`.
+| Thing | Whose | Note |
+|---|---|---|
+| `worldTheta = (facingRight ? aim : 180 - aim) + tilt` | **the original's** | the three sites above |
+| the model and the aim indicator drawn at the same slope | **the original's** | `RenderMobile.c`, `State11_InBattle_Render.c` |
+| the aim clamp applied to the aim alone | **the original's** | `HandleFireInput.c:410-441` |
+| the 25-unit sample either side | **ours** | the original's span is **half the mobile's width** — per-mobile |
+| the ±0.8 rad cap | **ours** | the original **folds** into (−90°, +90°] and never clips a magnitude |
+| the true-angle band's axis (world, or the mobile's own) | **ours — the original does not settle it** | no impact-angle-vs-band comparison exists in the port |
+| how the three probe heights are combined into the angle | **unknown** | the port drops the probe results and the LUT's arguments |
+| whether the launch origin (muzzle) is rotated by the slope | **unknown** | only the drawn anchor is provably rotated |
 
-**What stays ours:** the 25-unit sample either side and the ±0.8 rad cap.
-The original's own sample distance is **not resolved** — the three probes
-are at offsets this port does not expose.
-
-**The consequence, as a rule.** The aim and the true-angle band stay in the
-**player's own frame** (they are the barrel's angle against the mobile),
-and the ground is added on top. So the same mobile, at the same aim,
-launches at a **higher world angle** when it faces uphill — and the range
-follows the world angle. Flat ground cannot reach as high; an incline
+**The consequence, as a rule.** The aim is the barrel's angle against the
+mobile, and the ground is added on top. So the same mobile, at the same
+aim, launches at a **higher world angle** when it faces uphill — and the
+range follows the world angle. Flat ground cannot reach as high; an incline
 facing uphill can. That is the strategy the designer describes, and it is
 the original's.
+
+**One difference from the original: where the maths runs.** The original
+computed this **client-side** and broadcast the resulting world velocity
+(`HandleFireInput.c:684-730`, `:830-833`); neither server emulator contains
+any ballistics at all. We run a **server-authoritative** simulation, so both
+ends must derive the identical tilt from the identical heightmap — same
+span, same convention, same fold — or the shot will diverge.
 
 ## 6. What is still unknown
 

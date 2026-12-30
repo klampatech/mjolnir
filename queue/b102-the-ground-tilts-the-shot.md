@@ -33,41 +33,85 @@ incline facing up hill. The original game did this as well, so we should
 too, it also added strategy for the terrain for different angles and
 characters."*
 
-**And the original did it.** Our own research already had it, traced from
-the original's code — `docs/thors-hammer-1to1/reference/gunbound-original-mechanics.md`
-§2.3 (**[BINARY]**, a fact):
+**And the original did it — and the rule is now read straight out of the
+original's own code**, at three independent sites:
 
-> Terrain incline is folded into the native launch angle: `θ = aim + slope`,
-> or `180 − (aim + slope)` when the mobile faces the other way.
+```
+state_machine/State11_InBattle_HandleFireInput.c:672-719   (all three shot types)
+  if (facing != 0)  iAngle = aim(+0x273c) + tilt(+0x1476);
+  else               iAngle = 180 - tilt(+0x1476) - aim;
+  vx = power * cos(iAngle);  vy = power * sin(iAngle)
 
-And now the function itself, from the decompilation:
-**`GunBound-Decomp/src/battle/AlignMobileToTerrain.c` (0x0045ba50)**.
+state_machine/State11_InBattle_HandleMouseInput.c:842-897   (the same, a second record)
+  iAngle = aim(+0x9cf0) + tilt(+0x51d8);   /   180 - tilt(+0x51d8) - aim
+
+battle/AlignMobileToTerrain.c:292-330        (the absolute angle itself)
+  +0x4d90 = aim(+0x4948) + tilt
+  if (facing == 0):  +0x4d90 = 180 - (aim + tilt)
+```
+
+**So the launch angle is `θ = aim + slope`, or `180 − (aim + slope)` when
+the mobile faces the other way** — the rule our own reference doc already
+recorded as **[BINARY]**
+(`docs/thors-hammer-1to1/reference/gunbound-original-mechanics.md` §2.3).
+**The shot spawner is handed that absolute angle**, not the raw aim:
+`Mobile07_MainAction.c:100-110` passes `angle = +0x4d90` to
+`SpawnPrimaryShot`.
+
+**The model is drawn tilted by the same slope**, and the aim indicator at
+the **world** angle: `RenderMobile.c:171-194` (the anchor is
+`mobile + 18·(cos, sin)(90 − tilt(+0x62f8))`),
+`State11_InBattle_Render.c:1655-1665` (`BuildSizedSpriteQuad(...,
+rotation = −tilt(+0x62f8))`) and `:1937-1948` (`BuildRotatedBeamQuad(...,
+angle = +0x4fb4)`).
+
+**And the aim clamp is applied to the AIM ALONE** —
+`State11_InBattle_HandleFireInput.c:410-441` compares the aim against the
+per-type min/max (characterdata, the source of our
+`tables/mobiles.json`) with **no terrain term in the comparison**. The legal
+aim is the barrel's angle against the mobile, and the world angle may
+legitimately leave the band. That is exactly what makes *"flat ground
+cannot shoot as high as an incline facing uphill"* true.
+
+**The alignment routine** —
+`GunBound-Decomp/src/battle/AlignMobileToTerrain.c` (0x0045ba50):
 
 - It runs **once per physics tick** (from `SimulateMobileFrame`, from the
   mobile's own tick, and again from `RestorePlayerStateSnapshot` after a
   position restore) — so the alignment is recomputed as the ground
   changes, and a walk, a crater and a fall need no special case.
-- It probes the ground at **three offset columns** around the mobile and
-  derives the slope with `CalculateAngleFromDelta`, in **degrees**.
+- It probes the ground at **three columns: the mobile's own column and
+  ± half the mobile's width** — the span is **per-mobile** — and derives
+  the angle with `CalculateAngleFromDelta` (an atan2 lookup table) **in
+  degrees**, folded into (−90°, +90°] by subtracting 360 when it exceeds
+  270. There is **no magnitude clamp**.
 - It **mirrors the tilt by the mobile's facing flag** (+0x1c54): flag set →
   the tilt as it stands; flag clear → the tilt **negated and 180° added**.
-  That branch *is* `θ = aim + slope` / `180 − (aim + slope)`.
 
 **So the tilt is the original's rule and this bead implements it.** The
-mock-up's formula is that rule written for screen coordinates. Only the
-**measurement** is ours: the 25-unit sample either side and the ±0.8 rad
-cap — the handoff says so itself: *"The 25-unit sample and 0.8 cap are
-design picks, not values from the original."* The original's own three
-probe offsets are not resolved in the port.
+mock-up's formula is that rule written for screen coordinates
+(`worldTheta = (facingRight ? aim : 180 - aim) - degrees(s)`; the original
+stores its tilt negated, so adding it is subtracting the screen-space
+slope). Only the **measurement** is ours: the 25-unit sample either side
+and the ±0.8 rad cap — the handoff says so itself: *"The 25-unit sample and
+0.8 cap are design picks, not values from the original."* The original's
+span is **half the mobile's width**, and it folds rather than clips.
 
-**One thing the original does that we do not yet:** it scales the angle by
-a **per-mobile** value before writing it (the port names the divisor "the
-per-mobile step"; the same offset is `m_type13Field` in the C++ header, 2
-for type 13 and 0 for the others, so the divisor's meaning is **not
-resolved**). That is the designer's *"strategy for … different angles and
-characters"*. **This bead implements the shared tilt, not the per-mobile
-scaling** — the divisor is unresolved, and an unresolved divisor is not a
-rule to invent. It is recorded as such.
+**CORRECTION (2026-12-30, second pass over the decompilation).** An earlier
+reading took the line `iVar3 = iVar3 / *(int *)(param_1 + 0xbff0)` as a
+**per-mobile scale** on the tilt. It is not: `+0xbff0` is `m_type13Field`
+(`src/cxx/Mobile.h:170`), set to **2** by the type-13 constructor and **0**
+for the other fifteen types — the division would be a divide-by-zero for
+fifteen of the sixteen mobiles. **It is a decompilation artifact; the
+divisor is 1, and the original does NOT scale the tilt per mobile.** The
+per-mobile difference the designer saw lives in the **sampling span** (half
+the mobile's width) and in each mobile's own aim clamp and true-angle band.
+
+**AND ONE THING THE ORIGINAL DOES NOT SETTLE.** The **true-angle band's**
+axis — compared in world space, or in the mobile's own frame — is **not
+recoverable**: no impact-angle-vs-band comparison exists anywhere in the
+port. So the band's axis is **our decision** (`ours` in `spec.md`), not a
+recovered rule. The aim clamp's frame IS the original's.
 
 ## What must be true
 
@@ -126,14 +170,17 @@ rule to invent. It is recorded as such.
    uphill slope and on a downhill slope, for both facings, and asserts
    uphill > flat > downhill.
 
-10. **The ground changes the world angle and the reach; it never changes
-    the LEGAL aim.** The aim clamp and the true-angle band are the
-    player's own frame — the angle of the barrel against the mobile, which
-    stands on the ground — so the same aim is legal on a slope exactly
-    as it is on flat ground, and a shot inside the true-angle band is
-    still inside it. A test asserts that the clamp rejects the same aim
-    on a slope as on flat ground, and that the true-angle test does not
-    change with the ground.
+10. **The ground changes the world angle and the reach; the ORIGINAL'S
+    clamp is the aim alone.** The aim clamp is the player's own frame —
+    the barrel's angle against the mobile, which stands on the ground —
+    so the same aim is legal on a slope exactly as it is on flat ground.
+    (The original's own clamp comparison carries no terrain term:
+    `State11_InBattle_HandleFireInput.c:410-441`.) A test asserts that the
+    clamp rejects the same aim on a slope as on flat ground. **The
+    true-angle band's axis is NOT settled by the original** — no
+    impact-angle-vs-band comparison exists in the port — so ours is a
+    decision: the band is compared in the mobile's own frame, and it is
+    labelled `ours` in `spec.md`, never claimed as the original's.
 
 11. **The gate is green.**
 
@@ -157,7 +204,15 @@ rule to invent. It is recorded as such.
 - **The rule itself is the original's** (`θ = aim + slope`, or
   `180 − (aim + slope)` when the mobile faces the other way) and is cited
   as such — `spec.md` §5, `Prov: asm`.
-- **The per-mobile scaling the original applies is NOT implemented here.**
-  The original divides the slope angle by a per-mobile value whose
-  meaning is unresolved; inventing a divisor would be inventing a rule.
-  It is recorded as an open question, not silently dropped.
+- **The per-mobile divisor is a DECOMPILATION ARTIFACT, and is treated as
+  1.** `+0xbff0` is `m_type13Field` — 2 for the type-13 constructor, 0 for
+  the other fifteen types — so the division would be a divide-by-zero for
+  fifteen of sixteen mobiles. The original does **not** scale the tilt per
+  mobile. The earlier claim that it did is corrected in the brief.
+- **The true-angle band's axis is ours, not the original's.** The original
+  does not settle it, so `spec.md` labels it `ours` and the lane must not
+  dress it up as a recovered rule.
+- **The 25-unit span is ours; the original's span is half the mobile's
+  width**, and the original folds the angle into (−90°, +90°] rather than
+  clipping a magnitude. Ours is a fixed span and a ±0.8 rad cap — both
+  labelled adaptations.
