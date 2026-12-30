@@ -21,8 +21,8 @@ ground anchor (105, 128) — so the treads' bottom lands on the placement's
 y, 12 px above the surface. Before B89 the feet sat within 8 px of the
 surface line. B87's row 3 is reopened: neither of its two branches holds.
 
-**PR:** —
-**Merge sha:** —
+**PR:** [#252](https://github.com/klampatech/mjolnir/pull/252)
+**Merge sha:** 0e3ad6f4ce98025761955434e19e223f6e032777
 **Verdict:** closed — criteria 1–5 PASS; gate green at the PR head; B87.3 re-closed on main by PR #244, B99 proves the live pixels and commits the zoomed crop.
 
 
