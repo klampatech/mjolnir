@@ -140,3 +140,24 @@ size) and examined with the Read tool by the agent.
   live battle frame is now the full 1280 × 720 frame (canvas at 0,0 with no
   page padding or card edge); the HUD panels sit on the design boxes and the
   sunset scene, terrain, mobiles, name plate and server shot are unchanged.
+
+## The gradient's colours — added by B95, 2026-12-30
+
+`docs/playtest/b95-colours-a.png` and `b95-colours-b.png` are the same title
+screen at two moments of the colour-drift loop, captured by
+`tests/browser/b95_probe.py` (headless Chromium at 1280 × 720, the rotation
+paused so the pixel change is colour, not angle; the shift layer sought to
+the loop start and to a quarter-cycle) and examined with the Read tool by
+the agent.
+
+- b95-colours-a.png: YES — the base set: the dusk→plum→clay gradient at the
+  design's 20/52/80 positions (cool violet upper-left, warm vermilion
+  lower-right), the dev-facing title screen intact over it.
+- b95-colours-b.png: YES — a quarter into the 32 s loop the stops have
+  drifted to the next set (plum/clay/dusk): the upper-left is noticeably
+  warmer rose/red and the lower-right shifts toward violet, while the
+  gradient's angle, positions and every title panel are unchanged. The
+  probe measured a mean background pixel change of 16.9 (max 34.0) between
+  the two moments, a seam diff of 0.07 mean / 0.67 max at one millisecond
+  before the wrap (the loop is seamless), and the same transition in
+  chromium, webkit and firefox.

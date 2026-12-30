@@ -812,7 +812,7 @@ export async function boot(options = {}) {
       // B94: the menu background (design §5.6) covers the WHOLE viewport,
       // not only the frame — hoist it to the viewport-level backdrop and let
       // the frame's own root stay transparent so the one scene shows through.
-      if (id !== "battle" && id !== "notice" && element) {
+      if (containerId === "room-mount" && id !== "battle" && id !== "notice" && element) {
         if (adoptMenuBackground(doc, element) && typeof stage?.fit === "function") stage.fit();
       }
       if (id === "battle" && element?.style) {

@@ -856,3 +856,21 @@ memory of how the last iteration got here.*
   suite (both before and after B94). A Map cache of the resolved namespace after a successful import drops
   the mount to ~5 ms and the HUD update to 15–25 ms; failed imports are not cached so the guarded fallback
   still works. Verify HUD update latency with a poll probe rather than trusting fixed sleeps.
+
+- **B95: the menu gradient's colours drift stop by stop via a CSS cross-fade of two stacked gradients.**
+  `art/src/ui/menuBackground.js` renders the base gradient (`[data-layer="gradient"]`, dusk/plum/clay at 160deg
+  20/52/80) plus a second layer (`[data-layer="gradient-shift"]`, class `mjolnir-menu-gradient-shift`) carrying the
+  next palette set (plum/clay/dusk) at the same positions; it sits at opacity 0 and animates
+  `mjolnir-gradient-spin var(--mjolnir-motion-gradient-rotation) linear infinite, mjolnir-gradient-colours
+  var(--mjolnir-motion-gradient-colours) ease-in-out infinite`. `@keyframes mjolnir-gradient-colours` is opacity
+  0 → 1 (50%) → 0, so the wrap is seamless and reduced motion (animation none, opacity 0) holds the base set.
+  The timing is a named constant: `MOTION_TIMINGS.gradientColours = 32` and `--mjolnir-motion-gradient-colours: 32s`
+  in `:root` (B54.9's expected timing map was updated in-commit; design doc §5.6/§6 updated). No JS loop — two
+  static gradients + CSS opacity works identically in chromium, webkit and firefox (do not assume `@property`
+  color interpolation is needed). `help.js` now renders the shared menu background (hammer) too; `boot.js`
+  hoists it only for full-screen `room-mount` mounts, not overlays in `hud-mount`, so help over battle stays opaque.
+  B94's battle backdrop freeze CSS must include `.mjolnir-menu-gradient-shift` (B46.4 frame budget).
+  `tests/browser/b95_probe.py` proves colour change *independently of rotation*: pause the spin and pin its
+  currentTime to 0 on both layers, then seek the colour animation via getAnimations() to 0 / 25% / 50% / duration-1
+  and diff background pixels in PIL (mean Δ ~16.9 at the mid-blend, seam Δ ~0); verify the animation is really
+  running first by checking currentTime advances. It runs in all three engines with `[engine]` arg.
