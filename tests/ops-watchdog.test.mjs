@@ -19,6 +19,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, "..");
 const HELPER = join(REPO, "ops", "watchdog", "scorecard-done.sh");
 const WATCHDOG = join(REPO, "ops", "watchdog", "mjolnir-watchdog.sh");
+const MODEL_ID = join(REPO, "ops", "watchdog", "macmini-model-id.sh");
 
 function isDone(content) {
   const r = spawnSync("bash", [HELPER], { input: content, encoding: "utf8" });
@@ -102,4 +103,107 @@ test("the watchdog uses scorecard-done.sh and both shell scripts parse", () => {
     const r = spawnSync("bash", ["-n", f], { encoding: "utf8" });
     assert.equal(r.status, 0, `${f} must parse: ${r.stderr}`);
   }
+});
+
+// ---------------------------------------------------------------------------
+// The macmini fallback's model id (2026-12-30).
+//
+// The lane fell back to the Mac mini's qwen4 on 2026-12-29 and 2026-12-30
+// and broke both times. The watchdog read the model id from the router's
+// /active, which reports WHATEVER chat model is resident - and during
+// Tone's handover that is Tone's retired `qwen/qwen4-35b-a3b` (131,072
+// tokens). So the lane was told to name that catalogue entry, LM Studio
+// JIT-loaded it as a second ~27 GB instance, and the keeper's one-model
+// guard evicted it every 150 s - killing the lane's in-flight Anthropic
+// stream each time ("Model unloaded by user or API request", 21 times in
+// one window).
+//
+// The rule these tests pin: NAME THE RESIDENT MODEL, and identify "ours" by
+// its WINDOW (the engine's loaded context length), never by a name.
+
+function modelId(registry, env = {}) {
+  const r = spawnSync("bash", [MODEL_ID], {
+    input: JSON.stringify(registry),
+    encoding: "utf8",
+    env: { ...process.env, ...env },
+  });
+  return { id: r.stdout.trim(), status: r.status };
+}
+
+function registry(entries) {
+  return {
+    models: [
+      { type: "llm", publisher: "x", loaded_instances: entries },
+      { type: "embedding", publisher: "y", loaded_instances: [{ id: "embed@q8_0", config: { context_length: 2048 } }] },
+    ],
+  };
+}
+
+const OURS = { id: "imprintlabs/swift-qwen4-35b-a3b", config: { context_length: 1048576 } };
+const TONES = { id: "qwen/qwen4-35b-a3b", config: { context_length: 131072 } };
+
+test("the resident chat model is named when it is ours", () => {
+  const r = modelId(registry([OURS]));
+  assert.equal(r.id, "imprintlabs/swift-qwen4-35b-a3b");
+  assert.equal(r.status, 0);
+});
+
+test("Tone's retired model is REFUSED - it is a foreign catalogue entry", () => {
+  // Naming it makes LM Studio JIT-load a second 27 GB model onto a 40 GiB
+  // budget, which the keeper then evicts out from under the lane's
+  // in-flight request. The lane must not be told to name it.
+  const r = modelId(registry([TONES]));
+  assert.equal(r.id, "");
+  assert.notEqual(r.status, 0);
+});
+
+test("a box with TWO resident chat models is refused (it is mid-recovery)", () => {
+  const r = modelId(registry([OURS, TONES]));
+  assert.equal(r.id, "");
+  assert.notEqual(r.status, 0);
+});
+
+test("no resident chat model at all is refused", () => {
+  const r = modelId(registry([]));
+  assert.equal(r.id, "");
+  assert.notEqual(r.status, 0);
+});
+
+test("ours is a WINDOW, not a name: a renamed build is still accepted", () => {
+  const renamed = { id: "someone-else/swift-qwen4-35b-a3b-v2", config: { context_length: 1048576 } };
+  const r = modelId(registry([renamed]));
+  assert.equal(r.id, "someone-else/swift-qwen4-35b-a3b-v2");
+});
+
+test("the watchdog reads the ENGINE's registry, never the router's /active", () => {
+  const src = readFileSync(WATCHDOG, "utf8");
+  const body = src.slice(src.indexOf("macmini_model_id() {"));
+  assert.match(body, /MACMINI_LMSTUDIO\/api\/v1\/models/);
+  assert.doesNotMatch(body, /MACMINI_ROUTER\/active/);
+  assert.match(src, /"\$WATCHDOG_DIR\/macmini-model-id\.sh"/);
+});
+
+test("the retired id is not hardcoded anywhere in the watchdog", () => {
+  const src = readFileSync(WATCHDOG, "utf8");
+  const settings = src.slice(src.indexOf("write_route_settings() {"));
+  assert.doesNotMatch(settings, /qwen\/qwen4-35b-a3b/);
+});
+
+test("the lane WAITS for the handover instead of parking on a false 'no model'", () => {
+  // Parking the lane while the keeper is 20 s away from handing over is a
+  // false "no model": on 2026-12-29 it parked the logic lane three times
+  // (12:33, 13:13, 13:48) while the box was seconds from being usable.
+  const src = readFileSync(WATCHDOG, "utf8");
+  assert.match(src, /macmini_reachable/);
+  assert.match(src, /MACMINI_WAIT_SEC/);
+  // ...but inside Tone's window the box is HIS, so that case parks.
+  assert.match(src, /! in_tone_window && macmini_reachable/);
+});
+
+test("the macmini route's settings take the id from the gated helper", () => {
+  // write_route_settings must not read a model id by any other route.
+  const src = readFileSync(WATCHDOG, "utf8");
+  const body = src.slice(src.indexOf("write_route_settings() {"));
+  assert.match(body, /id=\$\(macmini_model_id\)/);
+  assert.doesNotMatch(body, /\/active/);
 });
