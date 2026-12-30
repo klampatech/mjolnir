@@ -1,40 +1,45 @@
-// Generated from art/mobiles/zephyr.json. Do not edit by hand.
-// source: original
+// Generated from art/pack/roster-2026-12-29/svg/zephyr.svg + mobiles.json by
+// art/src/mobiles/build.mjs. Do not edit by hand.
+// source: pack
 
 export const mobile = Object.freeze({
-  header: "Original vector silhouette drawn for the art lane from the stat role only; not derived from any external image or asset.",
-  source: "original",
+  header: "Generated from art/pack/roster-2026-12-29 (svg/zephyr.svg + mobiles.json) by art/src/mobiles/build.mjs. Do not edit by hand.",
+  source: "pack",
   id: "zephyr",
   typeId: 7,
   name: "Zephyr",
-  statRole: "fast and light",
-  facing: "forward",
-  fill: "fill.near",
-  accentFillRole: "player",
-  viewBox: Object.freeze([0, 0, 64, 48]),
-  shapes: Object.freeze([
-    Object.freeze({
-      tag: "body",
-      role: "silhouette",
-      path: "M6 40 L22 20 L42 8 L52 14 L50 24 L36 26 L28 44 L18 44 Z",
-      fill: "fill.near",
-      fillRule: "nonzero",
-    }),
-    Object.freeze({
-      tag: "bore",
-      role: "silhouette",
-      path: "M50 14 L60 16 L60 22 L50 24 Z",
-      fill: "fill.near",
-      fillRule: "nonzero",
-    }),
-    Object.freeze({
-      tag: "ribbon",
-      role: "accent",
-      path: "M20 25 L12 20 L5 22 L3 18 L8 15 L5 12 L12 12 L17 16 L26 18 L23 23 Z",
-      fill: "accent.playerA",
-      fillRule: "nonzero",
-    }),
+  accentToken: "accent.mobile.zephyr",
+  viewBox: Object.freeze([0, 0, 210, 156]),
+  groundAnchor: Object.freeze([105, 128]),
+  rearFacing: false,
+  barrel: Object.freeze({
+    pivot: Object.freeze([144, 54]),
+    restAngle: 0,
+    width: 8,
+    muzzleDistance: 36,
+    shapes: Object.freeze([
+      { tag: "path", d: "M-6 -4H34A2 2 0 0 1 36 -2V2A2 2 0 0 1 34 4H-6A2 2 0 0 1 -8 2V-2A2 2 0 0 1 -6 -4Z", fill: "fill.near" },
+      { tag: "path", d: "M27 -6H36V6H27Z", fill: "fill.near" },
+      { tag: "path", d: "M30 -5H32.5V5H30Z", fill: "accent.mobile.zephyr" },
+    ]),
+  }),
+  mobility: Object.freeze([
+    { tag: "path", d: "M66 94V110", fill: "none", stroke: "fill.near", strokeWidth: 10 },
+    { part: "rotor-1", pivot: Object.freeze([66, 110]), nodes: Object.freeze([{ tag: "path", d: "M-18 0A18 18 0 1 0 18 0A18 18 0 1 0 -18 0Z", fill: "fill.near" }, { tag: "path", d: "M-9.9 0A9.9 9.9 0 1 0 9.9 0A9.9 9.9 0 1 0 -9.9 0Z", fill: "none", stroke: "accent.mobile.zephyr", strokeWidth: 1.8, dash: Object.freeze([14.4, 6.3]) }]) },
+    { part: "thigh-1", pivot: Object.freeze([110, 76]), nodes: Object.freeze([{ tag: "path", d: "M-7 -3L7 -3L14 24L5 25Z", fill: "fill.near" }, { part: "shin-1", pivot: Object.freeze([9, 24]), nodes: Object.freeze([{ tag: "path", d: "M-4 -2L5 0L-6 24L1 28H-14L-12 24Z", fill: "fill.near" }, { tag: "path", d: "M-4.5 0A4.5 4.5 0 1 0 4.5 0A4.5 4.5 0 1 0 -4.5 0Z", fill: "fill.near" }, { tag: "path", d: "M-2 0A2 2 0 1 0 2 0A2 2 0 1 0 -2 0Z", fill: "accent.mobile.zephyr" }]) }]) },
   ]),
+  body: Object.freeze({
+    shapes: Object.freeze([
+      { tag: "path", d: "M56 100L96 56L132 36L164 52L122 64L94 104Z", fill: "fill.near" },
+    ]),
+  }),
+  accents: Object.freeze({
+    shapes: Object.freeze([
+      { tag: "path", d: "M119.1 59.9L151.0 50.8L132.1 41.4L99.0 59.8L80.6 80.0L83.0 80.0L100.1 61.2L132.2 43.3L146.1 50.3L118.0 58.4L102.9 80.0L105.0 80.0Z", fill: "accent.mobile.zephyr", fillRule: "evenodd" },
+      { tag: "path", d: "M134 46L148 49.5L134 53Z", fill: "accent.mobile.zephyr", stroke: "accent.mobile.zephyr", strokeWidth: 4, strokeOpacity: 0.28 },
+      { tag: "path", d: "M134 46L148 49.5L134 53Z", fill: "accent.mobile.zephyr" },
+    ]),
+  }),
 });
 
 export default mobile;

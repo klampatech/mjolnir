@@ -1,40 +1,48 @@
-// Generated from art/mobiles/cairn.json. Do not edit by hand.
-// source: original
+// Generated from art/pack/roster-2026-12-29/svg/cairn.svg + mobiles.json by
+// art/src/mobiles/build.mjs. Do not edit by hand.
+// source: pack
 
 export const mobile = Object.freeze({
-  header: "Original vector silhouette drawn for the art lane from the stat role only; not derived from any external image or asset.",
-  source: "original",
+  header: "Generated from art/pack/roster-2026-12-29 (svg/cairn.svg + mobiles.json) by art/src/mobiles/build.mjs. Do not edit by hand.",
+  source: "pack",
   id: "cairn",
   typeId: 4,
   name: "Cairn",
-  statRole: "heavy",
-  facing: "forward",
-  fill: "fill.near",
-  accentFillRole: "player",
-  viewBox: Object.freeze([0, 0, 64, 48]),
-  shapes: Object.freeze([
-    Object.freeze({
-      tag: "body",
-      role: "silhouette",
-      path: "M4 40 L8 30 L18 28 L18 20 L24 18 L26 8 L38 8 L40 18 L46 20 L46 28 L56 30 L60 40 L58 44 L6 44 Z",
-      fill: "fill.near",
-      fillRule: "nonzero",
-    }),
-    Object.freeze({
-      tag: "bore",
-      role: "silhouette",
-      path: "M54 28 L64 31 L64 39 L54 42 Z",
-      fill: "fill.near",
-      fillRule: "nonzero",
-    }),
-    Object.freeze({
-      tag: "capstone",
-      role: "accent",
-      path: "M25 12 L27 4 L31 4 L32 1 L37 2 L39 7 L46 5 L48 10 L41 12 L36 11 L31 13 L28 10 Z",
-      fill: "accent.playerA",
-      fillRule: "nonzero",
-    }),
+  accentToken: "accent.mobile.cairn",
+  viewBox: Object.freeze([0, 0, 210, 156]),
+  groundAnchor: Object.freeze([105, 128]),
+  rearFacing: false,
+  barrel: Object.freeze({
+    pivot: Object.freeze([130, 94]),
+    restAngle: 0,
+    width: 13,
+    muzzleDistance: 44,
+    shapes: Object.freeze([
+      { tag: "path", d: "M-6 -6.5H42A2 2 0 0 1 44 -4.5V4.5A2 2 0 0 1 42 6.5H-6A2 2 0 0 1 -8 4.5V-4.5A2 2 0 0 1 -6 -6.5Z", fill: "fill.near" },
+      { tag: "path", d: "M35 -8.5H44V8.5H35Z", fill: "fill.near" },
+      { tag: "path", d: "M38 -7.5H40.5V7.5H38Z", fill: "accent.mobile.cairn" },
+    ]),
+  }),
+  mobility: Object.freeze([
+    { tag: "path", d: "M54 98H142L150 112H46Z", fill: "fill.near" },
+    { tag: "path", d: "M51 106H145A11 11 0 0 1 156 117V117A11 11 0 0 1 145 128H51A11 11 0 0 1 40 117V117A11 11 0 0 1 51 106Z", fill: "fill.near" },
+    { tag: "path", d: "M51 123H145", fill: "none", stroke: "accent.mobile.cairn", strokeWidth: 2, dash: Object.freeze([6, 4]) },
+    { part: "rotor-1", pivot: Object.freeze([60.879999999999995, 116]), nodes: Object.freeze([{ tag: "path", d: "M-4.5 0A4.5 4.5 0 1 0 4.5 0A4.5 4.5 0 1 0 -4.5 0Z", fill: "none", stroke: "accent.mobile.cairn", strokeWidth: 1.8, dash: Object.freeze([9, 5]) }]) },
+    { part: "rotor-2", pivot: Object.freeze([98, 116]), nodes: Object.freeze([{ tag: "path", d: "M-4.5 0A4.5 4.5 0 1 0 4.5 0A4.5 4.5 0 1 0 -4.5 0Z", fill: "none", stroke: "accent.mobile.cairn", strokeWidth: 1.8, dash: Object.freeze([9, 5]) }]) },
+    { part: "rotor-3", pivot: Object.freeze([135.12, 116]), nodes: Object.freeze([{ tag: "path", d: "M-4.5 0A4.5 4.5 0 1 0 4.5 0A4.5 4.5 0 1 0 -4.5 0Z", fill: "none", stroke: "accent.mobile.cairn", strokeWidth: 1.8, dash: Object.freeze([9, 5]) }]) },
   ]),
+  body: Object.freeze({
+    shapes: Object.freeze([
+      { tag: "path", d: "M44 108L60 80H82L86 60L94 36H112L118 60L122 80H142L156 108Z", fill: "fill.near" },
+    ]),
+  }),
+  accents: Object.freeze({
+    shapes: Object.freeze([
+      { tag: "path", d: "M113.4 61.0L108.3 40.8L97.4 40.8L90.6 61.2L86.0 84.0L87.8 84.0L92.3 61.7L98.7 42.5L106.9 42.5L111.7 61.4L116.2 84.0L118.0 84.0Z", fill: "accent.mobile.cairn", fillRule: "evenodd" },
+      { tag: "path", d: "M102 46L95 61H101L98 76L110 56H104L108 46Z", fill: "accent.mobile.cairn", stroke: "accent.mobile.cairn", strokeWidth: 4, strokeOpacity: 0.28 },
+      { tag: "path", d: "M102 46L95 61H101L98 76L110 56H104L108 46Z", fill: "accent.mobile.cairn" },
+    ]),
+  }),
 });
 
 export default mobile;

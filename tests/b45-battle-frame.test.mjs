@@ -429,11 +429,15 @@ test("B45.3 the HUD is an instrument: tank panel, wind dial, turn order and aim 
   assert.ok(portrait);
   assert.equal(portrait.attributes["data-type-id"], "5");
   assert.equal(portrait.attributes["data-mobile"], mobilesByTypeId[5].ourName);
-  const bodyPaths = findAllByAttr(portrait, "data-role", "tank-body");
-  const accentPaths = findAllByAttr(portrait, "data-role", "tank-accent");
-  assert.equal(bodyPaths.length, 2, "the silhouette's body/bore shapes");
-  assert.equal(accentPaths.length, 1, "the mobile's one signature splash");
-  for (const path of accentPaths) assert.equal(path.attributes.fill, resolve("accent.playerB"));
+  // B89: the portrait is the character rig at rest on LIGHT paper —
+  // the near-black hull and the character's own signature accent; the
+  // seat colour lives on the name plate and the team chip.
+  const rigSvg = findAllByAttr(portrait, "data-role", "tank-silhouette");
+  assert.equal(rigSvg.length, 1, "the portrait renders the character rig");
+  const rigFills = allNodes(rigSvg[0]).filter((n) => n.tagName === "PATH").map((n) => n.attributes.fill);
+  assert.ok(rigFills.includes(resolve("fill.near")), "the hull rides the near fill");
+  assert.ok(rigFills.includes(resolve("accent.mobile.sweep")), "the accent is the character's own");
+  assert.equal(portrait.style.backgroundColor, resolve("ui.battlePaper"), "the portrait tile is light");
   assert.ok(findByAttr(tank, "data-element", "hpBar"));
   assert.equal(findByAttr(tank, "data-kind", "hp").attributes["data-value"], "777");
   assert.ok(findByAttr(tank, "data-element", "delayReadout"));
@@ -696,7 +700,7 @@ test("B45.7 the browser probe runs against the real servers, plays a shot and ca
       for (const [i, m] of report.scene_before.mobiles.entries()) {
         assert.ok(m.dark >= 100, `mobile ${m.id}: near-black body pixels (${m.dark})`);
         assert.ok(m.aboveDark >= 10, `mobile ${m.id}: near-black body above the horizon (${m.aboveDark})`);
-        assert.ok(m.accent >= 10, `mobile ${m.id}: seat-colour signature splash pixels (${m.accent})`);
+        assert.ok(m.accent >= 10, `mobile ${m.id}: own-colour accent pixels (${m.accent})`);
         assert.ok(m.rim >= 3, `mobile ${m.id}: key-light rim pixels (${m.rim})`);
         const shotBox = report.screenshot_before.pixels.mobile_boxes[i];
         assert.ok(shotBox.dark >= 100, `screenshot mobile ${shotBox.id}: near-black body (${shotBox.dark})`);
@@ -751,8 +755,18 @@ test("B45.7 the browser probe runs against the real servers, plays a shot and ca
       assert.equal(hud.portraitMobile, "Sweep");
       assert.equal(hud.portraitTypeId, "5");
       assert.ok(hud.panes.tankSilhouette, "the portrait renders the mobile silhouette");
-      assert.ok(hud.portraitBodies >= 2, "the portrait has the mobile's silhouette shapes");
-      assert.ok(hud.portraitAccents.length >= 1, "the portrait carries the seat-colour splash");
+      // B89: the portrait is the character rig at rest on LIGHT paper —
+      // one svg carrying the character's own signature accent; the seat
+      // colour lives on the name plate and the team chip.
+      assert.equal(hud.portraitSvg, 1, "the portrait renders the character rig");
+      assert.ok(
+        hud.portraitFills.includes(resolve("accent.mobile.sweep")),
+        "the portrait carries the character's own accent",
+      );
+      const bgMatch = hud.portraitBg && hud.portraitBg.match(/^rgb\((\d+), (\d+), (\d+)\)$/);
+      assert.ok(bgMatch, `portrait background ${hud.portraitBg}`);
+      const bgLum = 0.2126 * Number(bgMatch[1]) + 0.7152 * Number(bgMatch[2]) + 0.0722 * Number(bgMatch[3]);
+      assert.ok(bgLum > 128, `the portrait tile is light (${bgLum.toFixed(0)})`);
       assert.equal(hud.delayCells, 10, "the delay cell counter has ten cells");
       assert.ok(report.last_state.players.find((p) => p.slot === report.last_state.activeSlot).delay > 0);
       assert.ok(Number(hud.windNeedleDeg) >= -80 && Number(hud.windNeedleDeg) <= 80);

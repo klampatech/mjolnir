@@ -23,9 +23,8 @@ import {
 import { createButton } from "../../art/src/ui/button.js";
 import { createMenuBackground } from "../../art/src/ui/menuBackground.js";
 import {
-  invertedDropShadowForMobile,
-  renderInvertedDropShadow,
-} from "../../art/src/ui/invertedShadow.js";
+  renderMobileRig,
+} from "../../art/src/mobiles/rig.js";
 import {
   FONT_FAMILIES,
   FONT_WEIGHTS,
@@ -384,8 +383,7 @@ export function createStoreScreen(options = {}) {
         `radial-gradient(circle at 50% 62%, ${resolve("design.sun")} 0px, ${resolve("design.sun")} 110px, transparent 111px), linear-gradient(${resolve("design.sky")}, ${resolve("design.ember")} 62%, ${resolve("ui.emberDeep")} 62%)`,
       );
       const previewMobile = BY_TYPE_ID[options.previewTypeId ?? 0] ?? MOBILES[0];
-      const recipe = invertedDropShadowForMobile(previewMobile, { facing: "forward" });
-      const svg = renderInvertedDropShadow(doc, recipe);
+      const svg = renderMobileRig(doc, previewMobile, { facing: "forward" });
       setAttrs(svg, {
         "data-role": "preview-mobile",
         "data-mobile-id": previewMobile.id,

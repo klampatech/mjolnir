@@ -23,6 +23,7 @@ export const REPO_ROOT = resolve(ART_ROOT, "..");
 export const DEFAULT_PALETTE = join(ART_ROOT, "palette.json");
 export const DEFAULT_SRC = join(ART_ROOT, "src", "vectors");
 export const DEFAULT_OUT = join(ART_ROOT, "src", "generated");
+export const DEFAULT_MOBILE_SRC = join(ART_ROOT, "mobiles");
 
 export const FILL_RULES = Object.freeze(["nonzero", "evenodd"]);
 const HEX_RE = /^#[0-9A-Fa-f]{6}$/;
@@ -288,6 +289,9 @@ export function validateSources(
     const UI_CATEGORIES = new Set(["design", "ui", "scene"]);
     for (const token of Object.keys(tokens).sort()) {
       if (UI_CATEGORIES.has(token.split(".")[0])) continue;
+      // B89: the accent.mobile.* tokens belong to the mobile sources,
+      // which validateMobileSources checks and references separately.
+      if (token.startsWith("accent.mobile.")) continue;
       if (!referenced.has(token)) {
         errors.push(`unreferenced palette token: ${token}`);
       }
@@ -295,6 +299,90 @@ export function validateSources(
   }
 
   return { errors, referenced, shapeCount };
+}
+
+/** Read the generated mobile sources (art/mobiles/*.json, token-only). */
+export function loadMobileSources(srcDir = DEFAULT_MOBILE_SRC) {
+  const errors = [];
+  const assets = [];
+  if (!existsSync(srcDir) || !statSync(srcDir).isDirectory()) {
+    return { assets, errors: [`mobile source directory not found: ${srcDir}`] };
+  }
+  const files = readdirSync(srcDir)
+    .filter((name) => name.endsWith(".json"))
+    .sort();
+  for (const file of files) {
+    const full = join(srcDir, file);
+    try {
+      const asset = JSON.parse(readFileSync(full, "utf8"));
+      assets.push({ file, asset });
+    } catch (err) {
+      errors.push(`${file}: cannot parse JSON: ${err.message}`);
+    }
+  }
+  return { assets, errors };
+}
+
+/** Validate the mobile sources: token-only (no hex literals), every
+ * colour a valid palette token, and every accent.mobile.* token
+ * referenced by its mobile. */
+export function validateMobileSources(loaded, palette) {
+  const errors = [];
+  const tokens = flattenPalette(palette);
+  const referenced = new Set();
+  for (const { file, asset } of loaded) {
+    if (!asset || typeof asset !== "object" || Array.isArray(asset)) {
+      errors.push(`${file}: mobile source must be a JSON object`);
+      continue;
+    }
+    if (typeof asset.id !== "string" || !ID_RE.test(asset.id)) {
+      errors.push(`${file}: id must be lowercase [a-z0-9-]`);
+    } else if (`${asset.id}.json` !== basename(file)) {
+      errors.push(`${file}: filename must be ${asset.id}.json`);
+    }
+    if (asset.source !== "pack") {
+      errors.push(`${file}: source must be "pack" (generated, never hand-edited)`);
+    }
+    const color = (value, label) => {
+      if (value === "none") return;
+      if (typeof value !== "string" || !Object.hasOwn(tokens, value)) {
+        errors.push(`${file} ${label}: colour "${value}" is not a palette token`);
+      } else {
+        referenced.add(value);
+      }
+    };
+    const walk = (nodes, label) => {
+      for (const node of nodes ?? []) {
+        if (node && node.part) {
+          if (!Array.isArray(node.pivot) || node.pivot.length !== 2) {
+            errors.push(`${file} ${node.part}: pivot must be [x, y]`);
+          }
+          walk(node.nodes, label);
+          continue;
+        }
+        if (!node || typeof node !== "object") {
+          errors.push(`${file}: shape must be an object`);
+          continue;
+        }
+        color(node.fill, `${label} fill`);
+        if (node.stroke !== undefined) color(node.stroke, `${label} stroke`);
+      }
+    };
+    walk(asset.mobility, "mobility");
+    walk(asset.barrel?.shapes, "barrel");
+    walk(asset.body?.shapes, "body");
+    walk(asset.accents?.shapes, "accents");
+    color(asset.accentToken, "accentToken");
+  }
+  // Every accent.mobile.* token in the palette must be referenced by a
+  // mobile source — an unused character token stays an error.
+  for (const token of Object.keys(tokens).sort()) {
+    if (!token.startsWith("accent.mobile.")) continue;
+    if (!referenced.has(token)) {
+      errors.push(`unreferenced palette token: ${token}`);
+    }
+  }
+  return { errors, referenced };
 }
 
 function jsString(value) {

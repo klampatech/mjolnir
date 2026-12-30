@@ -136,11 +136,17 @@ MEASURE_JS = """
       style: style(q('[data-action="create-account"]')),
       text: q('[data-action="create-account"]').textContent,
     } : null,
+    // B89: the flanking designs are the character rigs at rest — a hard
+    // drop shadow (first child, up-and-right), the near-black hull, the
+    // character's own accent.
     silhouettes: qa('[data-mobile-silhouette]').map((svg) => ({
       key: svg.getAttribute('data-mobile-silhouette'),
+      id: svg.getAttribute('data-mobile-id'),
+      shadowTransform: svg.children[0]?.getAttribute('transform') || null,
+      shadowFill: svg.children[0]?.querySelector('path')?.getAttribute('fill') || null,
+      hullFill: [...svg.children[1]?.querySelectorAll('path') || []].some((p) => p.getAttribute('fill') === '#140806') ? '#140806' : null,
+      accentFills: [...new Set([...svg.children[1]?.querySelectorAll('path') || []].map((p) => p.getAttribute('fill')).filter((f) => f && f !== '#140806' && f !== 'none'))],
       rect: rect(svg),
-      shadowFill: svg.querySelector('[data-role="shadow"]')?.getAttribute('fill') || null,
-      bodyFill: svg.querySelector('[data-role="body"]')?.getAttribute('fill') || null,
     })),
     titleBar: q('[data-panel="title-bar"]') ? { rect: rect(q('[data-panel="title-bar"]')), text: q('[data-panel="title-bar"]').innerText } : null,
     serverCards: qa('[data-full]').filter((n) => n.hasAttribute('data-server-id')).map((card) => ({

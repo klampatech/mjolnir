@@ -40,6 +40,7 @@ import {
 } from "../../shared/turn.js";
 import { weatherEffect } from "../../shared/weather.js";
 import { BY_TYPE_ID } from "../../art/src/mobiles/index.js";
+import { renderMobileRig } from "../../art/src/mobiles/rig.js";
 import { resolve } from "../../art/src/palette.js";
 import { createValueBar, VALUE_BAR_PRESETS } from "../../art/src/ui/valueBar.js";
 import { createItemSlot } from "../../art/src/ui/itemSlot.js";
@@ -603,7 +604,10 @@ export function createHud(state = {}, handlers = {}) {
         role: "img",
         "aria-label": row.ourName,
       });
-      setTokenStyle(portrait, "backgroundColor", "fill.mid");
+      // B89: the portrait tile is LIGHT and the art carries the
+      // character — the rig at rest in its own signature colour; the
+      // seat colour lives on the name plate and the team chip.
+      setTokenStyle(portrait, "backgroundColor", "ui.battlePaper");
       setStyle(portrait, "position", "absolute");
       setStyle(portrait, "left", "10px");
       setStyle(portrait, "top", "3px");
@@ -615,31 +619,15 @@ export function createHud(state = {}, handlers = {}) {
       setStyle(portrait, "overflow", "hidden");
       const tankArt = BY_TYPE_ID[row.typeId];
       if (tankArt) {
-        const svg = svgElement(target, "svg");
+        const svg = renderMobileRig(target, tankArt, { facing: "forward" });
         setAttrs(svg, {
-          viewBox: tankArt.viewBox.join(" "),
           preserveAspectRatio: "xMidYMid meet",
-          "aria-hidden": "true",
           "data-role": "tank-silhouette",
           "data-type-id": String(row.typeId),
         });
         setStyle(svg, "width", "100%");
         setStyle(svg, "height", "100%");
         setStyle(svg, "display", "block");
-        for (const shape of tankArt.shapes) {
-          const path = svgElement(target, "path");
-          const isAccent = shape.role === "accent";
-          setAttrs(path, {
-            d: shape.path,
-            fill: isAccent ? resolve(seatToken) : resolve(shape.fill),
-            "fill-rule": shape.fillRule ?? "nonzero",
-            "data-role": isAccent ? "tank-accent" : "tank-body",
-          });
-          if (isAccent) {
-            setAttrs(path, { stroke: resolve("fill.near"), "stroke-width": "1" });
-          }
-          svg.appendChild(path);
-        }
         portrait.appendChild(svg);
       }
       tankPanel.appendChild(portrait);
@@ -1179,7 +1167,9 @@ export function createHud(state = {}, handlers = {}) {
           "data-player-slot": String(slot),
           "data-type-id": Number.isInteger(typeId) ? String(typeId) : "",
         });
-        setTokenStyle(portrait, "backgroundColor", "fill.mid");
+        // B89: the roster tile is LIGHT and shows the rig at rest in the
+        // character's own colours.
+        setTokenStyle(portrait, "backgroundColor", "ui.battlePaper");
         setStyle(portrait, "display", "flex");
         setStyle(portrait, "alignItems", "center");
         setStyle(portrait, "justifyContent", "center");
@@ -1189,28 +1179,15 @@ export function createHud(state = {}, handlers = {}) {
         setStyle(portrait, "overflow", "hidden");
         const portraitArt = Number.isInteger(typeId) ? BY_TYPE_ID[typeId] : null;
         if (portraitArt) {
-          const svg = svgElement(target, "svg");
+          const svg = renderMobileRig(target, portraitArt, { facing: "forward" });
           setAttrs(svg, {
-            viewBox: portraitArt.viewBox.join(" "),
             preserveAspectRatio: "xMidYMid meet",
-            "aria-hidden": "true",
             "data-role": "roster-portrait-art",
             "data-type-id": String(typeId),
           });
           setStyle(svg, "width", "100%");
           setStyle(svg, "height", "100%");
           setStyle(svg, "display", "block");
-          for (const shape of portraitArt.shapes) {
-            if (shape.role === "accent") continue;
-            const path = svgElement(target, "path");
-            setAttrs(path, {
-              d: shape.path,
-              fill: resolve(shape.fill),
-              "fill-rule": shape.fillRule ?? "nonzero",
-              "data-role": "roster-portrait-body",
-            });
-            svg.appendChild(path);
-          }
           portrait.appendChild(svg);
         }
         entry.appendChild(portrait);

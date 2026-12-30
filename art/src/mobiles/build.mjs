@@ -1,42 +1,306 @@
 #!/usr/bin/env node
-// art/src/mobiles/build.mjs — deterministic builder for the mobile modules.
+// art/src/mobiles/build.mjs — THE generator: the silhouette pack is the
+// single source of truth for the mobile art (B89).
 //
 //   node art/src/mobiles/build.mjs
+//   node art/src/mobiles/build.mjs --src <svgDir> --mobiles <mobiles.json>
+//                                  --palette <palette.json> --out <moduleDir>
+//                                  --json <jsonDir>
 //
-// Reads the 16 original mobile designs in art/mobiles/*.json (the vector
-// source) and writes ES modules beside this script. No clock, no randomness,
-// no runtime build step: the renderer imports the generated modules directly.
+// Reads the pack (art/pack/roster-2026-12-29/svg/<name>.svg for the drawn
+// geometry, mobiles.json for the colours and the barrel / anchor numbers)
+// and writes TWO generated layers, both token-only and both never
+// hand-edited:
+//
+//   - art/mobiles/<name>.json      — the game's art source (palette tokens,
+//     never hex literals);
+//   - art/src/mobiles/<name>.js   — the ES module the renderer imports
+//     (plus index.js).
+//
+// The pack's own hexes stay in the pack: they are the design source. The
+// generator maps every hex to its palette token here — #140806 becomes
+// `fill.near` (B89: the pack's near-black) and each mobile's signature
+// colour becomes `accent.mobile.<id>`. The part hierarchy rides along:
+// the four layer groups (mobility → barrel → body → accents), the nested
+// thigh-N / shin-N / rotor-N parts with their pivots, the barrel's pivot /
+// rest angle / width / muzzle distance, the ground anchor (105, 128) and
+// the rear-facing flag.
+//
+// Deterministic: no clock, no randomness, sorted names, stable
+// serialisation — twice-run byte-identical. rect/circle are converted to
+// path data here so every shape downstream is a path.
 
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const SRC = resolve(HERE, "../../mobiles");
+const PACK = resolve(HERE, "../../pack/roster-2026-12-29");
 
-const sources = readdirSync(SRC)
-  .filter((name) => name.endsWith(".json"))
-  .sort()
-  .map((name) => JSON.parse(readFileSync(join(SRC, name), "utf8")));
-
-if (sources.length !== 16) {
-  console.error(`expected 16 mobile sources, found ${sources.length}`);
-  process.exit(1);
+function option(args, name, fallback) {
+  const i = args.indexOf(name);
+  if (i === -1) return fallback;
+  const value = args[i + 1];
+  if (value === undefined) throw new Error(`${name} needs a value`);
+  return value;
 }
 
-const byType = sources.slice().sort((a, b) => a.typeId - b.typeId);
+const args = process.argv.slice(2);
+const SRC = option(args, "--src", join(PACK, "svg"));
+const MOBILE_JSON = option(args, "--mobiles", join(PACK, "mobiles.json"));
+const PALETTE = option(args, "--palette", join(HERE, "../../palette.json"));
+const OUT = option(args, "--out", HERE);
+const JSON_OUT = option(args, "--json", resolve(HERE, "../../mobiles"));
+
+// ---------------------------------------------------------------- parsing
+
+const TAG_RE = /<(\/)?([a-zA-Z][\w:-]*)((?:"[^"]*"|[^>"])*?)(\/)?>/g;
+const ATTR_RE = /([\w:-]+)\s*=\s*"([^"]*)"/g;
+
+function parseAttrs(text) {
+  const attrs = {};
+  for (const m of text.matchAll(ATTR_RE)) attrs[m[1]] = m[2];
+  return attrs;
+}
+
+/** A minimal, deterministic parser for the pack's machine-generated SVG. */
+function parseSvg(text) {
+  const stack = [];
+  let root = null;
+  for (const m of text.matchAll(TAG_RE)) {
+    const [, closing, tag, attrText, selfClose] = m;
+    if (closing) {
+      const node = stack.pop();
+      if (!node) throw new Error("svg: unbalanced close tag");
+      if (!root) root = node;
+      continue;
+    }
+    const node = { tag, attrs: parseAttrs(attrText), children: [] };
+    if (stack.length === 0) {
+      if (tag !== "svg") throw new Error(`svg: expected an <svg> root, got <${tag}>`);
+      root = node;
+      if (selfClose) return root;
+      stack.push(node);
+      continue;
+    }
+    stack[stack.length - 1].children.push(node);
+    if (!selfClose) stack.push(node);
+  }
+  if (!root) throw new Error("svg: no tags found");
+  if (stack.length !== 0) throw new Error("svg: unclosed tag");
+  return root;
+}
+
+function findLayer(root, id) {
+  const walk = (node) => {
+    for (const child of node.children) {
+      if (child.tag === "g" && child.attrs.id === id) return child;
+      const found = walk(child);
+      if (found) return found;
+    }
+    return null;
+  };
+  return walk(root);
+}
+
+function translateOf(attrs) {
+  const m = /translate\(\s*(-?[\d.]+)[ ,]+(-?[\d.]+)\s*\)/.exec(attrs.transform ?? "");
+  if (!m) {
+    throw new Error(`svg: expected translate() on ${attrs.id ?? "group"} (${attrs.transform ?? "none"})`);
+  }
+  return [Number(m[1]), Number(m[2])];
+}
+
+function rotateOf(attrs) {
+  const m = /rotate\(\s*(-?[\d.]+)\s*\)/.exec(attrs.transform ?? "");
+  return m ? Number(m[1]) : 0;
+}
+
+// ------------------------------------------------------------- geometry
+
+/** rect → path (rounded corners when rx is present). */
+function rectPath(attrs) {
+  const x = Number(attrs.x ?? 0);
+  const y = Number(attrs.y ?? 0);
+  const w = Number(attrs.width);
+  const h = Number(attrs.height);
+  const rx = Number(attrs.rx ?? 0);
+  if (!(rx > 0)) return `M${x} ${y}H${x + w}V${y + h}H${x}Z`;
+  return [
+    `M${x + rx} ${y}`,
+    `H${x + w - rx}`,
+    `A${rx} ${rx} 0 0 1 ${x + w} ${y + rx}`,
+    `V${y + h - rx}`,
+    `A${rx} ${rx} 0 0 1 ${x + w - rx} ${y + h}`,
+    `H${x + rx}`,
+    `A${rx} ${rx} 0 0 1 ${x} ${y + h - rx}`,
+    `V${y + rx}`,
+    `A${rx} ${rx} 0 0 1 ${x + rx} ${y}`,
+    "Z",
+  ].join("");
+}
+
+/** circle → path (two half arcs). */
+function circlePath(attrs) {
+  const cx = Number(attrs.cx ?? 0);
+  const cy = Number(attrs.cy ?? 0);
+  const r = Number(attrs.r);
+  return `M${cx - r} ${cy}A${r} ${r} 0 1 0 ${cx + r} ${cy}A${r} ${r} 0 1 0 ${cx - r} ${cy}Z`;
+}
+
+// ------------------------------------------------------------- building
+
+const EXPECTED = [
+  "Bastion", "Sable", "Antipode", "Thicket", "Cairn", "Sweep", "Marshal",
+  "Zephyr", "Lance", "Vesper", "Hoarfrost", "Carapace", "Maw", "Wyrm",
+  "Vanguard", "Backdraft",
+];
+
+function buildMobile(entry, index) {
+  const name = entry.name;
+  const id = name.toLowerCase();
+  const typeId = index;
+  const accentToken = `accent.mobile.${id}`;
+  const signature = String(entry.color).toLowerCase();
+  const mapColor = (hex) => {
+    const key = String(hex).toLowerCase();
+    if (key === "#140806") return "fill.near";
+    if (key === signature) return accentToken;
+    throw new Error(
+      `${id}: unexpected colour ${hex} — only the pack's near-black and the signature colour are allowed`,
+    );
+  };
+  const shape = (node) => {
+    const attrs = node.attrs;
+    const out = { tag: "path" };
+    out.d =
+      node.tag === "path" ? attrs.d : node.tag === "rect" ? rectPath(attrs) : circlePath(attrs);
+    // A shape with no fill attribute (the stroke-only struts) draws no
+    // fill; "none" is the pack's explicit no-fill.
+    out.fill = attrs.fill === undefined || attrs.fill === "none" ? "none" : mapColor(attrs.fill);
+    if (attrs["fill-rule"]) out.fillRule = attrs["fill-rule"];
+    if (attrs.stroke) out.stroke = mapColor(attrs.stroke);
+    if (attrs["stroke-width"]) out.strokeWidth = Number(attrs["stroke-width"]);
+    if (attrs["stroke-opacity"]) out.strokeOpacity = Number(attrs["stroke-opacity"]);
+    if (attrs["stroke-dasharray"]) out.dash = attrs["stroke-dasharray"].split(/\s+/).map(Number);
+    return out;
+  };
+
+  const root = parseSvg(readFileSync(join(SRC, `${id}.svg`), "utf8"));
+  const mobility = findLayer(root, "mobility");
+  const barrelLayer = findLayer(root, "barrel");
+  const body = findLayer(root, "body");
+  const accents = findLayer(root, "accents");
+  for (const [layer, node] of [
+    ["mobility", mobility],
+    ["barrel", barrelLayer],
+    ["body", body],
+    ["accents", accents],
+  ]) {
+    if (!node) throw new Error(`${id}: the pack svg has no ${layer} layer`);
+  }
+  if (root.attrs.viewBox !== "0 0 210 156") {
+    throw new Error(`${id}: pack viewBox is ${root.attrs.viewBox}, expected 0 0 210 156`);
+  }
+
+  // The mobility layer: static shapes (the tread body, base and dash) and
+  // the nested parts (thigh-N > shin-N, rotor-N), each with its pivot.
+  // The pack nests every part inside a translate wrapper: <g
+  // transform="translate(x,y)"><g id="thigh-N">…</g></g>.
+  const mobilityNodes = [];
+  const walkWrapper = (wrapper) => {
+    const part = wrapper.children.find((c) => c.tag === "g" && c.attrs.id);
+    if (!part) throw new Error(`svg: wrapper without an id'd part (${wrapper.attrs.transform ?? "?"})`);
+    const pivot = translateOf(wrapper.attrs);
+    const nodes = [];
+    for (const child of part.children) {
+      if (child.tag === "g") nodes.push(walkWrapper(child));
+      else nodes.push(shape(child));
+    }
+    return { part: part.attrs.id, pivot, nodes };
+  };
+  for (const child of mobility.children) {
+    if (child.tag === "g") mobilityNodes.push(walkWrapper(child));
+    else mobilityNodes.push(shape(child));
+  }
+
+  const barrel = entry.barrel ?? {};
+  if (!Array.isArray(barrel.pivot) || barrel.pivot.length !== 2) {
+    throw new Error(`${id}: mobiles.json barrel.pivot missing`);
+  }
+  // The pack's own barrel transform must agree with mobiles.json.
+  const svgPivot = translateOf(barrelLayer.attrs);
+  const svgRest = rotateOf(barrelLayer.attrs);
+  if (svgPivot[0] !== barrel.pivot[0] || svgPivot[1] !== barrel.pivot[1]) {
+    throw new Error(`${id}: barrel pivot disagrees between svg and mobiles.json`);
+  }
+  if (svgRest !== Number(barrel.restAngle ?? 0)) {
+    throw new Error(`${id}: barrel rest angle disagrees between svg and mobiles.json`);
+  }
+  const groundAnchor = entry.groundAnchor ?? [105, 128];
+  if (groundAnchor[0] !== 105 || groundAnchor[1] !== 128) {
+    throw new Error(`${id}: ground anchor must be the pack's (105, 128)`);
+  }
+
+  return {
+    header: `Generated from art/pack/roster-2026-12-29 (svg/${id}.svg + mobiles.json) by art/src/mobiles/build.mjs. Do not edit by hand.`,
+    source: "pack",
+    id,
+    typeId,
+    name,
+    accentToken,
+    viewBox: [0, 0, 210, 156],
+    groundAnchor: [105, 128],
+    rearFacing: Boolean(entry.rearFacing),
+    barrel: {
+      pivot: [barrel.pivot[0], barrel.pivot[1]],
+      restAngle: Number(barrel.restAngle ?? 0),
+      width: Number(barrel.width),
+      muzzleDistance: Number(barrel.muzzleDistance),
+      shapes: barrelLayer.children.map(shape),
+    },
+    mobility: mobilityNodes,
+    body: { shapes: body.children.map(shape) },
+    accents: { shapes: accents.children.map(shape) },
+  };
+}
+
+// ----------------------------------------------------------- serialising
 
 function jsString(value) {
   return JSON.stringify(value);
 }
 
-function camelCase(id) {
-  return id.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase());
+function renderInline(node) {
+  const parts = [
+    `tag: ${jsString(node.tag)}`,
+    `d: ${jsString(node.d)}`,
+    `fill: ${jsString(node.fill)}`,
+  ];
+  if (node.fillRule) parts.push(`fillRule: ${jsString(node.fillRule)}`);
+  if (node.stroke) parts.push(`stroke: ${jsString(node.stroke)}`);
+  if (node.strokeWidth !== undefined) parts.push(`strokeWidth: ${node.strokeWidth}`);
+  if (node.strokeOpacity !== undefined) parts.push(`strokeOpacity: ${node.strokeOpacity}`);
+  if (node.dash) parts.push(`dash: Object.freeze([${node.dash.join(", ")}])`);
+  return `{ ${parts.join(", ")} }`;
 }
 
-function renderMobile(mobile) {
+function renderNodeFull(node) {
+  if (node.part) {
+    const nodes = node.nodes.map((n) => renderNodeFull(n)).join(", ");
+    return `{ part: ${jsString(node.part)}, pivot: Object.freeze([${node.pivot.join(", ")}]), nodes: Object.freeze([${nodes}]) }`;
+  }
+  return renderInline(node);
+}
+
+function renderJson(mobile) {
+  return `${JSON.stringify(mobile, null, 1)}\n`;
+}
+
+function renderModule(mobile) {
   const lines = [
-    `// Generated from art/mobiles/${mobile.id}.json. Do not edit by hand.`,
+    `// Generated from art/pack/roster-2026-12-29/svg/${mobile.id}.svg + mobiles.json by`,
+    `// art/src/mobiles/build.mjs. Do not edit by hand.`,
     `// source: ${mobile.source}`,
     "",
     "export const mobile = Object.freeze({",
@@ -45,48 +309,57 @@ function renderMobile(mobile) {
     `  id: ${jsString(mobile.id)},`,
     `  typeId: ${mobile.typeId},`,
     `  name: ${jsString(mobile.name)},`,
-    `  statRole: ${jsString(mobile.statRole)},`,
-    `  facing: ${jsString(mobile.facing)},`,
-    `  fill: ${jsString(mobile.fill)},`,
-    `  accentFillRole: ${jsString(mobile.accentFillRole)},`,
+    `  accentToken: ${jsString(mobile.accentToken)},`,
     `  viewBox: Object.freeze([${mobile.viewBox.join(", ")}]),`,
-    "  shapes: Object.freeze([",
+    `  groundAnchor: Object.freeze([${mobile.groundAnchor.join(", ")}]),`,
+    `  rearFacing: ${mobile.rearFacing},`,
+    "  barrel: Object.freeze({",
+    `    pivot: Object.freeze([${mobile.barrel.pivot.join(", ")}]),`,
+    `    restAngle: ${mobile.barrel.restAngle},`,
+    `    width: ${mobile.barrel.width},`,
+    `    muzzleDistance: ${mobile.barrel.muzzleDistance},`,
+    "    shapes: Object.freeze([",
+    ...mobile.barrel.shapes.map((s) => `      ${renderNodeFull(s)},`),
+    "    ]),",
+    "  }),",
+    "  mobility: Object.freeze([",
+    ...mobile.mobility.map((n) => `    ${renderNodeFull(n)},`),
+    "  ]),",
+    "  body: Object.freeze({",
+    "    shapes: Object.freeze([",
+    ...mobile.body.shapes.map((s) => `      ${renderNodeFull(s)},`),
+    "    ]),",
+    "  }),",
+    "  accents: Object.freeze({",
+    "    shapes: Object.freeze([",
+    ...mobile.accents.shapes.map((s) => `      ${renderNodeFull(s)},`),
+    "    ]),",
+    "  }),",
+    "});",
+    "",
+    "export default mobile;",
+    "",
   ];
-  for (const shape of mobile.shapes) {
-    lines.push(
-      "    Object.freeze({",
-      `      tag: ${jsString(shape.tag)},`,
-      `      role: ${jsString(shape.role)},`,
-      `      path: ${jsString(shape.path)},`,
-      `      fill: ${jsString(shape.fill)},`,
-      `      fillRule: ${jsString(shape.fillRule)},`,
-      "    }),",
-    );
-  }
-  lines.push("  ]),", "});", "", "export default mobile;", "");
   return lines.join("\n");
 }
 
 function renderIndex(mobiles) {
-  const lines = [
-    "// Generated by art/src/mobiles/build.mjs. Do not edit by hand.",
-    "",
-  ];
+  const lines = ["// Generated by art/src/mobiles/build.mjs. Do not edit by hand.", ""];
   for (const mobile of mobiles) {
-    lines.push(`import ${camelCase(mobile.id)} from "./${mobile.id}.js";`);
+    lines.push(`import ${mobile.id} from "./${mobile.id}.js";`);
   }
   lines.push(
     "",
     "export const MOBILES = Object.freeze([",
-    ...mobiles.map((m) => `  ${camelCase(m.id)},`),
+    ...mobiles.map((m) => `  ${m.id},`),
     "]);",
     "",
     "export const BY_TYPE_ID = Object.freeze({",
-    ...mobiles.map((m) => `  ${m.typeId}: ${camelCase(m.id)},`),
+    ...mobiles.map((m) => `  ${m.typeId}: ${m.id},`),
     "});",
     "",
     "export const BY_NAME = Object.freeze({",
-    ...mobiles.map((m) => `  ${jsString(m.name)}: ${camelCase(m.id)},`),
+    ...mobiles.map((m) => `  ${jsString(m.name)}: ${m.id},`),
     "});",
     "",
     "export default MOBILES;",
@@ -95,8 +368,36 @@ function renderIndex(mobiles) {
   return lines.join("\n");
 }
 
-for (const mobile of byType) {
-  writeFileSync(join(HERE, `${mobile.id}.js`), renderMobile(mobile), "utf8");
+// ------------------------------------------------------------------ main
+
+const entries = JSON.parse(readFileSync(MOBILE_JSON, "utf8"));
+if (!Array.isArray(entries) || entries.length !== 16) {
+  console.error(`expected 16 mobiles in mobiles.json, found ${entries?.length}`);
+  process.exit(1);
 }
-writeFileSync(join(HERE, "index.js"), renderIndex(byType), "utf8");
-console.log(`ok: built ${byType.length} mobile modules in ${HERE}`);
+if (entries.map((e) => e.name).join(",") !== EXPECTED.join(",")) {
+  console.error("mobiles.json roster order changed — the typeId map is positional");
+  process.exit(1);
+}
+const palette = JSON.parse(readFileSync(PALETTE, "utf8"));
+if (palette.fill?.near?.hex !== "#140806") {
+  console.error("palette fill.near must be the pack's #140806 before generating");
+  process.exit(1);
+}
+for (const entry of entries) {
+  const token = `accent.mobile.${entry.name.toLowerCase()}`;
+  if (palette.accent?.[`mobile.${entry.name.toLowerCase()}`]?.hex !== String(entry.color).toLowerCase()) {
+    console.error(`palette ${token} must carry the pack's ${entry.color}`);
+    process.exit(1);
+  }
+}
+
+mkdirSync(OUT, { recursive: true });
+mkdirSync(JSON_OUT, { recursive: true });
+const mobiles = entries.map((entry, index) => buildMobile(entry, index));
+for (const mobile of mobiles) {
+  writeFileSync(join(JSON_OUT, `${mobile.id}.json`), renderJson(mobile), "utf8");
+  writeFileSync(join(OUT, `${mobile.id}.js`), renderModule(mobile), "utf8");
+}
+writeFileSync(join(OUT, "index.js"), renderIndex(mobiles), "utf8");
+console.log(`ok: generated ${mobiles.length} mobile sources + modules from the pack`);

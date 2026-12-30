@@ -301,13 +301,11 @@ test("B74.3 each player is a row: portrait, name, team plate, HP bar, delay cell
     assert.ok(portrait, `slot ${slot}: portrait`);
     const art = findByAttr(row, "data-role", "roster-portrait-art");
     assert.ok(art, `slot ${slot}: portrait art`);
-    const bodies = findAllByAttr(row, "data-role", "roster-portrait-body");
-    const expected = BY_TYPE_ID[row.attributes["data-player-type-id"]]
-      ? BY_TYPE_ID[row.attributes["data-player-type-id"]].shapes.filter(
-          (s) => s.role !== "accent",
-        ).length
-      : 0;
-    assert.equal(bodies.length, expected, `slot ${slot}: body shapes only`);
+    // B89: the portrait is the character rig at rest in its own signature
+    // colour — the old body-shapes-only rule (accents stay out of the
+    // roster) is gone; the rig's own paths render.
+    const rigPaths = allNodes(art).filter((n) => n.tagName === "PATH");
+    assert.ok(rigPaths.length >= 1, `slot ${slot}: the rig renders`);
     // The name plate carries the name and the team plate.
     const namePlate = findByAttr(row, "data-role", "name-plate");
     assert.ok(namePlate, `slot ${slot}: name plate`);

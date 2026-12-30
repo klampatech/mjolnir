@@ -81,14 +81,15 @@ async () => {
     return { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
   };
   const isDark = (c) => dist(c, near) <= 14;
-  const rimToken = lighting.isWeatherActive(rendered.weather)
-    ? lighting.keyColorFor(rendered.weather)
-    : palette.resolve('design.rim');
-  const rimColour = blend(haze, hexRgb(rimToken), 0.08);
-  const isRim = (c) => dist(c, rimColour) <= 36;
+  // B89: no rim light — the mobile carries a hard drop shadow in the
+  // level's shadow colour (theme data), washed by the same haze band.
+  const shadowToken = rendered.theme.shadow;
+  const shadowColour = blend(haze, hexRgb(shadowToken), 0.08);
+  const isShadow = (c) => dist(c, shadowColour) <= 36;
   const stage = (await import('/art/src/stage-art.js')).stageFor(rendered.stage);
   const sunX = stage.sunX;
-  const anchorY = 48 - 20 / scale;
+  // B89: the pack's ground anchor sits on the mobile's position.
+  const anchorY = 128;
 
   const metrics = mobiles.map((m) => {
     const art = mobilesMod.BY_TYPE_ID[m.typeId];
@@ -98,21 +99,20 @@ async () => {
       m.x + (mirror ? vw - x : x) * scale,
       m.y + (y - anchorY) * scale,
     ];
-    const bodyPath = art.shapes.find((s) => s.tag === 'body');
-    const borePath = art.shapes.find((s) => s.tag === 'bore');
-    const bodyPts = parsePoints(bodyPath.path).map(toWorld);
-    const borePts = parsePoints(borePath.path).map(toWorld);
+    // B89: the hull and the barrel are separate shape groups; the barrel
+    // renders dark pixels beyond the hull edge.
+    const bodyPts = parsePoints(art.body.shapes[0].d).map(toWorld);
     const bodyBox = bbox(bodyPts);
-    const boreBox = bbox(borePts);
-    const protrusion = mirror
-      ? bodyBox.minX - boreBox.minX
-      : boreBox.maxX - bodyBox.maxX;
-    const barrelThickness = boreBox.maxY - boreBox.minY;
-    // Protrusion region beyond the hull edge on the barrel side.
-    const protrLeft = mirror ? boreBox.minX : bodyBox.maxX;
-    const protrRight = mirror ? bodyBox.minX : boreBox.maxX;
-    const protrTop = Math.max(boreBox.minY, bodyBox.minY);
-    const protrBottom = Math.min(boreBox.maxY, bodyBox.maxY);
+    // Barrel shapes are pivot-relative; seat them on the pivot so the
+    // world bbox reflects where the barrel actually draws.
+    const barrelPts = art.barrel.shapes
+      .flatMap((s) => parsePoints(s.d))
+      .map(([x, y]) => toWorld([x + art.barrel.pivot[0], y + art.barrel.pivot[1]]));
+    const barrelBox = bbox(barrelPts);
+    const protrLeft = mirror ? barrelBox.minX : bodyBox.maxX;
+    const protrRight = mirror ? bodyBox.minX : barrelBox.maxX;
+    const protrTop = Math.max(barrelBox.minY, bodyBox.minY);
+    const protrBottom = Math.min(barrelBox.maxY, bodyBox.maxY);
     let protrDark = 0;
     let protrArea = 0;
     for (let y = Math.ceil(protrTop); y <= Math.floor(protrBottom); y += 1) {
@@ -144,9 +144,9 @@ async () => {
         }
       }
     }
-    let rim = 0;
-    let rimX = 0;
-    let rimLumaSum = 0;
+    let shadow = 0;
+    let shadowX = 0;
+    let shadowLumaSum = 0;
     if (dark) {
       const gx0 = Math.max(x0, darkBox[0] - 8);
       const gx1 = Math.min(x1, darkBox[2] + 8);
@@ -156,10 +156,10 @@ async () => {
         for (let x = gx0; x <= gx1; x += 1) {
           if (y >= localGroundY(x) - 2) continue;
           const c = px(x, y);
-          if (isRim(c)) {
-            rim += 1;
-            rimX += x;
-            rimLumaSum += luma(c);
+          if (isShadow(c)) {
+            shadow += 1;
+            shadowX += x;
+            shadowLumaSum += luma(c);
           }
         }
       }
@@ -181,20 +181,15 @@ async () => {
       darkBottom: dark ? darkBox[3] : null,
       darkCentroidX: dark ? darkX / dark : 0,
       bodyBox,
-      boreBox,
-      protrusion,
-      barrelThickness,
+      barrelShapes: art.barrel.shapes.length,
       protrArea,
       protrDark,
-      rim,
-      rimCentroidX: rim ? rimX / rim : 0,
-      rimSide: rim ? rimX / rim - (dark ? darkX / dark : 0) : null,
-      sunSide: sunX - (m.x + 80),
-      rimColour: rimColour.map((c) => Math.round(c)),
-      rimLuma: rim ? rimLumaSum / rim : null,
+      shadow,
+      shadowCentroidX: shadow ? shadowX / shadow : 0,
+      shadowColour: shadowColour.map((c) => Math.round(c)),
       bodyLuma: luma(near),
       backgroundLuma: luma(bg),
-      rimContrast: luma(rimColour) - luma(near),
+      shadowContrast: luma(shadowColour) - luma(near),
     };
   });
 

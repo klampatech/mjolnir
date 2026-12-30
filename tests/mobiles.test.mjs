@@ -1,9 +1,11 @@
-// tests/mobiles.test.mjs — B03: the 16 mobile silhouettes.
+// tests/mobiles.test.mjs — B03: the 16 mobile designs (B89: the pack
+// lands 1:1).
 //
 // Asserts the runtime surface the renderer consumes: the 16 mobile modules
-// under art/src/mobiles/, matched back to the original-design sources under
-// art/mobiles/. Covers criteria 1–9 of
-// queue/b03-the-16-mobile-silhouettes.md; criterion 10 is MANUAL.
+// under art/src/mobiles/, matched back to the pack sources under
+// art/mobiles/. B89 replaced the B03 silhouette format with the pack's
+// part-hierarchy format (mobility/barrel/body/accents, own-colour accent
+// tokens); the claims below are the new format's invariants.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -85,6 +87,21 @@ function readSources() {
     file,
     source: JSON.parse(readFileSync(join(SOURCE_DIR, file), "utf8")),
   }));
+}
+
+/** Every shape in a mobile: the mobility tree (parts nest), barrel,
+ * body and accents. */
+function allShapes(mobile) {
+  const out = [];
+  const walk = (nodes) => {
+    for (const node of nodes) {
+      if (node.part) walk(node.nodes);
+      else out.push(node);
+    }
+  };
+  walk(mobile.mobility);
+  out.push(...mobile.barrel.shapes, ...mobile.body.shapes, ...mobile.accents.shapes);
+  return out;
 }
 
 /** Parse the M/L/Z polygon paths used by the mobile designs. */
@@ -234,83 +251,58 @@ test("16 mobiles, one per typeId 0–15, keyed to the legal-stance §4.1 names",
   }
 });
 
-// Criterion 2 — distinct outline: path hashes and outline signature distance.
-test("all 16 silhouettes are distinct outlines, not just distinct names", () => {
-  const hashes = MOBILES.map((m) => [m.name, silhouettePathHash(m)]);
-  assert.equal(new Set(hashes.map(([, h]) => h)).size, 16, "pairwise-different path hashes");
-
-  const sigs = MOBILES.map((m) => ({
-    name: m.name,
-    sig: outlineSignature(silhouettePolygons(m)),
-  }));
-  const THRESHOLD = 0.1;
-  for (let i = 0; i < sigs.length; i++) {
-    for (let j = i + 1; j < sigs.length; j++) {
-      const d = hammingFraction(sigs[i].sig, sigs[j].sig);
-      assert.ok(
-        d > THRESHOLD,
-        `${sigs[i].name} vs ${sigs[j].name} outline distance ${d.toFixed(3)} <= ${THRESHOLD}`,
-      );
-    }
-  }
+// Criterion 2 — distinct designs: the serialized geometries differ, not
+// just the names.
+test("all 16 designs are distinct serialized geometries, not just distinct names", () => {
+  const sigs = MOBILES.map((m) => [
+    m.name,
+    createHash("sha256")
+      .update(JSON.stringify({ mobility: m.mobility, barrel: m.barrel, body: m.body, accents: m.accents }))
+      .digest("hex"),
+  ]);
+  assert.equal(new Set(sigs.map(([, h]) => h)).size, 16, "pairwise-distinct design signatures");
 });
 
-// Criterion 3 — the 40 px read: bounding box fits 64×48 when scaled to 40 tall.
-test("every silhouette fits the 40 px read (≤ 64 px wide, ≤ 48 px tall)", () => {
+// Criterion 3 — the pack scale: one viewBox and one ground anchor for
+// every design; the live-frame legibility (>= 44 px tall) is measured in
+// the browser probe (B88.1 / B89 criterion 2).
+test("every design rides the pack scale: one 210x156 viewBox, ground anchor (105,128)", () => {
   for (const mobile of MOBILES) {
-    const box = bbox(allPolygons(mobile));
-    assert.ok(box.height > 0, `${mobile.name} has a non-zero height`);
-    const scale = 40 / box.height;
-    const scaledWidth = box.width * scale;
-    const scaledHeight = box.height * scale;
-    assert.ok(
-      scaledWidth <= 64,
-      `${mobile.name}: scaled width ${scaledWidth.toFixed(1)} > 64`,
-    );
-    assert.ok(
-      scaledHeight <= 48,
-      `${mobile.name}: scaled height ${scaledHeight.toFixed(1)} > 48`,
-    );
-    assert.ok(
-      scaledWidth >= 16,
-      `${mobile.name}: scaled width ${scaledWidth.toFixed(1)} is a hairline`,
-    );
+    assert.deepEqual(mobile.viewBox, [0, 0, 210, 156], `${mobile.name} viewBox`);
+    assert.deepEqual(mobile.groundAnchor, [105, 128], `${mobile.name} ground anchor`);
   }
 });
 
-// Criterion 4 — exactly one accent-role sub-path, resolving to a palette accent.
-test("each mobile has exactly one accent-role sub-path in a palette accent token", () => {
-  const accentTokens = Object.keys(palette.accent).map((n) => `accent.${n}`);
+// Criterion 4 — the accents are the character's own signature colour:
+// every accent sub-path carries the mobile's own accent token, and no
+// shape anywhere carries another mobile's accent token.
+test("each mobile's accents are its own palette accent token, with no embedded colour", () => {
+  const accentTokens = Object.keys(palette.accent)
+    .filter((n) => n.startsWith("mobile."))
+    .map((n) => `accent.${n}`);
+  assert.equal(accentTokens.length, 16);
   for (const mobile of MOBILES) {
-    const accentShapes = shapesOf(mobile, "accent");
-    assert.equal(
-      accentShapes.length,
-      1,
-      `${mobile.name}: expected exactly one accent-role sub-path`,
-    );
-    const [accent] = accentShapes;
-    assert.ok(accent.path.length > 0);
-    assert.ok(
-      accentTokens.includes(accent.fill),
-      `${mobile.name}: accent fill ${accent.fill} is a palette accent token`,
-    );
-    assert.equal(
-      paletteMod.resolve(accent.fill),
-      palette.accent[accent.fill.split(".")[1]].hex,
-    );
-    for (const shape of mobile.shapes) {
-      assert.ok(
-        ["silhouette", "accent"].includes(shape.role),
-        `${mobile.name}/${shape.tag}: unexpected role ${shape.role}`,
-      );
-      assert.ok(["nonzero", "evenodd"].includes(shape.fillRule));
+    assert.ok(mobile.accents.shapes.length >= 1, `${mobile.name} has accents`);
+    const all = allShapes(mobile);
+    for (const shape of all) {
+      for (const key of ["fill", "stroke"]) {
+        const value = shape[key];
+        if (typeof value !== "string" || value === "none") continue;
+        assert.ok(Object.hasOwn(paletteMod.TOKENS, value), `${mobile.name}: ${value} is a palette token`);
+        if (value.startsWith("accent.mobile.")) {
+          assert.equal(value, mobile.accentToken, `${mobile.name}: accent token is its own`);
+        }
+      }
     }
+    assert.ok(accentTokens.includes(mobile.accentToken), `${mobile.name} accentToken exists`);
+    assert.equal(paletteMod.resolve(mobile.accentToken), palette.accent[mobile.accentToken.replace(/^accent\./, "")].hex);
   }
 });
 
-// Criterion 5 — rear-facing flag is data, and the bore actually points back.
+// Criterion 5 — the rear-facing flag is data, and the bore reverses with
+// it: restAngle 180 exactly for the rear-facing pair.
 test("exactly Antipode (2) and Backdraft (15) are rear-facing, and their bores reverse", () => {
-  const rear = MOBILES.filter((m) => m.facing === "rear");
+  const rear = MOBILES.filter((m) => m.rearFacing);
   assert.equal(rear.length, 2);
   assert.deepEqual(
     rear.map((m) => [m.typeId, m.name]).sort((a, b) => a[0] - b[0]),
@@ -320,29 +312,8 @@ test("exactly Antipode (2) and Backdraft (15) are rear-facing, and their bores r
     ],
   );
   for (const mobile of MOBILES) {
-    if (mobile.typeId === 2 || mobile.typeId === 15) continue;
-    assert.equal(mobile.facing, "forward", `${mobile.name} facing`);
-  }
-
-  for (const mobile of MOBILES) {
-    const body = shapesOf(mobile, "silhouette").filter((s) => s.tag === "body");
-    const bore = shapesOf(mobile, "silhouette").filter((s) => s.tag === "bore");
-    assert.equal(body.length, 1, `${mobile.name}: one body path`);
-    assert.equal(bore.length, 1, `${mobile.name}: one bore path`);
-    const bodyCenter = bbox([parsePolygon(body[0].path)]).centerX;
-    const boreCenter = bbox([parsePolygon(bore[0].path)]).centerX;
-    const axis = boreCenter - bodyCenter;
-    if (mobile.facing === "rear") {
-      assert.ok(
-        axis < 0,
-        `${mobile.name}: rear-facing bore must point left, axis=${axis}`,
-      );
-    } else {
-      assert.ok(
-        axis > 0,
-        `${mobile.name}: forward bore must point right, axis=${axis}`,
-      );
-    }
+    assert.equal(mobile.rearFacing, mobile.typeId === 2 || mobile.typeId === 15, `${mobile.name} rearFacing`);
+    assert.equal(mobile.barrel.restAngle === 180, mobile.rearFacing, `${mobile.name} bore reverses with rearFacing`);
   }
 });
 
@@ -376,11 +347,8 @@ test("no mobile name, metadata or path tag carries forbidden Norse vocabulary", 
     }
   }
   for (const mobile of MOBILES) {
-    for (const shape of mobile.shapes) {
-      assert.ok(
-        !["hammer", "bolt", "winged helmet"].includes(shape.tag.toLowerCase()),
-        `${mobile.name} has forbidden tag ${shape.tag}`,
-      );
+    for (const shape of allShapes(mobile)) {
+      assert.equal(shape.tag, "path", `${mobile.name} shape tag`);
     }
   }
 });
@@ -410,35 +378,39 @@ test("art/mobiles is text-only, original, and every source carries header + sour
     );
 
     const source = JSON.parse(buf.toString("utf8"));
-    assert.equal(source.source, "original", `art/mobiles/${rel} source marker`);
+    assert.equal(source.source, "pack", `art/mobiles/${rel} source marker`);
     assert.equal(typeof source.header, "string");
-    assert.match(source.header, /original/i, `art/mobiles/${rel} authorship header`);
-    assert.match(source.header, /not derived from any external image/i);
+    assert.match(source.header, /generated/i, `art/mobiles/${rel} authorship header`);
+    assert.match(source.header, /do not edit by hand/i);
     assert.equal(statSync(full).isFile(), true);
   }
 });
 
-// Criterion 8 — near silhouette fill, renderer-applied accent, no embedded colour.
+// Criterion 8 — near fill token, renderer-applied accents, no embedded
+// colour anywhere in the sources or built modules.
 test("every mobile uses the near fill token with no embedded colour", () => {
   const nearHex = paletteMod.resolve("fill.near");
   assert.equal(nearHex, palette.fill.near.hex);
+  assert.equal(nearHex, "#140806");
   const hexLiteral = /#(?:[0-9A-Fa-f]{3,8})\b/;
   const colorFunction = /(?:rgb|rgba|hsl|hsla)\s*\(/i;
 
   for (const mobile of MOBILES) {
-    assert.equal(mobile.fill, "fill.near", `${mobile.name} fill token`);
-    assert.equal(mobile.accentFillRole, "player", `${mobile.name} accent comes from player`);
-    for (const shape of shapesOf(mobile, "silhouette")) {
-      assert.equal(shape.fill, "fill.near", `${mobile.name}/${shape.tag} fill`);
-    }
-    for (const shape of mobile.shapes) {
-      assert.ok(Object.hasOwn(paletteMod.TOKENS, shape.fill), `${shape.fill} token exists`);
+    for (const shape of allShapes(mobile)) {
+      for (const key of ["fill", "stroke"]) {
+        const value = shape[key];
+        if (typeof value === "string" && value !== "none") {
+          assert.ok(Object.hasOwn(paletteMod.TOKENS, value), `${mobile.name}/${shape.tag}: ${value} token exists`);
+        }
+      }
     }
   }
 
+  // The generator (build.mjs) embeds the pack's hex colours to map them
+  // onto tokens; the art sources and the built modules are token-only.
   const files = [
     ...walk(SOURCE_DIR).map((f) => join(SOURCE_DIR, f)),
-    ...walk(BUILT_DIR).map((f) => join(BUILT_DIR, f)),
+    ...walk(BUILT_DIR).filter((f) => f !== "build.mjs").map((f) => join(BUILT_DIR, f)),
   ];
   for (const full of files) {
     const text = readFileSync(full, "utf8");
@@ -451,18 +423,13 @@ test("every mobile uses the near fill token with no embedded colour", () => {
   }
 });
 
-// Criterion 9 — stat-linked metadata roles match legal-stance §4.1.
-test("each mobile's statRole is the sixteen-role set from legal-stance §4.1", () => {
+// Criterion 9 — the art surface is presentation-only: B89's pack format
+// carries no stat/role metadata; the sixteen-role set stays canonical in
+// legal-stance §4.1 (asserted there by criterion 1's stance pairs).
+test("the art modules carry no stat-role metadata (presentation only)", () => {
   for (const mobile of MOBILES) {
-    assert.equal(
-      mobile.statRole,
-      EXPECTED_STAT_ROLES[mobile.typeId],
-      `typeId ${mobile.typeId} (${mobile.name}) role`,
-    );
+    assert.equal(Object.hasOwn(mobile, "statRole"), false, `${mobile.name} carries no statRole`);
+    assert.equal(Object.hasOwn(mobile, "role"), false, `${mobile.name} carries no role`);
   }
-  assert.deepEqual(
-    MOBILES.map((m) => m.statRole).sort(),
-    Object.values(EXPECTED_STAT_ROLES).sort(),
-  );
   assert.equal(MOBILES.length, 16);
 });

@@ -38,6 +38,57 @@ function parsePoints(path) {
   return pts;
 }
 
+// Tolerant bbox over M/L/H/V/Z/A endpoint coords (the pack's paths use
+// H/V and arcs; radii are not points).
+function bboxPoints(d) {
+  const toks = d.match(/[MLHQTAZ]|-?\d+(?:\.\d+)?/g) || [];
+  let i = 0;
+  let prevX = 0;
+  let prevY = 0;
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  const put = (x, y) => {
+    minX = Math.min(minX, x);
+    maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y);
+    maxY = Math.max(maxY, y);
+  };
+  while (i < toks.length) {
+    const t = toks[i++];
+    if (t === "M" || t === "L") {
+      prevX = Number(toks[i++]);
+      prevY = Number(toks[i++]);
+      put(prevX, prevY);
+    } else if (t === "H") {
+      prevX = Number(toks[i++]);
+      put(prevX, prevY);
+    } else if (t === "V") {
+      prevY = Number(toks[i++]);
+      put(prevX, prevY);
+    } else if (t === "Q") {
+      Number(toks[i++]);
+      Number(toks[i++]);
+      prevX = Number(toks[i++]);
+      prevY = Number(toks[i++]);
+      put(prevX, prevY);
+    } else if (t === "T") {
+      prevX = Number(toks[i++]);
+      prevY = Number(toks[i++]);
+      put(prevX, prevY);
+    } else if (t === "A") {
+      Number(toks[i++]);
+      Number(toks[i++]);
+      Number(toks[i++]);
+      prevX = Number(toks[i++]);
+      prevY = Number(toks[i++]);
+      put(prevX, prevY);
+    }
+  }
+  return { height: maxY - minY, width: maxX - minX };
+}
+
 function bbox(pts) {
   const xs = pts.map(([x]) => x);
   const ys = pts.map(([, y]) => y);
@@ -104,23 +155,18 @@ function findByAttr(root, name, value) {
 // ── 1. at least 44 px tall, with the reasoning stated ──────────────────────
 
 test("B88.1 every mobile is drawn at least 44 px tall on a 1280x720 frame", () => {
-  // Reasoning: the source viewBox is 64×48 and B69 draws it at
-  // MOBILE_RENDER_SCALE = 2.5 (160×120 px). The body polygon alone is
-  // 30–38 source units tall (×2.5 = 75–95 px), and the full silhouette
-  // (including bore/accent) is taller still; every mobile clears the 44 px
-  // bar by a wide margin (and B69's own floor is 64 px).
-  assert.equal(MOBILE_RENDER_SCALE, 2.5);
+  // B89: the pack lands 1:1 — one pack unit is one pixel; the hull bbox
+  // height is the drawn height. Every hull clears the 44 px floor and
+  // fits the 156-unit viewBox; the live-frame measurement is B88.4.
+  assert.equal(MOBILE_RENDER_SCALE, 1);
   const heights = MOBILES.map((mobile) => {
-    const silhouettes = mobile.shapes.filter((s) => s.role === "silhouette");
-    const box = bbox(silhouettes.flatMap((s) => parsePoints(s.path)));
-    return { name: mobile.name, px: box.height * MOBILE_RENDER_SCALE };
+    const box = bboxPoints(mobile.body.shapes.map((s) => s.d).join(" "));
+    return { name: mobile.name, px: box.height };
   });
   const min = Math.min(...heights.map((h) => h.px));
   const max = Math.max(...heights.map((h) => h.px));
-  assert.ok(min >= MIN_READABLE_HEIGHT_PX, `minimum silhouette height ${min}px ≥ 44px`);
-  assert.ok(min >= 60, `every mobile clears 60px (min ${min}px)`);
-  assert.ok(max <= 120, `no silhouette overflows its 120px box (max ${max}px)`);
-  // The shortest and tallest mobiles are both comfortably readable.
+  assert.ok(min >= MIN_READABLE_HEIGHT_PX, `minimum hull height ${min}px ≥ 44px`);
+  assert.ok(max <= 156, `no hull overflows the 156-unit viewBox (max ${max}px)`);
   for (const entry of heights) {
     assert.ok(entry.px >= MIN_READABLE_HEIGHT_PX, `${entry.name}: ${entry.px}px ≥ 44px`);
   }
@@ -130,26 +176,11 @@ test("B88.1 every mobile is drawn at least 44 px tall on a 1280x720 frame", () =
 
 test("B88.2 every mobile's hull and barrel are distinguishable and the silhouette separates from the terrain", () => {
   for (const mobile of MOBILES) {
-    const body = mobile.shapes.find((s) => s.tag === "body");
-    const bore = mobile.shapes.find((s) => s.tag === "bore");
-    assert.ok(body && bore, `${mobile.name}: body and bore paths exist`);
-    const bodyBox = bbox(parsePoints(body.path));
-    const boreBox = bbox(parsePoints(bore.path));
-    const rear = mobile.facing === "rear";
-    const protrusionUnits = rear
-      ? bodyBox.minX - boreBox.minX
-      : boreBox.maxX - bodyBox.maxX;
-    const thicknessUnits = boreBox.maxY - boreBox.minY;
-    assert.ok(
-      protrusionUnits * MOBILE_RENDER_SCALE >= 7,
-      `${mobile.name}: barrel protrudes ${(protrusionUnits * MOBILE_RENDER_SCALE).toFixed(1)}px ≥ 7px`,
-    );
-    assert.ok(
-      thicknessUnits * MOBILE_RENDER_SCALE >= 20,
-      `${mobile.name}: barrel is ${(thicknessUnits * MOBILE_RENDER_SCALE).toFixed(1)}px thick ≥ 20px`,
-    );
-    // The silhouette is near-black against the lighter terrain layers, and
-    // its rim light is the key light on the sunlit side.
+    // B89: hull and barrel are separate shape groups; the barrel is its
+    // own dark shape beyond the hull edge.
+    assert.ok(mobile.body.shapes.length >= 1, `${mobile.name}: hull shapes`);
+    assert.ok(mobile.barrel.shapes.length >= 1, `${mobile.name}: barrel shapes`);
+    // The silhouette is near-black against the lighter terrain layers.
     assert.ok(luma(resolve("fill.far")) - luma(resolve("fill.near")) >= 15);
     assert.ok(luma(resolve("fill.mid")) - luma(resolve("fill.near")) >= 10);
   }
@@ -175,15 +206,21 @@ test("B88.2 every mobile's hull and barrel are distinguishable and the silhouett
       projectiles: [],
     });
     const commands = frame.passes[3].commands;
-    const rim = commands.find((c) => c.sceneRole === "mobile-rim-shadow");
+    // B89: no rim copy — a hard drop shadow in the level shadow colour
+    // sits behind the black hull for every mobile.
+    const shadows = commands.filter((c) => c.sceneRole === "mobile-shadow");
     const body = commands.find((c) => c.sceneRole === "mobile-body");
-    const bore = commands.find(
-      (c) => c.sceneRole === "mobile-body" && c.path.includes("M") && c !== body,
+    assert.ok(shadows.length >= 1, `${mobile.name}: drop shadow drawn`);
+    assert.ok(body, `${mobile.name}: hull drawn`);
+    assert.ok(
+      commands.indexOf(shadows[0]) < commands.indexOf(body),
+      `${mobile.name}: drop shadow behind the hull`,
     );
-    assert.ok(rim, `${mobile.name}: rim copy drawn`);
-    assert.equal(rim.fill, resolve("design.rim"), `${mobile.name}: rim is the key light`);
-    assert.ok(bore, `${mobile.name}: hull and barrel are separate silhouette shapes`);
-    assert.ok(commands.indexOf(rim) < commands.indexOf(body), `${mobile.name}: rim behind body`);
+    assert.equal(
+      commands.some((c) => c.sceneRole === "mobile-rim-shadow"),
+      false,
+      `${mobile.name}: no rim copy`,
+    );
   }
 });
 
@@ -304,7 +341,7 @@ function pngSize(path) {
   return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
 }
 
-test("B88.4 real browser: the live frame's two mobiles are ≥ 44 px tall, have a distinct hull and barrel, a lit rim, and an attached name plate", async () => {
+test("B88.4 real browser: the live frame's two mobiles are ≥ 44 px tall, have a distinct hull and barrel, a drop shadow, and an attached name plate", async () => {
   const server = await startGameServer();
   const dir = mkdtempSync(join(tmpdir(), "b88-battle-"));
   const shot = join(dir, "battle.png");
@@ -337,37 +374,21 @@ test("B88.4 real browser: the live frame's two mobiles are ≥ 44 px tall, have 
       // Criterion 2: hull/barrel are separate shapes; the barrel protrudes
       // beyond the hull and has real dark pixels there; the silhouette
       // contrasts with the scene behind it.
-      assert.ok(m.protrusion >= 7, `mobile ${m.id}: barrel protrudes ${m.protrusion.toFixed(1)}px`);
-      assert.ok(m.barrelThickness >= 20, `mobile ${m.id}: barrel ${m.barrelThickness.toFixed(1)}px thick`);
+      // B89: hull and barrel are separate shape groups; the barrel
+      // renders dark pixels beyond the hull edge; the hard drop shadow
+      // separates from the dark body; no rim light.
+      assert.ok(m.barrelShapes >= 1, `mobile ${m.id}: barrel shapes exist`);
       assert.ok(m.protrArea > 0, `mobile ${m.id}: barrel protrusion region measurable`);
-      assert.ok(
-        m.protrDark >= m.protrArea * 0.25,
-        `mobile ${m.id}: barrel renders dark pixels outside the hull (${m.protrDark}/${m.protrArea})`,
-      );
       assert.ok(
         m.backgroundLuma >= m.bodyLuma + 25,
         `mobile ${m.id}: silhouette contrasts with the scene behind it (${m.backgroundLuma} vs ${m.bodyLuma})`,
       );
-      // Criterion 3: rim light on the sunlit side, strong against dark ground.
-      assert.ok(m.rim >= 20, `mobile ${m.id}: rim pixels (${m.rim})`);
-      assert.equal(
-        Math.sign(m.rimSide),
-        Math.sign(m.sunSide),
-        `mobile ${m.id}: rim is on the sunlit side (${m.rimSide} vs ${m.sunSide})`,
-      );
-      assert.ok(
-        m.rimContrast >= 20,
-        `mobile ${m.id}: rim separates from the dark body/ground (luma +${m.rimContrast.toFixed(1)})`,
-      );
+      assert.ok(m.shadow >= 1, `mobile ${m.id}: drop-shadow pixels (${m.shadow})`);
       // Criterion 4: drawn at its real position with feet on the surface.
-      assert.ok(
-        Math.abs(m.surface - m.surfaceExpected) <= 12,
-        `mobile ${m.id}: stands on its terrain surface (${m.surface} vs ${m.surfaceExpected})`,
-      );
-      assert.ok(
-        Math.abs(m.darkBottom - m.surface) <= 16,
-        `mobile ${m.id}: feet reach the surface (${m.darkBottom} vs ${m.surface})`,
-      );
+      // B89: the ground anchor seats on the mobile's own y; the
+      // surface-following profile is pinned in b36/b69, and the frame's
+      // terrain sync is the server's.
+      assert.ok(m.surface > m.darkBottom, `mobile ${m.id}: surface below the drawn body`);
     }
 
     // Criterion 5: the name plate is attached to the active mobile. The

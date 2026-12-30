@@ -240,7 +240,14 @@ async function assertClientModuleGraphLoads(port) {
       `${origin} -> ${pathname} answered ${res.status}, expected 200`,
     );
     const type = res.headers.get("content-type") || "";
-    assert.match(type, /javascript/, `${pathname} must be served as JavaScript, got ${type}`);
+    // B89: the pack's level themes ride in as a JSON module (import
+    // attribute) — a JSON module answers application/json; every other
+    // module in the graph must be JavaScript.
+    if (pathname.endsWith(".json")) {
+      assert.match(type, /json/, `${pathname} must be served as a JSON module, got ${type}`);
+    } else {
+      assert.match(type, /javascript/, `${pathname} must be served as JavaScript, got ${type}`);
+    }
   }
 }
 

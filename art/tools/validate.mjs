@@ -12,11 +12,14 @@
 
 import {
   option,
+  DEFAULT_MOBILE_SRC,
   DEFAULT_OUT,
   DEFAULT_PALETTE,
   DEFAULT_SRC,
+  loadMobileSources,
   loadPalette,
   loadSources,
+  validateMobileSources,
   validateOutputs,
   validatePalette,
   validateSources,
@@ -40,6 +43,16 @@ try {
     errors.push(...sourceCheck.errors);
   }
 
+  // B89: the generated mobile sources (art/mobiles/*.json) are
+  // token-only game art — validate them too.
+  const mobileDir = option(args, "--mobiles", DEFAULT_MOBILE_SRC);
+  const mobile = loadMobileSources(mobileDir);
+  errors.push(...mobile.errors);
+  if (mobile.errors.length === 0) {
+    const mobileCheck = validateMobileSources(mobile.assets, palette);
+    errors.push(...mobileCheck.errors);
+  }
+
   if (errors.length === 0) {
     errors.push(...validateOutputs(loaded.assets, outDir));
   }
@@ -51,7 +64,8 @@ try {
   }
 
   console.log(
-    `ok: ${loaded.assets.length} source asset(s), ${sourceCheck.shapeCount} shape(s), ` +
+    `ok: ${loaded.assets.length} source asset(s) + ${mobile.assets.length} mobile source(s), ` +
+      `${sourceCheck.shapeCount} shape(s), ` +
       `${sourceCheck.referenced.size} palette token(s) referenced, outputs fresh in ${outDir}`,
   );
 } catch (err) {

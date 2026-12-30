@@ -88,8 +88,11 @@ test("terrain, mobiles and projectiles are drawn only by the layer-3 pass", () =
   assert.equal(play.index, 3);
   const fills = play.commands.filter((c) => c.kind === "fill" && c.gameplay);
   // all three gameplay entity kinds render on the playfield pass…
-  assert.ok(fills.some((c) => c.fill === "#120C16"), "terrain body (fill.near)");
-  assert.ok(fills.some((c) => c.fill === "#FF3B5C"), "mobile splash (seat colour)");
+  // B89: fill.near is the pack's #140806, and the splash carries the
+  // CHARACTER's own signature colour (art carries the character; the
+  // seat colour lives on the name plate and the team chip).
+  assert.ok(fills.some((c) => c.fill === "#140806"), "terrain body (fill.near)");
+  assert.ok(fills.some((c) => c.fill === "#ff7a1a"), "mobile splash (Lance's own signature colour)");
   assert.ok(fills.some((c) => c.fill === "#FFD166"), "projectile (its own light)");
   // …and nowhere else: layers 0/1/2/4 draw no gameplay entity.
   for (const i of [0, 1, 2, NEAR_INDEX]) {

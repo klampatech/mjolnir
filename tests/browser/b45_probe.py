@@ -211,8 +211,13 @@ def snapshot_hud(page):
             delayCellsFilled: qa('[data-role="delay-cell"][data-filled="true"]').length,
             portraitTypeId: q('[data-role="tank-portrait"]')?.getAttribute('data-type-id') || null,
             portraitMobile: q('[data-role="tank-portrait"]')?.getAttribute('data-mobile') || null,
-            portraitBodies: qa('[data-role="tank-body"]').length,
-            portraitAccents: qa('[data-role="tank-accent"]').map((e) => e.getAttribute('fill')),
+            // B89: the portrait is the character rig at rest — one svg
+            // on LIGHT paper carrying the character's own accent.
+            portraitSvg: qa('[data-role="tank-silhouette"]').length,
+            portraitFills: qa('[data-role="tank-silhouette"] path').map((e) => e.getAttribute('fill')),
+            portraitBg: q('[data-role="tank-portrait"]')
+              ? getComputedStyle(q('[data-role="tank-portrait"]')).backgroundColor
+              : null,
             arcBandMin: arcBand?.getAttribute('data-min') || null,
             arcBandMax: arcBand?.getAttribute('data-max') || null,
             arcBandStroke: arcBand?.getAttribute('stroke') || null,
@@ -332,13 +337,13 @@ def canvas_scene_metrics(page):
               if (dist(px(x, y), keyRgb) < 26) terrainRim += 1;
             }
           }
-          // Mobile boxes: dark body, the seat-colour accent, and the warm
-          // key-light rim inside each mobile's own viewBox at its position.
+          // Mobile boxes: dark body, the character's own-colour accent,
+          // and the warm key-light rim inside each mobile's own viewBox
+          // at its position. B89: the accent is the character's own
+          // signature colour — Bastion #FF3B3B (red family), Sweep
+          // #19C29A (teal family); the seat colour lives on the name
+          // plate and the team chip, never on the mobile.
           const mobiles = (rendered.mobiles || []).map((m) => {
-            const isRedSeat = String(m.seatColor).toUpperCase() === '#FF4D4D' ||
-              String(m.seatColor).toUpperCase() === '#FF3B5C';
-            const isBlueSeat = String(m.seatColor).toUpperCase() === '#4DA6FF' ||
-              String(m.seatColor).toUpperCase() === '#4C8DFF';
             const mCol = Math.max(0, Math.min(heights.length - 1, Math.floor(m.x / 10)));
             const mSurface = heights[mCol] * 10;
             let dark = 0;
@@ -359,8 +364,8 @@ def canvas_scene_metrics(page):
                   if (y < mSurface) aboveDark += 1;
                 }
                 const red = c[0] > 200 && c[1] < 140 && c[2] < 140 && c[0] - c[1] > 100;
-                const blue = c[2] > 180 && c[0] < 140 && c[2] - c[0] > 80;
-                if ((isRedSeat && red) || (isBlueSeat && blue)) {
+                const teal = c[1] > 150 && c[2] > 100 && c[0] < 100 && c[1] - c[0] > 60;
+                if ((m.typeId === 0 && red) || (m.typeId === 5 && teal)) {
                   accent += 1;
                   accentColours.add(c.join(','));
                 }
@@ -450,9 +455,9 @@ def screenshot_metrics(page, path, canvas_rect, rendered_mobiles):
             bx1 = int(round(m["rect"]["x"] + m["rect"]["w"]))
             by1 = int(round(m["rect"]["y"] + m["rect"]["h"]))
             horizon_y = cr["y"] + ((m["y"] + 12.0) / 720.0) * cr["h"]
-            seat = str(m["seatColor"]).upper()
-            is_red = seat in ("#FF4D4D", "#FF3B5C")
-            is_blue = seat in ("#4DA6FF", "#4C8DFF")
+            # B89: the accent is the character's own signature colour —
+            # Bastion #FF3B3B (red family), Sweep #19C29A (teal family).
+            own = str(m["typeId"])
             dark_px = above_dark = accent = rim = 0
             for yy in range(max(0, by0), min(img.height, by1)):
                 for xx in range(max(0, bx0), min(img.width, bx1)):
@@ -462,8 +467,8 @@ def screenshot_metrics(page, path, canvas_rect, rendered_mobiles):
                         if yy < horizon_y:
                             above_dark += 1
                     red = c[0] > 200 and c[1] < 140 and c[2] < 140 and c[0] - c[1] > 100
-                    blue = c[2] > 180 and c[0] < 140 and c[2] - c[0] > 80
-                    if (is_red and red) or (is_blue and blue):
+                    teal = c[1] > 150 and c[2] > 100 and c[0] < 100 and c[1] - c[0] > 60
+                    if (own == "0" and red) or (own == "5" and teal):
                         accent += 1
                     if math.hypot(c[0] - rim_rgb[0], c[1] - rim_rgb[1], c[2] - rim_rgb[2]) < 32:
                         rim += 1

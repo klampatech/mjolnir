@@ -202,13 +202,22 @@ def title_metrics(page, screenshot_path):
               fill: getComputedStyle(create).backgroundColor,
               ink: getComputedStyle(create).color,
             } : null,
+            // B89: the flanking designs are the character rigs at rest —
+            // a hard drop shadow (first child, up-and-right offset), the
+            // near-black hull, the character's own accent.
             silhouettes: silhouettes.map((svg) => {
-              const shadow = svg.querySelector('[data-role="shadow"]');
-              const body = svg.querySelector('[data-role="body"]');
+              const shadow = svg.children[0];
+              const live = svg.children[1];
+              const fills = live
+                ? [...live.querySelectorAll('path')].map((p) => p.getAttribute('fill')).filter((f) => f && f !== 'none')
+                : [];
               return {
                 key: svg.getAttribute('data-mobile-silhouette'),
-                shadowFill: shadow ? shadow.getAttribute('fill') : null,
-                bodyFill: body ? body.getAttribute('fill') : null,
+                id: svg.getAttribute('data-mobile-id'),
+                shadowTransform: shadow ? shadow.getAttribute('transform') : null,
+                shadowFill: shadow ? shadow.querySelector('path')?.getAttribute('fill') : null,
+                hullFill: fills.includes('#140806') ? '#140806' : null,
+                accentFills: [...new Set(fills.filter((f) => f !== '#140806'))],
                 width: svg.getBoundingClientRect().width,
               };
             }),
@@ -231,16 +240,18 @@ def title_metrics(page, screenshot_path):
             "sand": 0,
             "sun": 0,
             "coral": 0,
-            "rim": 0,
+            "shadow": 0,
             "accent_player": 0,
             "other": 0,
         }
+        # B89: the hull rides fill.near #140806; the drop shadow is the
+        # pack's first theme shadow #ffd978 (no rim copy any more).
         targets = {
-            (0x1C, 0x0D, 0x10): "night",
+            (0x14, 0x08, 0x06): "night",
             (0xFF, 0xE6, 0xC4): "sand",
             (0xF7, 0xBB, 0x3D): "sun",
             (0xC4, 0x16, 0x1C): "coral",
-            (0xFF, 0xD5, 0x6A): "rim",
+            (0xFF, 0xD9, 0x78): "shadow",
             (0xFF, 0x4D, 0x4D): "accent_player",
             (0x4D, 0xA6, 0xFF): "accent_player",
         }

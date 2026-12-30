@@ -22,6 +22,7 @@ import { fileURLToPath } from "node:url";
 
 import { createHostServer } from "../server/server.js";
 import { MAPS } from "../shared/terrain.js";
+import LEVEL_THEMES from "../art/pack/roster-2026-12-29/level-themes.json" with { type: "json" };
 import { buildRenderState } from "../client/app.js";
 import { buildFrame, skyRampFor } from "../client/render/canvas2d.js";
 import { resolve, TOKENS } from "../art/src/palette.js";
@@ -347,7 +348,7 @@ test("B58.3 the palm sways 7 s, the ship bobs 6 s, the water glints 5 s and the 
 
 // ── 4. the mobiles carry the rim on the sunset side ────────────────────────
 
-test("B58.4 the mobiles carry the gold rim copy behind the black shape, offset 3 % toward the light, hard-edged and mirrored with facing", () => {
+test("B58.4 the mobiles carry a hard drop shadow in the level shadow colour, offset up-and-right, mirrored with facing", () => {
   const state = fixture({
     mobiles: [
       { id: "left", typeId: 0, x: 249, y: 388, facing: "right", seatColor: "#FF4D4D" },
@@ -356,30 +357,31 @@ test("B58.4 the mobiles carry the gold rim copy behind the black shape, offset 3
   });
   const frame = buildFrame(state);
   const commands = frame.passes[3].commands;
-  const shadows = commands.filter((c) => c.sceneRole === "mobile-rim-shadow");
-  const bodies = commands.filter((c) => c.sceneRole === "mobile-body");
-  assert.equal(shadows.length >= 2, true, "a rim copy per silhouette shape");
-  assert.equal(resolve("design.rim"), "#ffd56a");
-  for (const rim of shadows) {
-    assert.equal(rim.fill, "#ffd56a", "the gold #ffd56a copy");
-    assert.equal(rim.hardEdge, true);
-    assert.equal(rim.blur, 0, "hard edge, no blur");
-    assert.equal(rim.offsetFraction, SHADOW_OFFSET_FRACTION);
-    const [vw, vh] = rim.viewBox.slice(2);
-    assert.ok(Math.abs(Math.abs(rim.offset[0]) - vw * SHADOW_OFFSET_FRACTION) < 1e-9);
-    assert.ok(Math.abs(rim.offset[1] + vh * SHADOW_OFFSET_FRACTION) < 1e-9);
-    const bodyIndex = commands.findIndex(
-      (c) => c.sceneRole === "mobile-body" && c.mobileId === rim.mobileId,
-    );
-    assert.equal(commands.indexOf(rim) < bodyIndex, true, "behind the black shape");
+  // B89: no rim copy — each mobile carries a hard drop shadow in the
+  // level's shadow colour, offset up-and-right; the mirror flips the art,
+  // never the offset.
+  const shadows = commands.filter((c) => c.sceneRole === "mobile-shadow");
+  assert.equal(shadows.length >= 2, true, "a drop shadow per mobile");
+  const theme = LEVEL_THEMES[0];
+  for (const shadow of shadows) {
+    assert.equal(shadow.fill ?? shadow.stroke, theme.shadow, "the level shadow colour");
+    assert.equal(shadow.blur, undefined, "hard edge, no blur");
+    assert.equal(shadow.filter, undefined, "no filter");
   }
-  const leftRim = shadows.find((c) => c.mobileId === "left");
-  const rightRim = shadows.find((c) => c.mobileId === "right");
-  assert.ok(leftRim.offset[0] > 0, "the left mobile's rim copy is toward the sun on its right");
-  assert.ok(rightRim.offset[0] < 0, "the right mobile's rim copy is toward the sun on its left");
-  assert.equal(leftRim.mirror, false);
-  assert.equal(rightRim.mirror, true);
-  assert.equal(leftRim.offset[0], -rightRim.offset[0], "the two rims mirror");
+  assert.equal(
+    commands.some((c) => c.sceneRole === "mobile-rim-shadow"),
+    false,
+    "the rim copy is gone",
+  );
+  const leftShadow = shadows.find((c) => c.mobileId === "left");
+  const rightShadow = shadows.find((c) => c.mobileId === "right");
+  assert.ok(leftShadow.at[0] > 249 - 105, "the left mobile's shadow offset stays right");
+  assert.ok(leftShadow.at[1] < 388 - 128, "the left mobile's shadow offset stays up");
+  assert.ok(rightShadow.at[0] > 898 - 105, "the right mobile's shadow offset stays right");
+  assert.ok(rightShadow.at[1] < 388 - 128, "the right mobile's shadow offset stays up");
+  assert.equal(leftShadow.mirror, false);
+  assert.equal(rightShadow.mirror, true);
+  assert.equal(leftShadow.at[0], rightShadow.at[0] - (898 - 249), "the two shadows share the offset");
   // The terrain rim still sits on the lit side; the mobiles carry no old
   // stroke rim on top.
   const terrainRim = commands.find((c) => c.sceneRole === "terrain-rim");
@@ -389,11 +391,12 @@ test("B58.4 the mobiles carry the gold rim copy behind the black shape, offset 3
 
 // ── 5. the mobiles bob (2.8 s) and the satellite hovers (4 s) ─────────────
 
-test("B58.5 the mobiles bob on 2.8 s, the satellite hovers on 4 s and its beam loops on 4 s", () => {
-  assert.equal(SCENE_LOOPS.mobileIdleBob, 2.8);
+test("B58.5 the mobiles bob on the pack timing while the frame runs; the satellite hovers on 4 s and its beam loops on 4 s", () => {
+  // B89: the rig's bob is the pack's 0.9 s round trip — a pure function
+  // of time, zero at time 0, stopped by reduce motion; the old 2.8 s
+  // idle loop no longer drives the mobile.
   assert.equal(SCENE_LOOPS.satelliteHover, 4);
   assert.equal(SCENE_LOOPS.satelliteBeam, 4);
-  assert.equal(SCENE_LOOPS.mobileIdleBob, MOTION_TIMINGS.mobileIdleBob);
   assert.equal(SCENE_LOOPS.satelliteHover, MOTION_TIMINGS.satelliteHover);
   assert.equal(SCENE_LOOPS.satelliteBeam, MOTION_TIMINGS.satelliteBeam);
   const mobile = { id: "m", typeId: 0, x: 249, y: 388, facing: "right", seatColor: "#FF4D4D" };
@@ -401,10 +404,15 @@ test("B58.5 the mobiles bob on 2.8 s, the satellite hovers on 4 s and its beam l
   const moving = buildFrame(fixture({ mobiles: [mobile], time: 0.7 }));
   const bodyStill = still.passes[3].commands.find((c) => c.sceneRole === "mobile-body");
   const bodyMoving = moving.passes[3].commands.find((c) => c.sceneRole === "mobile-body");
-  assert.equal(bodyStill.motion.loop, "mobileIdleBob");
-  assert.equal(bodyStill.motion.duration, 2.8);
-  assert.equal(bodyStill.at[1], 388, "zero bob at time 0");
-  assert.notEqual(bodyMoving.at[1], bodyStill.at[1], "the mobile bobs with time");
+  // B89: the bob rides the upper chain (a pure function of time) —
+  // zero at time 0, non-zero with time, stopped by reduce motion.
+  assert.equal(bodyStill.chain[0].t[1], 0, "zero bob at time 0");
+  assert.notEqual(bodyMoving.chain[0].t[1], bodyStill.chain[0].t[1], "the mobile bobs with time");
+  const reduced = buildFrame(fixture({ mobiles: [mobile], time: 0.7, reduceMotion: true }));
+  assert.ok(
+    reduced.passes[3].commands.find((c) => c.sceneRole === "mobile-body").chain[0].t[1] === 0,
+    "reduce motion stops the bob",
+  );
   const satStill = findRole(still, "satellite").cmd;
   const satMoving = findRole(moving, "satellite").cmd;
   assert.equal(satStill.motion.loop, "satelliteHover");

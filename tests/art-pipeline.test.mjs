@@ -75,15 +75,34 @@ test("art/palette.json holds exactly the style-bible §3 colours", () => {
   const expectedFill = {
     far: "#5A3A5E",
     mid: "#331F38",
-    near: "#120C16",
+    // B89: the pack's near-black — the characters and the ground share one.
+    near: "#140806",
     haze: "#FFC24B",
   };
+  // B89: each character's signature colour is its own palette token; the
+  // seat colours stay on the name plate and the team chip.
   const expectedAccent = {
     playerA: "#FF4D4D",
     playerB: "#4DA6FF",
     neutral: "#FFD166",
     danger: "#FF2E63",
     heal: "#7CE38B",
+    "mobile.bastion": "#ff3b3b",
+    "mobile.sable": "#c264ff",
+    "mobile.antipode": "#21e0d0",
+    "mobile.thicket": "#62e04a",
+    "mobile.cairn": "#ffc21c",
+    "mobile.sweep": "#19c29a",
+    "mobile.marshal": "#e8263c",
+    "mobile.zephyr": "#36b8ff",
+    "mobile.lance": "#ff7a1a",
+    "mobile.vesper": "#ff3fae",
+    "mobile.hoarfrost": "#9fe8ff",
+    "mobile.carapace": "#c8e62e",
+    "mobile.maw": "#ff5470",
+    "mobile.wyrm": "#2fe889",
+    "mobile.vanguard": "#3f7dff",
+    "mobile.backdraft": "#ff6a00",
   };
 
   assert.deepEqual(Object.keys(palette.sky).sort(), Object.keys(expectedSky).sort());
@@ -129,7 +148,7 @@ test("art/palette.json holds exactly the style-bible §3 colours", () => {
   assert.equal(uiHexes.length, 14, "fourteen ui tokens");
   assert.equal(sceneHexes.length, 2, "two scene render tokens (B58)");
   for (const hex of [...designHexes, ...uiHexes, ...sceneHexes]) allowed.add(hex);
-  assert.equal(found.length, 15 + 12 + 14 + 2, "the scene, design and ui colour tokens");
+  assert.equal(found.length, 31 + 12 + 14 + 2, "the scene (incl. the 16 character tokens), design and ui colour tokens");
   for (const hex of found) {
     assert.match(hex, /^#[0-9A-Fa-f]{6}$/, `hex ${hex} is #RRGGBB`);
     assert.ok(allowed.has(hex), `stray colour ${hex}`);
@@ -189,25 +208,13 @@ test("art/src/palette.js resolves every token from the frozen palette", async ()
   const mod = await import(pathToFileURL(PALETTE_MODULE).href);
   const palette = JSON.parse(readFileSync(PALETTE_JSON, "utf8"));
 
-  const sceneTokens = [
-    "sky.zenith",
-    "sky.upper",
-    "sky.mid",
-    "sky.lower",
-    "sky.horizon",
-    "sky.sunCore",
-    "fill.far",
-    "fill.mid",
-    "fill.near",
-    "fill.haze",
-    "accent.playerA",
-    "accent.playerB",
-    "accent.neutral",
-    "accent.danger",
-    "accent.heal",
-  ];
+  // B89: every token the palette declares — the scene colours (sky,
+  // fill, accent incl. the 16 character tokens), the design, ui and
+  // scene categories — resolves through the module.
   const expectedTokens = [
-    ...sceneTokens,
+    ...Object.keys(palette.sky).map((name) => `sky.${name}`),
+    ...Object.keys(palette.fill).map((name) => `fill.${name}`),
+    ...Object.keys(palette.accent).map((name) => `accent.${name}`),
     ...Object.keys(palette.design).map((name) => `design.${name}`),
     ...Object.keys(palette.ui).map((name) => `ui.${name}`),
     ...Object.keys(palette.scene).map((name) => `scene.${name}`),
@@ -216,7 +223,9 @@ test("art/src/palette.js resolves every token from the frozen palette", async ()
   assert.deepEqual(Object.keys(mod.TOKENS).sort(), expectedTokens);
   assert.deepEqual([...mod.TOKEN_NAMES].sort(), expectedTokens);
   for (const token of expectedTokens) {
-    const [group, name] = token.split(".");
+    const dot = token.indexOf(".");
+    const group = token.slice(0, dot);
+    const name = token.slice(dot + 1);
     assert.equal(mod.resolve(token), palette[group][name].hex, `resolve(${token})`);
     assert.equal(mod.TOKENS[token], palette[group][name].hex, `TOKENS[${token}]`);
   }
@@ -237,15 +246,17 @@ test("art/src/palette.js resolves every token from the frozen palette", async ()
   }, TypeError);
   assert.equal(mod.resolve("accent.playerA"), "#FF4D4D");
 
-  // Loaded through exactly one module: only palette.js mentions palette.json
-  // anywhere under art/src.
+  // B89: the runtime loader is exactly one module (palette.js); the
+  // mobile generator (mobiles/build.mjs) also names palette.json — it
+  // validates the palette's tokens before generating, it does not load
+  // the palette at runtime.
   const srcFiles = walk(join(ART, "src")).filter(
     (f) => f.endsWith(".js") || f.endsWith(".mjs"),
   );
   const loaders = srcFiles.filter((f) =>
     readFileSync(join(ART, "src", f), "utf8").includes("palette.json"),
   );
-  assert.deepEqual(loaders, ["palette.js"]);
+  assert.deepEqual(loaders, ["mobiles/build.mjs", "palette.js"]);
 });
 
 // Criterion 4 — vector only: no raster extension, no binary blob under art/.
@@ -331,11 +342,14 @@ test("built output modules have no hex literals and resolve fills via the palett
     }
   }
   assert.ok(shapes.length > 0);
+  // B89: the accent.mobile.* tokens belong to the mobile sources (the
+  // validator checks them there), not to the vector shapes.
   const sceneTokenNames = mod.TOKEN_NAMES.filter(
     (token) =>
       !token.startsWith("design.") &&
       !token.startsWith("ui.") &&
-      !token.startsWith("scene."),
+      !token.startsWith("scene.") &&
+      !token.startsWith("accent.mobile."),
   );
   assert.deepEqual([...fills].sort(), sceneTokenNames.sort());
 });

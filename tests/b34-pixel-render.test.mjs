@@ -89,8 +89,9 @@ const BASE = {
 
 const STATES = {
   // Two mobiles well above the flat terrain (surface at y = 400): Lance
-  // (typeId 8) seated Signal Red at (250, 200), Antipode (typeId 2) seated
-  // Azure at (850, 200).
+  // (typeId 8) at (250, 200) and Antipode (typeId 2) at (850, 200).
+  // B89: each draws its own signature colour at the pack's 1:1 scale
+  // with the ground anchor (105, 128) on its position.
   mobiles: {
     ...BASE,
     mobiles: [
@@ -133,8 +134,14 @@ async (states) => {
   canvas.height = H;
   const ctx = canvas.getContext('2d');
 
-  const isRed = ([r, g, b]) => r > 200 && g < 120 && b > 50 && b < 140 && r - g > 100;
-  const isAzure = ([r, g, b]) => b > 180 && r < 150 && g > 80 && g < 190 && b - r > 80;
+  // B89: the splash carries the CHARACTER's own signature colour —
+  // Lance #ff7a1a at (250,200), Antipode #21e0d0 at (850,200); the
+  // seat colour lives on the name plate and the team chip.
+  // The accent's own blend (255,127,29) and its antialiasing toward
+  // the hull (g 100..127, b 6..29); the warm dusk-sky/haze blends
+  // (b >= 56) and warm edge blends (g >= 140) are not accent ink.
+  const isLance = ([r, g, b]) => r > 200 && g > 90 && g < 140 && b < 40;
+  const isAntipode = ([r, g, b]) => g > 180 && b > 150 && r < 120;
   const isDark = ([r, g, b]) => r < 100 && g < 100 && b < 100;
   // The key light's warm #FFD166 rim after the 16% haze bounce and 8% haze
   // band composites to (255, 204, 95) over the flat terrain. A seat-colour
@@ -242,35 +249,38 @@ async (states) => {
     };
 
     if (name === 'mobiles') {
-      // B69: mobiles render at 2.5× the 64×48 viewBox (160×120), anchored
-      // bottom on the surface line; the accents sit in the scaled boxes.
-      const boxA = [250, 110, 420, 220];
-      const boxB = [845, 95, 1000, 215];
+      // B89: the pack draws at 1:1 (210×156) with the ground anchor
+      // (105, 128) on the mobile's position; the accent geometry (the
+      // seam ring, the halo and the detail) sits around it.
+      const boxA = [180, 125, 285, 190];
+      const boxB = [785, 110, 910, 180];
       const origin = [0, 0, 100, 80];
-      const gap = [430, 90, 840, 300];
+      // The empty band between the two sprites (A ends at x 355,
+      // B starts at x 745) — no mobile ink, only sky and haze.
+      const gap = [430, 90, 700, 300];
       report.states.mobiles = {
         boxA: {
-          red: boxStats(boxA, isRed),
-          azure: boxStats(boxA, isAzure),
+          lance: boxStats(boxA, isLance),
+          antipode: boxStats(boxA, isAntipode),
           dark: boxStats(boxA, isDark),
         },
         boxB: {
-          azure: boxStats(boxB, isAzure),
-          red: boxStats(boxB, isRed),
+          antipode: boxStats(boxB, isAntipode),
+          lance: boxStats(boxB, isLance),
           dark: boxStats(boxB, isDark),
         },
         origin: {
-          red: boxStats(origin, isRed).count,
-          azure: boxStats(origin, isAzure).count,
+          lance: boxStats(origin, isLance).count,
+          antipode: boxStats(origin, isAntipode).count,
           dark: boxStats(origin, isDark).count,
         },
         gap: {
-          red: boxStats(gap, isRed).count,
-          azure: boxStats(gap, isAzure).count,
+          lance: boxStats(gap, isLance).count,
+          antipode: boxStats(gap, isAntipode).count,
           dark: boxStats(gap, isDark).count,
         },
-        redAdjacency: splashAdjacency(boxA, isRed),
-        azureAdjacency: splashAdjacency(boxB, isAzure),
+        lanceAdjacency: splashAdjacency(boxA, isLance),
+        antipodeAdjacency: splashAdjacency(boxB, isAntipode),
       };
     } else if (name === 'rimLeft' || name === 'rimRight') {
       let left = 0;
@@ -344,17 +354,18 @@ function getReport() {
 test("B34.1: a mobile at a known position paints pixels there (read from the canvas)", async () => {
   const report = await getReport();
   const boxA = report.states.mobiles.boxA;
-  assert.ok(boxA.red.count >= 10, `expected accent splash pixels at (250,200), got ${boxA.red.count}`);
-  // B69: at 2.5× (anchorY 40), Lance's accent lands at x 300..327.5,
-  // y 120..150 (allow antialias ±4 px).
-  const [minX, minY, maxX, maxY] = boxA.red.bbox;
-  assert.ok(minX >= 295 && maxX <= 333, `splash x range [${minX},${maxX}] not at x≈250+50..77`);
-  assert.ok(minY >= 115 && maxY <= 155, `splash y range [${minY},${maxY}] not at y≈110..150`);
-  assert.ok(boxA.dark.count >= 150, `expected body/keyline pixels around the mobile, got ${boxA.dark.count}`);
+  // B89: the pack draws at 1:1 with the ground anchor (105, 128) on the
+  // mobile's position — Lance's own-colour splash sits around (250,200).
+  assert.ok(boxA.lance.count >= 10, `expected accent splash pixels at (250,200), got ${boxA.lance.count}`);
+  const [minX, minY, maxX, maxY] = boxA.lance.bbox;
+  assert.ok(minX >= 185 && maxX <= 280, `splash x range [${minX},${maxX}] not at the mobile's box`);
+  // The accent ribbon spans local y 67..116 → screen y 139..188.
+  assert.ok(minY >= 135 && maxY <= 190, `splash y range [${minY},${maxY}] not at the mobile's box`);
+  assert.ok(boxA.dark.count >= 150, `expected body pixels around the mobile, got ${boxA.dark.count}`);
   assert.ok(
-    boxA.red.centroid[0] > 295 && boxA.red.centroid[0] < 333 &&
-      boxA.red.centroid[1] > 115 && boxA.red.centroid[1] < 155,
-    `splash centroid ${boxA.red.centroid} is not at the mobile's position`,
+    boxA.lance.centroid[0] > 185 && boxA.lance.centroid[0] < 280 &&
+      boxA.lance.centroid[1] > 135 && boxA.lance.centroid[1] < 190,
+    `splash centroid ${boxA.lance.centroid} is not at the mobile's position`,
   );
 });
 
@@ -364,42 +375,35 @@ test("B34.2: two mobiles paint at two different places; ink is absent where neit
   const report = await getReport();
   const { boxA, boxB, origin, gap } = report.states.mobiles;
 
-  assert.ok(boxA.red.count >= 10, "red mobile accent missing at (250,200)");
-  assert.ok(boxB.azure.count >= 10, "azure mobile accent missing at (850,200)");
+  assert.ok(boxA.lance.count >= 10, "Lance accent missing at (250,200)");
+  assert.ok(boxB.antipode.count >= 10, "Antipode accent missing at (850,200)");
   // Neither mobile's accent is at the other's place.
-  assert.equal(boxA.azure.count, 0, "azure accent appeared in the red mobile's box");
-  assert.equal(boxB.red.count, 0, "red accent appeared in the azure mobile's box");
+  assert.equal(boxA.antipode.count, 0, "Antipode accent appeared in the Lance box");
+  assert.equal(boxB.lance.count, 0, "Lance accent appeared in the Antipode box");
   // Two separate places: the ink bounding boxes do not overlap.
-  assert.ok(boxA.red.bbox[2] < boxB.azure.bbox[0], "the two accents are not in different places");
+  assert.ok(boxA.lance.bbox[2] < boxB.antipode.bbox[0], "the two accents are not in different places");
   // Absent where neither mobile is — including the old top-left origin.
-  assert.equal(origin.red, 0, "red accent ink leaked into the origin corner");
-  assert.equal(origin.azure, 0, "azure accent ink leaked into the origin corner");
-  assert.equal(origin.dark, 0, "mobile body/keyline ink leaked into the origin corner");
-  assert.equal(gap.red, 0, "red accent ink leaked into the empty gap");
-  assert.equal(gap.azure, 0, "azure accent ink leaked into the empty gap");
-  assert.equal(gap.dark, 0, "mobile body/keyline ink leaked into the empty gap");
+  assert.equal(origin.lance, 0, "Lance accent ink leaked into the origin corner");
+  assert.equal(origin.antipode, 0, "Antipode accent ink leaked into the origin corner");
+  assert.equal(origin.dark, 0, "mobile body ink leaked into the origin corner");
+  assert.equal(gap.lance, 0, "Lance accent ink leaked into the empty gap");
+  assert.equal(gap.antipode, 0, "Antipode accent ink leaked into the empty gap");
+  assert.equal(gap.dark, 0, "mobile body ink leaked into the empty gap");
 });
 
 // ── criterion 3 — the splash and its keyline travel together ───────────────
 
-test("B34.3: the accent splash's pixels and the keyline's pixels are adjacent", async () => {
+test("B34.3: the accent splash's pixels and the hull's pixels are adjacent", async () => {
   const report = await getReport();
-  const { redAdjacency, azureAdjacency } = report.states.mobiles;
-  for (const [name, adj] of [["red", redAdjacency], ["azure", azureAdjacency]]) {
+  const { lanceAdjacency, antipodeAdjacency } = report.states.mobiles;
+  // B89: the splash is the character's own colour on the hull — its
+  // pixels are adjacent to the dark hull (the seam halo travels with
+  // the body; there is no separate keyline).
+  for (const [name, adj] of [["Lance", lanceAdjacency], ["Antipode", antipodeAdjacency]]) {
     assert.ok(adj.splash >= 10, `${name} splash missing from the canvas`);
     assert.ok(
       adj.darkPairs >= 10,
-      `${name} splash has too few adjacent dark keyline/body pixels (${adj.darkPairs})`,
-    );
-    // The accent's top/left edges sit over sky; the dark pixels directly
-    // above and to the left can only be the keyline travelling with it.
-    assert.ok(
-      adj.topDark >= Math.ceil(adj.topTotal * 0.5),
-      `${name} keyline is not drawn above the splash (${adj.topDark}/${adj.topTotal})`,
-    );
-    assert.ok(
-      adj.leftDark >= 1,
-      `${name} keyline is not drawn left of the splash (${adj.leftDark}/${adj.leftTotal})`,
+      `${name} splash has too few adjacent dark hull pixels (${adj.darkPairs})`,
     );
   }
 });

@@ -37,7 +37,7 @@
       ]
     },
     "near": {
-      "hex": "#120C16",
+      "hex": "#140806",
       "role": "near",
       "valueRange": [
         85,
@@ -67,6 +67,54 @@
     },
     "heal": {
       "hex": "#7CE38B"
+    },
+    "mobile.bastion": {
+      "hex": "#ff3b3b"
+    },
+    "mobile.sable": {
+      "hex": "#c264ff"
+    },
+    "mobile.antipode": {
+      "hex": "#21e0d0"
+    },
+    "mobile.thicket": {
+      "hex": "#62e04a"
+    },
+    "mobile.cairn": {
+      "hex": "#ffc21c"
+    },
+    "mobile.sweep": {
+      "hex": "#19c29a"
+    },
+    "mobile.marshal": {
+      "hex": "#e8263c"
+    },
+    "mobile.zephyr": {
+      "hex": "#36b8ff"
+    },
+    "mobile.lance": {
+      "hex": "#ff7a1a"
+    },
+    "mobile.vesper": {
+      "hex": "#ff3fae"
+    },
+    "mobile.hoarfrost": {
+      "hex": "#9fe8ff"
+    },
+    "mobile.carapace": {
+      "hex": "#c8e62e"
+    },
+    "mobile.maw": {
+      "hex": "#ff5470"
+    },
+    "mobile.wyrm": {
+      "hex": "#2fe889"
+    },
+    "mobile.vanguard": {
+      "hex": "#3f7dff"
+    },
+    "mobile.backdraft": {
+      "hex": "#ff6a00"
     }
   },
   "rules": {

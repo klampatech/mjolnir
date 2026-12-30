@@ -23,6 +23,7 @@ import { fileURLToPath } from "node:url";
 
 import { createHostServer } from "../server/server.js";
 import { MAPS } from "../shared/terrain.js";
+import LEVEL_THEMES from "../art/pack/roster-2026-12-29/level-themes.json" with { type: "json" };
 import { BY_TYPE_ID } from "../art/src/mobiles/index.js";
 import { TOKENS, resolve } from "../art/src/palette.js";
 import {
@@ -295,7 +296,7 @@ test("B46.3 the haze is real: the washes breathe with time and are zero-drift at
   assert.equal(stillGlint.motion.duration, SCENE_LOOPS.waterGlint);
 });
 
-test("B46.4 the key light is consistent: the terrain rim sits on the lit side on every map and moves with the sun, and the mobile rim is the gold copy toward the facing side", () => {
+test("B46.4 the key light is consistent: the terrain rim sits on the lit side on every map and moves with the sun, and the mobile drop shadow sits up-and-right", () => {
   const mobile = { id: "m0", typeId: 0, x: 640, y: 388, seatColor: "#FF4D4D" };
   const art = BY_TYPE_ID[0];
   const step = Math.min(art.viewBox[0] + art.viewBox[2] * 0.03, art.viewBox[2] * 0.03);
@@ -310,13 +311,25 @@ test("B46.4 the key light is consistent: the terrain rim sits on the lit side on
     assert.ok(rim, `${map.id}: the terrain rim is drawn`);
     assert.equal(rim.side, lighting.side, `${map.id}: the rim is on the lit side`);
     assert.equal(rim.stroke, lighting.key.color, `${map.id}: the rim carries the key light`);
-    const mobileRim = frame.passes[3].commands.find(
-      (c) => c.sceneRole === "mobile-rim-shadow",
+    // B89: no rim copy — the mobile carries a hard drop shadow in the
+    // level's shadow colour, offset up-and-right.
+    const shadows = frame.passes[3].commands.filter((c) => c.sceneRole === "mobile-shadow");
+    assert.ok(shadows.length >= 1, `${map.id}: the mobile drop shadow is drawn`);
+    // The fixture carries no per-map theme: the frame's shadow is the
+    // pack's first theme (Sunset dock) — the level data's shadow colour.
+    const theme = LEVEL_THEMES[0];
+    for (const shadow of shadows) {
+      assert.equal(
+        shadow.fill ?? shadow.stroke,
+        theme.shadow,
+        `${map.id}: the drop shadow carries the level shadow colour`,
+      );
+    }
+    assert.equal(
+      frame.passes[3].commands.some((c) => c.sceneRole === "mobile-rim-shadow"),
+      false,
+      `${map.id}: the rim copy is gone`,
     );
-    assert.ok(mobileRim, `${map.id}: the mobile rim copy is drawn`);
-    assert.equal(mobileRim.fill, resolve("design.rim"), `${map.id}: gold rim copy`);
-    assert.ok(Math.abs(mobileRim.offset[0]) >= step - 1e-9, "3% offset");
-    assert.equal(mobileRim.offset[0] > 0, true, `${map.id}: default facing right offsets the rim right`);
   }
   // One light, one agreement: moving the sun moves the terrain rim with it.
   const flipped = buildFrame(
@@ -326,15 +339,18 @@ test("B46.4 the key light is consistent: the terrain rim sits on the lit side on
     (c) => c.kind === "stroke" && c.gameplay && c.sceneRole === "terrain-rim",
   );
   assert.equal(flippedRim.side, "right", "the rim follows the sun");
-  // The mobile's rim copy mirrors when the character faces the other way.
+  // B89: the drop shadow's offset stays up-and-right when the character
+  // faces the other way — the mirror flips the art, not the offset.
   const leftFacing = buildFrame(
     fixture({ mobiles: [{ ...mobile, facing: "left" }] }),
   );
-  const leftRim = leftFacing.passes[3].commands.find(
-    (c) => c.sceneRole === "mobile-rim-shadow",
-  );
-  assert.ok(leftRim.offset[0] < 0, "facing left mirrors the rim offset");
-  assert.equal(leftRim.mirror, true);
+  const leftShadows = leftFacing.passes[3].commands.filter((c) => c.sceneRole === "mobile-shadow");
+  assert.ok(leftShadows.length >= 1, "facing left still drops a shadow");
+  for (const shadow of leftShadows) {
+    assert.equal(shadow.at[0] > mobile.x - 105, true, "the offset stays right");
+    assert.equal(shadow.at[1] < mobile.y - 128, true, "the offset stays up");
+    assert.equal(shadow.mirror, true, "the art mirrors with facing");
+  }
 });
 
 test("B46.5 the frame is alive but calm: motion is a pure function of time, deterministic, and zero at time 0", () => {
@@ -362,14 +378,18 @@ test("B46.5 the frame is alive but calm: motion is a pure function of time, dete
   );
 });
 
-test("B46.6 the scene palette did not drift: the fifteen scene tokens are unchanged (B54 added design/ui separately)", () => {
+test("B46.6 the scene palette did not drift: the fifteen scene tokens are unchanged plus B89's sixteen accent.mobile tokens (B54 added design/ui separately)", () => {
   const palette = JSON.parse(readSource("art/palette.json"));
   const tokens = ["sky", "fill", "accent"].flatMap((cat) =>
     Object.keys(palette[cat]).map((key) => `${cat}.${key}`),
   );
-  assert.equal(tokens.length, 15, "fifteen scene tokens");
+  // B89 added sixteen accent.mobile.<id> tokens (the characters' own
+  // signature colours); the original fifteen scene tokens are unchanged.
+  assert.equal(tokens.length, 31, "fifteen scene tokens plus sixteen accent.mobile tokens");
+  assert.equal(tokens.filter((t) => t.startsWith("accent.mobile.")).length, 16);
   for (const token of tokens) {
-    assert.equal(TOKENS[token], palette[token.split(".")[0]][token.split(".")[1]].hex);
+    const [cat, ...rest] = token.split(".");
+    assert.equal(TOKENS[token], palette[cat][rest.join(".")].hex);
   }
   // B54 added the 2026-12-29 design palette and the mockups' extras; the
   // old scene tokens stay intact so the current renderer is unchanged.
@@ -378,7 +398,7 @@ test("B46.6 the scene palette did not drift: the fifteen scene tokens are unchan
   assert.equal(Object.keys(palette.scene).length, 2, "B58's two scene tokens");
   assert.equal(
     Object.keys(TOKENS).length,
-    15 +
+    31 +
       Object.keys(palette.design).length +
       Object.keys(palette.ui).length +
       Object.keys(palette.scene).length,
