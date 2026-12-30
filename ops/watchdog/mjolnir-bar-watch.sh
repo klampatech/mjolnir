@@ -89,6 +89,8 @@ BEADS=(
   b110-the-neon-dusk-scene
   b111-the-warden
   b112-the-wardens-rules
+  b113-the-matrices-carry-the-new-design
+  b114-the-bar-notification-names-what-to-look-at
 )
 
 # The bar was NOT met. Record the transition (0) only when we could

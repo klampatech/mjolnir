@@ -409,6 +409,8 @@ and `B4x`–`B5x` = art, `B3x` = research, `B5x`+ = the new UI design.
 | B110 | the neon dusk scene | art | 2 | B104 |
 | B111 | the Warden | art | 2 | B104 |
 | B112 | the Warden's rules | logic | 2 | B101, B111 |
+| B113 | the matrices carry the new design | infra | 2 | B102, B103, B105, B111, B112 |
+| B114 | the bar notification names what to look at | infra | 2 | B113 |
 
 **B94–B97 are Kyle's 2026-12-29 bars** (GOAL.md §12a, *"the frame and the
 feel"*): the game is a full screen instead of a card floating in a page
