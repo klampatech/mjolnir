@@ -113,6 +113,17 @@ recoverable**: no impact-angle-vs-band comparison exists anywhere in the
 port. So the band's axis is **our decision** (`ours` in `spec.md`), not a
 recovered rule. The aim clamp's frame IS the original's.
 
+**A NOTE ON THE SPAN, for the designer — not a criterion.** The original's
+span is the mobile's **own half-width**, so two mobiles of different sizes
+on the same slope read the ground differently: that is where the original's
+per-mobile character difference lives, and it is the answer to *"strategy
+for … different angles and characters"*. **This bead keeps the mock-up's
+fixed 25 units**, which is the design of record and is labelled ours. A
+per-mobile span (the mobile's half-width in pixels) is available if the
+designer wants the original's character difference; the way the three
+heights are combined into the angle would still be ours either way,
+because the original's combination is not recoverable.
+
 ## What must be true
 
 1. **One shared, deterministic tilt function.** It samples the surface 25
