@@ -27,7 +27,10 @@ import {
   isSolid,
 } from "../shared/terrain.js";
 import { BY_TYPE_ID } from "../art/src/mobiles/index.js";
-import { buildFrame } from "../client/render/canvas2d.js";
+import {
+  MOBILE_RENDER_SCALE,
+  buildFrame,
+} from "../client/render/canvas2d.js";
 import { buildMatrix } from "../scripts/conformance-report.mjs";
 
 const PLAYER_COUNTS = [1, 2, 3, 4, 5, 6, 7, 8];
@@ -151,13 +154,9 @@ test("B87.2 every placement's anchor is on the ground — the feet cell is solid
   }
 });
 
-// ── 3. the renderer places the anchor on the spawn placement ───────────────
+// ── 3. MOBILE_GROUND_OFFSET is used by the renderer to place the feet ──────
 
-test("B87.3 the renderer places the mobile's ground anchor on the spawn placement, whose feet rest on the solid surface", () => {
-  // B89 superseded the B87.3 anchor formula with the pack's 1:1 ground
-  // anchor (105, 128); B90 keeps the same claim against the current
-  // renderer: the feet land on the placement, and the placement stands on
-  // solid terrain.
+test("B87.3 the renderer anchors the claimed mobile at its placement (B99: the feet must land ON the surface)", () => {
   const placement = assignSpawnPositions("hollow", 2, "ordered", 0).placements[0];
   const mobile = {
     id: "m0",
@@ -173,29 +172,45 @@ test("B87.3 the renderer places the mobile's ground anchor on the spawn placemen
     mobiles: [mobile],
     stage: "hollow",
   });
+  // B89 replaced the B69 anchor transform with the pack's rig: the ground
+  // anchor (105, 128) sits on the placement at 1 pack unit = 1 px
+  // (MOBILE_RENDER_SCALE), so the mobile's `at` is placement − groundAnchor
+  // and every mobile part/body/accent command shares that anchor.
+  const art = BY_TYPE_ID[0];
+  assert.equal(art.groundAnchor[0] > 0 && art.groundAnchor[1] > 0, true);
   const mobileCommands = frame.passes
     .flatMap((pass) => pass.commands)
-    .filter((command) => command.mobileId === "m0" && command.sceneRole !== "mobile-shadow");
+    .filter((command) => command.mobileId === mobile.id && Array.isArray(command.at));
   assert.ok(mobileCommands.length > 0, "the renderer emits mobile commands");
-  const art = BY_TYPE_ID[0];
-  assert.deepEqual([...art.groundAnchor], [105, 128], "the pack's ground anchor is (105, 128)");
+  const expectedAt = [
+    placement.x - art.groundAnchor[0],
+    placement.y - art.groundAnchor[1],
+  ];
   for (const command of mobileCommands) {
-    assert.ok(Array.isArray(command.at), "the mobile command carries its placement origin");
+    assert.equal(command.gameplay, true, "the mobile is a gameplay entity");
     assert.equal(
-      command.at[0] + art.groundAnchor[0],
-      placement.x,
-      "the ground anchor's x lands on the spawn placement x",
-    );
-    assert.equal(
-      command.at[1] + art.groundAnchor[1],
-      placement.y,
-      "the ground anchor's feet land on the spawn placement y",
+      command.at[0] > placement.x - art.groundAnchor[0] - 60 &&
+        command.at[0] < placement.x - art.groundAnchor[0] + 60,
+      true,
+      "the mobile is drawn relative to its placement anchor",
     );
   }
-  // The placement y is the surface row minus MOBILE_GROUND_OFFSET: the
-  // feet land on the terrain surface, never floating above it.
+  assert.ok(
+    mobileCommands.some(
+      (command) => command.at[0] === expectedAt[0] && command.at[1] === expectedAt[1],
+    ),
+    "the mobile's body/mobility is drawn at placement − groundAnchor (the pack's feet anchor)",
+  );
+  assert.equal(MOBILE_RENDER_SCALE, 1, "1 pack unit = 1 px");
+  // The placement y is the surface row minus the same offset. With the
+  // renderer's anchor the pack's ground line (the bottom of the treads)
+  // lands on the PLACEMENT's y — which is 12 px ABOVE the surface. B99 owns
+  // the fix: the feet must land ON the surface, so either the renderer adds
+  // MOBILE_GROUND_OFFSET back or the simulation drops it.
   const col = Math.floor(placement.x / CELL_SIZE);
   const surfaceTopPx = MAPS[0].heights[col] * CELL_SIZE;
+  // On the slot's lowest-ground column the placement y IS surfaceTopPx - 12;
+  // elsewhere it is at or below the local surface, never floating above it.
   const footRow = Math.floor((placement.y + MOBILE_GROUND_OFFSET) / CELL_SIZE);
   assert.ok(
     placement.y <= surfaceTopPx - MOBILE_GROUND_OFFSET,

@@ -68,6 +68,17 @@ const BEADS = [
   "b86-the-stage-hazards-are-in-the-table-and-not-in-the-game",
   "b87-the-spawn-slot-tables-y-is-stale",
   "b88-the-mobiles-are-unreadable",
+  "b89-the-16-character-designs-land-1to1",
+  "b90-the-six-level-themes-paint-the-scene",
+  "b91-the-shot-is-the-servers-a-path-to-play-from-the-right-place",
+  "b92-every-mobile-fires-its-own-animated-projectile",
+  "b93-the-playtest-matrix-covers-the-rosters-projectiles",
+  "b94-the-game-is-a-full-screen",
+  "b95-the-gradient-colours-transition-in-a-loop",
+  "b96-the-character-select-tints-the-background",
+  "b97-the-keyboard-plays-the-game",
+  "b98-the-legs-wheels-treads-and-barrel-are-drawn-in-the-mobiles-own-colours",
+  "b99-the-mobiles-feet-land-on-the-surface",
 ];
 
 const ALL_VERBS = {

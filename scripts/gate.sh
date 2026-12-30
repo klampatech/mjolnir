@@ -48,11 +48,19 @@ step "unit tests (node --test tests/)"
 # imports every *.test.mjs under tests/. Node 22 does not search a directory
 # given to --test — it resolves the path as a module and fails with
 # MODULE_NOT_FOUND. The entry point is what makes the one command work.
-if node --test tests/ 2>&1 | tail -20; then
+# A red suite must NAME the failing test: the tail alone hides it, and a
+# gate that says "the unit suite failed" without a name costs the next agent
+# a full re-run to find out why.
+TEST_OUT="$(mktemp "${TMPDIR:-/tmp}/mjolnir-tests.XXXXXX")"
+if node --test tests/ >"$TEST_OUT" 2>&1; then
+  tail -20 "$TEST_OUT"
   pass "the unit suite"
 else
+  grep -E '^not ok' "$TEST_OUT" || echo "   (no failing test line found in the output)"
+  tail -20 "$TEST_OUT"
   fail "the unit suite"
 fi
+rm -f "$TEST_OUT"
 
 # ------------------------------------------------------- 2. table invariants
 step "table invariants"

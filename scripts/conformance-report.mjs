@@ -115,6 +115,8 @@ import {
   shotDamage,
   winnerOf,
 } from "../shared/damage.js";
+import { BY_TYPE_ID } from "../art/src/mobiles/index.js";
+import { muzzlePoint } from "../art/src/mobiles/rig.js";
 import * as stageModule from "../shared/stage.js";
 import * as damageModule from "../shared/damage.js";
 import {
@@ -623,6 +625,61 @@ export function buildMatrix() {
       observed: `apex=${apex}, after 400 ticks y=${proj.position.y} (launch y=${startY})`,
       specKey: "Acceleration: `ax = q(W·sin(φ+90) << 8, 100)`",
     });
+  }
+
+  // ══════════════════════════════════════════════════════ 6b. the muzzle origin
+  {
+    const F = "Ballistics — the muzzle origin";
+    const anchor = { x: 300, y: 400 };
+    const aims = [45, 90, 135];
+    for (const m of diskMobiles) {
+      const name = mobileName(m.typeId);
+      const art = BY_TYPE_ID[m.typeId];
+      const anchorMuzzle = muzzlePoint(art, {
+        x: anchor.x,
+        y: anchor.y,
+        facing: "right",
+        angle: 45,
+      });
+      const offAnchor =
+        Math.hypot(anchorMuzzle.x - anchor.x, anchorMuzzle.y - anchor.y) > 1;
+      (offAnchor ? pass : fail)({
+        family: F,
+        subject: `${name} launches from the muzzle, not the ground anchor`,
+        expected: "the launch point is the muzzle, not the tank's reference point",
+        observed: `muzzle=(${anchorMuzzle.x.toFixed(2)}, ${anchorMuzzle.y.toFixed(2)}), anchor=(${anchor.x}, ${anchor.y})`,
+        specKey: "launches from the muzzle",
+      });
+      // The muzzle is pivot + muzzleDistance along the aimed barrel, mirrored
+      // by facing and tilted by the aim angle — at three aims.
+      const results = aims.map((angle) => {
+        const facing = angle === 90 ? "left" : "right";
+        const muzzle = muzzlePoint(art, { ...anchor, facing, angle });
+        const baseX = anchor.x - art.groundAnchor[0];
+        const baseY = anchor.y - art.groundAnchor[1];
+        const localX =
+          facing === "left" ? art.viewBox[2] - (muzzle.x - baseX) : muzzle.x - baseX;
+        const localY = muzzle.y - baseY;
+        const svg = ((360 - angle) % 360 + 360) % 360;
+        const rad = (svg * Math.PI) / 180;
+        const expectedX =
+          art.barrel.pivot[0] + Math.cos(rad) * art.barrel.muzzleDistance;
+        const expectedY =
+          art.barrel.pivot[1] + Math.sin(rad) * art.barrel.muzzleDistance;
+        return (
+          Math.abs(localX - expectedX) < 1e-9 &&
+          Math.abs(localY - expectedY) < 1e-9
+        );
+      });
+      const matched = results.filter(Boolean).length;
+      (matched === aims.length ? pass : fail)({
+        family: F,
+        subject: `${name} muzzle geometry at three aims`,
+        expected: `pivot + ${art.barrel.muzzleDistance} along the barrel, mirrored and tilted`,
+        observed: `${matched}/${aims.length} aims match the art data`,
+        specKey: "Our muzzle geometry",
+      });
+    }
   }
 
   // ══════════════════════════════════════════════════════ 7. wind

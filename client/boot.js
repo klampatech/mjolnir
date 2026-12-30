@@ -487,6 +487,41 @@ export async function boot(options = {}) {
     if (shotFxTimer && typeof shotFxTimer.unref === "function") shotFxTimer.unref();
   }
 
+  // B91: the shot in flight is a PLAYBACK of the server's flight path.
+  // When the server's `shot` event arrives, a local interval advances the
+  // elapsed seconds and draw() hands the override to buildRenderState,
+  // which samples the server's path. The client simulates nothing.
+  let flightPlayback = null;
+  let flightTimer = null;
+  function stopFlightPlayback() {
+    if (flightTimer !== null) {
+      clearInterval(flightTimer);
+      flightTimer = null;
+    }
+    flightPlayback = null;
+  }
+  function startFlightPlayback(shot) {
+    stopFlightPlayback();
+    if (!shot || !Array.isArray(shot.path) || shot.path.length < 2) return;
+    const duration =
+      Number.isFinite(shot.timeSeconds) && shot.timeSeconds > 0
+        ? shot.timeSeconds
+        : (shot.path.length - 1) * 0.05;
+    if (!(duration > 0)) return;
+    flightPlayback = { seconds: 0, duration };
+    flightTimer = setInterval(() => {
+      if (!flightPlayback) return;
+      flightPlayback.seconds += 0.03;
+      if (flightPlayback.seconds >= flightPlayback.duration) {
+        stopFlightPlayback();
+        draw();
+        return;
+      }
+      draw();
+    }, 30);
+    if (flightTimer && typeof flightTimer.unref === "function") flightTimer.unref();
+  }
+
   function stopFallAnimation() {
     if (fallTimer !== null) {
       clearInterval(fallTimer);
@@ -978,6 +1013,7 @@ export async function boot(options = {}) {
         ...currentFallOverrides(),
         aim,
         shotFx,
+        flight: flightPlayback ? { seconds: flightPlayback.seconds } : null,
       });
       renderer.instance.render(lastRendered);
       lastRenderError = null;
@@ -1012,6 +1048,13 @@ export async function boot(options = {}) {
             .filter((event) => event?.type === "fall" && Array.isArray(event.falls))
             .flatMap((event) => event.falls);
           if (falls.length > 0) startFallAnimation(falls);
+          const shotEvent = message.events.find(
+            (event) =>
+              event?.type === "shot" &&
+              Array.isArray(event.path) &&
+              event.path.length >= 2,
+          );
+          if (shotEvent) startFlightPlayback(shotEvent);
         }
         if (message?.type === "turn:state") {
           // B82: a new turn (or a new active player) starts the turn window

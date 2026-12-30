@@ -28,6 +28,8 @@ import {
   assignSpawnPositions,
   createTerrain,
 } from "../shared/terrain.js";
+import { BY_TYPE_ID } from "../art/src/mobiles/index.js";
+import { muzzlePoint } from "../art/src/mobiles/rig.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, "..");
@@ -114,16 +116,21 @@ function fire(game, clientId, typeId, angle, power, itemId = null) {
   );
 }
 
-function expectedLanding({ typeId, angle, nativeP, launchX, wind }) {
+function expectedLanding({ typeId, angle, nativeP, anchor, facing, wind }) {
   const terrain = createTerrain();
   const cell = terrain.cellSize;
-  const col = Math.max(0, Math.min(terrain.cols - 1, Math.floor(launchX / cell)));
-  const launchY = Math.max(0, terrain.heights[col] * cell - 12);
+  // B91: the shot launches from the muzzle, not the ground anchor.
+  const launch = muzzlePoint(BY_TYPE_ID[typeId], {
+    x: anchor.x,
+    y: anchor.y,
+    facing,
+    angle,
+  });
   const projectile = createProjectile({
     typeId,
     theta: angle,
     power: nativeP,
-    position: { x: launchX, y: launchY },
+    position: launch,
     wind: { force: wind.force, angle: wind.angle },
   });
   for (let i = 0; i < 4000; i += 1) {
@@ -243,14 +250,16 @@ test("B64.2 using an item on a shot sends it in the intent and the server applie
     typeId: 5,
     angle: 45,
     nativeP: expectedP,
-    launchX: placements[1].x,
+    anchor: placements[1],
+    facing: "left",
     wind,
   });
   const unboosted = expectedLanding({
     typeId: 5,
     angle: 45,
     nativeP: baseP,
-    launchX: placements[1].x,
+    anchor: placements[1],
+    facing: "left",
     wind,
   });
   assert.ok(
@@ -466,14 +475,16 @@ test("B64.3 a real browser: the live HUD renders the item, the mounted item butt
       typeId: 5,
       angle: 45,
       nativeP: expectedP,
-      launchX: placements[1].x,
+      anchor: placements[1],
+      facing: "left",
       wind: beforeState.wind,
     });
     const unboosted = expectedLanding({
       typeId: 5,
       angle: 45,
       nativeP: baseP,
-      launchX: placements[1].x,
+      anchor: placements[1],
+      facing: "left",
       wind: beforeState.wind,
     });
     assert.ok(

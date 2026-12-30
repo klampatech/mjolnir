@@ -5,6 +5,19 @@
  "typeId": 0,
  "name": "Bastion",
  "accentToken": "accent.mobile.bastion",
+ "shell": {
+  "shape": {
+   "d": "M0 -6 L5.196 -3 L5.196 3 L0 6 L-5.196 3 L-5.196 -3 Z M-3 -3H3V3H-3Z",
+   "fill": "accent.mobile.bastion",
+   "fillRule": "evenodd"
+  },
+  "size": 6,
+  "motion": {
+   "kind": "spin",
+   "rate": 0.5,
+   "amp": 0
+  }
+ },
  "viewBox": [
   0,
   0,

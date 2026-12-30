@@ -9,6 +9,18 @@ export const mobile = Object.freeze({
   typeId: 2,
   name: "Antipode",
   accentToken: "accent.mobile.antipode",
+  shell: Object.freeze({
+    shape: Object.freeze({
+      d: "M0 -16 L16 0 L0 16 L-16 0 Z",
+      fill: "accent.mobile.antipode",
+    }),
+    size: 16,
+    motion: Object.freeze({
+      kind: "tumble",
+      rate: 0.6,
+      amp: 0.3,
+    }),
+  }),
   viewBox: Object.freeze([0, 0, 210, 156]),
   groundAnchor: Object.freeze([105, 128]),
   rearFacing: true,

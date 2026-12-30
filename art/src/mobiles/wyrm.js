@@ -9,6 +9,18 @@ export const mobile = Object.freeze({
   typeId: 13,
   name: "Wyrm",
   accentToken: "accent.mobile.wyrm",
+  shell: Object.freeze({
+    shape: Object.freeze({
+      d: "M-7 -1.75Q-3.5 -8.05 0 -1.75Q3.5 4.55 7 -1.75L7 1.75Q3.5 8.05 0 1.75Q-3.5 -4.55 -7 1.75Z",
+      fill: "accent.mobile.wyrm",
+    }),
+    size: 7,
+    motion: Object.freeze({
+      kind: "trail",
+      rate: 0.65,
+      amp: 0,
+    }),
+  }),
   viewBox: Object.freeze([0, 0, 210, 156]),
   groundAnchor: Object.freeze([105, 128]),
   rearFacing: false,

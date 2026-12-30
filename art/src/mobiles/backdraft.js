@@ -9,6 +9,18 @@ export const mobile = Object.freeze({
   typeId: 15,
   name: "Backdraft",
   accentToken: "accent.mobile.backdraft",
+  shell: Object.freeze({
+    shape: Object.freeze({
+      d: "M0 -17 L2.928 -7.068 L12.021 -12.021 L7.068 -2.928 L17 0 L7.068 2.928 L12.021 12.021 L2.928 7.068 L0 17 L-2.928 7.068 L-12.021 12.021 L-7.068 2.928 L-17 0 L-7.068 -2.928 L-12.021 -12.021 L-2.928 -7.068 Z",
+      fill: "accent.mobile.backdraft",
+    }),
+    size: 17,
+    motion: Object.freeze({
+      kind: "tumble",
+      rate: 1.1,
+      amp: 0.3,
+    }),
+  }),
   viewBox: Object.freeze([0, 0, 210, 156]),
   groundAnchor: Object.freeze([105, 128]),
   rearFacing: true,

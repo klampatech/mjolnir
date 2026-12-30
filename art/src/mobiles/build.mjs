@@ -148,6 +148,163 @@ function circlePath(attrs) {
   return `M${cx - r} ${cy}A${r} ${r} 0 1 0 ${cx + r} ${cy}A${r} ${r} 0 1 0 ${cx - r} ${cy}Z`;
 }
 
+// ------------------------------------------------------------- shells (B92)
+//
+// Every mobile fires its OWN shell: its own shape, its own colour (the
+// character's signature accent token), its own size and its own motion.
+// The design lives HERE — in the generator — and is emitted beside the
+// mobile into art/mobiles/<id>.json and art/src/mobiles/<id>.js; the
+// emitted files are generated and never hand-edited, and re-running the
+// generator reproduces them byte-for-byte. The renderer resolves the
+// colour token at draw time and animates the motion as a pure function
+// of the flight's elapsed seconds (the shell leaves where the muzzle
+// flash is and stops when it lands or leaves the map).
+//
+// Sixteen shapes, sixteen motions — pairwise distinct, so no two shells
+// (and no two pixel crops) are ever identical.
+
+const TAU = Math.PI * 2;
+const fmt = (n) => String(Math.round(n * 1000) / 1000);
+
+/** Regular polygon centred at (0,0); `rot` tips the first vertex. */
+function polyPath(n, r, rotDeg = 0) {
+  const rot = (rotDeg * Math.PI) / 180;
+  const pts = [];
+  for (let i = 0; i < n; i += 1) {
+    const a = rot - Math.PI / 2 + (i * TAU) / n;
+    pts.push(`${fmt(Math.cos(a) * r)} ${fmt(Math.sin(a) * r)}`);
+  }
+  return `M${pts.join(" L")} Z`;
+}
+
+/** Star polygon centred at (0,0): `points` spikes alternating outer/inner. */
+function starPath(points, ro, ri, rotDeg = 0) {
+  const rot = (rotDeg * Math.PI) / 180;
+  const pts = [];
+  for (let i = 0; i < points * 2; i += 1) {
+    const r = i % 2 === 0 ? ro : ri;
+    const a = rot - Math.PI / 2 + (i * Math.PI) / points;
+    pts.push(`${fmt(Math.cos(a) * r)} ${fmt(Math.sin(a) * r)}`);
+  }
+  return `M${pts.join(" L")} Z`;
+}
+
+/** Two concentric circles; with fillRule even-odd this is a ring frame. */
+function ringPath(ro, ri) {
+  const circle = (r) =>
+    `M${fmt(-r)} 0A${fmt(r)} ${fmt(r)} 0 1 0 ${fmt(r)} 0A${fmt(r)} ${fmt(r)} 0 1 0 ${fmt(-r)} 0Z`;
+  return `${circle(ro)} ${circle(ri)}`;
+}
+
+/** Crescent: a full-radius arc and a shallower (valid) one back, so the
+ * lune has real area — a moon, not a degenerate sliver. */
+function crescentPath(r) {
+  const ri = r * 1.4;
+  return `M0 ${fmt(-r)}A${fmt(r)} ${fmt(r)} 0 0 1 0 ${fmt(r)}A${fmt(ri)} ${fmt(ri)} 0 0 0 0 ${fmt(-r)}Z`;
+}
+
+/** Shield: flat top, curved sides meeting at a point below. */
+function shieldPath(r) {
+  return `M${fmt(-r)} ${fmt(-r)}H${fmt(r)}V0Q${fmt(r)} ${fmt(r * 0.7)} 0 ${fmt(r)}Q${fmt(-r)} ${fmt(r * 0.7)} ${fmt(-r)} 0Z`;
+}
+
+/** Teardrop: pointed top, round belly. */
+function dropPath(r) {
+  const b = r * 0.66;
+  return `M0 ${fmt(-r)}Q${fmt(b)} ${fmt(-b)} ${fmt(b)} 0A${fmt(b)} ${fmt(b)} 0 1 1 ${fmt(-b)} 0Q${fmt(-b)} ${fmt(-b)} 0 ${fmt(-r)}Z`;
+}
+
+/** Arrowhead: long point, notched tail. */
+function arrowPath(r) {
+  return `M0 ${fmt(-r)}L${fmt(r * 0.62)} ${fmt(r * 0.4)}L0 ${fmt(r * 0.14)}L${fmt(-r * 0.62)} ${fmt(r * 0.4)}Z`;
+}
+
+/** Fangs: a thick V — the maw's bite. */
+function fangsPath(r) {
+  const o = r * 0.85;
+  const i = r * 0.5;
+  return `M${fmt(-o)} ${fmt(-r * 0.75)}L0 ${fmt(r * 0.85)}L${fmt(o)} ${fmt(-r * 0.75)}L${fmt(i)} ${fmt(-r * 0.75)}L0 ${fmt(r * 0.4)}L${fmt(-i)} ${fmt(-r * 0.75)}Z`;
+}
+
+/** Sine ribbon: a wave of thickness t (thick enough to read as pixels). */
+function wavePath(r) {
+  const t = r * 0.5;
+  const a = r * 0.9;
+  const h = t / 2;
+  return [
+    `M${fmt(-r)} ${fmt(-h)}`,
+    `Q${fmt(-r / 2)} ${fmt(-h - a)} 0 ${fmt(-h)}`,
+    `Q${fmt(r / 2)} ${fmt(-h + a)} ${fmt(r)} ${fmt(-h)}`,
+    `L${fmt(r)} ${fmt(h)}`,
+    `Q${fmt(r / 2)} ${fmt(h + a)} 0 ${fmt(h)}`,
+    `Q${fmt(-r / 2)} ${fmt(h - a)} ${fmt(-r)} ${fmt(h)}`,
+    "Z",
+  ].join("");
+}
+
+/** Forward chevron with an inner notch. */
+function chevronPath(r) {
+  return `M${fmt(-r * 0.7)} ${fmt(-r * 0.85)}L${fmt(r * 0.7)} 0L${fmt(-r * 0.7)} ${fmt(r * 0.85)}L${fmt(-r * 0.7)} ${fmt(r * 0.3)}L${fmt(r * 0.06)} 0L${fmt(-r * 0.7)} ${fmt(-r * 0.3)}Z`;
+}
+
+/** Dome: a half circle over a flat chord (the carapace). */
+function domePath(r) {
+  const c = r * 0.3;
+  return `M${fmt(-r)} ${fmt(c)}A${fmt(r)} ${fmt(r)} 0 0 1 ${fmt(r)} ${fmt(c)}Z`;
+}
+
+/** Hexagon with a square core cut out (even-odd). */
+function hexCorePath(r) {
+  const s = r * 0.5;
+  return `${polyPath(6, r)} M${fmt(-s)} ${fmt(-s)}H${fmt(s)}V${fmt(s)}H${fmt(-s)}Z`;
+}
+
+// The sixteen shell shapes, keyed by mobile id. Each is a function of the
+// shell's size, so the shape scales with its own size; every path is
+// distinct, and the two even-odd frames say so.
+const SHELL_SHAPES = {
+  bastion: (r) => hexCorePath(r),
+  sable: (r) => polyPath(3, r),
+  antipode: (r) => polyPath(4, r),
+  thicket: (r) => starPath(4, r, r * 0.42),
+  cairn: (r) => ringPath(r, r * 0.55),
+  sweep: (r) => crescentPath(r),
+  marshal: (r) => shieldPath(r),
+  zephyr: (r) => dropPath(r),
+  lance: (r) => arrowPath(r),
+  vesper: (r) => starPath(5, r, r * 0.45),
+  hoarfrost: (r) => starPath(6, r, r * 0.4),
+  carapace: (r) => domePath(r),
+  maw: (r) => fangsPath(r),
+  wyrm: (r) => wavePath(r),
+  vanguard: (r) => chevronPath(r),
+  backdraft: (r) => starPath(8, r, r * 0.45),
+};
+const SHELL_EVEN_ODD = new Set(["cairn", "bastion"]);
+
+// The sixteen shell motions, keyed by mobile id: kind (spin | pulse |
+// tumble | trail), rate (rev/s for spin & tumble, Hz for pulse, rev/s
+// for the trail's slow spin) and amp (the pulse/tumble wobble). Every
+// (kind, rate, amp) tuple is distinct, so every shell moves differently.
+const SHELL_MOTION = {
+  bastion: { kind: "spin", rate: 0.5, amp: 0 },
+  sable: { kind: "pulse", rate: 1.2, amp: 0.35 },
+  antipode: { kind: "tumble", rate: 0.6, amp: 0.3 },
+  thicket: { kind: "spin", rate: 0.75, amp: 0 },
+  cairn: { kind: "pulse", rate: 1.5, amp: 0.3 },
+  sweep: { kind: "trail", rate: 0.4, amp: 0 },
+  marshal: { kind: "trail", rate: 0.55, amp: 0 },
+  zephyr: { kind: "tumble", rate: 0.8, amp: 0.25 },
+  lance: { kind: "spin", rate: 1, amp: 0 },
+  vesper: { kind: "pulse", rate: 1, amp: 0.4 },
+  hoarfrost: { kind: "spin", rate: 1.25, amp: 0 },
+  carapace: { kind: "pulse", rate: 1.75, amp: 0.25 },
+  maw: { kind: "tumble", rate: 0.9, amp: 0.35 },
+  wyrm: { kind: "trail", rate: 0.65, amp: 0 },
+  vanguard: { kind: "spin", rate: 1.5, amp: 0 },
+  backdraft: { kind: "tumble", rate: 1.1, amp: 0.3 },
+};
+
 // ------------------------------------------------------------- building
 
 const EXPECTED = [
@@ -242,6 +399,31 @@ function buildMobile(entry, index) {
     throw new Error(`${id}: ground anchor must be the pack's (105, 128)`);
   }
 
+  // B92: the mobile's own shell — its own shape (a function of its own
+  // size), its own colour (the signature accent token), its own size and
+  // its own motion. The size is a deterministic permutation of 6..21 per
+  // index, so all sixteen sizes are distinct; the shape and motion tables
+  // above are pairwise distinct, so no two shells are alike.
+  const shellShape = SHELL_SHAPES[id];
+  const shellMotion = SHELL_MOTION[id];
+  if (!shellShape || !shellMotion) {
+    throw new Error(`${id}: no shell design — every mobile fires its own`);
+  }
+  const size = 6 + ((index * 5) % 16);
+  const shell = {
+    shape: {
+      d: shellShape(size),
+      fill: accentToken,
+      ...(SHELL_EVEN_ODD.has(id) ? { fillRule: "evenodd" } : {}),
+    },
+    size,
+    motion: {
+      kind: shellMotion.kind,
+      rate: shellMotion.rate,
+      amp: shellMotion.amp,
+    },
+  };
+
   return {
     header: `Generated from art/pack/roster-2026-12-29 (svg/${id}.svg + mobiles.json) by art/src/mobiles/build.mjs. Do not edit by hand.`,
     source: "pack",
@@ -249,6 +431,7 @@ function buildMobile(entry, index) {
     typeId,
     name,
     accentToken,
+    shell,
     viewBox: [0, 0, 210, 156],
     groundAnchor: [105, 128],
     rearFacing: Boolean(entry.rearFacing),
@@ -310,6 +493,21 @@ function renderModule(mobile) {
     `  typeId: ${mobile.typeId},`,
     `  name: ${jsString(mobile.name)},`,
     `  accentToken: ${jsString(mobile.accentToken)},`,
+    "  shell: Object.freeze({",
+    `    shape: Object.freeze({`,
+    `      d: ${jsString(mobile.shell.shape.d)},`,
+    `      fill: ${jsString(mobile.shell.shape.fill)},`,
+    ...(mobile.shell.shape.fillRule
+      ? [`      fillRule: ${jsString(mobile.shell.shape.fillRule)},`]
+      : []),
+    "    }),",
+    `    size: ${mobile.shell.size},`,
+    "    motion: Object.freeze({",
+    `      kind: ${jsString(mobile.shell.motion.kind)},`,
+    `      rate: ${mobile.shell.motion.rate},`,
+    `      amp: ${mobile.shell.motion.amp},`,
+    "    }),",
+    "  }),",
     `  viewBox: Object.freeze([${mobile.viewBox.join(", ")}]),`,
     `  groundAnchor: Object.freeze([${mobile.groundAnchor.join(", ")}]),`,
     `  rearFacing: ${mobile.rearFacing},`,
@@ -395,6 +593,20 @@ for (const entry of entries) {
 mkdirSync(OUT, { recursive: true });
 mkdirSync(JSON_OUT, { recursive: true });
 const mobiles = entries.map((entry, index) => buildMobile(entry, index));
+// B92: the sixteen shells are pairwise distinct — shape, colour (the
+// signature token), size and motion all differ, so no two shells and no
+// two pixel crops are ever alike. Fail the build if that ever stops
+// being true.
+{
+  const shapes = new Set(mobiles.map((m) => m.shell.shape.d));
+  const motions = new Set(mobiles.map((m) => `${m.shell.motion.kind}:${m.shell.motion.rate}:${m.shell.motion.amp}`));
+  const sizes = new Set(mobiles.map((m) => m.shell.size));
+  const colors = new Set(mobiles.map((m) => m.shell.shape.fill));
+  if (shapes.size !== 16 || motions.size !== 16 || sizes.size !== 16 || colors.size !== 16) {
+    console.error("shell designs are not pairwise distinct — shapes/motions/sizes/colours collide");
+    process.exit(1);
+  }
+}
 for (const mobile of mobiles) {
   writeFileSync(join(JSON_OUT, `${mobile.id}.json`), renderJson(mobile), "utf8");
   writeFileSync(join(OUT, `${mobile.id}.js`), renderModule(mobile), "utf8");
