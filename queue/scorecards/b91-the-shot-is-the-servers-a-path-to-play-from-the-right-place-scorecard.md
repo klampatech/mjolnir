@@ -26,6 +26,6 @@ verify, not proof. A row that names a tool is checked WITH that tool.
 - **Pre-existing red tests kept the gate green.** `tests/b87-spawn-slots.test.mjs` B87.3 still asserted B69's removed `scale`/`anchorY` command fields that B89 replaced with the pack's `groundAnchor` transform; updated to the current rig anchor. The B33 browser probe now waits for the shot's flight playback and muzzle flash to settle before hashing the canvas (an animation is inherently nondeterministic mid-frame). Browser probes re-resolve the aim widget across the HUD's 1 s timer remount, and B81 waits for the roster DOM to match the last `turn:state`.
 - `docs/playtest/battle.png` was regenerated as a browser-probe side-effect and reverted — B91 names no screenshot.
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** #224
+**Merge sha:** 85bdaacc1c01f02c2b708528b267a5e43728af16
+**Verdict:** closed — merged; gate green; 570/570 tests.
