@@ -9,6 +9,18 @@ export const mobile = Object.freeze({
   typeId: 12,
   name: "Maw",
   accentToken: "accent.mobile.maw",
+  shell: Object.freeze({
+    shape: Object.freeze({
+      d: "M-15.3 -13.5L0 15.3L15.3 -13.5L9 -13.5L0 7.2L-9 -13.5Z",
+      fill: "accent.mobile.maw",
+    }),
+    size: 18,
+    motion: Object.freeze({
+      kind: "tumble",
+      rate: 0.9,
+      amp: 0.35,
+    }),
+  }),
   viewBox: Object.freeze([0, 0, 210, 156]),
   groundAnchor: Object.freeze([105, 128]),
   rearFacing: false,

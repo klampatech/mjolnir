@@ -9,6 +9,19 @@ export const mobile = Object.freeze({
   typeId: 4,
   name: "Cairn",
   accentToken: "accent.mobile.cairn",
+  shell: Object.freeze({
+    shape: Object.freeze({
+      d: "M-10 0A10 10 0 1 0 10 0A10 10 0 1 0 -10 0Z M-5.5 0A5.5 5.5 0 1 0 5.5 0A5.5 5.5 0 1 0 -5.5 0Z",
+      fill: "accent.mobile.cairn",
+      fillRule: "evenodd",
+    }),
+    size: 10,
+    motion: Object.freeze({
+      kind: "pulse",
+      rate: 1.5,
+      amp: 0.3,
+    }),
+  }),
   viewBox: Object.freeze([0, 0, 210, 156]),
   groundAnchor: Object.freeze([105, 128]),
   rearFacing: false,

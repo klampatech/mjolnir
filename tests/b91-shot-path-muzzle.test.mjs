@@ -278,10 +278,9 @@ test("B91.4 the projectile is a playback of the server's path, not a client simu
   const frame = buildFrame(fixture({ projectiles: [shellAt] }));
   const dot = findRole(frame, "projectile");
   assert.ok(dot, "the projectile command is drawn while a shell is in flight");
-  // dotPath(x, y, 6) starts at (x - 6, y): recover the drawn centre.
-  const nums = (dot.path.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
-  assert.ok(Math.abs(nums[0] + 6 - shellAt.x) < 1e-9, "the drawn shell's x is the server path's x");
-  assert.equal(nums[1], shellAt.y, "the drawn shell's y is the server path's y");
+  // B92: the shell is its own design, drawn centred at the server path's
+  // point via `at: [x, y]` — the drawn shell IS at the server path's x/y.
+  assert.deepEqual(dot.at, [shellAt.x, shellAt.y], "the drawn shell sits at the server path's point");
 });
 
 // ── criterion 4: deterministic and server-authoritative ────────────────────

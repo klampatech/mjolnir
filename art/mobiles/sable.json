@@ -5,6 +5,18 @@
  "typeId": 1,
  "name": "Sable",
  "accentToken": "accent.mobile.sable",
+ "shell": {
+  "shape": {
+   "d": "M0 -11 L9.526 5.5 L-9.526 5.5 Z",
+   "fill": "accent.mobile.sable"
+  },
+  "size": 11,
+  "motion": {
+   "kind": "pulse",
+   "rate": 1.2,
+   "amp": 0.35
+  }
+ },
  "viewBox": [
   0,
   0,

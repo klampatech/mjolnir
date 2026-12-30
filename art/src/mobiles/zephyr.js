@@ -9,6 +9,18 @@ export const mobile = Object.freeze({
   typeId: 7,
   name: "Zephyr",
   accentToken: "accent.mobile.zephyr",
+  shell: Object.freeze({
+    shape: Object.freeze({
+      d: "M0 -9Q5.94 -5.94 5.94 0A5.94 5.94 0 1 1 -5.94 0Q-5.94 -5.94 0 -9Z",
+      fill: "accent.mobile.zephyr",
+    }),
+    size: 9,
+    motion: Object.freeze({
+      kind: "tumble",
+      rate: 0.8,
+      amp: 0.25,
+    }),
+  }),
   viewBox: Object.freeze([0, 0, 210, 156]),
   groundAnchor: Object.freeze([105, 128]),
   rearFacing: false,

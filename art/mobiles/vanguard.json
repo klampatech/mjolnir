@@ -5,6 +5,18 @@
  "typeId": 14,
  "name": "Vanguard",
  "accentToken": "accent.mobile.vanguard",
+ "shell": {
+  "shape": {
+   "d": "M-8.4 -10.2L8.4 0L-8.4 10.2L-8.4 3.6L0.72 0L-8.4 -3.6Z",
+   "fill": "accent.mobile.vanguard"
+  },
+  "size": 12,
+  "motion": {
+   "kind": "spin",
+   "rate": 1.5,
+   "amp": 0
+  }
+ },
  "viewBox": [
   0,
   0,

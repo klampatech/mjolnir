@@ -386,7 +386,7 @@ and `B4x`–`B5x` = art, `B3x` = research, `B5x`+ = the new UI design.
 | B89 | the 16 character designs land 1:1 | art | 2 | closed (merged) |
 | B90 | the six level themes paint the scene | art | 2 | B89 |
 | B91 | the shot is the server's: a path to play, from the right place | logic | 2 | closed (merged) |
-| B92 | every mobile fires its own animated projectile | art | 2 | B89, B91 |
+| B92 | every mobile fires its own animated projectile | art | 2 | closed (merged) |
 | B93 | the playtest matrix covers the roster's projectiles | infra | 2 | B92 |
 
 **B89–B93 are the roster pack** (Kyle's silhouette pack, 2026-12-29, in

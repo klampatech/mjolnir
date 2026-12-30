@@ -590,6 +590,11 @@ export function buildRenderState(state = {}, renderOverrides = {}) {
         typeId: lastShot.typeId,
         x: from.x + (to.x - from.x) * frac,
         y: from.y + (to.y - from.y) * frac,
+        // B92: the shell's own motion is a pure function of the flight's
+        // elapsed seconds; the trail designs ride the recent path points
+        // behind the shell (the server's path, never an invented arc).
+        seconds,
+        trail: shotPath.slice(Math.max(0, index - 5), index + 1),
       },
     ];
   }

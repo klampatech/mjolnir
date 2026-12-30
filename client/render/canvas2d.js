@@ -604,14 +604,83 @@ export function buildFrame(state) {
         }
       }
       for (const p of projectiles) {
-        // Every projectile carries its own light — the brightest thing.
+        // B92: every mobile fires its OWN shell — its own shape, its own
+        // colour (the character's signature accent token), its own size
+        // and its own motion, animated as a PURE function of the flight's
+        // elapsed seconds (the playback clock, never the sim). The shell
+        // carries its own light (style-bible §5): a halo in its own
+        // colour behind the body — the brightest thing in the frame while
+        // it is in the air, and the near layer fades to 25 % under it.
+        // It leaves where the muzzle flash is (the server's launch point)
+        // and stops when it lands or leaves the map: the playback ends and
+        // the shell is gone with it.
+        const art =
+          p.typeId !== null && p.typeId !== undefined
+            ? BY_TYPE_ID[p.typeId]
+            : null;
+        const shell = art && art.shell ? art.shell : null;
+        if (!shell) {
+          // A projectile with no shell design (a fixture) keeps the
+          // neutral light dot.
+          commands.push({
+            kind: "fill",
+            gameplay: true,
+            layer: 3,
+            sceneRole: "projectile",
+            path: dotPath(p.x, p.y, 6),
+            fill: resolve("accent.neutral"),
+          });
+          continue;
+        }
+        const seconds = Number.isFinite(p.seconds) ? p.seconds : 0;
+        const m = shell.motion;
+        const deg = m.rate * 360 * seconds;
+        const pulse =
+          m.kind === "pulse" || m.kind === "tumble"
+            ? 1 + m.amp * Math.sin(Math.PI * 2 * m.rate * seconds)
+            : 1;
+        const chain = [];
+        if (m.kind === "spin" || m.kind === "tumble" || m.kind === "trail") {
+          chain.push({ r: [deg, null] });
+        }
+        if (pulse !== 1) chain.push({ s: [pulse, pulse] });
+        // Its own light: the halo, in the shell's own colour.
+        commands.push({
+          kind: "fill",
+          gameplay: true,
+          layer: 3,
+          sceneRole: "projectile-glow",
+          path: dotPath(p.x, p.y, shell.size * 2.2),
+          fill: resolve(shell.shape.fill),
+          alpha: 0.32,
+        });
+        // The trail: the recent flight points behind the shell, in its
+        // own colour — a tail that rides the server's path.
+        if (m.kind === "trail" && Array.isArray(p.trail) && p.trail.length > 1) {
+          commands.push({
+            kind: "stroke",
+            gameplay: true,
+            layer: 3,
+            sceneRole: "projectile-trail",
+            path: p.trail
+              .map((pt, i) => `${i === 0 ? "M" : "L"}${pt.x} ${pt.y}`)
+              .join(" "),
+            stroke: resolve(shell.shape.fill),
+            width: Math.max(2, shell.size * 0.7),
+            alpha: 0.5,
+          });
+        }
+        // The shell body: its own shape, its own colour, its own motion.
         commands.push({
           kind: "fill",
           gameplay: true,
           layer: 3,
           sceneRole: "projectile",
-          path: dotPath(p.x, p.y, 6),
-          fill: resolve("accent.neutral"),
+          path: shell.shape.d,
+          fill: resolve(shell.shape.fill),
+          fillRule: shell.shape.fillRule,
+          at: [p.x, p.y],
+          ...(chain.length ? { chain } : {}),
         });
       }
       const arcPath = trajectory ? trajectoryPath(trajectory) : null;
@@ -818,6 +887,10 @@ function drawCommand(ctx, cmd) {
         } else {
           ctx.rotate((deg * Math.PI) / 180);
         }
+      } else if (Array.isArray(op.s) && typeof ctx.scale === "function") {
+        // B92: the shell's pulse/tumble wobble — a scale about the local
+        // origin (the shell's own centre).
+        ctx.scale(op.s[0], op.s[1]);
       } else if (typeof op.clip === "string" && typeof Path2D === "function" && typeof ctx.clip === "function") {
         ctx.clip(new Path2D(op.clip));
       }
