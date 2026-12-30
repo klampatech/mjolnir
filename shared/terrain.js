@@ -342,15 +342,22 @@ function generateSpawnTable(seed, width, height, heights) {
         x_min + 8,
         Math.round(sideMax - 4),
       );
-      // B68: the slot's y is the generated surface under its centre. Keep the
-      // old PRNG draw so the B04 x_min/x_max slots stay where they were.
+      // B87: the slot's y is regenerated with the map's profile and is the
+      // single anchor y every placement in this slot uses. Because a mode can
+      // place the mobile anywhere in [x_min, x_max] (random picks any x), the
+      // y is the surface at the slot's LOWEST ground — the largest height row
+      // in the slot's column range — so the mobile's feet rest on solid
+      // terrain at every placement column (checked with isSolid, never with
+      // surfaceYAtColumn). Keep the old PRNG draw so the B04 x_min/x_max
+      // slots stay where they were.
       rand();
-      const centerCol = clamp(
-        Math.floor(Math.round((x_min + x_max) / 2) / CELL_SIZE),
-        0,
-        GRID_COLS - 1,
-      );
-      const y = surfaceYAtColumn(heights, centerCol);
+      const firstCol = clamp(Math.floor(x_min / CELL_SIZE), 0, GRID_COLS - 1);
+      const lastCol = clamp(Math.floor(x_max / CELL_SIZE), 0, GRID_COLS - 1);
+      let lowCol = firstCol;
+      for (let col = firstCol + 1; col <= lastCol; col += 1) {
+        if (heights[col] > heights[lowCol]) lowCol = col;
+      }
+      const y = surfaceYAtColumn(heights, lowCol);
       slots.push({ side, slotIndex, x_min, x_max, y });
     }
   }
@@ -495,12 +502,11 @@ export function assignSpawnPositions(mapId, playerCount, mode = "ordered", seed 
       x = side === "left" ? slot.x_max : slot.x_min;
     }
     x = Math.max(slot.x_min, Math.min(slot.x_max, Math.round(x)));
-    // B68: the placement stands on the generated surface beneath its final x.
-    const col = Math.max(
-      0,
-      Math.min(GRID_COLS - 1, Math.floor(x / CELL_SIZE)),
-    );
-    const y = surfaceYAtColumn(map.heights, col);
+    // B87: the placement's y IS its slot's y (one anchor per slot, identical
+    // for every mode and player count), not a fresh surface read at the
+    // placement's x — the slot table and the placement can no longer
+    // disagree about where a mobile stands.
+    const y = slot.y;
 
     placements.push(
       Object.freeze({

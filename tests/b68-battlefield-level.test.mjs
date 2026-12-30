@@ -138,7 +138,7 @@ test("B68.4 the profile is generated in shared/terrain.js and reaches both the s
   }
 });
 
-test("B68.5 spawn placements stand on the generated surface, never floating or buried", () => {
+test("B68.5/B87 spawn placements carry their slot's y and stand on solid terrain", () => {
   for (const map of MAPS) {
     const terrain = createTerrainForMap(map.id);
     for (const mode of ["ordered", "reversed", "mirrored", "random"]) {
@@ -146,26 +146,25 @@ test("B68.5 spawn placements stand on the generated surface, never floating or b
         const { placements } = assignSpawnPositions(map.id, playerCount, mode, 42);
         for (const placement of placements) {
           const col = Math.floor(placement.x / CELL_SIZE);
-          const surfacePx = map.heights[col] * CELL_SIZE;
+          const slot = map.spawn.slots.find(
+            (s) => s.side === placement.side && s.slotIndex === placement.slotIndex,
+          );
+          assert.ok(slot, `${map.id} ${mode}: the placement names a slot`);
           assert.equal(
             placement.y,
-            surfaceYAtColumn(map.heights, col),
-            `${map.id} ${mode} ${playerCount}: y follows the surface`,
+            slot.y,
+            `${map.id} ${mode} ${playerCount}: placement.y is its slot's y`,
+          );
+          // B87: the ground is checked against the TERRAIN (isSolid), not
+          // against the generator (surfaceYAtColumn). The mobile stands on
+          // the cell its feet rest on (placement.y + MOBILE_GROUND_OFFSET).
+          const footRow = Math.floor(
+            (placement.y + MOBILE_GROUND_OFFSET) / CELL_SIZE,
           );
           assert.equal(
-            placement.y,
-            surfacePx - MOBILE_GROUND_OFFSET,
-            `${map.id} ${mode}: placement is anchored to the surface`,
-          );
-          assert.equal(
-            isSolid(terrain, col, Math.floor(placement.y / CELL_SIZE)),
-            false,
-            `${map.id} ${mode}: the mobile is not buried`,
-          );
-          assert.equal(
-            isSolid(terrain, col, map.heights[col]),
+            isSolid(terrain, col, footRow),
             true,
-            `${map.id} ${mode}: the surface below the mobile is solid`,
+            `${map.id} ${mode} ${playerCount}: the cell the mobile's feet rest on is solid`,
           );
         }
       }

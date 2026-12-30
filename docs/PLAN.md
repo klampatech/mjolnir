@@ -708,6 +708,20 @@ Proved by B86.1–B86.5 and the live two-client headless-Chromium probe
 (rows 1, 3, 4 and 8). Gate green 558/558.
 
 
+**B87 (the spawn slot table's y is stale) is closed** (2026-12-29):
+`shared/terrain.js` regenerates each spawn slot's `y` from the map's
+profile at the slot's lowest ground (the largest height row in its
+`x_min..x_max` columns) and `assignSpawnPositions()` carries `slot.y`
+verbatim instead of re-reading the surface at the placement's x, so a
+placement's `y` equals its slot's `y` for every map, mode and player
+count and the feet cell is solid terrain (`isSolid`) at every reachable
+x. The renderer's 12 px `MOBILE_GROUND_OFFSET` mirror is pinned to the
+shared constant by B87.3's frame assertion. Proved by
+`tests/b87-spawn-slots.test.mjs` B87.1–B87.4; the conformance matrix's
+§9 row 7 cells are all PASS for the eleven maps (1735 PASS, 109
+VIOLATION, 38 NOT ESTABLISHED). Gate green 563/563.
+
+
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.
 

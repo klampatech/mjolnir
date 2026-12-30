@@ -11,8 +11,8 @@ spec does not state the rule, so no expected value is invented for it.
 ## Summary
 
 - cells: **1882**
-- PASS: **1724**
-- VIOLATION: **120**
+- PASS: **1735**
+- VIOLATION: **109**
 - NOT ESTABLISHED: **38**
 
 ### Violations, grouped by the spec row they contradict
@@ -22,7 +22,6 @@ spec does not state the rule, so no expected value is invented for it.
 | spec.md §2 row 1 | Delay = `base + seconds × perSecond + shotCost + itemTerm` | 96 | expected 800; observed 8000 |
 | spec.md §2 row 8 | `itemTerm` comes from the carried item's delay value | 12 | expected 1370; observed 13700 |
 | spec.md §4 row 6 | Two mobiles have gravity 90 | 1 | the transcribed table gives a different number of gravity-90 mobiles than the spec row states |
-| spec.md §9 row 7 | Each side has 8 spawn slots, each with `x_min`, `x_max`, `y` | 11 | expected every placement's y equals its slot's y; observed a placement's y does not match its slot's y — the slot table's y was not regenerated for the generated profile |
 
 ## Aiming — clamps and true-angle bands
 
@@ -1706,83 +1705,83 @@ spec does not state the rule, so no expected value is invented for it.
 
 ## Terrain — spawns and craters
 
-81 cell(s) — 59 PASS, 11 VIOLATION, 11 NOT ESTABLISHED.
+81 cell(s) — 70 PASS, 0 VIOLATION, 11 NOT ESTABLISHED.
 
 | cell | spec row | expected | observed | verdict |
 |---|---|---|---|---|
 | Hollow spawn placements are inside the world | spec.md §9 row 5 | every placement inside 0..1280 × 0..720 | every placement inside the world | PASS |
 | Hollow spawn placements sit inside their slot's x_min..x_max | spec.md §9 row 7 | every placement inside its slot's x range | every placement inside its slot's x range | PASS |
-| Hollow spawn placements carry their slot's y | spec.md §9 row 7 | every placement's y equals its slot's y | a placement's y does not match its slot's y — the slot table's y was not regenerated for the generated profile | VIOLATION |
+| Hollow spawn placements carry their slot's y | spec.md §9 row 7 | every placement's y equals its slot's y | every placement's y equals its slot's y | PASS |
 | Hollow spawn placements stand on solid ground | spec.md §9 row 7 | every placement's feet rest on a solid cell | every placement's feet rest on a solid cell | PASS |
 | Hollow carries 8 spawn slots a side | spec.md §9 row 7 | 8 left, 8 right | 8 left, 8 right | PASS |
 | Hollow three craters change the terrain's solidity | spec.md §9 row 2 | the carved columns change | 36 column(s) changed | PASS |
 | Hollow the exact carving geometry | spec.md §9 row 3 | NOT ESTABLISHED — the spec records the exact carving algorithm as unknown | a deterministic circular crater in 128×72 cells, radius 6 cells in this probe | NOT ESTABLISHED |
 | Harbour Town spawn placements are inside the world | spec.md §9 row 5 | every placement inside 0..1280 × 0..720 | every placement inside the world | PASS |
 | Harbour Town spawn placements sit inside their slot's x_min..x_max | spec.md §9 row 7 | every placement inside its slot's x range | every placement inside its slot's x range | PASS |
-| Harbour Town spawn placements carry their slot's y | spec.md §9 row 7 | every placement's y equals its slot's y | a placement's y does not match its slot's y — the slot table's y was not regenerated for the generated profile | VIOLATION |
+| Harbour Town spawn placements carry their slot's y | spec.md §9 row 7 | every placement's y equals its slot's y | every placement's y equals its slot's y | PASS |
 | Harbour Town spawn placements stand on solid ground | spec.md §9 row 7 | every placement's feet rest on a solid cell | every placement's feet rest on a solid cell | PASS |
 | Harbour Town carries 8 spawn slots a side | spec.md §9 row 7 | 8 left, 8 right | 8 left, 8 right | PASS |
 | Harbour Town three craters change the terrain's solidity | spec.md §9 row 2 | the carved columns change | 37 column(s) changed | PASS |
 | Harbour Town the exact carving geometry | spec.md §9 row 3 | NOT ESTABLISHED — the spec records the exact carving algorithm as unknown | a deterministic circular crater in 128×72 cells, radius 6 cells in this probe | NOT ESTABLISHED |
 | Serenity spawn placements are inside the world | spec.md §9 row 5 | every placement inside 0..1280 × 0..720 | every placement inside the world | PASS |
 | Serenity spawn placements sit inside their slot's x_min..x_max | spec.md §9 row 7 | every placement inside its slot's x range | every placement inside its slot's x range | PASS |
-| Serenity spawn placements carry their slot's y | spec.md §9 row 7 | every placement's y equals its slot's y | a placement's y does not match its slot's y — the slot table's y was not regenerated for the generated profile | VIOLATION |
+| Serenity spawn placements carry their slot's y | spec.md §9 row 7 | every placement's y equals its slot's y | every placement's y equals its slot's y | PASS |
 | Serenity spawn placements stand on solid ground | spec.md §9 row 7 | every placement's feet rest on a solid cell | every placement's feet rest on a solid cell | PASS |
 | Serenity carries 8 spawn slots a side | spec.md §9 row 7 | 8 left, 8 right | 8 left, 8 right | PASS |
 | Serenity three craters change the terrain's solidity | spec.md §9 row 2 | the carved columns change | 35 column(s) changed | PASS |
 | Serenity the exact carving geometry | spec.md §9 row 3 | NOT ESTABLISHED — the spec records the exact carving algorithm as unknown | a deterministic circular crater in 128×72 cells, radius 6 cells in this probe | NOT ESTABLISHED |
 | Skyline spawn placements are inside the world | spec.md §9 row 5 | every placement inside 0..1280 × 0..720 | every placement inside the world | PASS |
 | Skyline spawn placements sit inside their slot's x_min..x_max | spec.md §9 row 7 | every placement inside its slot's x range | every placement inside its slot's x range | PASS |
-| Skyline spawn placements carry their slot's y | spec.md §9 row 7 | every placement's y equals its slot's y | a placement's y does not match its slot's y — the slot table's y was not regenerated for the generated profile | VIOLATION |
+| Skyline spawn placements carry their slot's y | spec.md §9 row 7 | every placement's y equals its slot's y | every placement's y equals its slot's y | PASS |
 | Skyline spawn placements stand on solid ground | spec.md §9 row 7 | every placement's feet rest on a solid cell | every placement's feet rest on a solid cell | PASS |
 | Skyline carries 8 spawn slots a side | spec.md §9 row 7 | 8 left, 8 right | 8 left, 8 right | PASS |
 | Skyline three craters change the terrain's solidity | spec.md §9 row 2 | the carved columns change | 37 column(s) changed | PASS |
 | Skyline the exact carving geometry | spec.md §9 row 3 | NOT ESTABLISHED — the spec records the exact carving algorithm as unknown | a deterministic circular crater in 128×72 cells, radius 6 cells in this probe | NOT ESTABLISHED |
 | Hero's Shore spawn placements are inside the world | spec.md §9 row 5 | every placement inside 0..1280 × 0..720 | every placement inside the world | PASS |
 | Hero's Shore spawn placements sit inside their slot's x_min..x_max | spec.md §9 row 7 | every placement inside its slot's x range | every placement inside its slot's x range | PASS |
-| Hero's Shore spawn placements carry their slot's y | spec.md §9 row 7 | every placement's y equals its slot's y | a placement's y does not match its slot's y — the slot table's y was not regenerated for the generated profile | VIOLATION |
+| Hero's Shore spawn placements carry their slot's y | spec.md §9 row 7 | every placement's y equals its slot's y | every placement's y equals its slot's y | PASS |
 | Hero's Shore spawn placements stand on solid ground | spec.md §9 row 7 | every placement's feet rest on a solid cell | every placement's feet rest on a solid cell | PASS |
 | Hero's Shore carries 8 spawn slots a side | spec.md §9 row 7 | 8 left, 8 right | 8 left, 8 right | PASS |
 | Hero's Shore three craters change the terrain's solidity | spec.md §9 row 2 | the carved columns change | 34 column(s) changed | PASS |
 | Hero's Shore the exact carving geometry | spec.md §9 row 3 | NOT ESTABLISHED — the spec records the exact carving algorithm as unknown | a deterministic circular crater in 128×72 cells, radius 6 cells in this probe | NOT ESTABLISHED |
 | Deeproot spawn placements are inside the world | spec.md §9 row 5 | every placement inside 0..1280 × 0..720 | every placement inside the world | PASS |
 | Deeproot spawn placements sit inside their slot's x_min..x_max | spec.md §9 row 7 | every placement inside its slot's x range | every placement inside its slot's x range | PASS |
-| Deeproot spawn placements carry their slot's y | spec.md §9 row 7 | every placement's y equals its slot's y | a placement's y does not match its slot's y — the slot table's y was not regenerated for the generated profile | VIOLATION |
+| Deeproot spawn placements carry their slot's y | spec.md §9 row 7 | every placement's y equals its slot's y | every placement's y equals its slot's y | PASS |
 | Deeproot spawn placements stand on solid ground | spec.md §9 row 7 | every placement's feet rest on a solid cell | every placement's feet rest on a solid cell | PASS |
 | Deeproot carries 8 spawn slots a side | spec.md §9 row 7 | 8 left, 8 right | 8 left, 8 right | PASS |
 | Deeproot three craters change the terrain's solidity | spec.md §9 row 2 | the carved columns change | 37 column(s) changed | PASS |
 | Deeproot the exact carving geometry | spec.md §9 row 3 | NOT ESTABLISHED — the spec records the exact carving algorithm as unknown | a deterministic circular crater in 128×72 cells, radius 6 cells in this probe | NOT ESTABLISHED |
 | Wyrmspire spawn placements are inside the world | spec.md §9 row 5 | every placement inside 0..1280 × 0..720 | every placement inside the world | PASS |
 | Wyrmspire spawn placements sit inside their slot's x_min..x_max | spec.md §9 row 7 | every placement inside its slot's x range | every placement inside its slot's x range | PASS |
-| Wyrmspire spawn placements carry their slot's y | spec.md §9 row 7 | every placement's y equals its slot's y | a placement's y does not match its slot's y — the slot table's y was not regenerated for the generated profile | VIOLATION |
+| Wyrmspire spawn placements carry their slot's y | spec.md §9 row 7 | every placement's y equals its slot's y | every placement's y equals its slot's y | PASS |
 | Wyrmspire spawn placements stand on solid ground | spec.md §9 row 7 | every placement's feet rest on a solid cell | every placement's feet rest on a solid cell | PASS |
 | Wyrmspire carries 8 spawn slots a side | spec.md §9 row 7 | 8 left, 8 right | 8 left, 8 right | PASS |
 | Wyrmspire three craters change the terrain's solidity | spec.md §9 row 2 | the carved columns change | 35 column(s) changed | PASS |
 | Wyrmspire the exact carving geometry | spec.md §9 row 3 | NOT ESTABLISHED — the spec records the exact carving algorithm as unknown | a deterministic circular crater in 128×72 cells, radius 6 cells in this probe | NOT ESTABLISHED |
 | Warmtower spawn placements are inside the world | spec.md §9 row 5 | every placement inside 0..1280 × 0..720 | every placement inside the world | PASS |
 | Warmtower spawn placements sit inside their slot's x_min..x_max | spec.md §9 row 7 | every placement inside its slot's x range | every placement inside its slot's x range | PASS |
-| Warmtower spawn placements carry their slot's y | spec.md §9 row 7 | every placement's y equals its slot's y | a placement's y does not match its slot's y — the slot table's y was not regenerated for the generated profile | VIOLATION |
+| Warmtower spawn placements carry their slot's y | spec.md §9 row 7 | every placement's y equals its slot's y | every placement's y equals its slot's y | PASS |
 | Warmtower spawn placements stand on solid ground | spec.md §9 row 7 | every placement's feet rest on a solid cell | every placement's feet rest on a solid cell | PASS |
 | Warmtower carries 8 spawn slots a side | spec.md §9 row 7 | 8 left, 8 right | 8 left, 8 right | PASS |
 | Warmtower three craters change the terrain's solidity | spec.md §9 row 2 | the carved columns change | 38 column(s) changed | PASS |
 | Warmtower the exact carving geometry | spec.md §9 row 3 | NOT ESTABLISHED — the spec records the exact carving algorithm as unknown | a deterministic circular crater in 128×72 cells, radius 6 cells in this probe | NOT ESTABLISHED |
 | Practice Slope spawn placements are inside the world | spec.md §9 row 5 | every placement inside 0..1280 × 0..720 | every placement inside the world | PASS |
 | Practice Slope spawn placements sit inside their slot's x_min..x_max | spec.md §9 row 7 | every placement inside its slot's x range | every placement inside its slot's x range | PASS |
-| Practice Slope spawn placements carry their slot's y | spec.md §9 row 7 | every placement's y equals its slot's y | a placement's y does not match its slot's y — the slot table's y was not regenerated for the generated profile | VIOLATION |
+| Practice Slope spawn placements carry their slot's y | spec.md §9 row 7 | every placement's y equals its slot's y | every placement's y equals its slot's y | PASS |
 | Practice Slope spawn placements stand on solid ground | spec.md §9 row 7 | every placement's feet rest on a solid cell | every placement's feet rest on a solid cell | PASS |
 | Practice Slope carries 8 spawn slots a side | spec.md §9 row 7 | 8 left, 8 right | 8 left, 8 right | PASS |
 | Practice Slope three craters change the terrain's solidity | spec.md §9 row 2 | the carved columns change | 37 column(s) changed | PASS |
 | Practice Slope the exact carving geometry | spec.md §9 row 3 | NOT ESTABLISHED — the spec records the exact carving algorithm as unknown | a deterministic circular crater in 128×72 cells, radius 6 cells in this probe | NOT ESTABLISHED |
 | Starfall spawn placements are inside the world | spec.md §9 row 5 | every placement inside 0..1280 × 0..720 | every placement inside the world | PASS |
 | Starfall spawn placements sit inside their slot's x_min..x_max | spec.md §9 row 7 | every placement inside its slot's x range | every placement inside its slot's x range | PASS |
-| Starfall spawn placements carry their slot's y | spec.md §9 row 7 | every placement's y equals its slot's y | a placement's y does not match its slot's y — the slot table's y was not regenerated for the generated profile | VIOLATION |
+| Starfall spawn placements carry their slot's y | spec.md §9 row 7 | every placement's y equals its slot's y | every placement's y equals its slot's y | PASS |
 | Starfall spawn placements stand on solid ground | spec.md §9 row 7 | every placement's feet rest on a solid cell | every placement's feet rest on a solid cell | PASS |
 | Starfall carries 8 spawn slots a side | spec.md §9 row 7 | 8 left, 8 right | 8 left, 8 right | PASS |
 | Starfall three craters change the terrain's solidity | spec.md §9 row 2 | the carved columns change | 37 column(s) changed | PASS |
 | Starfall the exact carving geometry | spec.md §9 row 3 | NOT ESTABLISHED — the spec records the exact carving algorithm as unknown | a deterministic circular crater in 128×72 cells, radius 6 cells in this probe | NOT ESTABLISHED |
 | Ironshaft spawn placements are inside the world | spec.md §9 row 5 | every placement inside 0..1280 × 0..720 | every placement inside the world | PASS |
 | Ironshaft spawn placements sit inside their slot's x_min..x_max | spec.md §9 row 7 | every placement inside its slot's x range | every placement inside its slot's x range | PASS |
-| Ironshaft spawn placements carry their slot's y | spec.md §9 row 7 | every placement's y equals its slot's y | a placement's y does not match its slot's y — the slot table's y was not regenerated for the generated profile | VIOLATION |
+| Ironshaft spawn placements carry their slot's y | spec.md §9 row 7 | every placement's y equals its slot's y | every placement's y equals its slot's y | PASS |
 | Ironshaft spawn placements stand on solid ground | spec.md §9 row 7 | every placement's feet rest on a solid cell | every placement's feet rest on a solid cell | PASS |
 | Ironshaft carries 8 spawn slots a side | spec.md §9 row 7 | 8 left, 8 right | 8 left, 8 right | PASS |
 | Ironshaft three craters change the terrain's solidity | spec.md §9 row 2 | the carved columns change | 38 column(s) changed | PASS |
