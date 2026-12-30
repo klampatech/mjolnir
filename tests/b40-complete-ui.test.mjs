@@ -1,9 +1,13 @@
 // tests/b40-complete-ui.test.mjs — B40: the complete UI.
 //
 // Covers criteria 1-10 against the rendered DOM surface with a minimal fake
-// document; criterion 3's rendered-thesis part is MANUAL (no GPU here) and
-// its machine-checkable part (boot lands on title, the whole menu, sky +
-// silhouette tokens, one accent) is asserted below. Criterion 11 is the gate.
+// document; criterion 3's rendered-thesis part is MANUAL — its machine half
+// (boot lands on title, the whole menu, the smooth dusk→plum→clay gradient
+// with the colour-drift and hammer tile layers, the two flanking near-black
+// silhouettes with the lit drop-shadow copy, one accent) is asserted below,
+// the live frame is pixel-checked by the B43/B59 browser probes in the gate,
+// and the lane's re-judgment of the frame is recorded in
+// docs/playtest/screenshot-verdicts.md. Criterion 11 is the gate.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -338,6 +342,32 @@ test("B40.3 boot lands on the title screen: the 2026-12-29 log-in design plus th
   assert.ok(background, "the title sits on the menu background");
   assert.equal(background.attributes["data-icon"], "hammer");
 
+  // The thesis frame (re-judged by B40 against the 2026-12-29 design of
+  // record): the sky is the design's one smooth dusk→plum→clay gradient with
+  // the drifting next colour set and the hammer watermark tile — never the
+  // old flat five-band sky, and the title declares no flat sky bands.
+  const bgLayers = allNodes(background);
+  const gradientLayer = bgLayers.find((n) => n.attributes?.["data-layer"] === "gradient");
+  const shiftLayer = bgLayers.find((n) => n.attributes?.["data-layer"] === "gradient-shift");
+  const patternLayer = bgLayers.find((n) => n.attributes?.["data-layer"] === "pattern");
+  assert.ok(gradientLayer && shiftLayer && patternLayer, "gradient, colour-drift and pattern layers render");
+  assert.equal(
+    gradientLayer.style.backgroundImage,
+    `linear-gradient(160deg, ${resolve("design.dusk")} 20%, ${resolve("design.plum")} 52%, ${resolve("design.clay")} 80%)`,
+    "the sky is the design's smooth dusk→plum→clay gradient",
+  );
+  assert.equal(
+    shiftLayer.style.backgroundImage,
+    `linear-gradient(160deg, ${resolve("design.plum")} 20%, ${resolve("design.clay")} 52%, ${resolve("design.dusk")} 80%)`,
+    "the next colour set renders for the drift",
+  );
+  assert.ok(String(patternLayer.style.backgroundImage).includes("data:image/svg+xml"), "the hammer tile renders");
+  assert.equal(
+    allNodes(root).filter((n) => n.attributes?.["data-sky-layer"]).length,
+    0,
+    "no flat five-band sky remains on the title",
+  );
+
   // The wordmark: Rowdies 700 at the 110 px type-scale step.
   const heading = findById(root, `${title.namespace}-heading`);
   assert.equal(heading.textContent, "Mjolnir");
@@ -391,6 +421,15 @@ test("B40.3 boot lands on the title screen: the 2026-12-29 log-in design plus th
       );
     }
   }
+  // The silhouettes flank the log-in panel at the design's boxes, so the
+  // frame is a composition (silhouettes standing against the sky), not a
+  // flat band with empty foreground.
+  assert.deepEqual(
+    flanking.map((n) => [n.style.left, n.style.top, n.style.width]),
+    [["220px", "420px", "180px"], ["880px", "420px", "170px"]],
+    "the two silhouettes flank the panel at the design's boxes",
+  );
+  assert.equal(resolve("fill.near"), "#140806", "the silhouette hull is near-black");
 
   // Enter submits when both fields are filled; an empty field renders an
   // error UNDER that field.
