@@ -85,6 +85,7 @@ mjolnir/
 │   │   └── roster-2026-12-29/  the sixteen SVGs, the mobile data, the themes
 │   ├── terrain/               tiles and silhouettes
 │   ├── src/themes/            the six generated level themes (B90)
+│   ├── src/scenes/            the six level scenes + the Warden (B104-B111)
 │   ├── ui/                    the UI kit
 │   └── icons/                 the item icons
 ├── audio/
@@ -396,6 +397,18 @@ and `B4x`–`B5x` = art, `B3x` = research, `B5x`+ = the new UI design.
 | B98 | the legs, wheels, treads and barrel are drawn in the mobile's own colours | art | 2 | — |
 | B99 | the mobile's feet land on the surface | art | 2 | — |
 | B100 | the gravity-90 count: the spec says two, the table says three | logic | 2 | closed (merged) |
+| B101 | the shot leaves the way the barrel points | logic | 1 | — |
+| B102 | the ground tilts the shot | logic | 2 | B101 |
+| B103 | the mobile tilts with the ground | art | 2 | B99, B102 |
+| B104 | the scenes' baked layers and their depth | art | 2 | B99 |
+| B105 | the sunset dock scene | art | 2 | B104 |
+| B106 | the moonlit jungle scene | art | 2 | B104 |
+| B107 | the glacier scene | art | 2 | B104 |
+| B108 | the lava cavern scene | art | 2 | B104 |
+| B109 | the toxic swamp scene | art | 2 | B104 |
+| B110 | the neon dusk scene | art | 2 | B104 |
+| B111 | the Warden | art | 2 | B104 |
+| B112 | the Warden's rules | logic | 2 | B101, B111 |
 
 **B94–B97 are Kyle's 2026-12-29 bars** (GOAL.md §12a, *"the frame and the
 feel"*): the game is a full screen instead of a card floating in a page
@@ -415,6 +428,37 @@ draws them in the mobile's own colours.
 **B100 settled the conformance matrix's last violation**: the reference
 decides the count — three mobiles have gravity 90 (Sable, Zephyr, Wyrm) —
 so §4 row 6 now says three and the matrix reports zero violations.
+
+**B101–B112 are the level-scene bar** (the designer's handoff of
+2026-12-30, `docs/design/2026-12-30-level-scenes.md`). The designer sent
+six level mock-ups, a ground-tilt rule and a Warden; the repo had none of
+them. The bar is *"implement the level designs as close to the mocks as
+possible"*, and it is split the way the work is:
+
+- **B101 — the shot leaves the way the barrel points.** A **bug**, found
+  while the handoff was being prepared and reproduced against `main`: the
+  server mirrors the muzzle for a left-facing mobile and then passes the
+  aim straight to the ballistics, so a right-side player's shell flies the
+  wrong way. It lands first because the ground tilt (B102) sits on top of
+  it.
+- **B102/B103 — the ground tilt.** The shared tilt and the server's launch
+  (logic), then the renderer drawing the mobile rotated on that ground
+  (art).
+- **B104 — the scenes' baked layers and their depth.** The system the six
+  scenes are built on: depth of field as a **bake** (draw small, scale up
+  — never a canvas filter), the backlight haze, the ground's rim line, the
+  surface props that vanish when their column is carved, and the front
+  frame's fade.
+- **B105–B110 — the six scenes**, one bead and one PR each, in the
+  designer's order: sunset dock, moonlit jungle, glacier, lava cavern,
+  toxic swamp, neon dusk.
+- **B111/B112 — the Warden.** The picture and its playback (art), then the
+  rules (logic). **B112 is blocked on four decisions from the designer** —
+  the trigger, the damage, the crater radius and the friendly fire — and
+  the handoff says plainly: *ask the designer; do not invent.*
+
+All twelve are in the bar watcher's bead list, so the definition of done
+is the playtest — these included.
 
 **B99 is the other half of B89's pixels**: B89 moved the art into the
 pack's own coordinate space and the renderer now subtracts the pack's

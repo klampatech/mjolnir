@@ -80,6 +80,18 @@ const BEADS = [
   "b98-the-legs-wheels-treads-and-barrel-are-drawn-in-the-mobiles-own-colours",
   "b99-the-mobiles-feet-land-on-the-surface",
   "b100-the-gravity-90-count-the-spec-says-two-the-table-says-three",
+  "b101-the-shot-leaves-the-way-the-barrel-points",
+  "b102-the-ground-tilts-the-shot",
+  "b103-the-mobile-tilts-with-the-ground",
+  "b104-the-scenes-baked-layers-and-their-depth",
+  "b105-the-sunset-dock-scene",
+  "b106-the-moonlit-jungle-scene",
+  "b107-the-glacier-scene",
+  "b108-the-lava-cavern-scene",
+  "b109-the-toxic-swamp-scene",
+  "b110-the-neon-dusk-scene",
+  "b111-the-warden",
+  "b112-the-wardens-rules",
 ];
 
 const ALL_VERBS = {
