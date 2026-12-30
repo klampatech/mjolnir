@@ -216,9 +216,22 @@ export function createMenuBackground(options = {}) {
           : `mjolnir-watermark-drift var(${MOTION_CSS_VARS.watermarkDrift}) linear infinite`,
       );
 
+      // B96: the character tint layer — transparent until a menu sets the
+      // two custom properties (the ready room does). It is above the scene
+      // so the whole background takes the picked mobile's colour family.
+      const tintEl = makeElement(target, "div", instance.id("tint"));
+      setAttrs(tintEl, {
+        "data-layer": "tint",
+        class: "mjolnir-menu-tint",
+      });
+      // The layer is dressed by client/styles.css (.mjolnir-menu-tint):
+      // the UI kit's palette-colour contract applies to inline colours, and
+      // the two tint properties are resolved from CSS custom properties.
+
       root.appendChild(gradientEl);
       root.appendChild(shiftEl);
       root.appendChild(patternEl);
+      root.appendChild(tintEl);
       return root;
     },
   });

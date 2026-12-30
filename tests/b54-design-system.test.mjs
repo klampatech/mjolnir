@@ -504,6 +504,7 @@ test("B54.9 every timing is a named constant, and Reduce motion (setting and med
     watermarkDrift: 12,
     gradientRotation: 48,
     gradientColours: 32,
+    tint: 0.3,
     mobileIdleBob: 2.8,
     aimArc: 1.6,
     satelliteHover: 4,

@@ -7,7 +7,8 @@ Opens two clients (Bastion typeId 0 in slot 0, Sweep typeId 5 in slot 1),
 starts a live match, and fires the real shot that carves the ground under
 slot 1 (slot 1 passes off-map; slot 0 fires (15°, 56%)):
 
-  1. both clients receive the server's `fall` event for slot 1 (fromY 448
+  1. both clients receive the server's `fall` event for slot 1 (fromY = its
+     slot's surface row, 460 on Hollow since B87.3 removed the 12 px offset
      to the new surface below it, dead: false);
   2. the frame each player is watching animates the mobile down: sampling
      `window.__mjolnir.getLastRendered().mobiles` every animation frame

@@ -382,7 +382,7 @@ and `B4x`–`B5x` = art, `B3x` = research, `B5x`+ = the new UI design.
 | B84 | falling into a crater does not kill | logic | 2 | B51, B68 |
 | B85 | the super shot has no lock | logic | 2 | B43, B11 |
 | B86 | the stage hazards are in the table and not in the game | logic | 2 | B48 |
-| B87 | the spawn slot table's y is stale | logic | 2 | B68 |
+| B87 | the spawn slot table's y is stale | logic | 2 | closed (merged) |
 | B88 | the mobiles are unreadable | art | 2 | B69 |
 | B89 | the 16 character designs land 1:1 | art | 2 | closed (merged) |
 | B90 | the six level themes paint the scene | art | 2 | closed (merged) |
@@ -391,7 +391,7 @@ and `B4x`–`B5x` = art, `B3x` = research, `B5x`+ = the new UI design.
 | B93 | the playtest matrix covers the roster's projectiles | infra | 2 | closed (merged) |
 | B94 | the game is a full screen | art | 2 | closed (merged) |
 | B95 | the gradient's colours transition in a loop | art | 2 | closed (merged) |
-| B96 | the character select tints the background | art | 2 | B89 |
+| B96 | the character select tints the background | art | 2 | closed (merged) |
 | B97 | the keyboard plays the game | art | 2 | — |
 | B98 | the legs, wheels, treads and barrel are drawn in the mobile's own colours | art | 2 | — |
 | B99 | the mobile's feet land on the surface | art | 2 | — |
@@ -418,12 +418,11 @@ so §4 row 6 now says three and the matrix reports zero violations.
 
 **B99 is the other half of B89's pixels**: B89 moved the art into the
 pack's own coordinate space and the renderer now subtracts the pack's
-ground anchor, so the treads' bottom lands 12 px **above** the surface
-(the placement's y is the surface row minus `MOBILE_GROUND_OFFSET`, and
-neither of B87's two branches holds any more). B89's landing also left
-`main` RED — B87's test pinned the old anchor transform — which blocked
-every lane's merge; the pin is updated to the new mechanism and B99 owns
-the fix.
+ground anchor, so the treads' bottom lands on the placement's y. B87's
+criterion 3 was reopened because the placement's y was 12 px above the
+surface (`MOBILE_GROUND_OFFSET`); its 2026-12-30 fix removed the offset
+so the placement's y IS the surface row, and the treads now land on the
+surface. B99's pixel-evidence verdict remains the art lane's to record.
 
 **B89–B93 are the roster pack** (Kyle's silhouette pack, 2026-12-29, in
 `art/pack/roster-2026-12-29/`). The pack is the art's design of record: the
@@ -744,18 +743,20 @@ Proved by B86.1–B86.5 and the live two-client headless-Chromium probe
 (rows 1, 3, 4 and 8). Gate green 558/558.
 
 
-**B87 (the spawn slot table's y is stale) is closed** (2026-12-29):
-`shared/terrain.js` regenerates each spawn slot's `y` from the map's
-profile at the slot's lowest ground (the largest height row in its
-`x_min..x_max` columns) and `assignSpawnPositions()` carries `slot.y`
-verbatim instead of re-reading the surface at the placement's x, so a
-placement's `y` equals its slot's `y` for every map, mode and player
-count and the feet cell is solid terrain (`isSolid`) at every reachable
-x. The renderer's 12 px `MOBILE_GROUND_OFFSET` mirror is pinned to the
-shared constant by B87.3's frame assertion. Proved by
-`tests/b87-spawn-slots.test.mjs` B87.1–B87.4; the conformance matrix's
-§9 row 7 cells are all PASS for the eleven maps (1735 PASS, 109
-VIOLATION, 38 NOT ESTABLISHED). Gate green 563/563.
+**B87 (the spawn slot table's y is stale) is closed** (2026-12-29; row 3
+re-closed 2026-12-30): `shared/terrain.js` regenerates each spawn slot's
+`y` from the map's profile at the slot's lowest ground (the largest height
+row in its `x_min..x_max` columns) and `assignSpawnPositions()` carries
+`slot.y` verbatim instead of re-reading the surface at the placement's x,
+so a placement's `y` equals its slot's `y` for every map, mode and player
+count and the feet cell is solid terrain (`isSolid`) at every reachable x.
+After B89 moved the renderer to the pack's ground anchor, `MOBILE_GROUND_OFFSET`
+was removed: `surfaceYAtColumn` returns the surface row (`heights[col] * 10`)
+and the placement's y IS that row, so the pack's treads land on the
+surface (B99's simulation branch). Proved by `tests/b87-spawn-slots.test.mjs`
+B87.1–B87.4; the conformance matrix's §9 row 7 cells are all PASS for
+the eleven maps (1914 cells, 1876 PASS, 0 VIOLATION, 38 NOT ESTABLISHED).
+Gate green 620/620.
 
 
 **B94 (the game is a full screen) is closed** (2026-12-30): the page IS the
@@ -801,6 +802,44 @@ fail-closed `tests/browser/b95_probe.py` in chromium, webkit and firefox
 mean Δ 16.9 / max Δ 34.0, seamless wrap Δ ≤ 0.67, reduced motion still at
 the base set); `docs/playtest/b95-colours-a.png` / `b95-colours-b.png` are
 committed and examined in `screenshot-verdicts.md`. Gate green.
+
+**B96 (the character select tints the background) is closed** (2026-12-30):
+picking a mobile in the ready room tints the menu background with that
+mobile's own `accent.mobile.<id>` token, read from the art data
+(`mobile.accentToken`) and resolved from the palette — no second colour copy
+in the UI. `art/src/ui/menuBackground.js` adds a `[data-layer="tint"]` layer
+(`background-color: var(--mjolnir-tint-color); opacity: var(--mjolnir-tint-strength)`,
+transparent by default) with a CSS transition on the named 0.3 s timing
+(`--mjolnir-motion-tint`, `MOTION_TIMINGS.tint`); `client/ui/readyRoom.js`
+sets those two custom properties from the LOCAL player's server typeId
+(strength 0.32) and adds the design's Random choice (emits the actually
+chosen typeId, whose reply then drives the tint). `client/stage.js` carries
+the tint properties onto the persistent hoisted background so the transition
+animates across re-renders. Panels, text and buttons keep their palette
+colours; WCAG AA 4.5:1 is asserted for the text on the tinted panels across
+all 16 accents, gradient stops and pattern ink. Proved by
+`tests/b96-tint-background.test.mjs` and the fail-closed browser probe
+`tests/browser/b96_probe.py` (computed tint colour equals the picked mobile's
+accent on two independent clients; 9 intermediate computed colours over the
+0.3 s ease; Random tints with the actual pick; panel styles unchanged; the
+screenshot pair differs mean Δ 34.2). `docs/playtest/b96-ready-room-a.png` /
+`b96-ready-room-b.png` committed and examined in `screenshot-verdicts.md`.
+Gate green.
+
+**B40 (the complete UI) is re-closed** (2026-12-30): its MANUAL criterion 3
+was reopened on 2026-12-28 against the B40-band title frame (five flat sky
+bands and three flat ridge rectangles). That frame was replaced by B43 and
+then rebuilt by B55 on the 2026-12-29 design of record (style-bible §0), so
+the title screen now shows one smooth dusk→plum→clay gradient with the
+drifting next colour set and hammer watermark tile, two shaped near-black
+character silhouettes flanking the panel with their hard lit drop-shadow
+copies, the whole six-item menu, and the accent used once (Play); the
+interface's sun/coral action buttons are the two action accents §0
+authorises. `docs/playtest/title.png` was regenerated from the live client
+in headless Chromium and re-judged PASS in `screenshot-verdicts.md`; `B40.3`
+now pins the smooth gradient, drift and tile layers, zero flat sky bands and
+the silhouettes' design boxes, alongside the B43/B59 browser pixel and
+pointer probes. No human visual judgment is claimed. Gate green.
 
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.

@@ -162,6 +162,27 @@ the agent.
   before the wrap (the loop is seamless), and the same transition in
   chromium, webkit and firefox.
 
+## The character-select tint — added by B96, 2026-12-30
+
+`docs/playtest/b96-ready-room-a.png` and `b96-ready-room-b.png` are the same
+ready room (two players, same layout) with two different local picks,
+captured by `tests/browser/b96_probe.py` (headless Chromium at 1280 × 720,
+real pointer clicks in the mobile picker) and examined with the Read tool by
+the agent.
+
+- b96-ready-room-a.png: YES — the local player picked Bastion (#ff3b3b): the
+  room's background is tinted red/crimson (the gradient and pattern show
+  through, the gaps between panels are clearly red), the Bastion silhouette
+  is on the player's slot, and the panels, text and buttons keep the
+  design's colours.
+- b96-ready-room-b.png: YES — the same room after picking Sable (#c264ff):
+  the background is tinted violet/purple and visibly different from A (the
+  probe measured mean Δ 34.2, max Δ 42.7 across the background points
+  outside the panels), the Sable silhouette is on the player's slot, and
+  the panels, text and buttons are unchanged. The probe also measured the
+  0.3 s transition easing through nine intermediate computed colours and
+  the computed tint colour equal to the picked mobile's accent token.
+
 ## The characters in their own colours — added by B98, 2026-12-30
 
 `docs/playtest/mobiles/contact-sheet.png` (a 4×4 sheet of all sixteen
@@ -183,4 +204,31 @@ and examined with the Read tool by the agent.
   the character itself. Before this, the barrel and the tracks were
   painted ONLY in the level's shadow colour: a cream ghost standing in
   for them, with no black at all.
+
+## The title screen's thesis — re-judged by B40, 2026-12-30
+
+`docs/playtest/title.png` was regenerated from the live booted client in
+headless Chromium at 1280 × 720 by `tests/browser/b59_probe.py` on the B40
+rework branch (zero console errors, zero page errors, zero failed assets)
+and examined with the Read tool by the agent. This is the re-judgment of
+B40's criterion 3, which was reopened on 2026-12-28 against the old
+five-flat-band frame.
+
+- title.png: PASS — the frame is the 2026-12-29 design of record and no
+  longer the flat-band bar chart: the sky is one smooth dusk→plum→clay
+  gradient (with the next colour set drifting in), overlaid by the hammer
+  watermark tile, not five flat bands; there are no flat ridge rectangles.
+  Two shaped near-black character silhouettes (hull `#140806`) flank the
+  log-in panel at the design's boxes, each with the hard lit drop-shadow
+  copy (`#ffd978`, up-and-right) behind it and its own one signature accent
+  on the hull, and the layered background, watermark tile and cut-paper
+  panels give the frame depth. The whole menu (Play, Store, Settings, Help,
+  Credits, Exit) sits in one cut-paper panel; the accent is used once on
+  Play, the `sun`/`coral` action buttons are the interface's two action
+  accents sanctioned by style-bible §0, and the characters' own accents are
+  the B89/B98 signature rule. The wordmark, Player ID/Password inputs, Log
+  in and Create account buttons are legible and in place. No human visual
+  judgment is claimed — this is the lane agent's examination of the live
+  frame, with the machine half enforced by `B40.3` and the B43/B59 browser
+  probes (which fail closed when Chromium cannot launch).
 
