@@ -16,8 +16,8 @@ verify, not proof. A row that names a tool is checked WITH that tool.
 | 5 | `./scripts/playtest.sh` exits zero with every row PASS in chromium, webkit and firefox — the three engines, not one | PASS | `./scripts/playtest.sh` exited 0: `engine chromium (148.0.7778.96): 29/29 recorded rows PASS`, `engine webkit (26.4): 29/29 recorded rows PASS`, `engine firefox (150.0.2): 29/29 recorded rows PASS`, `playtest OK: 32/32 rows PASS in chromium, webkit, firefox`; matrix 32/32 PASS, 0 FAIL. |
 | 6 | the gate is green | PASS | `./scripts/gate.sh` exited 0 at this HEAD: `══ GATE GREEN ══`, unit suite 576/576 pass / 0 fail, table invariants 36/36, spec layout, watchdog drift, the law and tracked-script syntax all ok. |
 
-**PR:** —
-**Merge sha:** —
+**PR:** [#228](https://github.com/klampatech/mjolnir/pull/228)
+**Merge sha:** d4a21b3a73a23cce252100a54ffb1d17b1407b51
 **Verdict:** closed
 
 ## Decisions taken
