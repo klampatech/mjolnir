@@ -16,9 +16,9 @@ verify, not proof. A row that names a tool is checked WITH that tool.
 | 5 | the test that checks the spawns checks them against the TERRAIN, not against the function that generated them — a value compared with its own generator is not a check | PASS | The spawn checks compare against the TERRAIN, not the generator: `tests/b87-spawn-slots.test.mjs` B87.1/2/5 and B87.2 measure solidity with `isSolid` on `createTerrainForMap` (and read `terrain.heights` only as terrain data to see which column is lowest); `tests/terrain.test.mjs` checks `isSolid` on `createTerrain({heights: MAP_BY_ID.hollow.heights})`; `tests/b68-battlefield-level.test.mjs` checks `placement.y === slot.y` and `isSolid(terrain, col, footRow)`. `surfaceYAtColumn` is no longer imported or used by the spawn test in `tests/terrain.test.mjs`, and only remains in B68's unrelated carve test. |
 | 6 | the gate is green | PASS | `./scripts/gate.sh` GATE GREEN at the branch head: unit suite 563/563 pass (including the 5 new B87 tests), table invariants 36/36, spec layout (100 rule rows across 12 tables), layout check, watchdog drift, the law, syntax. |
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** #219 — https://github.com/klampatech/mjolnir/pull/219
+**Merge sha:** `a6fad4452d0c5b1f8391001568a200ff25363ac5`
+**Verdict:** ☑ closed — criteria 1–6 PASS; `./scripts/gate.sh` green at PR head `4c1cc122a076697972d48f3f23246d42afb2db95` (563/563); merged with a merge commit.
 
 ## Decisions taken
 
