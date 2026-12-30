@@ -83,8 +83,18 @@ worldTheta = (facingRight ? aim : 180 - aim) - degrees(s)
   rotation, so it never mirrors with the character.
 - Sample with interpolation so the tilt does not jump per cell.
 
-**The 25-unit sample and the 0.8 rad cap are design picks, not values from
+**The 25-unit sample and the ±0.8 rad cap are design picks, not values from
 the original.**
+
+**The RULE is the original's.** The original's client aligns a mobile to the
+terrain once per physics tick — `AlignMobileToTerrain` (0x0045ba50),
+probing three ground columns around it and mirroring the slope by the
+facing flag — which is exactly `θ = aim + slope`, or `180 − (aim + slope)`
+when the mobile faces the other way
+(`gunbound-original-mechanics.md` §2.3, **[BINARY]**; `spec.md` §5). The
+aim and the true-angle band stay in the **player's own frame**, so the
+ground changes the world angle and the reach — it never changes the legal
+aim. See §6.
 
 ---
 
@@ -166,22 +176,53 @@ is in `20-level-scenes-reference.js`, object `L`. That file is the
 
 ---
 
-## 6. Open decisions — the designer answers these
+## 6. The open decisions — ANSWERED, from the original
 
-The designer's handoff says plainly: *"ask the designer; do not invent."*
+The designer's handoff said plainly: *"ask the designer; do not invent."*
+And then: *"You should be able to answer 1-4 from the original gunbound:
+thors hammer rules. That's how i want it o function. We can tweak it from
+there, but let's start there."*
 
-1. **The Warden's trigger.** The mockup follows every shot, on the
-   designer's recollection of the original. The repo only says it is a
-   persistent satellite that damages over time (the `warden` weather event).
-2. **The Warden's damage, crater radius** (the mockup's is 42 px),
-   **duration**, and **whether it can hit its own team**.
+**So the four questions are answered from the original's own record** — the
+period documentation of the original (2004), the decompilation of the
+original's client, and our own traced rule. The full write-up, with every
+source named and the one recorded disagreement:
+**`docs/thors-hammer-1to1/reference/warden-the-satellite.md`**. The rule
+rows, with their `Prov` and `Verdict`: **`spec.md` §8.5**.
+
+| # | Question | The original's rule | Where it comes from |
+|---|---|---|---|
+| 1 | **When does it strike?** | **A projectile that hits the land or a player makes the satellite fire a laser at the point of impact.** A shot that hits nothing does not. | the 2004 guides: *"any projectile which hits the land or a player causes Thor to fire a laser at the point of impact"* |
+| 2 | **How much damage?** | The satellite's **power level rises with the damage the laser itself has delivered**, through six levels — thresholds 0–200 / 201–700 / 701–1800 / 1801–3900 / 3901–6800 / 6801+ — and the level sets the damage per hit: **100+ / 160+ / 220+ / 300+ / 400+ / 550+**. | the *Authoritative Study* (April 2004). **The two period sources agree on the thresholds and disagree on the per-hit damage** (the FAQ gives 150+/175+/200+/250+/275+/300+); both are recorded and the disagreement is not resolved |
+| 3 | **How big is the crater?** | **The laser creates a hole in the land in the way of the beam** — it digs down through the ground above the impact point. **The hole's size is undocumented by any source.** | the behaviour is the original's; the 42 px is the mock-up's, and ours |
+| 4 | **How long, and can it hit its own team?** | The **effect lasts the number of players at the start of the game** (6 in a 3v3). The beam hits **whatever is in the way** — including a team-mate, and including the shooter. | the 2004 guides: *"you might dual on thor, and have the beams hit you instead"* |
+
+**And the ground tilt is the original's too, not a design pick.** The
+designer's second point — *"the character models should be relative to the
+angle the ground is they stand on … The original game did this as well"* —
+is the rule the original's own client implements in
+`AlignMobileToTerrain` (0x0045ba50): a mobile is aligned to the terrain
+once per physics tick, the slope is derived from three ground columns
+around it, and it is **mirrored by the facing flag** — negated and +180°
+when the flag is clear. That is exactly `θ = aim + slope`, or
+`180 − (aim + slope)` when the mobile faces the other way
+(`gunbound-original-mechanics.md` §2.3, **[BINARY]**; `spec.md` §5).
+
+The consequence, and the strategy the designer describes: the aim and the
+true-angle band stay in the **player's own frame**, and the ground is
+added on top — so the same mobile, at the same aim, launches at a higher
+world angle when it faces uphill, and **reaches further**. Flat ground
+cannot reach as high.
+
+**Still open, and still the designer's:**
+
 3. **The mobile draw scale** — settled above: the game's scale stands.
 4. **Not designed at all:** stage hazards, the other weather events, sound,
    and narrow-screen cropping.
 
-B112 carries 1 and 2 as its blocking precondition. Until they are
-answered, the Warden stays a **visual** object in the game (B111) and no
-server rule invents a damage number.
+**The tweaks we may want later** are listed in B112 — the hole's size, the
+per-hit damage ladder, the beam's visible duration. The original's
+behaviour is the baseline; those three are the knobs.
 
 ---
 

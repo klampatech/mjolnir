@@ -453,9 +453,13 @@ possible"*, and it is split the way the work is:
   designer's order: sunset dock, moonlit jungle, glacier, lava cavern,
   toxic swamp, neon dusk.
 - **B111/B112 — the Warden.** The picture and its playback (art), then the
-  rules (logic). **B112 is blocked on four decisions from the designer** —
-  the trigger, the damage, the crater radius and the friendly fire — and
-  the handoff says plainly: *ask the designer; do not invent.*
+  rules (logic). **B112's four decisions are answered from the original's
+  own record** — the 2004 guides for the original's "Thor" plus the
+  decompilation (`docs/thors-hammer-1to1/reference/warden-the-satellite.md`,
+  `spec.md` §8.5): the trigger, the six-level damage ladder, the hole in
+  the land, the duration and the friendly fire. The designer's answer was
+  *"you should be able to answer 1-4 from the original gunbound: thors
+  hammer rules — let's start there"* — so that is where it starts.
 
 All twelve are in the bar watcher's bead list, so the definition of done
 is the playtest — these included.

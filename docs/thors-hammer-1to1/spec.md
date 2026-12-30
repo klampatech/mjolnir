@@ -163,6 +163,7 @@ Every rule is one row. Four columns:
 | Not every mobile has a true-angle band narrower than its clamp | — | data | fact |
 | The native angle LUT resolves a velocity angle to a multiple of 3° | 3° | port | adaptation |
 | The UI still presents integer degrees | — | port | fact |
+| The aim is measured in the **mobile's own frame** — 0 = straight ahead along the facing, 180 = straight back — which is what the rear-facing band means | — | data | fact |
 
 **Per-mobile bands are in `tables/mobiles.json`** — 16 rows, every shot type, every field.
 
@@ -194,6 +195,10 @@ Every rule is one row. Four columns:
 | Wind angle 90° means straight up | — | port | fact |
 | The shot launches from the muzzle, not the tank's reference point | `Mobile00_MainAction` passes `SpawnPrimaryShot` (0x42bbb0) X = pair-sum of the mobile's X cell (`m_pad908+4`, byte 0x90c) and its weapon-0 muzzle-offset cell (`m_pad908+0x4af4`, byte 0x53fc), and Y = pair-diff of the mobile's Y cell (`m_pad908+0x228`, byte 0xb30) and its offset (`m_pad908+0x4d18`, byte 0x5620); `SpawnPrimaryShot` reads argument 6 into the projectile X cell (obj+0xf54, 0x42cbaa) and argument 7 into Y (obj+0x1178, 0x42cbf2); S2 uses offsets 0x5844/0x5a68 and SS uses 0x5384/0x55a8 | asm | fact |
 | Our muzzle geometry (B91) | the art data's barrel pivot + `muzzleDistance` along the aimed barrel, mirrored by facing and tilted by the aim angle — one `muzzlePoint` computation in `art/src/mobiles/rig.js`, read by both the renderer's flash and the server's launch | ours | ours |
+| **Terrain incline is folded into the native launch angle**: `θ = aim + slope`, or `180 − (aim + slope)` when the mobile faces the other way | `AlignMobileToTerrain` (0x0045ba50) probes the ground at **three offset columns** around the mobile, derives the slope with `CalculateAngleFromDelta` (**degrees** — it wraps at 270/360, later cells clamp to ±180 and ±90), scales it by a **per-mobile** value, and mirrors it by the mobile's facing flag (+0x1c54): flag set → the tilt as it stands; flag clear → the tilt **negated and 180° added** | asm | fact |
+| The alignment is recomputed every physics tick, and again after a position restore | `AlignMobileToTerrain` is called from `SimulateMobileFrame`, from the mobile's own tick, and from `RestorePlayerStateSnapshot` — so the tilt follows a walk, a crater and a fall with no special case | asm | fact |
+| Our tilt sampling and cap (25 units either side, ±0.8 rad) | adaptation — the designer's picks; the original's three probe offsets are not resolved in the port | ours | adaptation |
+| The aim and the true-angle band stay in the **player's own frame**; the ground is added on top, so the same mobile at the same aim launches at a **higher world angle** when it faces uphill, and the range follows the world angle | — | ours | ours |
 
 Every formula here is confirmed twice: the study, and the faithful rewrite's own `classic_ballistics.gd`. The launch origin is the measured muzzle above; the launch **velocity** formula is unchanged.
 
@@ -284,6 +289,33 @@ The server tells the client which effects are enabled by sending a 4-byte bitmas
 | A new type wipes the others | — (OpenBound, Season 2 — the later remake) | remake | adaptation |
 
 Full table, with every row's provenance: `tables/weather.json`.
+
+### 8.5 The Warden (the sky satellite — the original's "Thor")
+
+**Our name** (`legal-stance.md` §4): *Thor → **Warden**, a persistent
+satellite*. The protocol bit is already ours: `shared/weather.js` carries
+`{ id: "warden", ourName: "Warden", protocolBit: 17 }` — the original's
+`EFFECT_THOR`.
+
+The full write-up, with every source named and the one recorded
+disagreement: `reference/warden-the-satellite.md`.
+
+| Rule | Value | Prov | Verdict |
+|---|---|---|---|
+| The satellite is a battle-long object, placed once when the battle enters — over the map centre, at a randomised x | the client's spawn call is the battle's enter handler, and nothing spawns or destroys it mid-battle | asm | fact |
+| The client computes **no** damage, crater, timing or target for the satellite | it draws a 256×256 quad in two passes (two textures, two blend modes) from per-frame state — the visibility flag at `g_clientContext+0x23244`, X at +0x23248, Y at +0x2324c — and computes nothing else | asm | fact |
+| The satellite is **not** a per-turn weather column in the client's model | the per-turn weather descriptor carries three effect slots only (firewall, tornado, lightning); the packet that tells the client the satellite fired was not identified in the ported tree | asm | fact |
+| A projectile that hits the land or a player makes the satellite fire a laser at the point of impact | a shot that hits nothing does not | period | adaptation |
+| The laser's blast hits whatever is in the way — including the shooter's own team and the shooter | — | period | adaptation |
+| The satellite's power level rises with the damage the laser itself has delivered, through six levels | thresholds 0–200 / 201–700 / 701–1800 / 1801–3900 / 3901–6800 / 6801+ | period | adaptation |
+| The damage the laser deals per hit, by level | 100+ / 160+ / 220+ / 300+ / 400+ / 550+ — the two period sources disagree (150+ / 175+ / 200+ / 250+ / 275+ / 300+); **both are recorded and the disagreement is not resolved** | period | adaptation |
+| Only the damage the laser itself delivered counts towards the ladder — the shell's own damage does not | — | period | adaptation |
+| The laser creates a hole in the land in the way of the beam | the beam digs down through the ground above the impact point | period | adaptation |
+| The hole's size | 42 px (the designer's mock-up; no source documents the original's radius) | ours | ours |
+| The effect's duration | the number of players at the start of the game (6 in a 3v3) | period | adaptation |
+| The beam's visible duration | 0.45 s (the designer's mock-up) | ours | ours |
+| The satellite's current level is shown next to it in the sky | — | period | adaptation |
+| The original's rear-facing tracer shots call the laser and deal no damage themselves | our `typeId` 15 (the original's #16) | period | adaptation |
 
 ---
 

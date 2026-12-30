@@ -596,6 +596,57 @@ open beta (28 May 2002). Any claim about the 2001 build would be invention.
 
 ---
 
+## U10 — The Warden's (the original's "Thor") server-side numbers
+
+**Status:** 🟡 **behaviour and ladder recovered (period); the server's exact
+formula is not**
+
+**What the original's own artefacts prove** (`asm`, via the decompilation):
+
+- The satellite is **one battle-long object**, placed once when the battle
+  enters, over the map centre at a randomised x (`SpawnThor.c`).
+- The **client computes nothing** about it: a 256×256 quad in two passes,
+  drawn from per-frame state the server sets (a visibility flag at
+  `g_clientContext+0x23244`, X at +0x23248, Y at +0x2324c). No client-side
+  blast radius, damage, tick count or spawn fraction exists.
+- It is **not a per-turn weather column** in the client's model — the
+  per-turn weather descriptor carries three effect slots only (firewall,
+  tornado, lightning).
+
+**So the trigger, the damage, the crater and the timing are the original
+SERVER's decisions**, and the server binary was never obtained (B39, U2).
+Neither server emulator implements any of it — they implement only the
+`EFFECT_THOR` bit in the login mask.
+
+**What the period documentation of the original gives** (the 2004
+*Authoritative Study* and the 2004 *Gunbound FAQ*, plus StrategyWiki's
+*GunBound Classic/Weather Effects*):
+
+- **Trigger:** a projectile that hits the land or a player fires the laser
+  at the point of impact; a shot that hits nothing does not.
+- **Damage:** the satellite's power level rises with the damage the laser
+  itself has delivered, through six levels (thresholds 0–200 / 201–700 /
+  701–1800 / 1801–3900 / 3901–6800 / 6801+), and the level sets the damage
+  per hit — **100+ / 160+ / 220+ / 300+ / 400+ / 550+** in the *Authoritative
+  Study*, **150+ / 175+ / 200+ / 250+ / 275+ / 300+** in the FAQ. The two
+  agree on the thresholds and **disagree on the per-hit damage**; both are
+  recorded in `reference/warden-the-satellite.md` and the disagreement is
+  not resolved.
+- **Crater:** the laser creates a hole in the land in the way of the beam.
+  **The hole's size is undocumented by any source.**
+- **Duration and friendly fire:** the effect lasts the number of players at
+  the start of the game (6 in a 3v3); the beam hits whatever is in the way,
+  including the shooter's own team and the shooter.
+
+**Verdict:** the behaviour is answered for the remake — the four rows in
+`spec.md` §8.5, labelled `period` / `adaptation`, with the two numbers that
+are ours (the hole's size, the beam's visible duration) labelled `ours`.
+**What stays unknown is the original server's exact damage formula and the
+hole's radius** — no artefact carries them, and no claim about them is
+made.
+
+---
+
 ## Summary
 
 | # | Item | Route | State |
@@ -609,12 +660,13 @@ open beta (28 May 2002). Any claim about the 2001 build would be invention.
 | U7 | the SS lock duration | R2 → R4 | adaptation (four-own-turn rewrite rule, spec §6) |
 | U8 | delay tie-breaks | R2 | ✅ **closed** |
 | U9 | the 2001 closed beta | — | ⛔ out of scope |
+| U10 | the Warden's server-side numbers | R2 → period docs | 🟡 behaviour + ladder recovered (period); the server's exact formula and the hole's radius are not |
 
 **Six CLOSED (U1 client half, U3, U4, U5, U6, U8), two ADAPTATION (U2, U7),
-zero STILL-OPEN, one excluded (U9).** Every closed or adapted value is
-single-source labelled in its section (artefact + sha256 + capture, and
-whether a second source agrees — its absence is recorded, not used to reopen
-the item).
+zero STILL-OPEN, one excluded (U9), one partly answered (U10).** Every
+closed or adapted value is single-source labelled in its section (artefact +
+sha256 + capture, and whether a second source agrees — its absence is
+recorded, not used to reopen the item).
 
 **B30 status (2026-12-28):** R4 was attempted with wine 10 + Xvfb and is
 blocked (capture `tools/oracle/captures/r4-wine-attempt-2026-12-28.json`);

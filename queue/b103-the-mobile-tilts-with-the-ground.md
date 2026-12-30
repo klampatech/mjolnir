@@ -23,13 +23,30 @@ rotates **about the pack's ground anchor** (105, 128), so a 12 px gap
 would swing the feet visibly off the ground. B99 is therefore a
 dependency, not a nicety.
 
+**The original did this too.** The designer's point (2026-12-30): *"the
+character models should be relative to the angle the ground is they stand
+on … The original game did this as well, so we should too."* And it did —
+the original's client has a function named for it:
+`GunBound-Decomp/src/battle/AlignMobileToTerrain.c` (0x0045ba50) aligns a
+mobile to the terrain **once per physics tick**, probing three ground
+columns around it, and **mirrors the result by the mobile's facing flag**
+(+0x1c54) — negated and +180° when the flag is clear. The rule it
+produces is the one our own reference doc records as **[BINARY]**:
+`θ = aim + slope`, or `180 − (aim + slope)` when the mobile faces the
+other way (`gunbound-original-mechanics.md` §2.3, `spec.md` §5).
+
+So this bead draws the **original's** rule, from the **same shared
+function** the server launches with.
+
 ## What must be true
 
 1. **The mobile is drawn rotated by the ground's tilt.** The whole rig —
    the mobility, the barrel and the body — turns about the pack's ground
    anchor by the tilt from the shared function (B102). The client reads
    the SAME shared tilt from the SAME heightmap the server used; it does
-   not compute a second answer.
+   not compute a second answer. **This is the original's rule**
+   (`AlignMobileToTerrain`; `spec.md` §5, `Prov: asm`), not a drawing
+   trick layered on top of the physics.
 
 2. **The drop shadow offset stays up and right on screen.** The shadow
    copy is offset by the theme's `shadowOffset` (2.5, −2.5) in **screen**
