@@ -22,7 +22,7 @@ import {
 } from "../../art/src/ui/screen.js";
 import { createButton } from "../../art/src/ui/button.js";
 import { createMenuBackground } from "../../art/src/ui/menuBackground.js";
-import { invertedDropShadowForMobile, renderInvertedDropShadow } from "../../art/src/ui/invertedShadow.js";
+import { renderMobileRig } from "../../art/src/mobiles/rig.js";
 import {
   FONT_FAMILIES,
   FONT_WEIGHTS,
@@ -223,8 +223,7 @@ export function createTitleScreen(options = {}) {
   function buildFlanking(doc, root) {
     for (const spec of FLANKING) {
       const mobile = BY_TYPE_ID[spec.typeId];
-      const recipe = invertedDropShadowForMobile(mobile, { facing: spec.facing });
-      const svg = renderInvertedDropShadow(doc, recipe);
+      const svg = renderMobileRig(doc, mobile, { facing: spec.facing });
       setAttrs(svg, {
         "data-mobile-silhouette": spec.key,
         "data-mobile-id": mobile.id,

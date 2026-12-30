@@ -64,17 +64,27 @@ import {
   PLAYFIELD_INDEX,
   NEAR_INDEX,
 } from "./parallax.js";
-import { createLighting, isWeatherActive } from "./lighting.js";
+import { createLighting } from "./lighting.js";
 import { terrainRender } from "./terrain.js";
-import { invertedShadowOffset } from "../../art/src/ui/invertedShadow.js";
-import { SHADOW_OFFSET_FRACTION } from "../../art/src/ui/design.js";
+import {
+  RIG,
+  bobUnits,
+  thighAngle,
+  shinAngle,
+  rotorAngle,
+  treadOffset,
+  recoilUnits,
+  kickUnits,
+  kickDeg,
+  flashState,
+  aimToSvg,
+} from "../../art/src/mobiles/rig.js";
+import LEVEL_THEMES from "../../art/pack/roster-2026-12-29/level-themes.json" with { type: "json" };
 import {
   prefersReducedMotion,
   REDUCED_MOTION_ATTRIBUTE,
 } from "../../art/src/ui/motion.js";
 
-/** The 1–2 px near-black keyline around every splash (style-bible §3). */
-const KEYLINE = resolve("scene.keyline");
 const FULL_FRAME = "M0 0 H1280 V720 H0 Z";
 /** Haze washes breathe ±6 % opacity (the atmosphere drifts). */
 const HAZE_DRIFT = 0.06;
@@ -84,8 +94,6 @@ const HAZE_RATE = 0.5;
  * sky still, far slow, mid faster, playfield still (the fight never
  * drifts), near fastest. Different rates = the layers crawl apart. */
 const CRAWL = Object.freeze([0, 0.5, 1.0, 0, 2.0]);
-/** The mobile idle bob's amplitude (px), on the design's 2.8 s loop. */
-const MOBILE_BOB = 2;
 /** The ship bob / satellite hover / palm sway amplitudes. */
 const SHIP_BOB = 2.5;
 const SATELLITE_HOVER = 2.5;
@@ -95,18 +103,12 @@ const FIREFLY_DRIFT_X = 9;
 const FIREFLY_DRIFT_Y = 17;
 const TRAJECTORY_DASH = Object.freeze([4, 14]);
 const TRAJECTORY_DASH_SPAN = 18;
-/** B69: the mobiles are drawn large enough to read as silhouettes — 2.5×
- * the 64×48 source viewBox (their silhouette bodies are 30–43 source units
- * tall, so every mobile's drawn body is ≥ 75 px; the floor is 64 px). The
- * bottom of the viewBox sits on the terrain surface line, using the same
- * 12 px standing offset as shared/terrain.js (mirrored here so the renderer
- * imports no game state). */
-export const MOBILE_RENDER_SCALE = 2.5;
-export const MIN_MOBILE_HEIGHT_PX = 64;
-const MOBILE_GROUND_OFFSET = 12;
-const MOBILE_VIEWBOX_HEIGHT = 48;
-const MOBILE_ANCHOR_Y =
-  MOBILE_VIEWBOX_HEIGHT - (MOBILE_GROUND_OFFSET + 8) / MOBILE_RENDER_SCALE;
+/** B89: the pack is drawn at its own scale — 1 pack unit = 1 px on the
+ * 1280×720 frame — and its ground anchor (105, 128) sits on the terrain,
+ * so every mobile stands on its feet (the tallest hull tops out at 120 px,
+ * the floor is 44 px). */
+export const MOBILE_RENDER_SCALE = 1;
+export const MIN_MOBILE_HEIGHT_PX = 44;
 
 function lerpHex(a, b, t) {
   const ai = parseInt(a.slice(1), 16);
@@ -226,7 +228,6 @@ export function buildFrame(state) {
   const inFlight = projectiles.length > 0;
   const nearAlpha = nearLayerAlpha({ projectileInFlight: inFlight });
   const t = terrainRender(terrain.heights, lighting);
-  const keyColor = lighting.key.color;
   const horizonY = stage.horizonY;
 
   // The design's sunset sky: one vertical gradient, the design's three
@@ -249,12 +250,8 @@ export function buildFrame(state) {
   const satelliteDy = SATELLITE_HOVER * Math.sin(twoPi(motionTime, SCENE_LOOPS.satelliteHover));
   const beamAlpha =
     0.6 + 0.3 * (0.5 - 0.5 * Math.cos(twoPi(motionTime, SCENE_LOOPS.satelliteBeam)));
-  const mobileBob = MOBILE_BOB * Math.sin(twoPi(motionTime, SCENE_LOOPS.mobileIdleBob));
   const trajectoryDashOffset =
     (-TRAJECTORY_DASH_SPAN * ((motionTime % SCENE_LOOPS.trajectoryFlow) / SCENE_LOOPS.trajectoryFlow)) || 0;
-  const mobileRimColor = isWeatherActive(weather)
-    ? keyColor
-    : resolve("design.rim");
 
   const passes = stack.layers.map((layer) => {
     const commands = [];
@@ -349,108 +346,232 @@ export function buildFrame(state) {
         width: t.bounce.width,
         alpha: t.bounce.alpha,
       });
+      // B89: the pack's rig. Every mobile draws its generated part
+      // hierarchy — mobility (static shapes, thighs, shins, rotors,
+      // tread dash), barrel (aimed at the player's real aim), body
+      // (hull), accents (the character's own signature colour under a
+      // halo-under-stroke contour seam clipped to the hull). The drop
+      // shadow is a hard-edged copy of the legs, wheels, barrel and hull
+      // in the LEVEL's shadow colour at +2.5/−2.5 — never the accents,
+      // never the flash — and the offset stays up-and-right when the
+      // mobile is mirrored. Legs, wheels and treads move only while the
+      // mobile moves; the recoil, the kick and the flash fire once per
+      // shot (a pure function of seconds-since-shot), reduced motion or
+      // not.
+      const themeShadow = state.theme?.shadow ?? LEVEL_THEMES[0].shadow;
       for (const m of mobiles) {
         const art = BY_TYPE_ID[m.typeId];
-        const [vx, vy, vw, vh] = art.viewBox;
         const facing = m.facing ?? "right";
-        const { offset, mirrored } = invertedShadowOffset({
-          width: vw,
-          height: vh,
-          facing,
-          fraction: SHADOW_OFFSET_FRACTION,
-        });
-        const my = (m.y ?? 0) + mobileBob;
-        const at = [m.x, my];
-        const shadowAt = [
-          m.x + offset[0] * MOBILE_RENDER_SCALE,
-          my + offset[1] * MOBILE_RENDER_SCALE,
+        const mirrored = facing === "left";
+        const mirrorWidth = art.viewBox[2];
+        // The ground anchor (105, 128) sits on the terrain at the pack's
+        // scale: 1 pack unit = 1 px.
+        const base = [m.x - art.groundAnchor[0], m.y - art.groundAnchor[1]];
+        const shadowAt = [base[0] + RIG.shadowOffset[0], base[1] + RIG.shadowOffset[1]];
+        const moving = m.moving === true && motionActive;
+        const bob = motionActive ? bobUnits(motionTime) : 0;
+        const fx = state.shotFx && state.shotFx.typeId === m.typeId ? state.shotFx : null;
+        const since = fx ? fx.since : null;
+        const kickDx = kickUnits(since, art.rearFacing);
+        const kickTilt = kickDeg(since, art.rearFacing);
+        const recoil = recoilUnits(since);
+        const barrelAngle =
+          state.aim && state.aim.typeId === m.typeId
+            ? aimToSvg(state.aim.angle)
+            : art.barrel.restAngle;
+        const flash = flashState(since);
+        // The upper chain: the bob, the kick slide and the kick tilt —
+        // the accents and the barrel ride with the body; the mobility
+        // layer stays planted.
+        const upper = [
+          { t: [0, -bob] },
+          { t: [kickDx, 0] },
+          { r: [kickTilt, RIG.kickOrigin] },
         ];
-        const motion = {
-          loop: "mobileIdleBob",
-          duration: SCENE_LOOPS.mobileIdleBob,
-          offsetY: mobileBob,
-        };
-        const mobileTransform = {
-          scale: MOBILE_RENDER_SCALE,
-          anchorY: MOBILE_ANCHOR_Y,
-        };
-        // The inverted drop shadow: a gold copy of the silhouette sits
-        // BEHIND the black shape, offset 3 % toward the light, hard edge,
-        // no blur, mirrored when the character faces the other way.
-        for (const shape of art.shapes) {
-          if (shape.role !== "silhouette") continue;
-          commands.push({
-            kind: "fill",
-            gameplay: true,
-            layer: 3,
-            sceneRole: "mobile-rim-shadow",
-            mobileId: m.id,
-            path: shape.path,
-            fill: mobileRimColor,
-            at: shadowAt,
-            mirror: mirrored,
-            mirrorWidth: vw,
-            viewBox: [vx, vy, vw, vh],
-            offset,
-            offsetFraction: SHADOW_OFFSET_FRACTION,
-            hardEdge: true,
-            blur: 0,
-            facing,
-            motion,
-            ...mobileTransform,
-          });
-        }
-        // The black silhouette.
-        for (const shape of art.shapes) {
-          if (shape.role !== "silhouette") continue;
-          commands.push({
-            kind: "fill",
-            gameplay: true,
-            layer: 3,
-            sceneRole: "mobile-body",
-            mobileId: m.id,
-            path: shape.path,
-            fill: resolve(shape.fill),
-            at,
-            mirror: mirrored,
-            mirrorWidth: vw,
-            motion,
-            ...mobileTransform,
-          });
-        }
-        // The seat-colour signature splash with its near-black keyline.
-        for (const shape of art.shapes) {
-          if (shape.role === "accent") {
+        const emit = (shape, chain, role, shadow) => {
+          if (shape.fill !== "none") {
             commands.push({
               kind: "fill",
               gameplay: true,
               layer: 3,
-              sceneRole: "mobile-accent",
+              sceneRole: shadow ? "mobile-shadow" : role,
               mobileId: m.id,
-              path: shape.path,
-              fill: m.seatColor,
-              at,
+              path: shape.d,
+              fill: shadow ? themeShadow : resolve(shape.fill),
+              fillRule: shape.fillRule,
+              at: shadow ? shadowAt : base,
+              chain,
               mirror: mirrored,
-              mirrorWidth: vw,
-              motion,
-              ...mobileTransform,
+              mirrorWidth,
+              alpha: shadow ? 1 : undefined,
             });
+          }
+          if (shape.stroke) {
             commands.push({
               kind: "stroke",
               gameplay: true,
               layer: 3,
-              sceneRole: "mobile-accent-keyline",
+              sceneRole: shadow ? "mobile-shadow" : role,
               mobileId: m.id,
-              path: shape.path,
-              stroke: KEYLINE,
-              width: 1,
-              at,
+              path: shape.d,
+              stroke: shadow ? themeShadow : resolve(shape.stroke),
+              width: shape.strokeWidth,
+              dash: shape.dash,
+              dashOffset: shadow ? 0 : moving && shape.dash ? treadOffset(motionTime) : 0,
+              at: shadow ? shadowAt : base,
+              chain,
               mirror: mirrored,
-              mirrorWidth: vw,
-              motion,
-              ...mobileTransform,
+              mirrorWidth,
+              alpha: shadow ? 1 : shape.strokeOpacity,
             });
           }
+        };
+        // The drop shadow: a hard-edged monochrome copy of the legs,
+        // wheels, treads, barrel and hull — not the accents, not the
+        // flash — in the level's shadow colour, offset up-and-right in
+        // screen space (the offset never mirrors with the character).
+        const walkMobility = (nodes, chain, shadow) => {
+          for (const node of nodes) {
+            if (!node.part) {
+              emit(node, chain, "mobile-part", shadow);
+              continue;
+            }
+            const num = Number(node.part.slice(-1));
+            if (node.part.startsWith("rotor")) {
+              const spin = moving ? rotorAngle(motionTime) : 0;
+              const partChain = [...chain, { t: node.pivot }, { r: [spin, null] }];
+              for (const child of node.nodes) emit(child, partChain, "mobile-part", shadow);
+              continue;
+            }
+            // The leg: thigh-N swings at the hip on the 1.2 s cycle; its
+            // nested shin-N bends at the knee on the same phase.
+            const leg = num % 2;
+            const swing = moving ? thighAngle(motionTime, leg) : 0;
+            const hipChain = [...chain, { t: node.pivot }, { r: [swing, null] }];
+            for (const child of node.nodes) {
+              if (child.part && child.part.startsWith("shin")) {
+                const bend = moving ? shinAngle(motionTime, leg, art.id) : 0;
+                walkMobility([child], [...hipChain, { t: child.pivot }, { r: [bend, null] }], shadow);
+              } else {
+                emit(child, hipChain, "mobile-part", shadow);
+              }
+            }
+          }
+        };
+        const barrelChain = [
+          ...upper,
+          { t: art.barrel.pivot },
+          { r: [barrelAngle, null] },
+          { t: [-recoil, 0] },
+        ];
+        walkMobility(art.mobility, [], true);
+        for (const shape of art.barrel.shapes) emit(shape, barrelChain, "mobile-barrel", true);
+        if (flash) {
+          // The muzzle flash: fades over 0.45 s while travelling 34
+          // units along the barrel — the shot's own light, played once
+          // per shot, reduced motion or not.
+          const flashChain = [
+            ...upper,
+            { t: art.barrel.pivot },
+            { r: [barrelAngle, null] },
+            { t: [flash.travel, 0] },
+          ];
+          commands.push({
+            kind: "fill",
+            gameplay: true,
+            layer: 3,
+            sceneRole: "mobile-flash",
+            mobileId: m.id,
+            path: dotPath(art.barrel.muzzleDistance, 0, art.barrel.width * 0.8),
+            fill: resolve(art.accentToken),
+            at: base,
+            chain: flashChain,
+            mirror: mirrored,
+            mirrorWidth,
+            alpha: flash.alpha,
+          });
+          commands.push({
+            kind: "fill",
+            gameplay: true,
+            layer: 3,
+            sceneRole: "mobile-flash-core",
+            mobileId: m.id,
+            path: dotPath(art.barrel.muzzleDistance, 0, art.barrel.width * 0.35),
+            fill: resolve("ui.whiteMark"),
+            at: base,
+            chain: flashChain,
+            mirror: mirrored,
+            mirrorWidth,
+            alpha: flash.alpha,
+          });
+        }
+        for (const shape of art.body.shapes) emit(shape, upper, "mobile-body", false);
+        // The contour seam: the signature-colour halo (13 units) under
+        // the near-black stroke (9.5 units), clipped to the hull — then
+        // the accents in the character's own colour.
+        const hullPath = art.body.shapes[0]?.d;
+        if (hullPath) {
+          commands.push({
+            kind: "stroke",
+            gameplay: true,
+            layer: 3,
+            sceneRole: "mobile-seam-halo",
+            mobileId: m.id,
+            path: hullPath,
+            stroke: resolve(art.accentToken),
+            width: RIG.seamHalo,
+            at: base,
+            chain: [...upper, { clip: hullPath }],
+            mirror: mirrored,
+            mirrorWidth,
+          });
+          commands.push({
+            kind: "stroke",
+            gameplay: true,
+            layer: 3,
+            sceneRole: "mobile-seam",
+            mobileId: m.id,
+            path: hullPath,
+            stroke: resolve("fill.near"),
+            width: RIG.seamStroke,
+            at: base,
+            chain: [...upper, { clip: hullPath }],
+            mirror: mirrored,
+            mirrorWidth,
+          });
+        }
+        for (const shape of art.accents.shapes) {
+          if (shape.stroke) {
+            commands.push({
+              kind: "stroke",
+              gameplay: true,
+              layer: 3,
+              sceneRole: "mobile-accent-halo",
+              mobileId: m.id,
+              path: shape.d,
+              stroke: resolve(shape.stroke),
+              width: shape.strokeWidth,
+              at: base,
+              chain: upper,
+              mirror: mirrored,
+              mirrorWidth,
+              alpha: shape.strokeOpacity,
+            });
+          }
+          commands.push({
+            kind: "fill",
+            gameplay: true,
+            layer: 3,
+            sceneRole: "mobile-accent",
+            mobileId: m.id,
+            path: shape.d,
+            fill: resolve(shape.fill),
+            fillRule: shape.fillRule,
+            at: base,
+            chain: upper,
+            mirror: mirrored,
+            mirrorWidth,
+          });
         }
       }
       for (const p of projectiles) {
@@ -646,22 +767,31 @@ function drawCommand(ctx, cmd) {
   if (Array.isArray(cmd.at) && cmd.at.length === 2) {
     ctx.translate(cmd.at[0], cmd.at[1]);
   }
-  // B69: the mobile transform scales the 64×48 source viewBox and anchors
-  // its bottom on the terrain surface. Apply it BEFORE the mirror so the
-  // mirror stays in source-viewBox units and the scaled box is [0, 128].
-  if (
-    typeof cmd.scale === "number" &&
-    cmd.scale !== 1 &&
-    typeof ctx.scale === "function"
-  ) {
-    ctx.scale(cmd.scale, cmd.scale);
-    if (typeof cmd.anchorY === "number" && typeof ctx.translate === "function") {
-      ctx.translate(0, -cmd.anchorY);
-    }
-  }
   if (cmd.mirror && typeof cmd.mirrorWidth === "number" && typeof ctx.scale === "function") {
     ctx.translate(cmd.mirrorWidth, 0);
     ctx.scale(-1, 1);
+  }
+  // B89: the rig chain — ordered transform ops (part pivots, swings,
+  // spins, the aim rotation, the recoil slide, the bob and kick, the
+  // hull clip) applied in order after the facing mirror, so part-local
+  // coordinates ride the hierarchy and the mirror flips them with it.
+  if (Array.isArray(cmd.chain)) {
+    for (const op of cmd.chain) {
+      if (Array.isArray(op.t) && typeof ctx.translate === "function") {
+        ctx.translate(op.t[0], op.t[1]);
+      } else if (Array.isArray(op.r) && typeof ctx.rotate === "function") {
+        const [deg, origin] = op.r;
+        if (Array.isArray(origin)) {
+          ctx.translate(origin[0], origin[1]);
+          ctx.rotate((deg * Math.PI) / 180);
+          ctx.translate(-origin[0], -origin[1]);
+        } else {
+          ctx.rotate((deg * Math.PI) / 180);
+        }
+      } else if (typeof op.clip === "string" && typeof Path2D === "function" && typeof ctx.clip === "function") {
+        ctx.clip(new Path2D(op.clip));
+      }
+    }
   }
   if (Array.isArray(cmd.translate) && cmd.translate.length === 2) {
     ctx.translate(cmd.translate[0], cmd.translate[1]);
@@ -708,7 +838,11 @@ function drawCommand(ctx, cmd) {
     ctx.fill(path);
   } else if (cmd.kind === "fill") {
     ctx.fillStyle = cmd.fill;
-    ctx.fill(path);
+    if (cmd.fillRule === "evenodd" || cmd.fillRule === "nonzero") {
+      ctx.fill(path, cmd.fillRule);
+    } else {
+      ctx.fill(path);
+    }
   } else {
     ctx.strokeStyle = cmd.stroke;
     ctx.lineWidth = cmd.width;

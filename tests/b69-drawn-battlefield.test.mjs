@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url";
 
 import { createHostServer } from "../server/server.js";
 import { MAPS, carveCrater, createTerrainForMap } from "../shared/terrain.js";
+import LEVEL_THEMES from "../art/pack/roster-2026-12-29/level-themes.json" with { type: "json" };
 import { MOBILES } from "../art/src/mobiles/index.js";
 import { resolve, TOKENS } from "../art/src/palette.js";
 import {
@@ -182,9 +183,11 @@ test("B69.3 every ground colour resolves from the frozen palette — no new colo
 // ── 4. mobile legibility and separation ───────────────────────────────────
 
 test("B69.4 every mobile is drawn at a legible size (≥ 64 px tall) and stands clear of the ground behind it", () => {
-  assert.equal(MOBILE_RENDER_SCALE, 2.5);
-  assert.ok(MIN_MOBILE_HEIGHT_PX >= 64, "the stated minimum is ≥ 64 px");
-  assert.equal(MIN_MOBILE_HEIGHT_PX, 64);
+  // B89: the pack lands 1:1 — one pack unit is one pixel; the stated
+  // minimum is the B89 legibility floor of 44 px.
+  assert.equal(MOBILE_RENDER_SCALE, 1);
+  assert.ok(MIN_MOBILE_HEIGHT_PX >= 44, "the stated minimum is ≥ 44 px");
+  assert.equal(MIN_MOBILE_HEIGHT_PX, 44);
   const surface = 400; // flat fixture: heights 40 * 10
   for (const art of MOBILES) {
     const mobile = {
@@ -203,10 +206,9 @@ test("B69.4 every mobile is drawn at a legible size (≥ 64 px tall) and stands 
     let minY = Infinity;
     let maxY = -Infinity;
     for (const cmd of bodies) {
-      assert.equal(cmd.scale, MOBILE_RENDER_SCALE);
       for (const [lx, ly] of pathPairNumbers(cmd.path)) {
         void lx;
-        const worldY = cmd.at[1] + (ly - cmd.anchorY) * cmd.scale;
+        const worldY = cmd.at[1] + ly;
         if (worldY < minY) minY = worldY;
         if (worldY > maxY) maxY = worldY;
       }
@@ -216,9 +218,12 @@ test("B69.4 every mobile is drawn at a legible size (≥ 64 px tall) and stands 
       height >= MIN_MOBILE_HEIGHT_PX,
       `${art.name}: drawn silhouette height ${height}px ≥ ${MIN_MOBILE_HEIGHT_PX}px`,
     );
+    // B89: 1:1 — the ground anchor (105,128) sits on the mobile's
+    // position: the feet ride at mobile.y, on the surface line.
+    assert.equal(bodies[0].at[1] + 128, mobile.y, `${art.name}: feet at the ground anchor`);
     assert.ok(
-      maxY >= surface - 12 && maxY <= surface + 12,
-      `${art.name}: stands on the surface (bottom ${maxY} near ${surface})`,
+      mobile.y >= surface - 12 && mobile.y <= surface + 12,
+      `${art.name}: stands on the surface (feet ${mobile.y} near ${surface})`,
     );
     assert.ok(
       minY <= surface - MIN_MOBILE_HEIGHT_PX,
@@ -233,7 +238,7 @@ test("B69.4 every mobile is drawn at a legible size (≥ 64 px tall) and stands 
 
 // ── 5. the rim-light treatment survives ───────────────────────────────────
 
-test("B69.5 the mobiles keep the gold rim copy on the sunlit side and read as silhouettes", () => {
+test("B69.5 the mobiles carry a hard drop shadow in the level shadow colour and read as characters", () => {
   const frame = buildFrame(
     fixture({
       mobiles: [
@@ -243,25 +248,31 @@ test("B69.5 the mobiles keep the gold rim copy on the sunlit side and read as si
     }),
   );
   const commands = playfieldCommands(frame);
-  const shadows = commands.filter((c) => c.sceneRole === "mobile-rim-shadow");
+  // B89: no rim copy — each mobile carries a hard drop shadow in the
+  // level's shadow colour, offset up-and-right; the mirror flips the
+  // art, never the offset.
+  const shadows = commands.filter((c) => c.sceneRole === "mobile-shadow");
   const bodies = commands.filter((c) => c.sceneRole === "mobile-body");
   assert.ok(shadows.length >= 2 && bodies.length >= 2);
-  for (const rim of shadows) {
-    assert.equal(rim.fill, resolve("design.rim"), "the gold rim copy");
-    assert.equal(rim.hardEdge, true);
-    assert.equal(rim.blur, 0);
-    assert.equal(rim.scale, MOBILE_RENDER_SCALE, "the rim scales with the silhouette");
-    const bodyIndex = commands.findIndex(
-      (c) => c.sceneRole === "mobile-body" && c.mobileId === rim.mobileId,
-    );
-    assert.ok(commands.indexOf(rim) < bodyIndex, "the rim sits behind the black body");
+  const theme = LEVEL_THEMES[0];
+  for (const shadow of shadows) {
+    assert.equal(shadow.fill ?? shadow.stroke, theme.shadow, "the level shadow colour");
+    assert.equal(shadow.blur, undefined, "hard edge, no blur");
+    assert.equal(shadow.filter, undefined, "no filter");
   }
-  const leftRim = shadows.find((c) => c.mobileId === "left");
-  const rightRim = shadows.find((c) => c.mobileId === "right");
-  assert.ok(leftRim.at[0] > 249, "the left mobile's rim is offset toward the sun on its right");
-  assert.ok(rightRim.at[0] < 898, "the right mobile's rim is offset toward the sun on its left");
+  assert.equal(
+    commands.some((c) => c.sceneRole === "mobile-rim-shadow"),
+    false,
+    "the rim copy is gone",
+  );
+  const leftShadow = shadows.find((c) => c.mobileId === "left");
+  const rightShadow = shadows.find((c) => c.mobileId === "right");
+  assert.ok(leftShadow.at[0] > 249 - 105, "the left mobile's shadow offset stays right");
+  assert.ok(rightShadow.at[0] > 898 - 105, "the right mobile's shadow offset stays right");
+  assert.equal(leftShadow.mirror, false);
+  assert.equal(rightShadow.mirror, true);
   for (const body of bodies) {
-    assert.equal(body.fill, resolve("fill.near"), "black silhouette");
+    assert.equal(body.fill, resolve("fill.near"), "the near-black hull");
   }
 });
 
@@ -369,7 +380,7 @@ function pngSize(path) {
   return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
 }
 
-test("B69.7 real browser: the live battle shows a drawn landscape with depth layers, a profile-following surface line and legible rimmed mobiles", async () => {
+test("B69.7 real browser: the live battle shows a drawn landscape with depth layers, a profile-following surface line and legible mobiles with a drop shadow", async () => {
   const server = await startGameServer();
   const dir = mkdtempSync(join(tmpdir(), "b69-battle-"));
   const shot = join(dir, "battle.png");
@@ -427,18 +438,14 @@ test("B69.7 real browser: the live battle shows a drawn landscape with depth lay
         m.topBgLuma >= m.bodyLuma + 30,
         `mobile ${m.id}: silhouette contrasts with the ground/sky behind it (${m.topBgLuma} vs ${m.bodyLuma})`,
       );
-      assert.ok(m.gold >= 20, `mobile ${m.id}: gold rim pixels (${m.gold})`);
-      assert.equal(
-        Math.sign(m.rim_side),
-        Math.sign(m.sun_side),
-        `mobile ${m.id}: rim is on the sunlit side (${m.rim_side} vs ${m.sun_side})`,
-      );
-      assert.ok(m.overhang <= 12, `mobile ${m.id}: hard-edged rim (overhang ${m.overhang}px)`);
+      // B89: no gold rim — the mobile carries a hard drop shadow in the
+      // level's shadow colour, sitting up-and-right.
+      assert.ok(m.shadow >= 20, `mobile ${m.id}: drop-shadow pixels (${m.shadow})`);
+      assert.ok(m.shadow_side > 0, `mobile ${m.id}: the drop shadow sits to the right (${m.shadow_side})`);
     }
-    assert.equal(
-      Math.sign(s.mobiles[0].rim_side) * Math.sign(s.mobiles[1].rim_side),
-      -1,
-      "the two facing mobiles' rims sit on opposite sides",
+    assert.ok(
+      s.mobiles.every((m) => m.shadow_side > 0),
+      "both mobiles' drop shadows sit to the right",
     );
 
     // 7. a real screenshot of the live battle.

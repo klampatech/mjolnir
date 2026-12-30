@@ -204,8 +204,13 @@ test("B55 real browser: the four screens render the design with real fonts, colo
     assert.equal(title.createButton.style.color, "rgb(28, 13, 16)");
     assert.deepEqual(title.silhouettes.map((s) => s.key), ["left", "right"]);
     for (const s of title.silhouettes) {
-      assert.equal(s.shadowFill, "#ffd56a");
-      assert.equal(s.bodyFill, "#1c0d10");
+      // B89: hard drop shadow in the pack's first theme shadow colour,
+      // offset up-and-right; the hull rides fill.near; one accent: the
+      // character's own signature colour.
+      assert.equal(s.shadowTransform, "translate(2.5,-2.5)");
+      assert.equal(s.shadowFill, "#ffd978");
+      assert.equal(s.hullFill, "#140806");
+      assert.equal(s.accentFills.length, 1, "one accent: the character's own");
       assert.ok(s.rect.w > 100, "silhouette visible");
     }
     assert.ok(title.screenshot_bytes > 10000, "title screenshot rendered");

@@ -158,15 +158,25 @@ test("B43.1 the title screen is the 2026-12-29 design: wordmark, log-in panel, f
   assert.equal(create.style.backgroundColor, resolve("design.sun"));
   assert.equal(create.style.color, resolve("design.night"));
 
-  // Flanking silhouettes: a rim-coloured copy behind each black shape.
+  // B89: the flanking designs are the character rigs at rest — a hard
+  // drop shadow in the pack's first theme shadow colour, the near-black
+  // hull, the character's own accent. The rear-facing rig mirrors; the
+  // shadow offset stays up-and-right.
   const flanking = allNodes(root).filter((n) => n.attributes?.["data-mobile-silhouette"]);
   assert.equal(flanking.length, 2);
   for (const svg of flanking) {
-    const shadow = svg.children.find((g) => g.attributes?.["data-role"] === "shadow");
-    const body = svg.children.find((g) => g.attributes?.["data-role"] === "body");
-    assert.equal(shadow.attributes.fill, resolve("design.rim"));
-    assert.equal(body.attributes.fill, resolve("design.night"));
-    assert.ok(svg.children.indexOf(shadow) < svg.children.indexOf(body));
+    const shadow = svg.children[0];
+    assert.equal(shadow.attributes.transform, "translate(2.5,-2.5)");
+    const shadowPaths = allNodes(shadow).filter((n) => n.tagName === "PATH");
+    assert.ok(shadowPaths.some((p) => p.attributes.fill === "#ffd978"), "the drop shadow renders");
+    for (const p of shadowPaths) {
+      assert.ok(["#ffd978", "none"].includes(p.attributes.fill), "the drop shadow is monochrome");
+    }
+    const live = svg.children[1];
+    const accentHex = resolve(`accent.mobile.${svg.attributes["data-mobile-id"]}`);
+    const livePaths = allNodes(live).filter((n) => n.tagName === "PATH");
+    assert.ok(livePaths.some((p) => p.attributes.fill === resolve("fill.near")), "the hull rides the near fill token");
+    assert.ok(livePaths.some((p) => p.attributes.fill === accentHex), "the accent is the character's own colour");
   }
 
   // The accent is used ONCE (the Play control) — nothing else on a node's

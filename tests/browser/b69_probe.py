@@ -68,8 +68,10 @@ async () => {
   const heights = rendered.terrain.heights;
   const surfaceY = (col) => heights[Math.max(0, Math.min(heights.length - 1, col))] * 10;
   const mobiles = rendered.mobiles || [];
+  // B89: the silhouette is 210 px wide at 1:1 (base x-105..x+105);
+  // skip the band around it so only terrain columns are sampled.
   const inMobileBand = (x) =>
-    mobiles.some((m) => x >= m.x - 8 && x <= m.x + 160 + 8);
+    mobiles.some((m) => x >= m.x - 105 - 8 && x <= m.x + 105 + 8);
   // A mobile's silhouette stands on the surface of its spawn column.
   const mobileSurface = (m) => m.y + 12;
 
@@ -120,15 +122,11 @@ async () => {
   // only, not the terrain below), its height, the background contrast
   // above its top, and the gold rim side.
   const isDark = (c) => dist(c, near) <= 14;
-  // The rim token `design.rim` (#ffd56a) through the 8 % haze band — not
-  // the warmer water/glint orange, which also has high red.
-  // The rim is the key light: design.rim in clear weather, the weathered
-  // light when the live server's weather is active (B36/B72).
-  const rimToken = lighting.isWeatherActive(rendered.weather)
-    ? lighting.keyColorFor(rendered.weather)
-    : palette.resolve('design.rim');
-  const rimColour = blend(haze, hexRgb(rimToken), 0.08);
-  const isGold = (c) => dist(c, rimColour) <= 32;
+  // B89: no gold rim — the mobile carries a hard drop shadow in the
+  // level's shadow colour (theme data), washed by the same haze band.
+  const shadowToken = rendered.theme.shadow;
+  const shadowColour = blend(haze, hexRgb(shadowToken), 0.08);
+  const isShadow = (c) => dist(c, shadowColour) <= 32;
   const stage = (await import('/art/src/stage-art.js')).stageFor(rendered.stage);
   const sunX = stage.sunX;
   const mobileMetrics = mobiles.map((m) => {
@@ -146,9 +144,9 @@ async () => {
     let dark = 0;
     let darkX = 0;
     const darkBox = [W, H, -1, -1];
-    const goldBox = [W, H, -1, -1];
-    let gold = 0;
-    let goldX = 0;
+    const shadowBox = [W, H, -1, -1];
+    let shadow = 0;
+    let shadowX = 0;
     for (let y = y0; y <= y1; y += 1) {
       for (let x = x0; x <= x1; x += 1) {
         // Only ABOVE the local terrain surface: the silhouette's own dark
@@ -177,13 +175,13 @@ async () => {
         for (let x = gx0; x <= gx1; x += 1) {
           if (y >= localGroundY(x) - 2) continue;
           const c = px(x, y);
-          if (isGold(c)) {
-            gold += 1;
-            goldX += x;
-            if (x < goldBox[0]) goldBox[0] = x;
-            if (y < goldBox[1]) goldBox[1] = y;
-            if (x > goldBox[2]) goldBox[2] = x;
-            if (y > goldBox[3]) goldBox[3] = y;
+          if (isShadow(c)) {
+            shadow += 1;
+            shadowX += x;
+            if (x < shadowBox[0]) shadowBox[0] = x;
+            if (y < shadowBox[1]) shadowBox[1] = y;
+            if (x > shadowBox[2]) shadowBox[2] = x;
+            if (y > shadowBox[3]) shadowBox[3] = y;
           }
         }
       }
@@ -191,17 +189,7 @@ async () => {
     const darkHeight = dark ? darkBox[3] - darkBox[1] + 1 : 0;
     const darkWidth = dark ? darkBox[2] - darkBox[0] + 1 : 0;
     const darkCentroidX = dark ? darkX / dark : 0;
-    const goldCentroidX = gold ? goldX / gold : 0;
-    let overhang = 0;
-    if (dark && gold) {
-      overhang = Math.max(
-        0,
-        darkBox[0] - goldBox[0],
-        goldBox[2] - darkBox[2],
-        darkBox[1] - goldBox[1],
-        goldBox[3] - darkBox[3],
-      );
-    }
+    const shadowCentroidX = shadow ? shadowX / shadow : 0;
     // Background contrast just above the silhouette's top edge at its
     // horizontal centre: the body must read against what is behind it.
     const topBgX = Math.max(0, Math.min(W - 1, Math.round(m.x + 80)));
@@ -218,10 +206,8 @@ async () => {
       darkWidth,
       darkTop: dark ? darkBox[1] : null,
       darkBottom: dark ? darkBox[3] : null,
-      gold,
-      overhang,
-      rim_side: goldCentroidX - darkCentroidX,
-      sun_side: sunX - (m.x + 80),
+      shadow,
+      shadow_side: shadowCentroidX - darkCentroidX,
       topBgLuma: Number(luma(bg).toFixed(2)),
       bodyLuma: Number(luma(near).toFixed(2)),
     };

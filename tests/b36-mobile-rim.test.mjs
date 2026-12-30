@@ -28,6 +28,7 @@ import {
   KEY_COLOR_WEATHERED,
 } from "../client/render/lighting.js";
 import { BY_TYPE_ID } from "../art/src/mobiles/index.js";
+import LEVEL_THEMES from "../art/pack/roster-2026-12-29/level-themes.json" with { type: "json" };
 import { resolve } from "../art/src/palette.js";
 import * as designConstants from "../art/src/ui/design.js";
 
@@ -104,67 +105,44 @@ test("B36: the key light's colour is warm in clear weather, cool under active we
   }
 });
 
-test("B36: every one of the 16 mobiles carries the gold rim copy behind its black silhouette, offset 3 % toward the light, hard-edged and mirrored with facing", () => {
-  const { SHADOW_OFFSET_FRACTION } = designConstants;
+test("B36: every one of the 16 mobiles carries the level's hard-edged drop shadow behind it — mobility, barrel and hull copies in the level shadow colour at +2.5/-2.5, never mirrored; the accent is the character's own colour", () => {
+  // B89: the sunlit-side rim copy is GONE — the pack's drop shadow is a
+  // hard-edged monochrome copy of the legs, wheels, barrel and hull in
+  // the LEVEL's shadow colour (level-themes.json), offset +2.5/-2.5 in
+  // screen space (it never mirrors with the character), and it excludes
+  // the accents and the flash.
+  const shadowColor = LEVEL_THEMES[0].shadow;
   for (let typeId = 0; typeId < 16; typeId += 1) {
-    const state = fixture({
-      mobiles: [
-        { id: "m", typeId, x: 120, y: 100, seatColor: "#FF3B5C", facing: "left" },
-      ],
-    });
-    const commands = buildFrame(state).passes[3].commands;
-    const shadows = commands.filter((c) => c.sceneRole === "mobile-rim-shadow");
-    const bodies = commands.filter((c) => c.sceneRole === "mobile-body");
-    assert.ok(shadows.length >= 1, `mobile ${typeId}: no rim copy`);
-    assert.ok(bodies.length >= 1, `mobile ${typeId}: no black silhouette`);
-    const [vw, vh] = BY_TYPE_ID[typeId].viewBox.slice(2);
-    for (const rim of shadows) {
-      assert.equal(rim.fill, resolve("design.rim"), `mobile ${typeId}: rim copy is the design gold`);
-      assert.equal(rim.fill, "#ffd56a", `mobile ${typeId}: rim copy is #ffd56a`);
-      assert.ok(rim.fill !== "#FF3B5C", `mobile ${typeId}: rim took the seat colour`);
-      assert.equal(rim.facing, "left");
-      assert.equal(rim.mirror, true, `mobile ${typeId}: facing left mirrors the shape`);
-      assert.equal(rim.offsetFraction, SHADOW_OFFSET_FRACTION);
-      assert.ok(Math.abs(Math.abs(rim.offset[0]) - vw * SHADOW_OFFSET_FRACTION) < 1e-9, "3% of width");
-      assert.ok(Math.abs(rim.offset[1] + vh * SHADOW_OFFSET_FRACTION) < 1e-9, "3% up toward the light");
-      assert.ok(rim.offset[0] < 0, "facing left puts the rim copy on the left");
-      assert.equal(rim.hardEdge, true);
-      assert.equal(rim.blur, 0, "no blur — hard edge");
-      assert.equal(commands.indexOf(rim) < commands.indexOf(bodies[0]), true, "rim copy is drawn behind the black shape");
-    }
-    assert.equal(commands.some((c) => "shadowBlur" in c), false, "no soft glow");
-    // The accent is still the player's hue with its near-black keyline.
-    const accentFillIndex = commands.findIndex(
-      (c) => c.kind === "fill" && c.sceneRole === "mobile-accent" && c.fill === "#FF3B5C",
-    );
-    const accentKeylineIndex = commands.findIndex(
-      (c) => c.kind === "stroke" && c.sceneRole === "mobile-accent-keyline" && c.stroke === "#0B0810",
-    );
-    assert.ok(accentFillIndex >= 0, `mobile ${typeId}: accent fill missing`);
-    assert.ok(accentKeylineIndex > accentFillIndex, `mobile ${typeId}: accent keyline order`);
-    // Rim copies are drawn under the mobile's fills, so the splash cannot
-    // receive the rim light.
-    const firstMobileFillIndex = commands.findIndex(
-      (c) => c.sceneRole === "mobile-body",
-    );
-    for (const rim of shadows) {
-      assert.ok(
-        commands.indexOf(rim) < firstMobileFillIndex,
-        `mobile ${typeId}: rim copy must be under the mobile fills`,
-      );
+    const art = BY_TYPE_ID[typeId];
+    for (const facing of ["left", "right"]) {
+      const state = fixture({ mobiles: [{ id: "m", typeId, x: 120, y: 100, facing }] });
+      const commands = buildFrame(state).passes[3].commands;
+      const shadows = commands.filter((c) => c.sceneRole === "mobile-shadow");
+      assert.ok(shadows.length >= 1, `mobile ${typeId} (${facing}): no drop shadow`);
+      for (const shadow of shadows) {
+        if (shadow.kind === "fill") {
+          assert.equal(shadow.fill, shadowColor, `mobile ${typeId}: shadow fill is the level's colour`);
+        } else {
+          assert.equal(shadow.kind, "stroke");
+          assert.equal(shadow.stroke, shadowColor, `mobile ${typeId}: shadow stroke is the level's colour`);
+        }
+        assert.equal("blur" in shadow, false, "no blur field — hard edge");
+        assert.equal("filter" in shadow, false, "no filter — hard edge");
+        // The offset is screen space: +2.5 right, -2.5 up — the same on
+        // both facings (it never mirrors with the character).
+        assert.equal(shadow.at[0], 120 - 105 + 2.5, `mobile ${typeId}: shadow x`);
+        assert.equal(shadow.at[1], 100 - 128 - 2.5, `mobile ${typeId}: shadow y`);
+        assert.equal(shadow.mirror, facing === "left");
+      }
+      assert.equal(commands.some((c) => c.sceneRole === "mobile-flash"), false, "no flash at rest");
+      assert.equal(commands.some((c) => c.sceneRole === "mobile-rim-shadow"), false, "the rim copy is gone");
+      const accents = commands.filter((c) => c.sceneRole === "mobile-accent" && c.fill);
+      assert.ok(accents.length >= 1, `mobile ${typeId}: no accent`);
+      for (const accent of accents) {
+        assert.equal(accent.fill, resolve(art.accentToken), `mobile ${typeId}: accent is not its own token`);
+      }
     }
   }
-
-  // Facing the other way flips the rim copy to the right and un-mirrors.
-  const rightState = fixture({
-    sun: { x: 400, y: 100 },
-    mobiles: [{ id: "m", typeId: 8, x: 120, y: 100, seatColor: "#FF3B5C", facing: "right" }],
-  });
-  const rightRim = buildFrame(rightState)
-    .passes[3].commands.find((c) => c.sceneRole === "mobile-rim-shadow");
-  assert.ok(rightRim.offset[0] > 0, "facing right puts the rim copy on the right");
-  assert.equal(rightRim.mirror, false);
-  assert.equal(rightRim.fill, "#ffd56a");
 });
 
 // ── the pixel probe ────────────────────────────────────────────────────────
@@ -316,10 +294,11 @@ async (states) => {
     };
 
     if (name === 'clearSkyLeft' || name === 'clearSkyRight' || name === 'overcastSkyLeft') {
-      // B69: the mobile is 160×120 (2.5×), anchored bottom on the surface;
-      // the lit-side split is the scaled sprite's centre (m.x + 80).
-      const box = [295, 85, 470, 210];
-      const splitX = 380; // m.x + 80, the scaled sprite's centre
+      // B89: the pack draws at 1:1 — the rig is 210×156 with its ground
+      // anchor (105,128) on (300,180): it spans x 195..405, y 52..208.
+      // The drop shadow (+2.5/-2.5, screen space) rides it on both facings.
+      const box = [190, 45, 410, 215];
+      const splitX = 300; // m.x — the shadow band shows on both halves
       report.states[name] = {
         warmLeft: scan(box[0], box[1], splitX, box[3], isWarm),
         warmRight: scan(splitX, box[1], box[2], box[3], isWarm),
@@ -329,13 +308,15 @@ async (states) => {
         coolNearKey: scan(box[0], box[1], box[2], box[3], (c) => dist(c, [90, 74, 106]) <= 30 || dist(c, [102, 83, 103]) <= 10),
       };
     } else if (name === 'splashCheck') {
-      const box = [370, 90, 425, 145];
+      // B89: the splash is the character's own signature colour — Lance
+      // #ff7a1a — at the pack's 1:1 scale around (300,180).
+      const box = [235, 110, 325, 160];
       const pts = [];
       const colors = {};
       for (let y = box[1]; y < box[3]; y += 1) {
         for (let x = box[0]; x < box[2]; x += 1) {
           const col = px(x, y);
-          if (col[1] > 200 && col[0] < 210 && col[2] < 180 && col[1] - col[2] > 70) {
+          if (col[0] > 200 && col[1] > 90 && col[1] < 160 && col[2] < 80) {
             pts.push([x, y]);
             const k = col.join(',');
             colors[k] = (colors[k] || 0) + 1;
@@ -372,7 +353,7 @@ async (states) => {
         }
       }
       report.states[name] = {
-        lime: pts.length,
+        own: pts.length,
         dominant: top[0] ? top[0][0] : null,
         dominantCount: top[0] ? top[0][1] : 0,
         colorCount: top.length,
@@ -381,16 +362,14 @@ async (states) => {
         keyNear2Top,
       };
     } else if (name === 'mobileOnGround' || name === 'mobileOnGroundOvercast') {
-      // Terrain surface is y = 30 * 10 = 300. The mobile is at (300, 270)
-      // and its body spans y 282..314, so y >= 301 is body against the
-      // identical near-black terrain fill.
+      // B89: terrain surface is y = 30 * 10 = 300 and the mobile
+      // (300,310) shares the terrain's near-black fill — the level's
+      // drop shadow is what splits the two shapes.
       report.states[name] = {
-        warmBelowLeft: scan(300, 301, 380, 325, isWarmSoft),
-        warmBelowRight: scan(380, 301, 460, 325, isWarmSoft),
-        coolBelowLeft: scan(300, 301, 380, 325, isCool),
-        coolBelowRight: scan(380, 301, 460, 325, isCool),
-        terrainColor: px(280, 310),
-        bodyColor: px(370, 280),
+        warmBand: scan(190, 175, 410, 345, isWarmSoft),
+        coolBand: scan(190, 175, 410, 345, isCool),
+        terrainColor: px(240, 310),
+        bodyColor: px(350, 290),
       };
     } else {
       const warmRim = (c) => dist(c, [255, 204, 95]) < 20;
@@ -441,42 +420,38 @@ function getReport() {
   return reportPromise;
 }
 
-// ── 1. the mobile's lit edge is lit, the unlit edge is not ─────────────────
+// ── 1. the drop shadow is hard-edged and stays up-and-right ────────────────
 
-test("B36.1: a mobile's lit edge carries the rim light and its unlit edge does not", async () => {
+test("B36.1: the drop shadow is hard-edged and stays up-and-right when the mobile is mirrored", async () => {
   const { states } = await getReport();
-  const left = states.clearSkyLeft;
-  assert.ok(left.warmLeft.count >= 20, `expected rim pixels on the lit left side, got ${left.warmLeft.count}`);
-  assert.ok(
-    left.warmLeft.count > left.warmRight.count * 2,
-    `the rim copy sits on the lit left side (${left.warmLeft.count} left vs ${left.warmRight.count} right)`,
-  );
-  assert.ok(left.warmLeft.bbox[2] <= 380, `rim pixels cross the mobile's centre: ${JSON.stringify(left.warmLeft.bbox)}`);
-
-  const right = states.clearSkyRight;
-  assert.ok(right.warmRight.count >= 20, `expected rim pixels on the lit right side, got ${right.warmRight.count}`);
-  assert.ok(
-    right.warmRight.count > right.warmLeft.count * 2,
-    `the rim copy sits on the lit right side (${right.warmRight.count} right vs ${right.warmLeft.count} left)`,
-  );
-  assert.ok(right.warmRight.bbox[0] >= 380, `rim pixels cross the mobile's centre: ${JSON.stringify(right.warmRight.bbox)}`);
+  // B89: the rim copy is gone; the level's shadow colour rides behind the
+  // rig at +2.5/-2.5 in screen space — the warm band shows on BOTH
+  // halves (the offset never mirrors), and no cool light touches it.
+  for (const [name, side] of [["clearSkyLeft", "left"], ["clearSkyRight", "right"]]) {
+    const st = states[name];
+    assert.ok(st.warmLeft.count >= 20, `expected the shadow band on the ${side} half, got ${st.warmLeft.count}`);
+    assert.ok(st.warmRight.count >= 20, `expected the shadow band on the ${side} half, got ${st.warmRight.count}`);
+    assert.equal(st.coolLeft.count, 0, `cool light pixels on the ${name} left`);
+    assert.equal(st.coolRight.count, 0, `cool light pixels on the ${name} right`);
+  }
 });
 
-// ── 2. the rim's colour is the light, not a seat ───────────────────────────
+// ── 2. the shadow is the level's colour, in any weather ────────────────────
 
-test("B36.2: the rim is #FFD166 in clear weather and the cool light under overcast — never a seat colour", async () => {
+test("B36.2: the shadow is the level's colour in clear and overcast alike — never a seat colour, never the cool light", async () => {
   const { states } = await getReport();
 
   const clear = states.clearSkyLeft;
-  assert.ok(clear.warmNearKey.count >= 5, `no rim pixels close to #FFD166 (got ${clear.warmNearKey.count})`);
-  assert.ok(clear.warmLeft.minSeat > 60, `clear rim is too close to a seat colour (min distance ${clear.warmLeft.minSeat})`);
+  assert.ok(clear.warmLeft.count + clear.warmRight.count >= 20, "no shadow pixels in clear weather");
+  assert.ok(clear.warmLeft.minSeat > 60, `clear shadow is too close to a seat colour (min distance ${clear.warmLeft.minSeat})`);
   assert.equal(clear.coolLeft.count, 0, "cool colour appeared in clear weather");
 
   const overcast = states.overcastSkyLeft;
-  assert.equal(overcast.warmLeft.count, 0, "warm rim appeared under overcast");
-  assert.ok(overcast.coolLeft.count >= 20, `expected cool rim pixels under overcast, got ${overcast.coolLeft.count}`);
-  assert.ok(overcast.coolNearKey.count >= 5, `no rim pixels close to the cool #5A4A6A light (got ${overcast.coolNearKey.count})`);
-  assert.ok(overcast.coolLeft.minSeat > 60, `overcast rim is too close to a seat colour (min distance ${overcast.coolLeft.minSeat})`);
+  // The shadow belongs to the LEVEL, not to the weather: it stays the
+  // level's warm colour under overcast, and no cool light touches it.
+  assert.ok(overcast.warmLeft.count + overcast.warmRight.count >= 20, "no shadow pixels under overcast");
+  assert.ok(overcast.warmLeft.minSeat > 60, `overcast shadow is too close to a seat colour (min distance ${overcast.warmLeft.minSeat})`);
+  assert.equal(overcast.coolLeft.count, 0, "cool shadow appeared under overcast");
 
   // The terrain rim is the light too, and stops taking the nearest seat's
   // Spring-green (#00E88F) colour.
@@ -513,62 +488,49 @@ test("B36.3: the terrain rim exists on the lit side of the surface and not on th
 
 // ── 4. near-black on near-black is still two shapes ────────────────────────
 
-test("B36.4: a near-black mobile on near-black terrain is split by its lit edge", async () => {
+test("B36.4: a near-black mobile on near-black terrain is split by its level-colour drop shadow", async () => {
   const { states } = await getReport();
-  for (const [name, warmKey, coolKey] of [
-    ["mobileOnGround", "warm", "cool"],
-    ["mobileOnGroundOvercast", "cool", "warm"],
+  // B89: the mobile (300,310) sits on the identical near-black fill and
+  // its level-colour drop shadow (+2.5/-2.5) is what splits the two —
+  // the warm band shows in clear and overcast alike, no cool ink.
+  for (const [name, state] of [
+    ["mobileOnGround", states.mobileOnGround],
+    ["mobileOnGroundOvercast", states.mobileOnGroundOvercast],
   ]) {
-    const state = states[name];
     assert.deepEqual(
       state.terrainColor,
       state.bodyColor,
       `${name}: the test did not sit the mobile on identical fill (terrain ${state.terrainColor}, body ${state.bodyColor})`,
     );
-    const lit =
-      state.litBelowLeft ??
-      (warmKey === "warm" || coolKey === "warm"
-        ? (state.warmBelowLeft?.count ?? 0) + (state.warmBelowRight?.count ?? 0)
-        : (state.coolBelowLeft?.count ?? 0) + (state.coolBelowRight?.count ?? 0));
-    const litCount =
-      warmKey === "warm"
-        ? state.warmBelowLeft.count + state.warmBelowRight.count
-        : state.coolBelowLeft.count + state.coolBelowRight.count;
-    const otherCount =
-      warmKey === "warm"
-        ? state.coolBelowLeft.count + state.coolBelowRight.count
-        : state.warmBelowLeft.count + state.warmBelowRight.count;
     assert.ok(
-      litCount >= 10,
-      `${name}: no key-light ink along the mobile's lit edge on the same-fill ground (${litCount})`,
+      state.warmBand.count >= 10,
+      `${name}: no level-colour shadow ink along the mobile on the same-fill ground (${state.warmBand.count})`,
     );
-    assert.equal(
-      otherCount,
-      0,
-      `${name}: the wrong light colour appeared on the grounded mobile (${otherCount})`,
-    );
-    void lit;
+    assert.equal(state.coolBand.count, 0, `${name}: the cool light colour appeared on the grounded mobile`);
   }
 });
 
-// ── 5. the rim does not bleed into the splash ──────────────────────────────
+// ── 5. the splash is the character's own colour, with no light on it ────────
 
-test("B36.5: the splash stays a flat fill with its keyline, and carries no rim light or glow", async () => {
+test("B36.5: the splash is a flat fill in the character's own colour and carries no rim light or glow", async () => {
   const { states } = await getReport();
   const splash = states.splashCheck;
-  assert.ok(splash.lime >= 30, `accent pixels missing from the render (${splash.lime})`);
-  // Flat fill: nearly all pixels of the splash are one colour (the haze
-  // wash over the player's seat fill), with only the antialias rim varied.
-  assert.ok(
-    splash.dominantCount / splash.lime >= 0.85,
-    `splash is not a flat fill: dominant ${splash.dominantCount}/${splash.lime}`,
-  );
-  // The 2.5× shape has more antialiased edge pixels against several
-  // backgrounds; the fill itself is one colour (dominant ≥ 85 %).
-  assert.ok(splash.colorCount <= 40, `splash has a gradient/glow (${splash.colorCount} colours)`);
-  // Its keyline is drawn around it...
-  assert.ok(splash.darkAdjacent >= 10, `splash has too few keyline pixels (${splash.darkAdjacent})`);
-  // ...and no key-light-coloured rim or glow touches it.
+  // B89: the accent is the character's own signature colour (Lance
+  // #ff7a1a) — flat fill; the seat colour lives on the name plate and
+  // the team chip; no rim light or glow touches it.
+  assert.ok(splash.own >= 30, `accent pixels missing from the render (${splash.own})`);
+  // One flat colour: the plurality IS the accent washed by the uniform
+  // haze band at time 0 (the seam ribbon's antialiasing varies; there
+  // is no gradient and no glow).
+  assert.equal(splash.dominant, "255,127,29", `splash is not one flat colour: dominant ${splash.dominant}`);
+  // The box holds the uniform blends (sky, hull, accent) plus the
+  // antialiased zigzag ribbon and halo strokes — 68 colours. A gradient
+  // would ramp through the accent and the glow assertions below would
+  // trip; the count stays bounded by the edge antialiasing.
+  assert.ok(splash.colorCount <= 90, `splash has a gradient/glow (${splash.colorCount} colours)`);
+  // The hull sits behind it (the identical near-black fill)...
+  assert.ok(splash.darkAdjacent >= 10, `splash has too few hull pixels behind it (${splash.darkAdjacent})`);
+  // ...and no rim light or glow touches it.
   assert.equal(splash.keyAdjacent, 0, "rim light bled onto the splash edge");
-  assert.equal(splash.keyNear2Top, 0, "a key-light glow surrounds the splash");
+  assert.equal(splash.keyNear2Top, 0, "a light glow surrounds the splash");
 });

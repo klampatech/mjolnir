@@ -1,40 +1,45 @@
-// Generated from art/mobiles/thicket.json. Do not edit by hand.
-// source: original
+// Generated from art/pack/roster-2026-12-29/svg/thicket.svg + mobiles.json by
+// art/src/mobiles/build.mjs. Do not edit by hand.
+// source: pack
 
 export const mobile = Object.freeze({
-  header: "Original vector silhouette drawn for the art lane from the stat role only; not derived from any external image or asset.",
-  source: "original",
+  header: "Generated from art/pack/roster-2026-12-29 (svg/thicket.svg + mobiles.json) by art/src/mobiles/build.mjs. Do not edit by hand.",
+  source: "pack",
   id: "thicket",
   typeId: 3,
   name: "Thicket",
-  statRole: "narrow super shot",
-  facing: "forward",
-  fill: "fill.near",
-  accentFillRole: "player",
-  viewBox: Object.freeze([0, 0, 64, 48]),
-  shapes: Object.freeze([
-    Object.freeze({
-      tag: "body",
-      role: "silhouette",
-      path: "M12 42 L18 28 L10 30 L20 16 L16 18 L28 4 L40 18 L36 16 L46 30 L38 28 L44 42 Z",
-      fill: "fill.near",
-      fillRule: "nonzero",
-    }),
-    Object.freeze({
-      tag: "bore",
-      role: "silhouette",
-      path: "M44 28 L60 30 L60 38 L44 40 Z",
-      fill: "fill.near",
-      fillRule: "nonzero",
-    }),
-    Object.freeze({
-      tag: "bough",
-      role: "accent",
-      path: "M24 14 L14 10 L20 7 L12 3 L22 4 L28 0 L30 7 L38 6 L32 11 L36 16 L28 13 Z",
-      fill: "accent.playerA",
-      fillRule: "nonzero",
-    }),
+  accentToken: "accent.mobile.thicket",
+  viewBox: Object.freeze([0, 0, 210, 156]),
+  groundAnchor: Object.freeze([105, 128]),
+  rearFacing: false,
+  barrel: Object.freeze({
+    pivot: Object.freeze([122, 96]),
+    restAngle: 0,
+    width: 11,
+    muzzleDistance: 46,
+    shapes: Object.freeze([
+      { tag: "path", d: "M-6 -5.5H44A2 2 0 0 1 46 -3.5V3.5A2 2 0 0 1 44 5.5H-6A2 2 0 0 1 -8 3.5V-3.5A2 2 0 0 1 -6 -5.5Z", fill: "fill.near" },
+      { tag: "path", d: "M37 -7.5H46V7.5H37Z", fill: "fill.near" },
+      { tag: "path", d: "M40 -6.5H42.5V6.5H40Z", fill: "accent.mobile.thicket" },
+    ]),
+  }),
+  mobility: Object.freeze([
+    { part: "thigh-1", pivot: Object.freeze([82, 96]), nodes: Object.freeze([{ tag: "path", d: "M-7 -3L7 -3L-4 14L-13 15Z", fill: "fill.near" }, { part: "shin-1", pivot: Object.freeze([-9, 14]), nodes: Object.freeze([{ tag: "path", d: "M-4 -2L5 0L12 14L19 18H4L6 14Z", fill: "fill.near" }, { tag: "path", d: "M-4.5 0A4.5 4.5 0 1 0 4.5 0A4.5 4.5 0 1 0 -4.5 0Z", fill: "fill.near" }, { tag: "path", d: "M-2 0A2 2 0 1 0 2 0A2 2 0 1 0 -2 0Z", fill: "accent.mobile.thicket" }]) }]) },
+    { part: "thigh-2", pivot: Object.freeze([100, 96]), nodes: Object.freeze([{ tag: "path", d: "M-7 -3L7 -3L-4 14L-13 15Z", fill: "fill.near" }, { part: "shin-2", pivot: Object.freeze([-9, 14]), nodes: Object.freeze([{ tag: "path", d: "M-4 -2L5 0L12 14L19 18H4L6 14Z", fill: "fill.near" }, { tag: "path", d: "M-4.5 0A4.5 4.5 0 1 0 4.5 0A4.5 4.5 0 1 0 -4.5 0Z", fill: "fill.near" }, { tag: "path", d: "M-2 0A2 2 0 1 0 2 0A2 2 0 1 0 -2 0Z", fill: "accent.mobile.thicket" }]) }]) },
+    { part: "thigh-3", pivot: Object.freeze([116, 96]), nodes: Object.freeze([{ tag: "path", d: "M-7 -3L7 -3L-4 14L-13 15Z", fill: "fill.near" }, { part: "shin-3", pivot: Object.freeze([-9, 14]), nodes: Object.freeze([{ tag: "path", d: "M-4 -2L5 0L12 14L19 18H4L6 14Z", fill: "fill.near" }, { tag: "path", d: "M-4.5 0A4.5 4.5 0 1 0 4.5 0A4.5 4.5 0 1 0 -4.5 0Z", fill: "fill.near" }, { tag: "path", d: "M-2 0A2 2 0 1 0 2 0A2 2 0 1 0 -2 0Z", fill: "accent.mobile.thicket" }]) }]) },
   ]),
+  body: Object.freeze({
+    shapes: Object.freeze([
+      { tag: "path", d: "M100 14L122 48H112L134 76H122L142 104H58L78 76H66L88 48H78Z", fill: "fill.near" },
+    ]),
+  }),
+  accents: Object.freeze({
+    shapes: Object.freeze([
+      { tag: "path", d: "M97.8 43.2L75.8 71.2L87.2 71.2L69.6 96.0L71.7 96.0L90.6 69.5L79.4 69.5L100.0 43.2L120.6 69.5L109.4 69.5L128.3 96.0L130.4 96.0L112.8 71.2L124.2 71.2L102.2 43.2L113.3 43.2L100.0 22.7L86.7 43.2ZM89.9 41.5L100.0 26.0L110.1 41.5L101.4 41.5L98.6 41.5Z", fill: "accent.mobile.thicket", fillRule: "evenodd" },
+      { tag: "path", d: "M100 56l6 9-6 9-6-9Z", fill: "accent.mobile.thicket", stroke: "accent.mobile.thicket", strokeWidth: 4, strokeOpacity: 0.28 },
+      { tag: "path", d: "M100 56l6 9-6 9-6-9Z", fill: "accent.mobile.thicket" },
+    ]),
+  }),
 });
 
 export default mobile;

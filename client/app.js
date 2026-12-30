@@ -21,12 +21,14 @@ import { createMessage } from "../shared/protocol.js";
 import { MATCH_TURN_LIMIT, isTurnsRemainingNotice } from "../shared/turn.js";
 import {
   DEFAULT_MAP,
+  MAPS,
   MAP_BY_ID,
   assignSpawnPositions,
   carveCrater,
   createTerrainForMap,
   surfaceYAtColumn,
 } from "../shared/terrain.js";
+import LEVEL_THEMES from "../art/pack/roster-2026-12-29/level-themes.json" with { type: "json" };
 
 // ------------------------------------------------------------------ B40: screens
 // The screen registry and the flow state machine. The modules themselves live
@@ -413,6 +415,17 @@ export function renderedState(state) {
  * input; no DOM, no clock, no random source.
  */
 export function buildRenderState(state = {}, renderOverrides = {}) {
+  // B89: the barrel aims with the player's real aim, and the shot's own
+  // recoil / kick / flash are a pure function of seconds-since-shot;
+  // both ride the render overrides (the simulation never sees them).
+  const aimOverride =
+    renderOverrides && typeof renderOverrides === "object"
+      ? renderOverrides.aim ?? null
+      : null;
+  const shotFxOverride =
+    renderOverrides && typeof renderOverrides === "object"
+      ? renderOverrides.shotFx ?? null
+      : null;
   // B68: the renderer reads the selected map's seeded height profile (or the
   // server's synced terrain when one has arrived), so picture and simulation
   // agree.
@@ -470,6 +483,7 @@ export function buildRenderState(state = {}, renderOverrides = {}) {
         typeId: Number.isInteger(player.typeId) ? player.typeId : player.slot ?? 0,
         x: serverX,
         y: serverY,
+        moving: Boolean(override && override.moving === true),
         facing: placement.side === "left" ? "right" : "left",
         seatColor: player.team === "tide" ? "#4DA6FF" : "#FF4D4D",
       };
@@ -492,12 +506,20 @@ export function buildRenderState(state = {}, renderOverrides = {}) {
           timeSeconds: lastShot.timeSeconds,
         }
       : null;
+  // B89: the level's shadow colour — the pack's themes, one per map in
+  // order (B90 gives each map a named theme; until then the six themes
+  // cycle across the eleven maps, deterministically).
+  const mapIndex = Math.max(0, MAPS.findIndex((map) => map.id === stage));
+  const theme = LEVEL_THEMES[mapIndex % LEVEL_THEMES.length];
   return {
     camera: { x: 0, y: 0 },
     progress: Math.max(0, Math.min(1, (state.turn ?? 0) / MATCH_TURN_LIMIT)),
     weather: state.weatherMask ?? 0,
     stage,
     terrain: { heights },
+    aim: aimOverride,
+    shotFx: shotFxOverride,
+    theme: { name: theme.level, shadow: theme.shadow },
     mobiles,
     projectiles: [],
     trajectory,

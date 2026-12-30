@@ -206,9 +206,15 @@ test("B43: a human can take a turn in headless Chromium (title, HUD on the frame
       assert.equal(dom.createButton.ink, "rgb(28, 13, 16)");
       assert.deepEqual(dom.silhouettes.map((s) => s.key), ["left", "right"]);
       for (const silhouette of dom.silhouettes) {
-        assert.equal(silhouette.shadowFill, "#ffd56a");
-        assert.equal(silhouette.bodyFill, "#1c0d10");
-        assert.ok(silhouette.width > 100, "the silhouette renders at size");
+        // B89: the flanking designs are the character rigs at rest — a
+        // hard drop shadow in the pack's first theme shadow colour,
+        // offset up-and-right; the hull rides fill.near #140806; one
+        // accent: the character's own signature colour.
+        assert.equal(silhouette.shadowTransform, "translate(2.5,-2.5)");
+        assert.equal(silhouette.shadowFill, "#ffd978");
+        assert.equal(silhouette.hullFill, "#140806");
+        assert.equal(silhouette.accentFills.length, 1, "one accent: the character's own");
+        assert.ok(silhouette.width > 100, "the design renders at size");
       }
       assert.ok(report.title.screenshot_bytes > 10000, "the title screenshot rendered");
       const px = report.title.pixels;
@@ -217,7 +223,7 @@ test("B43: a human can take a turn in headless Chromium (title, HUD on the frame
       assert.ok(px.sand > 100, `sand text pixels present (${px.sand})`);
       assert.ok(px.sun > 500, `primary-action pixels present (${px.sun})`);
       assert.ok(px.coral > 500, `commit-action pixels present (${px.coral})`);
-      assert.ok(px.rim > 100, `rim-copy pixels present (${px.rim})`);
+      assert.ok(px.shadow > 100, `drop-shadow pixels present (${px.shadow})`);
       assert.equal(px.accent_player, 0, "no player seat colour in the title frame");
     });
 

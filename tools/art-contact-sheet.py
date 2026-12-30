@@ -30,6 +30,7 @@ from playwright.sync_api import sync_playwright
 DRAW = r"""
 async () => {
   const { MOBILES } = await import('/art/src/mobiles/index.js');
+  const { renderMobileRig } = await import('/art/src/mobiles/rig.js');
   const { ICONS } = await import('/art/src/icons/index.js');
   const { resolve } = await import('/art/src/palette.js');
   const renderer = await import('/render/canvas2d.js');
@@ -74,28 +75,24 @@ async () => {
     else ctx.fill(p);
   };
 
-  const drawMobile = (ctx, art, cx, cy, targetHeight, seat, keylinePx = 1.5) => {
-    const b = bbox(art.shapes);
-    const scale = targetHeight / b.height;
-    ctx.save();
-    ctx.translate(
-      cx - ((b.minX + b.maxX) / 2) * scale,
-      cy - ((b.minY + b.maxY) / 2) * scale,
-    );
-    ctx.scale(scale, scale);
-    for (const shape of art.shapes) {
-      if (shape.role === 'accent') {
-        drawPath(ctx, shape.path, seat, shape.fillRule);
-        const p = new Path2D(shape.path);
-        ctx.strokeStyle = KEYLINE;
-        ctx.lineWidth = keylinePx / scale;
-        ctx.lineJoin = 'round';
-        ctx.stroke(p);
-      } else {
-        drawPath(ctx, shape.path, resolve(shape.fill), shape.fillRule);
-      }
-    }
-    ctx.restore();
+  // B89: the sheet renders the production rig at rest — the drop shadow
+  // copy, the mobility parts, the barrel at its rest angle, the hull,
+  // the seam clipped to the hull and the accents in the character's own
+  // colour — through renderMobileRig, serialized to an SVG image.
+  const svgImage = async (svg) => {
+    const text = new XMLSerializer().serializeToString(svg);
+    const url = URL.createObjectURL(new Blob([text], { type: 'image/svg+xml;charset=utf-8' }));
+    const img = new Image();
+    await new Promise((res, rej) => {
+      img.onload = res;
+      img.onerror = rej;
+      img.src = url;
+    });
+    return img;
+  };
+  const drawRig = (ctx, img, cx, cy, targetHeight) => {
+    const k = targetHeight / 156;
+    ctx.drawImage(img, cx - 105 * k, cy - 78 * k, 210 * k, 156 * k);
   };
 
   const canvasToPng = (canvas) => {
@@ -130,13 +127,14 @@ async () => {
   mctx.fillStyle = TEXT;
   mctx.font = '600 24px sans-serif';
   mctx.textBaseline = 'middle';
-  mctx.fillText('MJOLNIR — the sixteen mobile accents (muted field, seat 1 hue)', 24, 30);
+  mctx.fillText('MJOLNIR — the sixteen mobiles (muted field, own signature colours)', 24, 30);
 
   const CELL_W = 320;
   const CELL_H = 240;
   const GRID_TOP = 60;
-  const seat = resolve('accent.playerA');
-  MOBILES.slice().sort((a, b) => a.typeId - b.typeId).forEach((mobile, i) => {
+  const sorted = MOBILES.slice().sort((a, b) => a.typeId - b.typeId);
+  for (let i = 0; i < sorted.length; i += 1) {
+    const mobile = sorted[i];
     const col = i % 4;
     const row = Math.floor(i / 4);
     const x = col * CELL_W;
@@ -147,9 +145,10 @@ async () => {
     mctx.lineWidth = 1;
     mctx.strokeRect(x + 6.5, y + 6.5, CELL_W - 13, CELL_H - 13);
 
-    drawMobile(mctx, mobile, x + 132, y + 112, 118, seat, 2);
-    // The 40 px read: the whole mobile, accent included, 40 px tall.
-    drawMobile(mctx, mobile, x + 252, y + 172, 40, seat, 1.2);
+    const img = await svgImage(renderMobileRig(document, mobile, { facing: 'forward' }));
+    drawRig(mctx, img, x + 132, y + 112, 118);
+    // The 40 px read: the whole rig, accents included, 40 px tall.
+    drawRig(mctx, img, x + 252, y + 172, 40);
 
     mctx.fillStyle = TEXT;
     mctx.font = '600 15px sans-serif';
@@ -158,7 +157,7 @@ async () => {
     mctx.font = '500 11px sans-serif';
     mctx.fillStyle = 'rgba(243,238,248,0.75)';
     mctx.fillText('40 px', x + 236, y + 216);
-  });
+  }
   const mobiles = canvasToPng(mobileCanvas);
 
   // ── 2. the twelve item icons ──────────────────────────────────────────

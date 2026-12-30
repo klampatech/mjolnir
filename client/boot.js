@@ -299,6 +299,36 @@ export async function boot(options = {}) {
   let fallAnimation = null;
   let fallTimer = null;
 
+  // B89: the shot's own animation — the barrel recoil, the firing kick
+  // and the muzzle flash fire ONCE per shot (a pure function of
+  // seconds-since-shot, advanced by a short local interval). Reduced
+  // motion does not stop these: they are the shot, not decoration.
+  let shotFx = null;
+  let shotFxTimer = null;
+  function stopShotFx() {
+    if (shotFxTimer !== null) {
+      clearInterval(shotFxTimer);
+      shotFxTimer = null;
+    }
+    shotFx = null;
+  }
+  function startShotFx(typeId) {
+    stopShotFx();
+    if (!Number.isInteger(typeId)) return;
+    shotFx = { typeId, since: 0 };
+    shotFxTimer = setInterval(() => {
+      if (!shotFx) return;
+      shotFx.since += 0.03;
+      if (shotFx.since > 0.75) {
+        stopShotFx();
+        draw();
+        return;
+      }
+      draw();
+    }, 30);
+    if (shotFxTimer && typeof shotFxTimer.unref === "function") shotFxTimer.unref();
+  }
+
   function stopFallAnimation() {
     if (fallTimer !== null) {
       clearInterval(fallTimer);
@@ -461,6 +491,8 @@ export async function boot(options = {}) {
       } catch (err) {
         if (globalThis) globalThis.__mjolnirIntentError = String(err?.message ?? err);
       }
+      // B89: the shot's own recoil, kick and flash fire once per shot.
+      if (message && Number.isInteger(message.typeId)) startShotFx(message.typeId);
       // B64: the selected item rides this one shot intent; clear the local
       // selection so it cannot leak to the next turn.
       if (message.itemId) localAim.itemId = null;
@@ -777,7 +809,17 @@ export async function boot(options = {}) {
       return;
     }
     try {
-      lastRendered = buildRenderState(shell.getState(), currentFallOverrides());
+      const aim =
+        localAim.mobile !== null && localAim.angle !== null
+          ? { typeId: localAim.mobile, angle: localAim.angle }
+          : null;
+      lastRendered = buildRenderState(shell.getState(), {
+        // currentFallOverrides() is itself a { mobiles } override map —
+        // spread it so the fall animation's y rides the overrides.
+        ...currentFallOverrides(),
+        aim,
+        shotFx,
+      });
       renderer.instance.render(lastRendered);
       lastRenderError = null;
     } catch (err) {

@@ -364,16 +364,32 @@ test("B40.3 boot lands on the title screen: the 2026-12-29 log-in design plus th
   assert.equal(createButton.style.backgroundColor, resolve("design.sun"));
   assert.equal(createButton.style.color, resolve("design.night"));
 
-  // Two flanking silhouettes, each with the rim copy behind the black shape.
+  // B89: the two flanking designs are the character rigs at rest — a
+  // hard drop shadow in the pack's first theme shadow colour (level
+  // data, not a token), the near-black hull, and the character's own
+  // signature accent. The rear-facing rig mirrors; the shadow offset
+  // stays up-and-right either way.
   const flanking = allNodes(root).filter((n) => n.attributes?.["data-mobile-silhouette"]);
   assert.deepEqual(flanking.map((n) => n.attributes["data-mobile-silhouette"]), ["left", "right"]);
   for (const svg of flanking) {
-    const shadow = svg.children.find((g) => g.attributes?.["data-role"] === "shadow");
-    const body = svg.children.find((g) => g.attributes?.["data-role"] === "body");
-    assert.ok(shadow && body, "the rim copy and the black shape both render");
-    assert.equal(shadow.attributes.fill, resolve("design.rim"));
-    assert.equal(body.attributes.fill, resolve("design.night"));
-    assert.equal(svg.children.indexOf(shadow) < svg.children.indexOf(body), true);
+    const shadow = svg.children[0];
+    assert.equal(shadow.attributes.transform, "translate(2.5,-2.5)", "the drop shadow offset stays up-and-right");
+    const shadowPaths = allNodes(shadow).filter((n) => n.tagName === "PATH");
+    assert.ok(shadowPaths.some((p) => p.attributes.fill === "#ffd978"), "the drop shadow renders");
+    for (const p of shadowPaths) {
+      assert.ok(["#ffd978", "none"].includes(p.attributes.fill), "the drop shadow is monochrome");
+    }
+    const live = svg.children[1];
+    const accentHex = resolve(`accent.mobile.${svg.attributes["data-mobile-id"]}`);
+    const livePaths = allNodes(live).filter((n) => n.tagName === "PATH");
+    assert.ok(livePaths.some((p) => p.attributes.fill === resolve("fill.near")), "the hull rides the near fill token");
+    assert.ok(livePaths.some((p) => p.attributes.fill === accentHex), "the accent is the character's own colour");
+    for (const p of livePaths) {
+      assert.ok(
+        [resolve("fill.near"), "none", accentHex].includes(p.attributes.fill),
+        `${svg.attributes["data-mobile-id"]} live fills are tokens`,
+      );
+    }
   }
 
   // Enter submits when both fields are filled; an empty field renders an

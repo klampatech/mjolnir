@@ -547,7 +547,10 @@ test("every DOM id is unique, namespaced to its module, and re-rendering adds no
   const ids = allIds(root);
   assert.equal(new Set(ids).size, ids.length, "ids are unique within one render");
   for (const id of ids) {
-    assert.match(id, /^ui-(hud|valueBar|itemSlot|aim)-\d+/, `${id} is namespaced to its module`);
+    // B89: the rig's seam clip id is namespaced to its mobile
+    // (seam-<mobileId>, unique per mobile); the HUD's own ids keep the
+    // ui-<module>-<digits> namespace.
+    assert.match(id, /^(ui-(hud|valueBar|itemSlot|aim)-\d+|seam-[a-z]+)/, `${id} is namespaced to its module`);
   }
 
   // Re-rendering the same instance produces the same unique id set —

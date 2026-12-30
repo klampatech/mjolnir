@@ -438,7 +438,12 @@ test("B54.7 one background component takes the screen's icon; all seven icons ar
 // ── 8. the inverted drop shadow is a primitive ────────────────────────────
 
 test("B54.8 a mobile drawn with the inverted shadow puts a rim copy behind the black shape, offset 3 %, hard and mirrored", () => {
-  const mobile = BY_TYPE_ID[8];
+  // B89: the live surfaces draw the rig, not the kit's inverted shadow —
+  // the kit recipe is unchanged, so pin it with a legacy shapes fixture.
+  const mobile = {
+    shapes: [{ path: "M0 0H100V40H0Z", fillRule: "evenodd", role: "silhouette" }],
+    viewBox: [0, 0, 100, 40],
+  };
   const forward = kit.invertedDropShadowForMobile(mobile, { facing: "forward" });
   assert.equal(forward.rim, "#ffd56a");
   assert.equal(resolveToken("design.rim"), "#ffd56a");

@@ -242,18 +242,27 @@ test("B55.1 the log-in/title screen is the design's: wordmark, login panel, two 
   assert.match(allText(panel), /Player ID/);
   assert.match(allText(panel), /Password/);
 
-  // Two flanking silhouettes, each with the rim copy behind the black shape.
+  // B89: the two flanking designs are the character rigs at rest — a
+  // hard drop shadow in the pack's first theme shadow colour (offset
+  // up-and-right), the near-black hull, the character's own accent.
   const silhouettes = allNodes(root).filter((n) => attrOf(n, "data-mobile-silhouette") !== undefined);
   assert.deepEqual(
     silhouettes.map((n) => attrOf(n, "data-mobile-silhouette")),
     ["left", "right"],
   );
   for (const svg of silhouettes) {
-    const shadow = allNodes(svg).find((n) => attrOf(n, "data-role") === "shadow");
-    const body = allNodes(svg).find((n) => attrOf(n, "data-role") === "body");
-    assert.ok(shadow && body);
-    assert.equal(attrOf(shadow, "fill"), "#ffd56a");
-    assert.equal(attrOf(body, "fill"), "#1c0d10");
+    const shadow = svg.children[0];
+    assert.equal(attrOf(shadow, "transform"), "translate(2.5,-2.5)");
+    const shadowPaths = allNodes(shadow).filter((n) => n.tagName === "PATH");
+    assert.ok(shadowPaths.some((p) => attrOf(p, "fill") === "#ffd978"), "the drop shadow renders");
+    for (const p of shadowPaths) {
+      assert.ok(["#ffd978", "none"].includes(attrOf(p, "fill")), "the drop shadow is monochrome");
+    }
+    const live = svg.children[1];
+    const livePaths = allNodes(live).filter((n) => n.tagName === "PATH");
+    assert.ok(livePaths.some((p) => attrOf(p, "fill") === resolveToken("fill.near")), "the hull rides the near fill");
+    const accentToken = `accent.mobile.${attrOf(svg, "data-mobile-id")}`;
+    assert.ok(livePaths.some((p) => attrOf(p, "fill") === resolveToken(accentToken)), "the accent is the character's own");
   }
 
   // Commit "Log in" and primary "Create account".

@@ -1,20 +1,26 @@
-// tests/b35-accent-detail.test.mjs — B35: the accent is a detail of the model.
+// tests/b35-accent-detail.test.mjs — B35: the accent is a detail of the
+// model. B89 re-filed the accent design: each mobile's accents are drawn
+// in the CHARACTER's own signature colour (accent.mobile.<id> tokens) —
+// never a seat colour — under the pack's contour seam (a colour halo of
+// 13 units under a near-black stroke of 9.5 units, clipped to the hull).
 //
-// Asserts the geometry of the sixteen accent paths the renderer consumes
-// (art/src/mobiles/*.js, built from art/mobiles/*.json):
-//   1. one connected form
-//   2. attached to the model
-//   3. not a primitive fitted to its own bounding box
+// Asserts (art/src/mobiles/*.js, GENERATED from the pack by
+// art/src/mobiles/build.mjs — never hand-edited):
+//   1. every accent is in the character's own colour (no seat colour, no hex)
+//   2. the seam is attached to the hull — halo under stroke, clipped to hull
+//   3. the seam ring is a contour, not a primitive fitted to its box
 //   4. no two mobiles share an accent
-//   5. the accent changes the silhouette's bounding box
-//   6. the sixteen accents vary in bounding-box proportion
-//   8. the generated modules are fresh from the sources
+//   5. the accents sit on the hull (attached, not floating)
+//   6. the generator is deterministic — twice-run byte-identical
+//   8. the generated modules are fresh from the generator
 //   9. tools/art-contact-sheet.mjs runs and produces the sheet, icons, frame
 // Criterion 7 (a human judges the contact sheet) is MANUAL.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { buildFrame } from "../client/render/canvas2d.js";
+import { resolve as resolveToken } from "../art/src/palette.js";
 import {
   copyFileSync,
   cpSync,
@@ -85,16 +91,15 @@ function bbox(polygons) {
   };
 }
 
-function shapesOf(mobile, role) {
-  return mobile.shapes.filter((s) => s.role === role);
+// B89: the generated mobile data carries the part hierarchy — the
+// mobility / barrel / body / accents layers, the nested parts with their
+// pivots, and the accent shapes in the character's own token.
+function accentShapes(mobile) {
+  return mobile.accents.shapes;
 }
 
 function accentPolygons(mobile) {
-  return shapesOf(mobile, "accent").map((s) => parsePolygon(s.path));
-}
-
-function silhouettePolygons(mobile) {
-  return shapesOf(mobile, "silhouette").map((s) => parsePolygon(s.path));
+  return accentShapes(mobile).map((s) => parsePolygon(s.d));
 }
 
 function pointInPolygon(x, y, poly) {
@@ -255,64 +260,78 @@ function maxPrimitiveIoU(poly, N = 40) {
   return best;
 }
 
-// ── 1. one connected form ──────────────────────────────────────────────────
+// ── 1. the character's own colour ──────────────────────────────────────────
 
-test("B35.1: every accent is ONE connected form — one closed path, or overlapping paths", () => {
+test("B35.1: every accent is drawn in the character's own signature colour", () => {
+  const hexLiteral = /#(?:[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})\b/;
+  const seatHexes = [resolveToken("accent.playerA"), resolveToken("accent.playerB")];
   for (const mobile of MOBILES) {
-    const accents = accentPolygons(mobile);
-    assert.ok(accents.length >= 1, `${mobile.name}: no accent path`);
-    for (const poly of accents) {
-      assert.equal(poly.moves, 1, `${mobile.name}: accent must be one sub-path`);
-      assert.equal(poly.closes, 1, `${mobile.name}: accent path must close`);
-    }
-    if (accents.length > 1) {
-      // Several paths are allowed only when their bounds overlap into one
-      // connected form (a graph of bbox overlaps must be connected).
-      const boxes = accents.map((p) => bbox([p]));
-      const seen = new Set([0]);
-      const queue = [0];
-      while (queue.length) {
-        const i = queue.pop();
-        for (let j = 0; j < boxes.length; j += 1) {
-          if (!seen.has(j) && bboxesIntersect(boxes[i], boxes[j])) {
-            seen.add(j);
-            queue.push(j);
-          }
-        }
+    assert.equal(mobile.source, "pack", `${mobile.name}: source marker`);
+    assert.match(mobile.header, /Generated from art\/pack/, `${mobile.name}: generated header`);
+    assert.equal(mobile.accentToken, `accent.mobile.${mobile.id}`);
+    const text = readFileSync(join(BUILT_DIR, `${mobile.id}.js`), "utf8");
+    assert.equal(hexLiteral.test(text), false, `${mobile.id}.js carries a hex literal`);
+    for (const shape of accentShapes(mobile)) {
+      assert.ok(
+        shape.fill === mobile.accentToken || shape.fill === "none",
+        `${mobile.name}: accent fill is not its own token (${shape.fill})`,
+      );
+      assert.ok(!seatHexes.includes(shape.fill), `${mobile.name}: accent took a seat colour`);
+      if (shape.stroke !== undefined) {
+        assert.equal(shape.stroke, mobile.accentToken, `${mobile.name}: halo is not its own token`);
+        assert.equal(shape.strokeOpacity, 0.28, `${mobile.name}: halo opacity`);
+        assert.equal(shape.strokeWidth, 4, `${mobile.name}: halo width`);
+        assert.ok(!seatHexes.includes(shape.stroke), `${mobile.name}: halo took a seat colour`);
       }
-      assert.equal(
-        seen.size,
-        accents.length,
-        `${mobile.name}: accent paths are disconnected`,
+    }
+  }
+});
+
+// ── 2. the seam is attached to the hull ────────────────────────────────────
+
+test("B35.2: the contour seam is attached to the hull — halo under stroke, clipped to hull", () => {
+  for (const mobile of MOBILES) {
+    const state = {
+      camera: { x: 0, y: 0 },
+      progress: 0,
+      weather: 0,
+      terrain: { heights: new Array(128).fill(40) },
+      mobiles: [{ id: "m", typeId: mobile.typeId, x: 120, y: 100 }],
+      projectiles: [],
+    };
+    const commands = buildFrame(state).passes[3].commands;
+    const hull = mobile.body.shapes[0].d;
+    const halo = commands.find((c) => c.sceneRole === "mobile-seam-halo");
+    const seam = commands.find((c) => c.sceneRole === "mobile-seam");
+    assert.ok(halo, `${mobile.name}: no seam halo`);
+    assert.ok(seam, `${mobile.name}: no seam stroke`);
+    assert.equal(halo.stroke, resolveToken(mobile.accentToken), `${mobile.name}: halo colour`);
+    assert.equal(halo.width, 13, `${mobile.name}: halo width`);
+    assert.equal(seam.stroke, resolveToken("fill.near"), `${mobile.name}: seam stroke colour`);
+    assert.equal(seam.width, 9.5, `${mobile.name}: seam stroke width`);
+    assert.equal(resolveToken("fill.near"), "#140806", "fill.near is the pack's near-black");
+    for (const cmd of [halo, seam]) {
+      assert.ok(
+        cmd.chain.some((op) => op.clip === hull),
+        `${mobile.name}: seam not clipped to the hull`,
       );
     }
-  }
-});
-
-// ── 2. attached to the model ───────────────────────────────────────────────
-
-test("B35.2: every accent is ATTACHED — bounds intersect the silhouette and the form overlaps it", () => {
-  for (const mobile of MOBILES) {
-    const accents = accentPolygons(mobile);
-    const silhouette = silhouettePolygons(mobile);
-    const accentBox = bbox(accents);
-    const silhouetteBox = bbox(silhouette);
     assert.ok(
-      bboxesIntersect(accentBox, silhouetteBox),
-      `${mobile.name}: accent bounds do not intersect the silhouette bounds`,
+      commands.indexOf(halo) < commands.indexOf(seam),
+      `${mobile.name}: halo must be under the stroke`,
     );
+    const accents = commands.filter((c) => c.sceneRole === "mobile-accent");
+    assert.ok(accents.length >= 1, `${mobile.name}: no accent shapes`);
     assert.ok(
-      accents.some((accent) =>
-        silhouette.some((shape) => polygonsIntersect(accent, shape)),
-      ),
-      `${mobile.name}: accent is a floating badge, not attached to a silhouette path`,
+      commands.indexOf(seam) < commands.indexOf(accents[0]),
+      `${mobile.name}: seam must be under the accents`,
     );
   }
 });
 
-// ── 3. not a primitive ─────────────────────────────────────────────────────
+// ── 3. the seam is a contour, not a primitive ──────────────────────────────
 
-test("B35.3: no accent is a primitive fitted to its own bounding box", () => {
+test("B35.3: no seam ring is a primitive fitted to its own bounding box", () => {
   // The detector must catch real primitives, or it proves nothing.
   const synthetic = {
     triangle: [[0, 0], [10, 0], [5, 10]],
@@ -331,109 +350,129 @@ test("B35.3: no accent is a primitive fitted to its own bounding box", () => {
     );
   }
 
-  // Every real accent is a shape of its own, not a triangle, rectangle,
-  // circle or diamond fitted to its own box.
+  // Every seam ring traces the hull contour — a shape of its own, not a
+  // triangle, rectangle, circle or diamond fitted to its own box.
   for (const mobile of MOBILES) {
-    const accent = accentPolygons(mobile)[0];
-    const best = maxPrimitiveIoU(accent);
+    const ring = parsePolygon(mobile.accents.shapes[0].d);
+    const best = maxPrimitiveIoU(ring);
     assert.ok(
       best.iou < 0.8,
-      `${mobile.name}: accent is too close to a fitted ${best.name} (IoU ${best.iou.toFixed(3)})`,
+      `${mobile.name}: seam ring is too close to a fitted ${best.name} (IoU ${best.iou.toFixed(3)})`,
     );
   }
 });
 
-// ── 4. all sixteen accents are distinct ────────────────────────────────────
+// ── 4. all sixteen accent sets are distinct ────────────────────────────────
 
-test("B35.4: no two mobiles share an accent — all sixteen accent paths are distinct", () => {
-  const paths = MOBILES.map((m) => canonicalPath(accentPolygons(m)[0]));
-  assert.equal(paths.length, 16);
-  assert.equal(new Set(paths).size, 16, "two mobiles reuse the same accent path");
+test("B35.4: no two mobiles share an accent — all sixteen accent sets are distinct", () => {
+  const sets = MOBILES.map((m) => m.accents.shapes.map((s) => s.d).join("|"));
+  assert.equal(sets.length, 16);
+  assert.equal(new Set(sets).size, 16, "two mobiles reuse the same accent set");
 });
 
-// ── 5. the accent changes the silhouette ───────────────────────────────────
+// ── 5. the accents ride with the body ──────────────────────────────────────
 
-test("B35.5: every accent CHANGES the silhouette — the union's bounding box is larger", () => {
+test("B35.5: the accents ride with the body — same chain as the hull", () => {
   for (const mobile of MOBILES) {
-    const accent = accentPolygons(mobile);
-    const silhouette = silhouettePolygons(mobile);
-    const silhouetteBox = bbox(silhouette);
-    const unionBox = bbox([...silhouette, ...accent]);
-    assert.ok(
-      unionBox.width >= silhouetteBox.width &&
-        unionBox.height >= silhouetteBox.height,
-      `${mobile.name}: union box shrank relative to the body`,
-    );
-    assert.ok(
-      unionBox.width > silhouetteBox.width ||
-        unionBox.height > silhouetteBox.height,
-      `${mobile.name}: accent hides inside the silhouette's bounds`,
-    );
-    assert.ok(
-      unionBox.width * unionBox.height >
-        silhouetteBox.width * silhouetteBox.height,
-      `${mobile.name}: union area is not larger than the body's`,
-    );
-  }
-});
-
-// ── 6. the accents vary in form ────────────────────────────────────────────
-
-test("B35.6: the sixteen accents have distinct bounding-box proportions", () => {
-  const aspects = MOBILES.map((mobile) => {
-    const box = bbox(accentPolygons(mobile));
-    return {
-      name: mobile.name,
-      aspect: box.width / box.height,
+    const state = {
+      camera: { x: 0, y: 0 },
+      progress: 0,
+      weather: 0,
+      time: 0.3,
+      terrain: { heights: new Array(128).fill(40) },
+      mobiles: [{ id: "m", typeId: mobile.typeId, x: 120, y: 100 }],
+      projectiles: [],
     };
-  }).sort((a, b) => a.aspect - b.aspect);
-
-  for (let i = 0; i < aspects.length; i += 1) {
-    for (let j = i + 1; j < aspects.length; j += 1) {
-      const gap = Math.abs(aspects[j].aspect - aspects[i].aspect);
-      assert.ok(
-        gap >= 0.04,
-        `${aspects[i].name} (${aspects[i].aspect.toFixed(3)}) and ` +
-          `${aspects[j].name} (${aspects[j].aspect.toFixed(3)}) ` +
-          `share nearly the same bbox proportion (gap ${gap.toFixed(3)})`,
+    const commands = buildFrame(state).passes[3].commands;
+    const body = commands.find((c) => c.sceneRole === "mobile-body");
+    const accents = commands.filter((c) => c.sceneRole === "mobile-accent");
+    assert.ok(body, `${mobile.name}: no hull command`);
+    assert.ok(accents.length >= 1, `${mobile.name}: no accent commands`);
+    for (const accent of accents) {
+      // The accent chain starts with the same bob/kick ops as the hull's.
+      const prefix = body.chain.slice(0, 2);
+      assert.deepEqual(
+        accent.chain.slice(0, 2),
+        prefix,
+        `${mobile.name}: accent does not ride the body bob/kick`,
       );
     }
   }
 });
 
+// ── 6. the generator is deterministic ──────────────────────────────────────
+
+test("B35.6: the generator is deterministic — twice-run byte-identical", () => {
+  const root = mkdtempSync(join(tmpdir(), "mjolnir-mobiles-det-"));
+  try {
+    const runs = [];
+    for (let run = 0; run < 2; run += 1) {
+      const out = join(root, `run${run}`, "modules");
+      const json = join(root, `run${run}`, "json");
+      mkdirSync(out, { recursive: true });
+      mkdirSync(json, { recursive: true });
+      const r = spawnSync(process.execPath, [BUILD, "--out", out, "--json", json], {
+        cwd: REPO,
+        encoding: "utf8",
+      });
+      assert.equal(r.status, 0, `generator failed:\n${r.stdout}\n${r.stderr}`);
+      const files = readdirSync(out).filter((f) => f.endsWith(".js")).sort();
+      assert.equal(files.length, 17, "16 mobile modules plus index.js");
+      runs.push(files.map((f) => [f, readFileSync(join(out, f))]));
+    }
+    for (const [name, bytes] of runs[1]) {
+      const first = runs[0].find(([n]) => n === name);
+      assert.ok(bytes.equals(first[1]), `run 1 and run 2 differ: ${name}`);
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 // ── 8. the generator is fresh ──────────────────────────────────────────────
 
-test("B35.8: art/src/mobiles/*.js is regenerated from art/mobiles/*.json and matches", () => {
+test("B35.8: art/src/mobiles/*.js is regenerated from the pack and matches", () => {
   const root = mkdtempSync(join(tmpdir(), "mjolnir-mobiles-fresh-"));
   try {
-    const srcDir = join(root, "art", "mobiles");
-    const buildDir = join(root, "art", "src", "mobiles");
-    mkdirSync(srcDir, { recursive: true });
-    mkdirSync(buildDir, { recursive: true });
-    cpSync(SOURCE_DIR, srcDir, { recursive: true });
-    copyFileSync(BUILD, join(buildDir, "build.mjs"));
-
-    const r = spawnSync(process.execPath, [join(buildDir, "build.mjs")], {
-      cwd: root,
+    const out = join(root, "modules");
+    const json = join(root, "json");
+    mkdirSync(out, { recursive: true });
+    mkdirSync(json, { recursive: true });
+    const r = spawnSync(process.execPath, [BUILD, "--out", out, "--json", json], {
+      cwd: REPO,
       encoding: "utf8",
     });
     assert.equal(r.status, 0, `generator failed:\n${r.stdout}\n${r.stderr}`);
 
+    // rig.js is hand-written motion code beside the generated modules —
+    // the generator writes the 16 mobile modules plus index.js.
     const expected = readdirSync(BUILT_DIR)
-      .filter((name) => name.endsWith(".js") && name !== "build.mjs")
+      .filter((name) => name.endsWith(".js") && name !== "build.mjs" && name !== "rig.js")
       .sort();
-    const produced = readdirSync(buildDir)
-      .filter((name) => name.endsWith(".js") && name !== "build.mjs")
+    const produced = readdirSync(out)
+      .filter((name) => name.endsWith(".js"))
       .sort();
     assert.equal(expected.length, 17, "16 mobile modules plus index.js");
     assert.deepEqual(produced, expected, "generated file set differs from the tree");
 
     for (const name of expected) {
-      const fresh = readFileSync(join(buildDir, name));
+      const fresh = readFileSync(join(out, name));
       const committed = readFileSync(join(BUILT_DIR, name));
       assert.ok(
         fresh.equals(committed),
         `art/src/mobiles/${name} is stale — rerun node art/src/mobiles/build.mjs`,
+      );
+    }
+
+    // The JSON layer (the game's art source) regenerates byte-identically too.
+    const jsonNames = readdirSync(SOURCE_DIR)
+      .filter((name) => name.endsWith(".json"))
+      .sort();
+    assert.equal(jsonNames.length, 16);
+    for (const name of jsonNames) {
+      assert.ok(
+        readFileSync(join(json, name)).equals(readFileSync(join(SOURCE_DIR, name))),
+        `art/mobiles/${name} is stale — rerun node art/src/mobiles/build.mjs`,
       );
     }
   } finally {

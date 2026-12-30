@@ -25,7 +25,7 @@ import {
 } from "../../art/src/ui/screen.js";
 import { createButton } from "../../art/src/ui/button.js";
 import { createMenuBackground } from "../../art/src/ui/menuBackground.js";
-import { invertedDropShadowForMobile, renderInvertedDropShadow } from "../../art/src/ui/invertedShadow.js";
+import { renderMobileRig } from "../../art/src/mobiles/rig.js";
 import {
   FONT_FAMILIES,
   FONT_WEIGHTS,
@@ -381,8 +381,7 @@ export function createReadyRoomScreen(options = {}) {
               ? player.typeId
               : MOBILES[index % MOBILES.length].typeId;
             const mobile = BY_TYPE_ID[typeId] ?? MOBILES[index % MOBILES.length];
-            const recipe = invertedDropShadowForMobile(mobile, { facing: "forward" });
-            const svg = renderInvertedDropShadow(doc, recipe);
+            const svg = renderMobileRig(doc, mobile, { facing: "forward" });
             setAttrs(svg, {
               "data-role": "slot-mobile",
               "data-mobile-id": mobile.id,
