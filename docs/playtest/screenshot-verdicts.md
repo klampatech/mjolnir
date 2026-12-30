@@ -70,3 +70,23 @@ the Read tool by the agent.
   own-light dot rides the server's flight path (the dotted arc) above the
   terrain, with the muzzle at the shooter; the near foreground is faded and
   the shell is the brightest thing in the frame.
+
+## The projectiles (sweep) — added by B93, 2026-12-30
+
+`docs/playtest/projectiles.png` was captured by `tests/browser/b50_sweep_probe.py`
+(headless Chromium, 1280×720) during the sixteen-mobile scenario (matrix row
+32): a live two-player match on a calm stage (Wind off through the real
+`room:stage` intent) where all sixteen mobiles fire in order, each at its S1
+clamp-min angle and power 0 (mobile 13 at 11%) so every crater lands clear of
+both players' columns. The agent examined the frame with the Read tool.
+
+- projectiles.png: YES — a shell in flight over the battlefield: the teal shell
+  with its own light halo and muzzle flash sits at the left Bastion's barrel
+  and the server's dotted flight path drops from the muzzle toward the terrain;
+  the wind panel reads `Blowing calm` (Wind off), both HP bars read 1000 (no
+  damage), and the HUD is clean. The scenario's pixel measurements for the same
+  run prove every one of the sixteen shells is drawn in its own accent colour
+  (≥ 20 own-colour pixels in the 80×80 crop), animated (its crop changes across
+  the flight), on the server's flight path and launched near the muzzle, with
+  no two crops identical — in Chromium, WebKit and Firefox, real browser
+  pixels, not DOM.

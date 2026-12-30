@@ -3,7 +3,7 @@
 #
 #   ./scripts/playtest.sh          B50 — the playtest sweep: run the whole
 #                                  written matrix (docs/playtest/matrix.md,
-#                                  31 rows) headlessly in Chromium, WebKit and
+#                                  32 rows) headlessly in Chromium, WebKit and
 #                                  Firefox (tests/browser/b50_sweep_probe.py),
 #                                  merge the three reports into the matrix,
 #                                  copy the four evidence screenshots from the
@@ -145,6 +145,7 @@ SCENARIOS = {
     29: "Firefox — the whole matrix",
     30: "every screen renders with no console errors and no missing assets",
     31: "the frame's pixels are inspected, not the DOM: the title, the room, the battle and the results each get a screenshot that a human has LOOKED at and said yes",
+    32: "every mobile fires its own animated projectile (the sixteen-mobile scenario, B92's probe reused)",
 }
 
 reports = {}
@@ -161,11 +162,15 @@ for name in SHOT_NAMES:
     src = os.path.join(TMP, "chromium", f"{name}.png")
     if os.path.exists(src):
         shutil.copyfile(src, os.path.join(shot_dir, f"{name}.png"))
+# B93: the projectile evidence frame from the sixteen-mobile scenario.
+src = os.path.join(TMP, "chromium", "projectiles.png")
+if os.path.exists(src):
+    shutil.copyfile(src, os.path.join(shot_dir, "projectiles.png"))
 
 matrix = []  # (n, scenario, result, evidence)
 tool = "`tests/browser/b50_sweep_probe.py` (Playwright real headless browsers)"
 
-for n in list(range(1, 27)) + [30]:
+for n in list(range(1, 27)) + [30, 32]:
     entries = []
     for engine in ENGINES:
         row = reports[engine].get("rows", {}).get(str(n))
@@ -279,7 +284,7 @@ lines = [
     f"**Engines:** chromium {versions['chromium']}, webkit {versions['webkit']}, "
     f"firefox {versions['firefox']} (Playwright, headless, 1280×720).",
     "",
-    f"**Result:** {passed}/31 rows PASS, {len(failed)} FAIL.",
+    f"**Result:** {passed}/32 rows PASS, {len(failed)} FAIL.",
     "",
     "| # | Scenario | Result | Evidence (tool) |",
     "|---|---|---|---|",
@@ -302,7 +307,7 @@ for engine in ENGINES:
 if failed:
     print(f"playtest FAIL: {len(failed)} red row(s): " + ", ".join(f"#{n}" for n, _ in failed))
     sys.exit(1)
-print(f"playtest OK: 31/31 rows PASS in chromium, webkit, firefox")
+print(f"playtest OK: 32/32 rows PASS in chromium, webkit, firefox")
 PYEOF
 then
   exit 1

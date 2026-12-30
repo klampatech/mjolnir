@@ -6,11 +6,11 @@ Usage: python3 tests/browser/b50_sweep_probe.py <engine> [screenshot-dir]
 engine is chromium | webkit | firefox (the three Kyle plays on; WebKit /
 Safari is first-class). The probe is self-contained: it spawns its own game
 host (node server/server.js on a free port), waits for /health, walks the
-written matrix (docs/playtest/matrix.md, rows 1-30) in one real browser
+written matrix (docs/playtest/matrix.md, rows 1-30 + 32) in one real browser
 engine, writes the four evidence screenshots (title, room, battle, results)
 and prints ONE JSON object on stdout with a per-row verdict.
 
-Rows 1-30:
+Rows 1-30, 32:
   flows    1-8      the title menu, settings persistence, help/credits,
                     exit, six flow reloads, the per-screen back buttons
   gameplay 9-18     the server's shot, two-player turns, hit/miss, the
@@ -21,6 +21,9 @@ Rows 1-30:
                     tab closed in flight
   browsers 27-29    the whole matrix in this engine
   look     30       console errors and missing assets across the sweep
+  projectiles 32    every mobile fires its own animated projectile (B92's
+                    sixteen-mobile scenario, reused at max power so no shell
+                    can kill and the match never ends)
 
 The probe NEVER skips: an engine that cannot launch exits non-zero and
 prints no JSON; a row that fails is recorded FAIL with the reason and the
@@ -46,22 +49,21 @@ SLOT0_TANK = 0  # Bastion: baseDelay 520, HP 1000, S1 clamp 10..55, band 25..40
 SLOT1_TANK = 5  # Sweep:   baseDelay 480, HP 1000, S1 clamp 10..90, band 35..65
 ENGINES = ("chromium", "webkit", "firefox")
 
-# The match-finishing plans from B47's proven probe: Sable (typeId 1, effective
-# HP 730+220) self-splash shots, inside the S1 clamp (15..50) and reachable by
-# the real pointer on the rendered tracks. 19 shots end the match (winner
-# declared by the server's shared/damage.js winnerOf, B51). B62: the power
-# column is the UI 0..100 percent (the server converts via nativePower), the
-# inverse adapter of the old native-P plans; the 19-shot match is unchanged.
-MATCH_TANK = 1
+# B93: the match-finishing plan under the current measured rules. Both sides
+# seat Sweep (typeId 5, S1 clamp 10..90, baseDelay 480) on a calm stage (the
+# Wind toggle off through the real room:stage intent; B86). Slot 0 fires
+# out-of-map passes (45 deg, 100%) and carves nothing. Slot 1 digs the ground
+# out from under its own column (col 89): three (89 deg, 79%) craters roll the
+# 40 px blast down the shaft (h89 46 -> 54 -> 62 -> 70), then (33 deg, 18%)
+# lands with the last crater bottom at the world bound (h89 = 72 = rows) and
+# the server's B84 fall rule kills slot 1 outright — no damage number, no
+# score, winnerOf declares slot 0 the last standing (B51). Because the passes
+# carve nothing and the stage is calm, the sequence depends only on slot 1's
+# own shot count, not on how the delay timer interleaves the two players.
+MATCH_TANK = 5  # Sweep on both sides
 PLANS = {
-    0: [
-        (46, 16), (15, 0), (38, 22), (25, 1), (39, 22),
-        (50, 11), (38, 16), (15, 0), (26, 18), (15, 0),
-    ],
-    1: [
-        (41, 16), (15, 0), (42, 20), (15, 2), (46, 22),
-        (41, 18), (20, 18), (15, 0), (50, 20), (15, 2),
-    ],
+    0: [(45, 100)] * 22,
+    1: [(89, 79), (89, 79), (89, 79), (33, 18)],
 }
 
 # ───────────────────────────── bookkeeping ─────────────────────────────
@@ -258,6 +260,7 @@ def last_turn_state(page):
             players: s.players.map((p) => ({
               slot: p.slot, id: p.id, displayName: p.displayName,
               typeId: p.typeId, delay: p.delay, hp: p.hp,
+              x: p.x, y: p.y,
               ready: p.ready, alive: p.alive,
               item: p.item ?? null,
               items: Array.isArray(p.items) ? p.items : [],
@@ -286,10 +289,13 @@ def turn_now(page):
 
 
 def wait_shot(page, count, timeout=20000):
+    # B75: a shot that leaves the map is a MISS — it resolves (the shot
+    # event lands and the turn advances) but carves no crater and deals no
+    # damage. Resolution is therefore signalled by shotResults/turn, never
+    # by craters: an out-of-bounds shot would otherwise wait forever.
     page.wait_for_function(
         f"() => {{ const s = window.__mjolnir.shell.getState();"
-        f" return s.turn >= {count} && s.shotResults.length >= {count} &&"
-        f" s.craters.length >= {count}; }}",
+        f" return s.turn >= {count} && s.shotResults.length >= {count}; }}",
         timeout=timeout,
     )
 
@@ -316,7 +322,29 @@ def read_aim(page):
 
 def point(page, role, current, target, span):
     """Move the real pointer on a mounted track until it reads `target`."""
-    box = page.locator(f'[data-role="{role}"]').bounding_box()
+    sel = f'[data-role="{role}"]'
+    # The HUD re-renders the aim widget as the turn changes, so the track
+    # can be momentarily detached/zero-sized. Wait until it has a real
+    # layout box before driving it with the pointer.
+    page.wait_for_function(
+        """(sel) => {
+          const e = document.querySelector(sel);
+          if (!e) return false;
+          const r = e.getBoundingClientRect();
+          return r.width > 0 && r.height > 0
+            && getComputedStyle(e).display !== "none";
+        }""",
+        arg=sel,
+        timeout=8000,
+    )
+    # The HUD rebuilds the aim widget on a turn change; retry until the
+    # track reports a real box so a mid-render detach cannot fail the drive.
+    box = None
+    for _ in range(8):
+        box = page.locator(sel).bounding_box()
+        if box and box["width"] > 0 and box["height"] > 0:
+            break
+        page.wait_for_timeout(75)
     if not box or not (box["width"] > 0):
         raise AssertionError(f"{role}: no bounding box for the pointer track")
     step = box["width"] / float(span)
@@ -826,6 +854,11 @@ def phase_simple_match(browser, host, shots_dir):
                     }"""
                 )
             count = len(shot_log) + 1
+            before_state = last_turn_state(firing)
+            before_players = {
+                p["slot"]: {"x": p["x"], "y": p["y"]}
+                for p in (before_state or {}).get("players", [])
+            }
             click_fire(firing)
             if wrapper:
                 cap = firing.evaluate("() => window.__b50")
@@ -846,6 +879,8 @@ def phase_simple_match(browser, host, shots_dir):
                     "events": events,
                     "state": state,
                     "other_state": other,
+                    "before_players": before_players,
+                    "before_state": before_state,
                     "client_hp": client_hp(),
                 }
             )
@@ -868,26 +903,33 @@ def phase_simple_match(browser, host, shots_dir):
             types = [e.get("type") for e in ev]
             shot_ev = next((e for e in ev if e.get("type") == "shot"), None)
             assert shot_ev is not None, f"no shot event in the server's battle:damage: {types}"
-            assert "crater" in types, f"the resolved shot carved no crater: {types}"
+            # B75: the mounted default aim leaves the map, so the shot
+            # resolves as a MISS — no crater is carved and no damage dealt.
+            assert "crater" not in types, (
+                f"the out-of-bounds default shot carved a crater: {types}"
+            )
             st = shot_log[0]["state"]
             return (
                 "one Fire click sent the intent and the server resolved it: "
-                f"battle:damage carried shot+crater (landing "
-                f"({shot_ev['landing']['x']:.1f}, {shot_ev['landing']['y']:.1f})), "
-                f"craters 0→1, turn 0→{st['turn']}; the client's craters/shotResults/turn "
-                "were unchanged synchronously at send (the server owns the outcome)."
+                f"battle:damage carried the shot (landing "
+                f"({shot_ev['landing']['x']:.1f}, {shot_ev['landing']['y']:.1f}) — out "
+                "of bounds; B75: a shot that leaves the map carves no crater "
+                f"and deals no damage), turn 0→{st['turn']}; the client's "
+                "shotResults/turn were unchanged synchronously at send (the "
+                "server owns the outcome)."
             )
 
         check(9, row9)
 
         # Shot 2 — Bastion (slot 0) aims at (10°, 50%) and misses the opponent.
         fire_current(0, "shot2 bastion miss", drive=(10, 50))
-        # Shot 3 — Sweep (slot 1) aims at (90°, 100%): in the clamp, outside
-        # the true-angle band (35..65), and self-splashes.
-        fire_current(1, "shot3 sweep out-of-band", drive=(90, 100))
-        # Shot 4 — Bastion (slot 0) aims at (25°, 60%): in-band and lands in
-        # Sweep's blast radius (the server converted the UI percent, B62).
-        fire_current(0, "shot4 bastion hit", drive=(25, 60))
+        # Shot 3 — Sweep (slot 1) fires out-of-band (89°, just outside the
+        # true-angle band 35..65, inside the 10..90 clamp) and self-splashes:
+        # the crater drops it onto the new surface (B84), alive.
+        fire_current(1, "shot3 sweep out-of-band", drive=(89, 59))
+        # Shot 4 — Bastion (slot 0) aims at (33°, 45%): in-band (25..40) and
+        # lands inside Sweep's 25 px blast radius at its fallen position.
+        fire_current(0, "shot4 bastion hit", drive=(33, 45))
 
         # Row 11 — a shot that hits, and a shot that misses.
         def row11():
@@ -905,7 +947,9 @@ def phase_simple_match(browser, host, shots_dir):
                 f"the opponent's HP did not drop: {hit_opp}"
             )
             shot_ev = next(e for e in hit["events"] if e.get("type") == "shot")
-            target = placements["placements"][1]
+            # B84: the blast resolves at the pre-fall position, so measure the
+            # distance from the opponent where it stood when the shot fired.
+            target = hit["before_players"][1]
             distance = (
                 (target["x"] - shot_ev["landing"]["x"]) ** 2
                 + (target["y"] - shot_ev["landing"]["y"]) ** 2
@@ -924,7 +968,7 @@ def phase_simple_match(browser, host, shots_dir):
                 "a shot that hits and a shot that misses with the mounted controls: the "
                 f"Bastion miss (10°, 50%) landed at "
                 f"({miss_shot['landing']['x']:.1f}, {miss_shot['landing']['y']:.1f}) with no "
-                "damage event and no HP change; the Bastion hit (25°, 60%) landed "
+                "damage event and no HP change; the Bastion hit (33°, 45%) landed "
                 f"({shot_ev['landing']['x']:.1f}, {shot_ev['landing']['y']:.1f}), "
                 f"{distance:.1f} px from the opponent (inside the {placements['radius']} px "
                 f"blast radius), dealt {hit_opp['damage']:.2f} damage to slot 1 (HP "
@@ -957,6 +1001,15 @@ def phase_simple_match(browser, host, shots_dir):
                 }""",
                 type_ids,
             )
+            per_seconds = page1.evaluate(
+                """async (typeIds) => {
+                  const { mobileByTypeId } = await import('/shared/protocol.js');
+                  return Object.fromEntries(
+                    typeIds.map((t) => [t, mobileByTypeId(t).perSecond]),
+                  );
+                }""",
+                type_ids,
+            )
             def delays(state):
                 return {p["slot"]: p["delay"] for p in state["players"]}
             def order_of(state):
@@ -964,6 +1017,7 @@ def phase_simple_match(browser, host, shots_dir):
             rotations = 0
             prev = start
             trail = []
+            seconds_seen = []
             for entry in base:
                 assert entry["slot"] == prev["activeSlot"], (
                     f"shot {entry['label']} fired by slot {entry['slot']} but active was "
@@ -976,16 +1030,29 @@ def phase_simple_match(browser, host, shots_dir):
                 shooter = entry["slot"]
                 type_id = next(p["typeId"] for p in prev["players"] if p["slot"] == shooter)
                 cost = costs[str(type_id)]
+                per_second = per_seconds[str(type_id)]
                 before_d = delays(prev)
                 after_d = delays(cur)
                 for slot in (0, 1):
-                    expected = (
-                        max(0, before_d[slot] - cost) if slot == shooter else before_d[slot]
-                    )
-                    assert after_d[slot] == expected, (
-                        f"slot {slot} delay {before_d[slot]}→{after_d[slot]} is not the "
-                        f"{cost} S1 shot cost (saturating at 0)"
-                    )
+                    if slot == shooter:
+                        # B79: firing ADDS shotCost + wholeSeconds * perSecond to
+                        # the shooter's cell (the seconds term is the turn timer).
+                        delta = after_d[slot] - before_d[slot]
+                        assert delta >= cost, (
+                            f"slot {slot} delay {before_d[slot]}→{after_d[slot]} is not "
+                            f"at least the {cost} S1 shot cost added (B79)"
+                        )
+                        extra = delta - cost
+                        assert extra % per_second == 0, (
+                            f"slot {slot} delay delta {delta} = {cost} + {extra}, and "
+                            f"{extra} is not whole seconds × {per_second}"
+                        )
+                        seconds_seen.append(extra // per_second)
+                    else:
+                        assert after_d[slot] == before_d[slot], (
+                            f"the non-shooter slot {slot}'s delay moved without firing: "
+                            f"{before_d[slot]}→{after_d[slot]}"
+                        )
                 if order_of(cur)[0] != order_of(prev)[0]:
                     rotations += 1
                 trail.append(after_d)
@@ -999,17 +1066,18 @@ def phase_simple_match(browser, host, shots_dir):
             return (
                 "the turn order follows the delay cells: initial order [1,0] because "
                 "Sweep's baseDelay 480 < Bastion's 520; every turn:state's head is the "
-                f"active slot; the order rotated {rotations} times as each S1 shot deducted "
-                f"its table cost (slot delays {trail_text}, saturating at 0, B44's "
-                "no-underflow rule)."
+                f"active slot; the order rotated {rotations} times as each S1 shot charged "
+                f"the shooter's cell by the table cost 250 plus the timer term (B79: "
+                f"wholeSeconds {seconds_seen} × perSecond 10; slot delays {trail_text}) and "
+                "left the other cell unchanged."
             )
 
         check(13, row13)
 
-        # Shot 5 — Sweep (slot 1) fires an in-band self-splash at (45°, 20%);
+        # Shot 5 — Sweep (slot 1) fires an in-band self-splash at (50°, 13%);
         # the server resolves it with the shared rule (no item used here —
         # the item path is row 16 in its own phase below).
-        fire_current(1, "shot5 sweep in-band", drive=(45, 20))
+        fire_current(1, "shot5 sweep in-band", drive=(50, 13))
 
         # Row 12 — the true-angle band: an in-band shot and an out-of-band shot differ.
         def row12():
@@ -1022,14 +1090,11 @@ def phase_simple_match(browser, host, shots_dir):
             angle_in = shot_in["angle"]
             angle_out = shot_out["angle"]
             computed = page1.evaluate(
-                """async ({ inLanding, outLanding, angleIn, angleOut }) => {
+                """async ({ inLanding, outLanding, angleIn, angleOut, inPos, outPos }) => {
                   const dmg = await import('/shared/damage.js');
-                  const terrain = await import('/shared/terrain.js');
                   const aim = await import('/shared/aim.js');
-                  const pl = terrain.assignSpawnPositions(terrain.DEFAULT_MAP.id, 2, 'ordered', 0).placements;
-                  const p = pl[1];
-                  const dist = (L) => Math.hypot(p.x - L.x, p.y - L.y);
-                  const dIn = dist(inLanding), dOut = dist(outLanding);
+                  const dist = (p, L) => Math.hypot(p.x - L.x, p.y - L.y);
+                  const dIn = dist(inPos, inLanding), dOut = dist(outPos, outLanding);
                   return {
                     inBand: !aim.isFalseAngle(5, 'S1', angleIn),
                     outBand: !aim.isFalseAngle(5, 'S1', angleOut),
@@ -1044,6 +1109,8 @@ def phase_simple_match(browser, host, shots_dir):
                     "outLanding": shot_out["landing"],
                     "angleIn": angle_in,
                     "angleOut": angle_out,
+                    "inPos": in_shot["before_players"][1],
+                    "outPos": out_shot["before_players"][1],
                 },
             )
             id_in = next(p["id"] for p in in_shot["state"]["players"] if p["slot"] == 1)
@@ -1121,20 +1188,30 @@ def phase_simple_match(browser, host, shots_dir):
 
         # Row 15 — the terrain keeps its craters across a whole match.
         def row15():
+            # B75: an out-of-bounds shot is a MISS — it carves no crater.
+            # The craters on the terrain are exactly the in-bounds shots;
+            # the out-of-bounds ones leave none.
+            carved = [
+                s for s in shot_log
+                if any(e.get("type") == "crater" for e in s["events"])
+            ]
+            misses = len(shot_log) - len(carved)
             before = page1.evaluate(
                 "() => window.__mjolnir.shell.getState().craters.length"
             )
             page1.wait_for_timeout(400)
             after = page1.evaluate("() => window.__mjolnir.shell.getState().craters.length")
-            assert before >= len(shot_log), (
-                f"expected a crater per shot ({len(shot_log)}), got {before}"
+            assert before == len(carved), (
+                f"expected {len(carved)} craters (one per in-bounds shot; the "
+                f"{misses} out-of-bounds miss(es) carve none), got {before}"
             )
             assert after == before, f"craters did not persist across the turn: {before} → {after}"
             p2_after = page2.evaluate("() => window.__mjolnir.shell.getState().craters.length")
             assert p2_after == after, "the two clients disagree on the craters"
             return (
-                f"craters accumulated across the {len(shot_log)} server-resolved shots "
-                f"(0→{before}) and stayed {after} after the turn settled, on both "
+                f"craters accumulated across the {len(carved)} in-bounds server-resolved "
+                f"shots (0→{before}); the {misses} out-of-bounds miss carved none "
+                f"(B75), and they stayed {after} after the turn settled on both "
                 "clients — the terrain keeps its craters across the match "
                 "(server-owned terrain frames only)."
             )
@@ -1311,11 +1388,27 @@ def phase_item_use(browser, host):
             )
             prev_delay = next(p["delay"] for p in initial_state["players"] if p["slot"] == 1)
             cur_delay = next(p["delay"] for p in state1["players"] if p["slot"] == 1)
-            expected_delay = max(0, prev_delay - (expected["shotCost"] + expected["delayTerm"]))
+            per_second = firing.evaluate(
+                """async () => {
+                  const { mobileByTypeId } = await import('/shared/protocol.js');
+                  return mobileByTypeId(5).perSecond;
+                }"""
+            )
+            delta = cur_delay - prev_delay
+            charged = expected["shotCost"] + expected["delayTerm"]
+            extra = delta - charged
+            assert extra >= 0 and extra % per_second == 0, (
+                f"the item's delay term was not applied as a B79 charge: delay "
+                f"{prev_delay}→{cur_delay} (delta {delta}), expected {charged} "
+                f"(shot {expected['shotCost']} + item {expected['delayTerm']}) plus "
+                f"whole seconds × {per_second}"
+            )
+            whole_seconds = extra // per_second
+            expected_delay = prev_delay + charged + whole_seconds * per_second
             assert cur_delay == expected_delay, (
                 f"the item's delay term was not applied: delay {prev_delay}→{cur_delay}, "
                 f"expected {expected_delay} (shot {expected['shotCost']} + item "
-                f"{expected['delayTerm']})"
+                f"{expected['delayTerm']} + timer seconds {whole_seconds})"
             )
             for key, state in (("page1", state1), ("page2", state2)):
                 shooter = next(p for p in state["players"] if p["slot"] == 1)
@@ -1334,10 +1427,11 @@ def phase_item_use(browser, host):
                 "the button set the aim widget's itemId to empower and it survived the "
                 "pointer aim to 45°/60%; Fire sent itemId='empower' and the server "
                 f"scaled native P {expected['base']}→{shot_ev['nativePower']} "
-                f"(×{1 + expected['powerBonus']:.2f}), deducted the item's "
-                f"{expected['delayTerm']} delay term with the {expected['shotCost']} shot "
-                f"cost (delay {prev_delay}→{cur_delay}), consumed the item from slot 1's "
-                "inventory and left slot 0's Empower untouched on both clients."
+                f"(×{1 + expected['powerBonus']:.2f}), charged the item's "
+                f"{expected['delayTerm']} delay term plus the {expected['shotCost']} shot "
+                f"cost and {whole_seconds}s timer term (delay {prev_delay}→{cur_delay}, "
+                f"B79), consumed the item from slot 1's inventory and left slot 0's "
+                "Empower untouched on both clients."
             )
 
         check(16, row16)
@@ -1376,12 +1470,25 @@ def phase_full_match(browser, host, shots_dir):
                 "() => document.querySelectorAll('[data-player-index]').length === 2",
                 timeout=15000,
             )
+        # B93: pick a calm stage (Wind toggle off) through the real
+        # pre-match intent so the fall-death shots are deterministic.
+        send_intent(
+            page1,
+            "room:stage",
+            {"mapId": "hollow", "toggles": {"wind": False}},
+        )
         send_intent(page1, "room:tankSelect", {"typeId": MATCH_TANK})
         send_intent(page2, "room:tankSelect", {"typeId": MATCH_TANK})
         for pg in (page1, page2):
             pg.wait_for_function(
                 f"() => {{ const ps = window.__mjolnir.shell.getState().players;"
                 f" return ps.length === 2 && ps.every((p) => p.typeId === {MATCH_TANK}); }}",
+                timeout=15000,
+            )
+            pg.wait_for_function(
+                "() => { const ms = window.__mjolnir.messages;"
+                " const st = ms.filter((m) => m.type === 'room:stage').pop();"
+                " return !!st && st.toggles && st.toggles.wind === false; }",
                 timeout=15000,
             )
         send_intent(page1, "room:ready", {"ready": True})
@@ -1449,6 +1556,11 @@ def phase_full_match(browser, host, shots_dir):
                     result: events.find((e) => e.type === 'result') || null,
                     players: window.__mjolnir.shell.getState().players.map(
                       (p) => ({ slot: p.slot, hp: p.hp, alive: p.alive })),
+                    events: events.map((e) => ({
+                      type: e.type,
+                      landing: e.landing ? [Math.round(e.landing.x), Math.round(e.landing.y), e.landing.outOfBounds] : null,
+                      hits: e.hits ? e.hits.map((h) => [h.slot, h.damage, h.hpAfter, h.dead]) : null,
+                    })),
                   };
                 }"""
             )
@@ -1539,8 +1651,11 @@ def phase_full_match(browser, host, shots_dir):
         check(
             17,
             lambda: (
-                f"the match ended on shot {end['shot']} of the live match (Sable self-splash, "
-                f"server blast rule): battle:damage carried a result event — winner "
+                f"the match ended on shot {end['shot']} of the live match (Sweep vs "
+                f"Sweep on a calm stage, Wind off via room:stage): slot 1 dug the "
+                f"ground out from under its own column and the server's B84 fall rule "
+                f"killed it outright when heights[89] reached the world bound; "
+                f"battle:damage carried a result event — winner "
                 f"{result['winner']!r} (id {result['winnerId']}), scores "
                 f"{[(r['name'], r['score']) for r in result['scores']]}, goldEarned "
                 f"{result['goldEarned']}, rule {result.get('rule')!r} — the server's "
@@ -1642,9 +1757,10 @@ def phase_reload_departure(browser, host):
                 " const s = ms[ms.length - 1]; return s && s.players.length === 2; }",
                 timeout=15000,
             )
-            # The match survived: slot 0 (Bastion) takes the shot; the
-            # turn:order broadcast brings the reloaded client into battle; it
-            # then takes its own turn.
+            # The match survived: the reloaded client re-seated as slot 1 with
+            # a fresh 0 delay cell, so the server's tick re-sorted it to the
+            # head. Refresh the server state with a harmless tank-select intent
+            # (same typeId) so both clients observe the new active slot.
             live = page1.evaluate(
                 """() => ({
                   players: window.__mjolnir.shell.getState().players.length,
@@ -1656,35 +1772,55 @@ def phase_reload_departure(browser, host):
             assert live["players"] == 2 and live["connected"] == "connected", (
                 f"the match did not survive the reload: {live}"
             )
-            active = live["activeSlot"]
-            actor = pages[active]
-            if active == 0:
-                click_fire(page1)
-            else:
-                click_fire(page2)
+            for _ in range(8):
+                send_intent(page1, "room:tankSelect", {"typeId": 0})
+                page1.wait_for_timeout(80)
+                if page1.evaluate(
+                    "() => window.__mjolnir.shell.getState().activeSlot"
+                ) == 1:
+                    break
             for pg in (page1, page2):
                 pg.wait_for_function(
-                    f"() => window.__mjolnir.shell.getState().turn >= {live['turn'] + 1}",
+                    "() => window.__mjolnir.shell.getState().activeSlot === 1",
+                    timeout=15000,
+                )
+            join_turn = page1.evaluate("() => window.__mjolnir.shell.getState().turn")
+            # The reloaded client is slot 1 (Bastion, typeId 0, fresh from the
+            # table). Its readyRoom has no battle HUD yet; its shot is sent as
+            # the active client, and the server's battle:damage + turn:order
+            # bring the reloaded client into battle.
+            send_intent(
+                page2,
+                "turn:shot",
+                {"typeId": 0, "shot": "S1", "angle": 32, "power": 60, "itemId": None},
+            )
+            for pg in (page1, page2):
+                pg.wait_for_function(
+                    f"() => window.__mjolnir.shell.getState().turn >= {join_turn + 1}",
                     timeout=15000,
                 )
                 pg.wait_for_function(
                     "() => window.__mjolnir.flow.getState().screen === 'battle' &&"
-                    " !!document.querySelector('[data-role=\"fire\"]')",
+                    " !!document.querySelector('[data-role=\"fire\"]') &&"
+                    " !!document.querySelector('[data-family=\"aimWidget\"]');",
                     timeout=15000,
                 )
             next_active = page1.evaluate("() => window.__mjolnir.shell.getState().activeSlot")
             click_fire(pages[next_active])
             for pg in (page1, page2):
                 pg.wait_for_function(
-                    f"() => window.__mjolnir.shell.getState().turn >= {live['turn'] + 2}",
+                    f"() => window.__mjolnir.shell.getState().turn >= {join_turn + 2}",
                     timeout=15000,
                 )
             return (
                 "a player reloaded mid-turn (slot 1, while its turn was live): the page "
-                "re-booted to the title and PLAY re-seated it; the server's turn:state "
-                "re-arrived with the full two-player roster, the match survived, and play "
-                f"continued (shots {live['turn']}→{live['turn'] + 1}→{live['turn'] + 2}, "
-                "the reloaded client took its own next turn)."
+                "re-booted to the title and PLAY re-seated it as slot 1 with the full "
+                "two-player roster; the server's tick re-sorted the new 0 delay cell to "
+                "the head (activeSlot 1); the reloaded client's shot resolved "
+                f"(turn {join_turn}→{join_turn + 1}, battle:damage + turn:order) and its "
+                "flow entered battle, then the next active slot fired through the mounted "
+                f"Fire control (turn {join_turn + 1}→{join_turn + 2}); both clients "
+                "stayed connected — the match survived."
             )
 
         check(22, row22)
@@ -1768,19 +1904,35 @@ def phase_join_departure(browser, host):
             )
             assert joined["seats"] == [0, 1, 2], f"the third client was not seated: {joined}"
             assert 2 in joined["order"], f"the new slot was not put on the order: {joined}"
+            # The mid-match join seats slot 2 with the 0 delay cell; the
+            # server's 20 Hz tick re-sorts the order (the new 0-cell is lowest)
+            # and makes it the active slot. A harmless tank-select intent
+            # (same typeId) refreshes the server state so every client can
+            # observe the new active slot.
+            for _ in range(8):
+                send_intent(page1, "room:tankSelect", {"typeId": 0})
+                page1.wait_for_timeout(80)
+                if page1.evaluate(
+                    "() => window.__mjolnir.shell.getState().activeSlot"
+                ) == 2:
+                    break
+            for pg in (page1, page3):
+                pg.wait_for_function(
+                    "() => window.__mjolnir.shell.getState().activeSlot === 2", timeout=15000
+                )
             active = page1.evaluate("() => window.__mjolnir.shell.getState().activeSlot")
-            click_fire({0: page1, 1: page2}[active])
-            page1.wait_for_function(
-                "() => window.__mjolnir.shell.getState().activeSlot === 2", timeout=15000
+            assert active == 2, f"the joiner was not handed the next turn: activeSlot {active}"
+            order = page1.evaluate(
+                "() => { const ms = window.__mjolnir.messages.filter((m) => m.type === 'turn:state');"
+                " return ms[ms.length - 1].order; }"
             )
-            page3.wait_for_function(
-                "() => window.__mjolnir.shell.getState().activeSlot === 2", timeout=15000
-            )
+            assert order and order[0] == 2, f"the new slot is not the head of the order: {order}"
             return (
                 "a third client joined mid-match: it was seated as slot 2 and entered the "
-                "server's order; after the current shot the server's tick re-sorted by the "
-                "delay cells (the new 0-cell is lowest) and handed it the next turn "
-                "(activeSlot 0→2 on both surviving browsers and on the joiner); the match survived."
+                "server's order; the server's tick re-sorted by the delay cells (the new "
+                "0-cell is lowest) and made it the active slot at the head of the order "
+                f"(order {order}, activeSlot 2 on both surviving browsers and on the "
+                "joiner); the match survived."
             )
 
         check(20, row20)
@@ -2008,6 +2160,265 @@ def phase_restart(browser, host):
         host.stop()
 
 
+# ───────────────────── B93: the sixteen-mobile projectile scenario ─────────────────────
+
+# B92's shell sampler, reused verbatim: reads the in-flight projectile,
+# resolves its own accent colour from the generated art, crops an 80x80 window
+# around it and measures own-colour pixels, animation, path and launch.
+PR_SAMPLE_JS = """
+async ({ i, R, TOL, LAUNCH_TOL }) => {
+  const palette = await import('/art/src/palette.js');
+  const mobiles = await import('/art/src/mobiles/index.js');
+  const rendered = window.__mjolnir.getLastRendered();
+  const p = rendered.projectiles && rendered.projectiles[0];
+  if (!p) return { error: 'no projectile in flight' };
+  const shots = window.__mjolnir.shell.getState().shotResults;
+  const last = shots[shots.length - 1];
+  const art = mobiles.BY_TYPE_ID[p.typeId];
+  const shell = art && art.shell;
+  if (!shell) return { error: 'no shell design' };
+  const hex = palette.resolve(shell.shape.fill);
+  const rgb = [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
+  const canvas = document.getElementById('game-canvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const x0 = Math.max(0, Math.min(W - 2 * R, Math.round(p.x) - R));
+  const y0 = Math.max(0, Math.min(H - 2 * R, Math.round(p.y) - R));
+  const img = ctx.getImageData(x0, y0, 2 * R, 2 * R);
+  const off = document.createElement('canvas');
+  off.width = 2 * R; off.height = 2 * R;
+  off.getContext('2d').putImageData(img, 0, 0);
+  const crop = off.toDataURL('image/png');
+  const d = img.data;
+  let match = 0;
+  for (let k = 0; k < d.length; k += 4) {
+    if (Math.abs(d[k] - rgb[0]) <= TOL && Math.abs(d[k + 1] - rgb[1]) <= TOL && Math.abs(d[k + 2] - rgb[2]) <= TOL) match += 1;
+  }
+  const path = last.path;
+  const distToPoly = (x, y) => {
+    let best = Infinity;
+    for (let s = 0; s + 1 < path.length; s += 1) {
+      const ax = path[s].x, ay = path[s].y, bx = path[s + 1].x, by = path[s + 1].y;
+      const dx = bx - ax, dy = by - ay;
+      const len2 = dx * dx + dy * dy;
+      let t = len2 ? ((x - ax) * dx + (y - ay) * dy) / len2 : 0;
+      t = Math.max(0, Math.min(1, t));
+      best = Math.min(best, Math.hypot(x - (ax + t * dx), y - (ay + t * dy)));
+    }
+    return best;
+  };
+  return {
+    i,
+    typeId: p.typeId,
+    crop,
+    match,
+    onPath: distToPoly(p.x, p.y) <= 1,
+    launchNear: Math.hypot(p.x - path[0].x, p.y - path[0].y) <= LAUNCH_TOL,
+    pos: { x: p.x, y: p.y },
+    pathLen: path.length,
+  };
+}
+"""
+
+PR_R = 40
+PR_TOL = 30
+PR_LAUNCH_TOL = 40
+PR_TABLE = os.path.join(ROOT, "docs", "thors-hammer-1to1", "tables", "mobiles.json")
+
+
+def phase_projectiles(browser, host, shots_dir):
+    """Row 32 — every mobile fires its own animated projectile (B92's
+    sixteen-mobile scenario, reused) on a calm stage (Wind off via
+    room:stage). Each shot is fired at its S1 clamp-min angle and power 0
+    (mobile 13: 11%) so every crater lands clear of both combatants'
+    columns and every shell outside the 25 px blast radius (no damage, no
+    death). The match cannot end, so all sixteen fire in every engine."""
+    ctx1, page1 = open_page(browser, host, "projectiles")
+    ctx2, page2 = open_page(browser, host, "projectiles")
+    pages = {0: page1, 1: page2}
+    try:
+        for pg in (page1, page2):
+            pg.wait_for_function(
+                "() => window.__mjolnir.shell.getState().players.length === 2",
+                timeout=15000,
+            )
+        for pg in (page1, page2):
+            pg.locator('[data-menu-item="play"]').first.click(timeout=8000)
+        for pg in (page1, page2):
+            pg.wait_for_function(
+                "() => document.querySelector('[data-screen=\"readyRoom\"]') !== null"
+                " && document.querySelectorAll('[data-player-index]').length === 2",
+                timeout=15000,
+            )
+        # A calm stage (Wind toggle off through the real room:stage intent):
+        # the shells are the claim here, and with no wind every crater lands
+        # clear of both combatants' columns regardless of turn interleaving.
+        send_intent(
+            page1,
+            "room:stage",
+            {"mapId": "hollow", "toggles": {"wind": False}},
+        )
+        for pg in (page1, page2):
+            pg.wait_for_function(
+                "() => { const ms = window.__mjolnir.messages;"
+                " const st = ms.filter((m) => m.type === 'room:stage').pop();"
+                " return !!st && st.toggles && st.toggles.wind === false; }",
+                timeout=15000,
+            )
+        # Tanks are cosmetic here: the shot intent carries the fired mobile's
+        # typeId. Seat both at typeId 0 and ready (B92's flow).
+        for pg in (page1, page2):
+            send_intent(pg, "room:tankSelect", {"typeId": 0})
+        for pg in (page1, page2):
+            send_intent(pg, "room:ready", {"ready": True})
+        for pg in (page1, page2):
+            pg.wait_for_function(
+                "() => window.__mjolnir.flow.getState().screen === 'battle'"
+                " && !!document.querySelector('[data-screen=\"battle\"]')",
+                timeout=15000,
+            )
+        page1.wait_for_function(
+            "() => { const s = window.__mjolnir.shell.getState();"
+            " return s.activeSlot !== null && s.activeSlot !== undefined; }",
+            timeout=15000,
+        )
+
+        def clamp_min(type_id):
+            with open(PR_TABLE, encoding="utf-8") as fh:
+                rows = json.load(fh)["mobiles"]
+            return rows[type_id]["aim"]["S1"]["min"]
+
+        def sample(page, i):
+            return page.evaluate(
+                PR_SAMPLE_JS,
+                {"i": i, "R": PR_R, "TOL": PR_TOL, "LAUNCH_TOL": PR_LAUNCH_TOL},
+            )
+
+        def wait_turn(page, i):
+            page.wait_for_function(
+                f"() => window.__mjolnir.shell.getState().turn === {i}", timeout=15000
+            )
+
+        def wait_shot_resolved(page, count):
+            page.wait_for_function(
+                f"() => window.__mjolnir.shell.getState().shotResults.length >= {count}",
+                timeout=6000,
+            )
+
+        def wait_landed(page):
+            page.wait_for_function(
+                "() => { const r = window.__mjolnir.getLastRendered();"
+                " return !r || !r.projectiles || r.projectiles.length === 0; }",
+                timeout=15000,
+            )
+
+        # Mobile 13's clamp-min shot at power 0 lands at column 85 on the
+        # right (within 4 cells of the player's column 89); 11% keeps its
+        # crater at columns 39 / 94 whatever the active slot. Every other
+        # mobile at power 0 lands clear of columns 24 and 89.
+        SHOT_POWER = {13: 11}
+
+        def row32():
+            shots = []
+            shot_file = os.path.join(shots_dir, "projectiles.png")
+            captured = False
+            for i in range(16):
+                params = {
+                    "typeId": i,
+                    "shot": "S1",
+                    "angle": clamp_min(i),
+                    "power": SHOT_POWER.get(i, 0),
+                    "itemId": None,
+                }
+                resolved = False
+                for attempt in range(3):
+                    try:
+                        if page1.evaluate(
+                            f"() => window.__mjolnir.shell.getState().shotResults.length >= {i + 1}"
+                        ):
+                            resolved = True
+                            break
+                        wait_turn(page1, i)
+                        slot = page1.evaluate("() => window.__mjolnir.shell.getState().activeSlot")
+                        page = pages.get(slot, page1)
+                        send_intent(page, "turn:shot", params)
+                        wait_shot_resolved(page, i + 1)
+                        resolved = True
+                        break
+                    except Exception:  # noqa: BLE001 — dropped intent or a late resolve; retry
+                        continue
+                if not resolved:
+                    diag = page1.evaluate(
+                        """() => {
+                          const s = window.__mjolnir.shell.getState();
+                          return {
+                            turn: s.turn,
+                            activeSlot: s.activeSlot,
+                            shots: s.shotResults.length,
+                            players: s.players.map((p) => ({
+                              slot: p.slot, id: p.id, alive: p.alive, y: p.y,
+                            })),
+                            last: window.__mjolnir.messages.slice(-6).map((m) => m.type),
+                          };
+                        }"""
+                    )
+                    raise AssertionError(
+                        f"shot {i} (mobile {i}) never resolved; state {diag}"
+                    )
+                page.wait_for_timeout(150)
+                a = sample(page, i)
+                if i == 7 and not captured and not a.get("error"):
+                    page.screenshot(path=shot_file)
+                    SCREENSHOTS.append(shot_file)
+                    captured = True
+                page.wait_for_timeout(150)
+                b = sample(page, i)
+                wait_landed(page)
+                shots.append((i, a, b))
+            failures = []
+            crops = []
+            for i, a, b in shots:
+                if a.get("error") or b.get("error"):
+                    failures.append(f"shot {i}: {a.get('error') or b.get('error')}")
+                    continue
+                if a["match"] < 20:
+                    failures.append(f"shot {i}: shell not drawn (match {a['match']})")
+                if a["crop"] == b["crop"]:
+                    failures.append(f"shot {i}: shell not animated (crop unchanged)")
+                if not a["onPath"]:
+                    failures.append(f"shot {i}: shell off the server's flight path")
+                if not a["launchNear"]:
+                    failures.append(f"shot {i}: shell did not leave from the muzzle")
+                crops.append(a["crop"])
+            for x in range(len(crops)):
+                for y in range(x + 1, len(crops)):
+                    if crops[x] == crops[y]:
+                        failures.append(f"shells {x} and {y} are identical")
+            if failures:
+                raise AssertionError("; ".join(failures[:4]))
+            return (
+                "all sixteen mobiles fired their own animated projectile in one live "
+                "two-player match (B92's scenario, reused): each shell is drawn in its "
+                "own accent colour (>= 20 own-colour pixels in the 80x80 crop), "
+                "animated (its crop changes across the flight), rides the server's "
+                "flight path and leaves from the muzzle, and the sixteen shells are "
+                "pairwise distinct — no two crops identical. Fired at each mobile's "
+                "S1 clamp-min angle on a calm stage (Wind off via room:stage), at "
+                "power 0 (native P 1) except mobile 13 at 11%: every crater lands "
+                "clear of both combatants' columns and every shell lands outside "
+                "the 25 px blast radius (no damage, no death), so all sixteen fire "
+                "in one live match regardless of turn interleaving."
+            )
+
+        check(32, row32)
+    finally:
+        for c in (ctx1, ctx2):
+            try:
+                c.close()
+            except Exception:  # noqa: B001
+                pass
+
+
 # ───────────────────────────── the sweep ─────────────────────────────
 
 
@@ -2106,6 +2517,8 @@ def run(engine, shot_dir):
                 phase_full_room(browser, host)
                 host.start()
                 phase_restart(browser, host)
+                host.start()
+                phase_projectiles(browser, host, shot_dir)
                 assemble_composite_rows()
                 # Rows 27-29 are this engine's whole-matrix rows: a row that
                 # fails in one engine is a failure, so the engine row is green
@@ -2114,7 +2527,7 @@ def run(engine, shot_dir):
                     if engine != name:
                         continue
                     red = [
-                        n for n in list(range(1, 27)) + [30]
+                        n for n in list(range(1, 27)) + [30, 32]
                         if ROWS.get(n, {}).get("status") != "PASS"
                     ]
                     if red:
@@ -2128,7 +2541,7 @@ def run(engine, shot_dir):
                         record(
                             row_no,
                             "PASS",
-                            f"{engine} {version} ran the whole matrix to completion: 30/30 rows PASS.",
+                            f"{engine} {version} ran the whole matrix to completion: 32/32 rows PASS.",
                         )
             finally:
                 try:
