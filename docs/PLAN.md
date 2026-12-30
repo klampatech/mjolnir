@@ -395,7 +395,7 @@ and `B4x`–`B5x` = art, `B3x` = research, `B5x`+ = the new UI design.
 | B97 | the keyboard plays the game | art | 2 | — |
 | B98 | the legs, wheels, treads and barrel are drawn in the mobile's own colours | art | 2 | — |
 | B99 | the mobile's feet land on the surface | art | 2 | — |
-| B100 | the gravity-90 count: the spec says two, the table says three | logic | 2 | — |
+| B100 | the gravity-90 count: the spec says two, the table says three | logic | 2 | closed (merged) |
 
 **B94–B97 are Kyle's 2026-12-29 bars** (GOAL.md §12a, *"the frame and the
 feel"*): the game is a full screen instead of a card floating in a page
@@ -412,9 +412,9 @@ just a cream shadow standing in for them. The art data was right (the
 roster sheet renders it correctly); the canvas renderer was wrong. B98
 draws them in the mobile's own colours.
 
-**B100 is the conformance matrix's last violation**: the spec says two
-mobiles have gravity 90, the transcribed table gives three (Sable, Zephyr,
-Wyrm), and only the reference material can settle it.
+**B100 settled the conformance matrix's last violation**: the reference
+decides the count — three mobiles have gravity 90 (Sable, Zephyr, Wyrm) —
+so §4 row 6 now says three and the matrix reports zero violations.
 
 **B99 is the other half of B89's pixels**: B89 moved the art into the
 pack's own coordinate space and the renderer now subtracts the pack's
