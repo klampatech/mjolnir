@@ -70,11 +70,19 @@ import {
 } from "../shared/damage.js";
 import {
   DEFAULT_MAP,
+  MAP_BY_ID,
   assignSpawnPositions,
   carveCrater,
   createTerrainForMap,
   surfaceYAtColumn,
 } from "../shared/terrain.js";
+import {
+  DEFAULT_STAGE_TOGGLES,
+  isStageWindEnabled,
+  normaliseStageToggles,
+  planReturnSwap,
+  stageForMap,
+} from "../shared/stage.js";
 import { goldAwardFor } from "./meta.js";
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -468,6 +476,7 @@ export class GameServer {
     windSeed = DEFAULT_WIND_SEED,
     weatherSeed = DEFAULT_WEATHER_SEED,
     mapId = DEFAULT_MAP.id,
+    stageToggles = DEFAULT_STAGE_TOGGLES,
   } = {}) {
     this.room = room ?? new Room({ turnLimit: MATCH_TURN_LIMIT });
     this.clients = new Map();
@@ -477,6 +486,9 @@ export class GameServer {
     this.mapId = mapId;
     // B33: the server owns the terrain and the shot outcome.
     this.terrain = createTerrainForMap(mapId);
+    // B86: the stage's feature toggles (shared/stage.js); the chosen stage
+    // reaches the server through the room:stage intent before the match.
+    this.stageToggles = normaliseStageToggles(stageToggles, DEFAULT_STAGE_TOGGLES);
     this.matchStarted = false;
     this.lastShot = null;
     // B51: the server owns every combatant's HP/shield (shared/damage.js),
@@ -548,8 +560,15 @@ export class GameServer {
     return ids.includes(item.id) ? item : null;
   }
 
-  /** B63: roll the match's initial wind from the seeded PRNG (shared/wind.js). */
+  /** B63: roll the match's initial wind from the seeded PRNG (shared/wind.js).
+   * B86: the stage's Wind toggle off keeps the stage calm. */
   _seedWind() {
+    if (!isStageWindEnabled(this.stageToggles)) {
+      this.windRng = null;
+      this.wind = initialWind(0, 90);
+      this.windTurn = 0;
+      return;
+    }
     this.windRng = createSeededRng(this.windSeed);
     const { min, max } = WIND_CONSTANTS.initialForce;
     const force = Math.min(max, min + Math.floor(this.windRng() * (max - min + 1)));
@@ -558,8 +577,13 @@ export class GameServer {
     this.windTurn = 0;
   }
 
-  /** B63: advance the wind one step through shared/wind.js (one per turn). */
+  /** B63: advance the wind one step through shared/wind.js (one per turn).
+   * B86: Wind off keeps the stage calm across turns. */
   _advanceWind() {
+    if (!isStageWindEnabled(this.stageToggles)) {
+      this.wind = initialWind(0, 90);
+      return;
+    }
     if (!this.windRng) return;
     const next = advanceWind(this.wind, {
       turnIndex: this.windTurn,
@@ -612,6 +636,54 @@ export class GameServer {
   weatherMask() {
     if (!this.weather) return 0;
     return weatherEffect(this.weather.active).mask;
+  }
+
+  /** B86: the stage model (hazards, toggles, return pads) both ends read. */
+  stageModel() {
+    return stageForMap(this.mapId, this.stageToggles);
+  }
+
+  /** B86: the authoritative stage message (map id + feature toggles). */
+  stageMessage() {
+    return createMessage("room:stage", {
+      mapId: this.mapId,
+      toggles: { ...this.stageToggles },
+    });
+  }
+
+  /** B86: is a room:stage intent legal? Only before the round starts. */
+  stageIsLegal(message) {
+    if (this.matchStarted || this.matchEnded) return false;
+    if (!message || typeof message.mapId !== "string") return false;
+    if (!MAP_BY_ID[message.mapId]) return false;
+    try {
+      normaliseStageToggles(message.toggles ?? {}, this.stageToggles);
+    } catch {
+      return false;
+    }
+    return true;
+  }
+
+  /** B86: apply a pre-match stage choice (map and/or feature toggles). */
+  setStage(mapId, toggles = {}) {
+    if (this.matchStarted || this.matchEnded) {
+      throw new RangeError(
+        "server: the stage cannot change after the match starts",
+      );
+    }
+    if (typeof mapId !== "string" || !MAP_BY_ID[mapId]) {
+      throw new RangeError(
+        `server: unknown stage map ${JSON.stringify(mapId)}`,
+      );
+    }
+    const nextToggles = normaliseStageToggles(toggles, this.stageToggles);
+    const mapChanged = mapId !== this.mapId;
+    if (mapChanged) {
+      this.mapId = mapId;
+      this.terrain = createTerrainForMap(mapId);
+    }
+    this.stageToggles = nextToggles;
+    return { mapId: this.mapId, toggles: this.stageToggles, mapChanged };
   }
 
   /** The spawn placements for the room's current player count (deterministic). */
@@ -720,6 +792,13 @@ export class GameServer {
       case "room:tankSelect": {
         const player = this.room.selectTank(clientId, message.typeId);
         return { type: "room:tankSelect", player: { ...player } };
+      }
+      case "room:stage": {
+        // B86: a pre-match stage choice (map + feature toggles). The server
+        // validates and stores it; the authoritative room:stage broadcast is
+        // emitted by handleIntent().
+        this.setStage(message.mapId, message.toggles);
+        return this.stageMessage();
       }
       case "turn:shot": {
         // An intent only: the delay term is the table's item delay (B11/B18);
@@ -1319,7 +1398,10 @@ export class GameServer {
     return true;
   }
 
-  /** B71: apply a legal move and return the authoritative turn:state. */
+  /** B71: apply a legal move and return the authoritative turn:state.
+   * B86: if the Return stage toggle is on and the mover steps onto a return
+   * pad with another player on the matching pad, the two swap positions; the
+   * swap event carries both endpoints for the client. */
   resolveMove(clientId, message) {
     if (!this.moveIsLegal(clientId, message)) return null;
     const combatant = this.combatants.get(clientId);
@@ -1331,7 +1413,30 @@ export class GameServer {
       clientId,
       (this.stamina.get(clientId) ?? 0) - MOVEMENT_CONSTANTS.staminaCostPerMove,
     );
-    return this.stateMessage();
+    const positions = this.room.players
+      .map((player) => {
+        const cell = this.combatants.get(player.id);
+        if (!cell) return null;
+        return { id: player.id, slot: player.slot, x: cell.x, y: cell.y };
+      })
+      .filter(Boolean);
+    const swap = planReturnSwap({
+      mapId: this.mapId,
+      toggles: this.stageToggles,
+      moverId: clientId,
+      positions,
+    });
+    let event = null;
+    if (swap) {
+      for (const entry of swap.swaps) {
+        const cell = this.combatants.get(entry.id);
+        if (!cell) continue;
+        cell.x = entry.toX;
+        cell.y = entry.toY;
+      }
+      event = { type: "return", ...swap };
+    }
+    return { state: this.stateMessage(), event };
   }
 
   /**
@@ -1346,11 +1451,19 @@ export class GameServer {
     if (message.type === "turn:move" && !this.moveIsLegal(clientId, message)) {
       return [];
     }
+    if (message.type === "room:stage" && !this.stageIsLegal(message)) {
+      return [];
+    }
     this.receive(clientId, message);
     const out = [];
     switch (message.type) {
       case "room:join":
-        out.push(this.stateMessage(), this.terrainMessage());
+        out.push(this.stageMessage(), this.stateMessage(), this.terrainMessage());
+        break;
+      case "room:stage":
+        // B86: the chosen stage reaches the server; the authoritative stage,
+        // room state and (when the map changed) fresh terrain go to everyone.
+        out.push(this.stageMessage(), this.stateMessage(), this.terrainMessage());
         break;
       case "room:ready":
         if (this.room.ready && !this.matchStarted) {
@@ -1368,8 +1481,15 @@ export class GameServer {
         out.push(...this.resolveShot(clientId, message));
         break;
       case "turn:move": {
-        const state = this.resolveMove(clientId, message);
-        if (state) out.push(state);
+        const resolved = this.resolveMove(clientId, message);
+        if (resolved) {
+          if (resolved.event) {
+            out.push(
+              createMessage("battle:damage", { events: [resolved.event] }),
+            );
+          }
+          out.push(resolved.state);
+        }
         break;
       }
       default:

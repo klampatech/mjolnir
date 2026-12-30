@@ -20,6 +20,10 @@
 import { createMessage } from "../shared/protocol.js";
 import { MATCH_TURN_LIMIT, isTurnsRemainingNotice } from "../shared/turn.js";
 import {
+  DEFAULT_STAGE_TOGGLES,
+  normaliseStageToggles,
+} from "../shared/stage.js";
+import {
   DEFAULT_MAP,
   MAPS,
   MAP_BY_ID,
@@ -226,6 +230,9 @@ export function createShellState(overrides = {}) {
     activeSlot: null,
     weatherMask: 0,
     wind: { force: 0, angle: 0 },
+    // B86: the server's stage choice (mapId + feature toggles); the stage
+    // screen renders these and the shared/stage.js hazards.
+    stageToggles: DEFAULT_STAGE_TOGGLES,
     turnNotice: false,
     serverState: null,
     damageEvents: [],
@@ -289,6 +296,23 @@ export function applyServerMessage(state, message) {
       next.activeSlot = message.activeSlot;
       break;
     }
+    case "room:stage": {
+      // B86: the server's authoritative stage choice — the map and the
+      // eight feature toggles. Both ends read the same stage model.
+      if (typeof message.mapId === "string" && MAP_BY_ID[message.mapId]) {
+        next.mapId = message.mapId;
+      }
+      try {
+        next.stageToggles = normaliseStageToggles(
+          message.toggles ?? {},
+          next.stageToggles ?? DEFAULT_STAGE_TOGGLES,
+        );
+      } catch {
+        // A malformed toggle object never corrupts the rendered state.
+        next.stageToggles = next.stageToggles ?? DEFAULT_STAGE_TOGGLES;
+      }
+      break;
+    }
     case "battle:damage": {
       const events = Array.isArray(message.events)
         ? message.events.map((event) => ({ ...event }))
@@ -338,6 +362,21 @@ export function applyServerMessage(state, message) {
             if (!target) continue;
             if (typeof fall.toY === "number") target.y = fall.toY;
             if (fall.dead) target.alive = false;
+            playersChanged = true;
+          }
+        } else if (event.type === "return" && Array.isArray(event.swaps)) {
+          // B86: the Return stage toggle swapped two players' positions.
+          // Bind both endpoints so both clients see the swap on the event
+          // frame as well as in the following turn:state.
+          for (const swap of event.swaps) {
+            const target = players.find(
+              (player) =>
+                (swap?.id !== undefined && player?.id === swap.id) ||
+                (swap?.slot !== undefined && player?.slot === swap.slot),
+            );
+            if (!target) continue;
+            if (typeof swap.toX === "number") target.x = swap.toX;
+            if (typeof swap.toY === "number") target.y = swap.toY;
             playersChanged = true;
           }
         } else if (event.type === "result") {
@@ -402,6 +441,14 @@ export function fireIntent(params) {
 /** Build the client's move INTENT (B71) — the server decides the result. */
 export function moveIntent(direction) {
   return createMessage("turn:move", { direction });
+}
+
+/** Build the client's stage INTENT (B86) — the server decides the stage. */
+export function stageIntent(mapId, toggles = DEFAULT_STAGE_TOGGLES) {
+  return createMessage("room:stage", {
+    mapId,
+    toggles: normaliseStageToggles(toggles),
+  });
 }
 
 /** The rendered state is exactly the last server message. */

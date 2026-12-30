@@ -115,7 +115,7 @@ import {
   shotDamage,
   winnerOf,
 } from "../shared/damage.js";
-import * as terrainModule from "../shared/terrain.js";
+import * as stageModule from "../shared/stage.js";
 import * as damageModule from "../shared/damage.js";
 import {
   CELL_SIZE,
@@ -872,28 +872,101 @@ export function buildMatrix() {
         specKey: "heals 8 % of max HP",
       });
     }
-    // Stage hazards: the spec states them; the simulation exposes no model.
+    // Stage hazards and toggles: the shared/stage.js simulation module
+    // exposes the table's three hazard types (eight spawn slots each) and
+    // eight feature toggles, and the server and client both read it.
     const hazardTypes = diskWeather.stageHazards.hazardTypes;
     const toggles = diskWeather.stageHazards.featureToggles;
-    const hazardExposed = Object.keys(terrainModule).some((k) => /hazard|tornado|cyclone/i.test(k));
+    const stageModel = stageModule.stageForMap(MAPS[0].id);
+    const hazardModel = stageModel.hazards ?? [];
+    const hazardExposed =
+      Array.isArray(stageModule.STAGE_HAZARD_TYPES) &&
+      stageModule.STAGE_HAZARD_TYPES.length === hazardTypes.length &&
+      hazardModel.length === hazardTypes.length &&
+      hazardModel.every(
+        (row, index) =>
+          row.id === hazardTypes[index].id &&
+          row.spawnSlots === hazardTypes[index].spawnSlots &&
+          row.spawnSlots === 8 &&
+          Array.isArray(row.slots) &&
+          row.slots.length === 8 &&
+          row.slots.every((slot) => Number.isInteger(slot.x) && Number.isInteger(slot.y)),
+      );
     (hazardExposed ? pass : fail)({
       family: F,
       subject: "the stage-hazard model (3 types × 8 spawn slots) is available to the simulation",
       expected: `${hazardTypes.length} hazard types with ${hazardTypes[0].spawnSlots} spawn slots each, reachable from the simulation modules`,
-      observed: hazardExposed
-        ? "a hazard model is exported"
-        : `the tables carry ${hazardTypes.length} hazard types × ${hazardTypes[0].spawnSlots} slots, but no module in shared/ exports a hazard model`,
+      observed: `shared/stage.js exposes ${stageModule.STAGE_HAZARD_TYPES.length} hazard type(s): ${hazardModel.map((row) => `${row.id}×${row.slots?.length ?? 0}`).join(", ")}`,
       specKey: "Three hazard types, eight spawn slots each",
-      note: "the three stage hazard types live in the table only; no module in shared/ exposes a hazard model",
+      note: "shared/stage.js exposes the three hazard types and their eight spawn slots per map",
     });
-    const togglesExposed = Object.keys(terrainModule).some((k) => /toggle|feature/i.test(k));
-    (toggles.length === 8 && togglesExposed ? pass : fail)({
+    const stageToggles = stageModule.STAGE_FEATURE_TOGGLES ?? [];
+    const toggleModel = stageModel.toggles ?? {};
+    const togglesExposed =
+      toggles.length === 8 &&
+      stageToggles.length === toggles.length &&
+      stageToggles.every(
+        (row, index) =>
+          row.id === toggles[index].id && typeof toggleModel[row.id] === "boolean",
+      );
+    (togglesExposed ? pass : fail)({
       family: F,
       subject: "the eight stage feature toggles are available to the simulation",
       expected: "8 toggles, reachable from the simulation modules",
-      observed: `the table carries ${toggles.length} toggles; the simulation exports ${togglesExposed ? "them" : "none"}`,
+      observed: `shared/stage.js exposes ${stageToggles.length} toggle(s): ${stageToggles.map((row) => row.id).join(", ")}`,
       specKey: "Eight boolean stage toggles",
-      note: "the eight stage feature toggles live in the table only; no module in shared/ exposes them",
+      note: "shared/stage.js exposes the eight stage feature toggles and both ends read them",
+    });
+    // The Return rule (spec.md §8.2 row 4): the one confirmed stage rule.
+    const pads = stageModel.returnPads ?? [];
+    const returnOn = pads.length === 2
+      ? stageModule.planReturnSwap({
+          mapId: MAPS[0].id,
+          toggles: { ...toggleModel, return: true },
+          moverId: "slot-0",
+          positions: [
+            { id: "slot-0", slot: 0, x: pads[0].x, y: pads[0].y },
+            { id: "slot-1", slot: 1, x: pads[1].x, y: pads[1].y },
+          ],
+        })
+      : null;
+    const returnOff = pads.length === 2
+      ? stageModule.planReturnSwap({
+          mapId: MAPS[0].id,
+          toggles: { ...toggleModel, return: false },
+          moverId: "slot-0",
+          positions: [
+            { id: "slot-0", slot: 0, x: pads[0].x, y: pads[0].y },
+            { id: "slot-1", slot: 1, x: pads[1].x, y: pads[1].y },
+          ],
+        })
+      : null;
+    const returnSwaps =
+      returnOn &&
+      returnOn.swaps.length === 2 &&
+      returnOn.swaps[0].toX === pads[1].x &&
+      returnOn.swaps[1].toX === pads[0].x &&
+      returnOff === null;
+    (returnSwaps ? pass : fail)({
+      family: F,
+      subject: "the Return stage toggle swaps two players' positions",
+      expected: "toggle on: both endpoints swap; toggle off: no swap",
+      observed: returnSwaps
+        ? "on: two endpoints swap positions; off: no swap"
+        : "the Return rule did not swap when enabled or swapped when disabled",
+      specKey: "swaps two players' positions",
+      note: "the Return stage toggle is wired to the rule in shared/stage.js",
+    });
+    // The Wind toggle: on = the wind rule runs, off = calm.
+    const windOn = stageModule.isStageWindEnabled({ ...toggleModel, wind: true });
+    const windOff = stageModule.isStageWindEnabled({ ...toggleModel, wind: false });
+    (windOn === true && windOff === false ? pass : fail)({
+      family: F,
+      subject: "the stage Wind toggle controls the wind rule",
+      expected: "wind on: enabled; wind off: calm (disabled)",
+      observed: `wind on: ${windOn}; wind off: ${windOff}`,
+      specKey: "Stage Wind toggle",
+      note: "the WIND toggle is wired to the §8.3 wind rule in shared/stage.js",
     });
   }
 
