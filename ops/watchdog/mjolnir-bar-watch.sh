@@ -77,6 +77,18 @@ BEADS=(
   b98-the-legs-wheels-treads-and-barrel-are-drawn-in-the-mobiles-own-colours
   b99-the-mobiles-feet-land-on-the-surface
   b100-the-gravity-90-count-the-spec-says-two-the-table-says-three
+  b101-the-shot-leaves-the-way-the-barrel-points
+  b102-the-ground-tilts-the-shot
+  b103-the-mobile-tilts-with-the-ground
+  b104-the-scenes-baked-layers-and-their-depth
+  b105-the-sunset-dock-scene
+  b106-the-moonlit-jungle-scene
+  b107-the-glacier-scene
+  b108-the-lava-cavern-scene
+  b109-the-toxic-swamp-scene
+  b110-the-neon-dusk-scene
+  b111-the-warden
+  b112-the-wardens-rules
 )
 
 # The bar was NOT met. Record the transition (0) only when we could
@@ -291,7 +303,7 @@ What was played, and by what:
 - every gameplay verb was measured true end to end: aim, power, fire, S1, S2,
   SS, movement, item use, the turn timeout passing on its own, the team
   choice and the weather
-- every gameplay bead is closed (B68–B88)
+- every gameplay bead is closed (B68–B112)
 - the drift alarm (\`scripts/health-check.sh\`) proved the host at $URL is
   serving build \`$DEPLOYED\`, which is current \`main\`
 
