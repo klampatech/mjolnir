@@ -224,17 +224,9 @@ export function createMenuBackground(options = {}) {
         "data-layer": "tint",
         class: "mjolnir-menu-tint",
       });
-      setStyle(tintEl, "position", "absolute");
-      setStyle(tintEl, "inset", "0");
-      setStyle(tintEl, "pointerEvents", "none");
-      setStyle(tintEl, "backgroundImage", "none");
-      setStyle(tintEl, "backgroundColor", "var(--mjolnir-tint-color, transparent)");
-      setStyle(tintEl, "opacity", "var(--mjolnir-tint-strength, 0)");
-      setStyle(
-        tintEl,
-        "transition",
-        `background-color var(${MOTION_CSS_VARS.tint}) ease, opacity var(${MOTION_CSS_VARS.tint}) ease`,
-      );
+      // The layer is dressed by client/styles.css (.mjolnir-menu-tint):
+      // the UI kit's palette-colour contract applies to inline colours, and
+      // the two tint properties are resolved from CSS custom properties.
 
       root.appendChild(gradientEl);
       root.appendChild(shiftEl);

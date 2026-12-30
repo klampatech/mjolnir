@@ -302,8 +302,7 @@ test("B96.1 every pick tints with that mobile's own accent.mobile.<id> from the 
     const bg = findAttr(root, "data-family", "menuBackground");
     const tint = findAttr(bg, "data-layer", "tint");
     assert.ok(tint, `${mobile.id}: the background has a tint layer`);
-    assert.equal(tint.style.backgroundColor, "var(--mjolnir-tint-color, transparent)");
-    assert.equal(tint.style.opacity, "var(--mjolnir-tint-strength, 0)");
+    assert.ok(String(attrOf(tint, "class")).includes("mjolnir-menu-tint"));
     seen.add(expectedHex);
   }
   assert.equal(seen.size, 16, "all sixteen accents are distinct tints");
@@ -530,13 +529,12 @@ test("B96.4 the tint eases in/out over the design's 0.3 s named timing via a CSS
   const el = createMenuBackground({ icon: "flag" }).render(doc);
   const tint = findAttr(el, "data-layer", "tint");
   assert.ok(tint, "the tint layer exists");
-  assert.ok(String(tint.style.transition).includes("--mjolnir-motion-tint"), "the transition uses the named var");
-  assert.match(String(tint.style.transition), /background-color\s+var\(--mjolnir-motion-tint\)\s+ease/);
-  assert.match(String(tint.style.transition), /opacity\s+var\(--mjolnir-motion-tint\)\s+ease/);
-  assert.match(
-    css,
-    /\[data-family="menuBackground"\] \.mjolnir-menu-tint\s*\{[\s\S]*?transition:[\s\S]*?var\(--mjolnir-motion-tint\)/,
-  );
+  const tintRule = css.match(/\[data-family="menuBackground"\] \.mjolnir-menu-tint\s*\{([\s\S]*?)\n\}/);
+  assert.ok(tintRule, "styles.css dresses the tint layer");
+  assert.match(tintRule[1], /background-color:\s*var\(--mjolnir-tint-color,\s*transparent\)/);
+  assert.match(tintRule[1], /opacity:\s*var\(--mjolnir-tint-strength,\s*0\)/);
+  assert.match(tintRule[1], /background-color\s+var\(--mjolnir-motion-tint\)\s+ease/);
+  assert.match(tintRule[1], /opacity\s+var\(--mjolnir-motion-tint\)\s+ease/);
   // Reduced motion stops the seven... the transition too (both kill switches).
   const media = css.match(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{([\s\S]*?)\n\}/);
   assert.ok(media && /transition:\s*none\s*!important/.test(media[1]));
