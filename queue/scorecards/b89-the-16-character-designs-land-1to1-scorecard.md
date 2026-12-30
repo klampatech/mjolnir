@@ -28,6 +28,6 @@ the machine-checkable part of that row is still an automated gate.
 replaces the old sunlit-side rim copy; the seat colour stays on the name
 plate and the team chip; `fill.near` becomes `#140806`.
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** #221
+**Merge sha:** d05d83ff745f0655a36938d966b33318d2f5aa68
+**Verdict:** closed — merged; gate green; 551/551 tests.
