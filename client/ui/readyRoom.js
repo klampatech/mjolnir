@@ -47,6 +47,9 @@ export { ROOM_FEATURES };
 
 export const BACKGROUND_ICON = "flag";
 
+/** B96: the tint treatment's opacity over the menu background. */
+export const TINT_STRENGTH = "0.32";
+
 const SLOT_POSITIONS = Object.freeze(
   [96, 292].flatMap((top) =>
     [24, 236, 448, 660].map((left) => Object.freeze({ left, top })),
@@ -104,6 +107,13 @@ function place(el, left, top, width, height) {
   return el;
 }
 
+/** Set a CSS custom property on a real DOM element or a fake style object. */
+function setCustomProp(el, name, value) {
+  if (!el || !el.style) return;
+  if (typeof el.style.setProperty === "function") el.style.setProperty(name, String(value));
+  else el.style[name] = String(value);
+}
+
 function heading(doc, suffix, text, sizeVar = TYPE_SCALE_VARS.sectionHead) {
   const h = doc.createElement("h2");
   h.setAttribute("id", instance.id(suffix));
@@ -158,6 +168,34 @@ export function createReadyRoomScreen(options = {}) {
   const localSlot = Number.isInteger(roomState.localSlot) ? roomState.localSlot : 0;
   const localReady = Boolean(players[localSlot]?.ready);
 
+  // B96: the local player's picked mobile tints the background with its OWN
+  // signature accent, read from the art data (accent.mobile.<id>), never a
+  // second copy in the UI. The other player's pick never reaches this value.
+  const localPlayer = players[localSlot] ?? null;
+  const localTypeId = Number.isInteger(localPlayer?.typeId) ? localPlayer.typeId : null;
+  const localMobile =
+    localTypeId === null
+      ? null
+      : BY_TYPE_ID[localTypeId] ?? MOBILES.find((m) => m.typeId === localTypeId) ?? null;
+  const tintToken = localMobile?.accentToken ?? null;
+  const tintColor = tintToken ? resolve(tintToken) : null;
+
+  // B96: "Random" picks one of the other mobiles and emits the tankSelect
+  // intent with the actually chosen typeId; the server's reply is the pick
+  // the tint then reads (never a neutral while waiting).
+  function randomTankTypeId() {
+    const rand = typeof options.random === "function" ? options.random : Math.random;
+    const pool = MOBILES.filter((m) => m.typeId !== localTypeId);
+    const list = pool.length > 0 ? pool : MOBILES;
+    const raw = Number(rand());
+    const fraction = Number.isFinite(raw) ? Math.min(0.999999, Math.max(0, raw)) : 0;
+    return list[Math.floor(fraction * list.length)].typeId;
+  }
+  const randomTankButton = createButton({
+    label: t("readyRoom.random"),
+    onActivate: () => room.selectTank(randomTankTypeId()),
+  });
+
   const turnTime =
     options.turnTime ?? roomState.turnTime ?? roomState.turnTimeSeconds ?? null;
   const items = Array.isArray(options.items)
@@ -200,13 +238,28 @@ export function createReadyRoomScreen(options = {}) {
     room,
     features: ROOM_FEATURES,
     backgroundIcon: BACKGROUND_ICON,
+    tint: {
+      typeId: localTypeId,
+      mobileId: localMobile?.id ?? null,
+      token: tintToken,
+      color: tintColor,
+      strength: tintColor ? TINT_STRENGTH : "0",
+    },
+    randomTankTypeId,
     render(doc) {
       const budget = createScreenBudget();
       const root = createScreenRoot(doc, instance, SCREEN_ID, { minWidth: 1024 });
       setAttrs(root, {
         "data-embedded-screen": "room",
         "data-background-icon": BACKGROUND_ICON,
+        "data-tint-type-id": localTypeId === null ? "" : String(localTypeId),
+        "data-tint-mobile": localMobile?.id ?? "",
+        "data-tint-token": tintToken ?? "",
+        "data-tint-color": tintColor ?? "",
+        "data-tint-strength": tintColor ? TINT_STRENGTH : "0",
       });
+      setCustomProp(root, "--mjolnir-tint-color", tintColor ?? "transparent");
+      setCustomProp(root, "--mjolnir-tint-strength", tintColor ? TINT_STRENGTH : "0");
       setStyle(root, "position", "relative");
       // B94: the ready room lives inside the fixed 1280 × 720 stage; its
       // height is the frame's 720, not the window's 100vh (which would
@@ -471,6 +524,16 @@ export function createReadyRoomScreen(options = {}) {
         setStyle(tankWrap, "gridTemplateColumns", "repeat(4, 1fr)");
         setStyle(tankWrap, "gap", "3px");
         setStyle(tankWrap, "marginTop", "2px");
+        // B96: the design's Random choice, alongside the 16 mobiles.
+        const randomOption = doc.createElement("div");
+        randomOption.setAttribute("id", instance.id("tank-random"));
+        setAttrs(randomOption, {
+          "data-role": "tank-random",
+          "data-tank-option": "random",
+        });
+        setStyle(randomOption, "gridColumn", "1 / -1");
+        randomOption.appendChild(randomTankButton.render(doc));
+        tankWrap.appendChild(randomOption);
         compactButtons(tankWrap);
         mobilePanel.appendChild(tankWrap);
       }

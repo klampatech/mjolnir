@@ -874,3 +874,21 @@ memory of how the last iteration got here.*
   currentTime to 0 on both layers, then seek the colour animation via getAnimations() to 0 / 25% / 50% / duration-1
   and diff background pixels in PIL (mean Δ ~16.9 at the mid-blend, seam Δ ~0); verify the animation is really
   running first by checking currentTime advances. It runs in all three engines with `[engine]` arg.
+
+- **B96: the ready room's character tint is a CSS variable on the hoisted menu background, driven by the local server typeId.**
+  `client/ui/readyRoom.js` reads `players[localSlot].typeId` (server-authoritative after room:tankSelect),
+  takes `BY_TYPE_ID[typeId].accentToken` and `resolve()`s it, then sets `--mjolnir-tint-color` and
+  `--mjolnir-tint-strength: 0.32` as custom properties + data-tint-* attributes on the screen root. The new
+  `[data-layer="tint"]` layer in `art/src/ui/menuBackground.js` paints `background-color: var(--mjolnir-tint-color)`
+  at `opacity: var(--mjolnir-tint-strength)` with a CSS transition on `--mjolnir-motion-tint` (0.3 s ease; new
+  `MOTION_TIMINGS.tint`, update B54.9's expected timings). Because B94 hoists the ready room's background to the
+  persistent `#menu-backdrop`, `client/stage.js` `adoptMenuBackground` copies the screen root's tint custom
+  properties onto the reused background element — that is what makes the CSS transition animate across ready-room
+  re-renders instead of snapping (a fresh element would start at its final colour). The Random button is appended
+  inside the moved tankSelect wrapper in readyRoom.js (NOT room.js, so B27's "exactly 16 data-type-id options" pin
+  stays intact; the random option has data-role="tank-random" and no data-type-id) and emits `room.selectTank(actual
+  typeId)` via options.random (injectable for tests; default Math.random) excluding the current pick. WCAG AA is
+  asserted over the composited panel fill (night 93 % over tinted backdrop + B95 shift + pattern 0/5/16 % ink):
+  sand/sun/neutral all >= 9.9:1 for every accent/stop; panels keep identical computed styles across picks. Probe
+  easing check: click pick B, then poll getComputedStyle(tint).backgroundColor from Python every ~20 ms (rAF loops on a
+  second/background page can be throttled) and assert >=3 distinct colours between old and new accent.

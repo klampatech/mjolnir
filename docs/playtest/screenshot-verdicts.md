@@ -161,3 +161,24 @@ the agent.
   the two moments, a seam diff of 0.07 mean / 0.67 max at one millisecond
   before the wrap (the loop is seamless), and the same transition in
   chromium, webkit and firefox.
+
+## The character-select tint — added by B96, 2026-12-30
+
+`docs/playtest/b96-ready-room-a.png` and `b96-ready-room-b.png` are the same
+ready room (two players, same layout) with two different local picks,
+captured by `tests/browser/b96_probe.py` (headless Chromium at 1280 × 720,
+real pointer clicks in the mobile picker) and examined with the Read tool by
+the agent.
+
+- b96-ready-room-a.png: YES — the local player picked Bastion (#ff3b3b): the
+  room's background is tinted red/crimson (the gradient and pattern show
+  through, the gaps between panels are clearly red), the Bastion silhouette
+  is on the player's slot, and the panels, text and buttons keep the
+  design's colours.
+- b96-ready-room-b.png: YES — the same room after picking Sable (#c264ff):
+  the background is tinted violet/purple and visibly different from A (the
+  probe measured mean Δ 34.2, max Δ 42.7 across the background points
+  outside the panels), the Sable silhouette is on the player's slot, and
+  the panels, text and buttons are unchanged. The probe also measured the
+  0.3 s transition easing through nine intermediate computed colours and
+  the computed tint colour equal to the picked mobile's accent token.

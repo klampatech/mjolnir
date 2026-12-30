@@ -167,6 +167,11 @@ set (dusk / plum / clay) to the next set (plum / clay / dusk) and back on a
 32 s loop, keeping the 20 % / 52 % / 80 % stop positions and the 160deg
 geometry as one CSS-driven cross-fade (no seam at the wrap).
 
+**B96:** the ready room tints this background with the local player's picked
+mobile signature accent (`accent.mobile.<id>`): a 32 % tint layer over the
+scene that eases in/out over 0.3 s. The panels keep their fills and the text
+on the tinted background stays WCAG AA (>= 4.5:1).
+
 The icon is per screen:
 
 | Screen | Icon |
@@ -193,6 +198,7 @@ The icon is per screen:
 | Menus | watermark drift (diagonal) | 12 s |
 | | gradient rotation | 48 s |
 | | gradient colour drift (B95) | 32 s |
+| | character select background tint (B96) | 0.3 s |
 | Play and UI | mobile idle bob | 2.8 s |
 | | aim arc | 1.6 s |
 | | satellite hover | 4 s |
