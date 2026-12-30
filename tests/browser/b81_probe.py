@@ -125,6 +125,36 @@ READ_ROSTER_JS = """
 """
 
 
+def wait_roster_synced(page, timeout_ms=8000):
+    """Wait for the roster's RENDERED delay to catch up with the server's
+    last turn:state.
+
+    The HUD is re-mounted asynchronously whenever the shell's state changes,
+    so the DOM lags the state by one mount cycle. Reading it in the same
+    tick as the message therefore catches the PREVIOUS frame's delay — the
+    server's post-shot delay is already in the shell's state, but the DOM
+    still shows the one before it. Waiting for the two to agree removes the
+    race; the assertion itself is unchanged (the delay must be the
+    server's value, not zero).
+    """
+    page.wait_for_function(
+        """() => {
+          const msgs = window.__mjolnir.messages.filter((m) => m.type === 'turn:state');
+          const st = msgs.length ? msgs[msgs.length - 1] : null;
+          if (!st || !Array.isArray(st.players)) return false;
+          const rows = [...document.querySelectorAll('[data-role="roster-player"]')];
+          if (!rows.length) return false;
+          return st.players.every((p) => {
+            const row = rows.find(
+              (r) => r.getAttribute('data-player-slot') === String(p.slot),
+            );
+            return row && row.getAttribute('data-delay') === String(p.delay);
+          });
+        }""",
+        timeout=timeout_ms,
+    )
+
+
 def read_roster(page):
     return page.evaluate(READ_ROSTER_JS)
 
@@ -282,6 +312,10 @@ def run_scenario(browser, url):
             raise AssertionError(f"the hit shot dealt no damage: {events_payload}")
         hit = next((h for h in damage_ev["hits"] if h.get("slot") == 1), damage_ev["hits"][0])
 
+        # The HUD re-mounts asynchronously; wait for the rendered roster to
+        # carry the server's post-shot delay before reading it.
+        for page in all_pages:
+            wait_roster_synced(page)
         after = {"page1": read_roster(page1), "page2": read_roster(page2)}
 
         unhandled = []
