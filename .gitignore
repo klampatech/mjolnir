@@ -38,6 +38,10 @@ docs/playtest/*
 !docs/playtest/matrix.md
 !docs/playtest/screenshot-verdicts.md
 !docs/playtest/title.png
+# B98's evidence: one crop per character + the contact sheet of all
+# sixteen. The directory must be un-ignored before its files can be.
+!docs/playtest/mobiles/
+!docs/playtest/mobiles/*.png
 !docs/playtest/room.png
 !docs/playtest/battle.png
 !docs/playtest/results.png

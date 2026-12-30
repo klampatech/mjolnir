@@ -182,3 +182,26 @@ the agent.
   the panels, text and buttons are unchanged. The probe also measured the
   0.3 s transition easing through nine intermediate computed colours and
   the computed tint colour equal to the picked mobile's accent token.
+
+## The characters in their own colours — added by B98, 2026-12-30
+
+`docs/playtest/mobiles/contact-sheet.png` (a 4×4 sheet of all sixteen
+characters, each cropped to its own 210 × 156 pack cell and zoomed 2×) and
+the sixteen single-character crops beside it were captured by
+`tests/browser/b98_probe.py` (headless Chromium at 1280 × 720, eight live
+two-player matches — two characters each, so all sixteen are on the canvas)
+and examined with the Read tool by the agent.
+
+- contact-sheet.png: YES — every one of the sixteen now shows **its own**
+  parts in **its own** colours: the near-black hull (`#140806`), the
+  near-black barrel with the slim signature band at the muzzle, the
+  near-black legs, wheels and treads with the signature-coloured rotor
+  dashes, and the signature accent on the hull's details (Bastion's red
+  eyes and bars, Thicket's green core, Zephyr's blue diamond, Carapace's
+  lime windows, and so on). The level's drop shadow is still there —
+  a hard-edged gold fringe up and to the RIGHT of each silhouette, the
+  shape of the whole character (hull + barrel + tracks), never covering
+  the character itself. Before this, the barrel and the tracks were
+  painted ONLY in the level's shadow colour: a cream ghost standing in
+  for them, with no black at all.
+
