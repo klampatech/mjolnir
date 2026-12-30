@@ -205,3 +205,30 @@ and examined with the Read tool by the agent.
   painted ONLY in the level's shadow colour: a cream ghost standing in
   for them, with no black at all.
 
+## The title screen's thesis — re-judged by B40, 2026-12-30
+
+`docs/playtest/title.png` was regenerated from the live booted client in
+headless Chromium at 1280 × 720 by `tests/browser/b59_probe.py` on the B40
+rework branch (zero console errors, zero page errors, zero failed assets)
+and examined with the Read tool by the agent. This is the re-judgment of
+B40's criterion 3, which was reopened on 2026-12-28 against the old
+five-flat-band frame.
+
+- title.png: PASS — the frame is the 2026-12-29 design of record and no
+  longer the flat-band bar chart: the sky is one smooth dusk→plum→clay
+  gradient (with the next colour set drifting in), overlaid by the hammer
+  watermark tile, not five flat bands; there are no flat ridge rectangles.
+  Two shaped near-black character silhouettes (hull `#140806`) flank the
+  log-in panel at the design's boxes, each with the hard lit drop-shadow
+  copy (`#ffd978`, up-and-right) behind it and its own one signature accent
+  on the hull, and the layered background, watermark tile and cut-paper
+  panels give the frame depth. The whole menu (Play, Store, Settings, Help,
+  Credits, Exit) sits in one cut-paper panel; the accent is used once on
+  Play, the `sun`/`coral` action buttons are the interface's two action
+  accents sanctioned by style-bible §0, and the characters' own accents are
+  the B89/B98 signature rule. The wordmark, Player ID/Password inputs, Log
+  in and Create account buttons are legible and in place. No human visual
+  judgment is claimed — this is the lane agent's examination of the live
+  frame, with the machine half enforced by `B40.3` and the B43/B59 browser
+  probes (which fail closed when Chromium cannot launch).
+
