@@ -40,12 +40,14 @@ export const HAZE_BANDS = Object.freeze([
 ]);
 
 /**
- * Build the five-layer stack. Inputs: the camera offset and the palette —
- * nothing else. Layer 3 (the playfield) carries no decorative elements;
- * its gameplay content is drawn by canvas2d's pass 3. Layers 0/1/2/4
- * take their static vector elements from B04's art.
+ * Build the five-layer stack. Inputs: the camera offset, the palette and
+ * (B90) the level theme the match's map names — nothing else. Layer 3
+ * (the playfield) carries no decorative elements; its gameplay content is
+ * drawn by canvas2d's pass 3. Layers 0/1/2/4 take their static vector
+ * elements from B04's art, and canvas2d paints their sky/sun/hills/shadow
+ * from the theme.
  */
-export function buildLayerStack({ camera, palette }) {
+export function buildLayerStack({ camera, palette, theme = null }) {
   const layers = SCROLL_FACTORS.map((scroll, index) => {
     const art = LAYER_BY_INDEX[index];
     const offset = [camera.x * scroll, camera.y * scroll];
@@ -68,7 +70,7 @@ export function buildLayerStack({ camera, palette }) {
       offset,
     });
   });
-  return Object.freeze({ camera, palette, layers, haze: HAZE_BANDS });
+  return Object.freeze({ camera, palette, theme, layers, haze: HAZE_BANDS });
 }
 
 /** Layer 4's alpha: 0.25 while a projectile is in flight, else 1.0. */

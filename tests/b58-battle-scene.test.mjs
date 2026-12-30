@@ -21,8 +21,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { createHostServer } from "../server/server.js";
-import { MAPS } from "../shared/terrain.js";
-import LEVEL_THEMES from "../art/pack/roster-2026-12-29/level-themes.json" with { type: "json" };
+import { MAPS, MAP_BY_ID } from "../shared/terrain.js";
+import { THEMES, themeFor } from "../art/src/themes/index.js";
 import { buildRenderState } from "../client/app.js";
 import { buildFrame, skyRampFor } from "../client/render/canvas2d.js";
 import { resolve, TOKENS } from "../art/src/palette.js";
@@ -30,14 +30,13 @@ import { MOTION_TIMINGS, motionDuration } from "../art/src/ui/motion.js";
 import {
   SCENE_LOOPS,
   SCENE_INK,
-  SKY_STOP_OFFSETS,
-  STAGE1_SKY,
   SUN_RADIUS,
   STAGES,
   STAGE_BY_ID,
   STAGE_BY_INDEX,
   stageFor,
 } from "../art/src/stage-art.js";
+const DEFAULT_THEME = THEMES[0];
 import { SHADOW_OFFSET_FRACTION } from "../art/src/ui/design.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -220,32 +219,36 @@ function parseReport(stdout) {
 
 // ── 1. the sky is the design's ────────────────────────────────────────────
 
-test("B58.1 the sky is the design's sunset: one gradient, the sun a hard disc on the horizon, warm and cool separated by value, the old five flat bands gone", () => {
+test("B58.1 the sky is the level theme's: one parsed five-stop gradient, the sun a hard disc on the horizon, warm and cool separated by value, the old five flat bands gone", () => {
   const frame = buildFrame(fixture());
   const sky = frame.passes[0].commands.filter((c) => c.kind === "gradient");
-  assert.equal(sky.length, 1, "one sunset gradient — the old five flat bands are gone");
+  assert.equal(sky.length, 1, "one theme gradient — the old five flat bands are gone");
   assert.equal(sky[0].sceneRole, "sky-gradient");
-  assert.deepEqual(sky[0].stops.map((s) => s.token), [...STAGE1_SKY]);
-  assert.deepEqual(sky[0].stops.map((s) => s.offset), [...SKY_STOP_OFFSETS]);
+  // B90: the scene's sky is the level theme's parsed five-stop gradient.
+  assert.deepEqual(sky[0].stops.map((s) => s.offset), DEFAULT_THEME.sky.map((s) => s.offset));
   assert.deepEqual(
     sky[0].stops.map((s) => s.color.toLowerCase()),
-    ["#625d8c", "#c4553f", "#ee7a2a"],
-    "the design's stage 1 sunset stops",
+    DEFAULT_THEME.sky.map((s) => s.color.toLowerCase()),
+    "the theme's five stops",
   );
-  assert.equal(TOKENS["design.sky"], "#625d8c");
   // Separated by value and by warmth: the cool top is darker/cooler than the
   // warm lower sky.
   assert.ok(luma(sky[0].stops[0].color) < luma(sky[0].stops[2].color));
   assert.ok(warmth(sky[0].stops[0].color) < warmth(sky[0].stops[2].color));
-  // The sun is a lit disc sitting on the horizon (one hard fill, no glow).
+  // The sun is a lit disc sitting on the horizon (one hard fill, no glow),
+  // in the theme's sun colour.
   const sun = findRole(frame, "sun");
   assert.ok(sun, "the sun disc is drawn");
   assert.equal(sun.cmd.kind, "fill");
-  assert.equal(sun.cmd.fill, resolve("design.sun"));
+  assert.equal(sun.cmd.fill, DEFAULT_THEME.sun);
   assert.equal(sun.cmd.cx, 680);
   assert.equal(sun.cmd.cy, 340);
   assert.equal(sun.cmd.r, SUN_RADIUS);
   assert.equal(sun.pass.index, 0);
+  // B90: the hills silhouette is painted in the theme's hills colour.
+  const hills = findRole(frame, "hills");
+  assert.ok(hills, "the hills silhouette is drawn");
+  assert.equal(hills.cmd.fill, DEFAULT_THEME.hills);
   // The old title-art five-band sky is not imported or forked.
   const src = readSource("client/render/canvas2d.js");
   assert.ok(!/title-art\.js/.test(src), "canvas2d no longer composes the title-art bands");
@@ -257,22 +260,22 @@ test("B58.1 the sky is the design's sunset: one gradient, the sun a hard disc on
 
 // ── 2. the stage has a place in it ─────────────────────────────────────────
 
-test("B58.2 the stage has a place: horizon, water, and three parallax layers (far ridge, palm, ship) that move with the camera", () => {
+test("B58.2 the stage has a place: horizon, water, and three parallax layers (hills, palm, ship) that move with the camera", () => {
   const frame = buildFrame(fixture());
   assert.equal(frame.passes.length, 5);
   const water = findRole(frame, "water");
   assert.ok(water, "the water is drawn");
   assert.equal(water.cmd.fill, resolve("ui.emberDeep"));
   assert.ok(water.cmd.path.includes("M0 340"), "the water starts at the horizon");
-  assert.ok(findRole(frame, "far-ridge"), "the far ridge is drawn");
+  assert.ok(findRole(frame, "hills"), "the hills silhouette is drawn");
   assert.ok(findRole(frame, "palm"), "the palm is drawn");
   assert.ok(findRole(frame, "ship"), "the ship is drawn");
   const layers = {
-    farRidge: findRole(frame, "far-ridge").pass.index,
+    hills: findRole(frame, "hills").pass.index,
     palm: findRole(frame, "palm").pass.index,
     ship: findRole(frame, "ship").pass.index,
   };
-  assert.deepEqual(layers, { farRidge: 1, palm: 2, ship: 4 }, "three distinct parallax layers");
+  assert.deepEqual(layers, { hills: 1, palm: 2, ship: 4 }, "three distinct parallax layers");
   // B24's parallax offsets still scale with the camera: 0 / .15 / .40 / 1.0 / 1.6.
   const moved = buildFrame(fixture({ camera: { x: 120, y: 0 } }));
   assert.deepEqual(
@@ -362,7 +365,7 @@ test("B58.4 the mobiles carry a hard drop shadow in the level shadow colour, off
   // never the offset.
   const shadows = commands.filter((c) => c.sceneRole === "mobile-shadow");
   assert.equal(shadows.length >= 2, true, "a drop shadow per mobile");
-  const theme = LEVEL_THEMES[0];
+  const theme = DEFAULT_THEME;
   for (const shadow of shadows) {
     assert.equal(shadow.fill ?? shadow.stroke, theme.shadow, "the level shadow colour");
     assert.equal(shadow.blur, undefined, "hard edge, no blur");
@@ -587,11 +590,11 @@ test("B58.9 the stage is per level: the eleven stages come from the map data, st
   assert.equal(STAGE_BY_INDEX[0].id, "hollow");
   assert.equal(stageFor("hollow"), STAGE_BY_ID.hollow);
   assert.equal(stageFor(1), STAGE_BY_ID["harbour-town"]);
-  assert.deepEqual([...STAGE1_SKY], ["design.sky", "ui.warmMid", "design.ember"]);
-  assert.equal(resolve(STAGE1_SKY[0]), "#625d8c", "stage 1's sky is the design's #625d8c");
-  assert.equal(STAGES[0].sky[0], "design.sky");
-  const hollow = buildFrame(fixture({ stage: "hollow" }));
-  const harbour = buildFrame(fixture({ stage: "harbour-town" }));
+  // B90: the stage's sky is the map's theme — hollow names Sunset dock.
+  assert.equal(MAP_BY_ID.hollow.theme, DEFAULT_THEME.id);
+  assert.equal(STAGES[0].sky, undefined, "stage-art carries no hard-coded sky");
+  const hollow = buildFrame(fixture({ stage: "hollow", theme: themeFor(MAP_BY_ID.hollow.theme) }));
+  const harbour = buildFrame(fixture({ stage: "harbour-town", theme: themeFor(MAP_BY_ID["harbour-town"].theme) }));
   assert.notDeepEqual(
     hollow.sky.stops.map((s) => s.color),
     harbour.sky.stops.map((s) => s.color),
@@ -603,15 +606,19 @@ test("B58.9 the stage is per level: the eleven stages come from the map data, st
     "two stages have different scenery",
   );
   assert.notDeepEqual(hollow, harbour);
-  // Every stage renders its own sky from its data.
+  // Every stage renders the theme its map names.
   const skies = new Set();
   for (const map of MAPS) {
-    const frame = buildFrame(fixture({ stage: map.id }));
+    const theme = themeFor(map.theme);
+    assert.ok(theme, `${map.id}: names a known theme`);
+    const frame = buildFrame(fixture({ stage: map.id, theme }));
     assert.equal(frame.stage, map.id);
+    assert.equal(frame.theme, theme.id, `${map.id}: paints the map's theme`);
     skies.add(frame.sky.stops.map((s) => s.color).join(","));
   }
-  assert.ok(skies.size >= 2, "the stages do not all share one sky");
+  assert.equal(skies.size, THEMES.length, "all six themes are painted across the eleven maps");
   assert.equal(buildRenderState({ mapId: "harbour-town", terrain: null }).stage, "harbour-town");
+  assert.equal(buildRenderState({ mapId: "harbour-town", terrain: null }).theme.id, "moonlit-jungle");
 });
 
 // ── 10. the frame still reads: the focal point is never behind an instrument ─
@@ -685,7 +692,7 @@ test("B58.12 the browser probe renders the live sunset, measures the mobile rims
       assert.fail(`probe did not print JSON:\n${probe.stdout}\n${probe.stderr}`);
     }
 
-    await t.test("B58.1 live: the sky is the sunset — a gradient, the sun disc on the horizon, warm side warmer than cool", () => {
+    await t.test("B58.1 live: the sky is the theme's — a gradient, the sun disc on the horizon, warm side warmer than cool", () => {
       const s = report.scene;
       assert.ok(s.sky_colors >= 20, `the sky is a gradient (${s.sky_colors} colours)`);
       assert.ok(s.sky_luma_max - s.sky_luma_min >= 20, `sky value separation (${s.sky_luma_min}..${s.sky_luma_max})`);
@@ -694,9 +701,9 @@ test("B58.12 the browser probe renders the live sunset, measures the mobile rims
         `warm side warmer (${s.warm_side_warmth} > ${s.cool_side_warmth})`,
       );
       assert.ok(s.lower_warmth > s.upper_warmth, `lower sky warmer (${s.lower_warmth} > ${s.upper_warmth})`);
-      assert.ok(s.sun_count >= 50, `the sun disc is lit (${s.sun_count} pixels)`);
+      assert.ok(s.sun_count >= 50, `the sun disc is lit in the theme's sun colour (${s.sun_count} pixels)`);
       assert.equal(report.screenshot.bytes > 10000, true, "the live screenshot rendered");
-      assert.ok(report.screenshot.sun_dist < 45, `screenshot sun pixel is the design's (dist ${report.screenshot.sun_dist})`);
+      assert.ok(report.screenshot.sun_dist < 45, `screenshot sun pixel is the theme's sun (dist ${report.screenshot.sun_dist})`);
       assert.ok(s.water_count >= 50, "the water is drawn");
       assert.ok(s.terrain_dark >= 500, "the ground silhouette is near-black");
     });
@@ -714,23 +721,16 @@ test("B58.12 the browser probe renders the live sunset, measures the mobile rims
       assert.equal(m.reducedEqual, true, "Reduce motion stops every loop (two frames identical)");
     });
 
-    await t.test("B58.4/7 live: gold rim pixels sit on the sunlit side of each mobile, opposite sides when they face each other, with no soft glow", () => {
+    await t.test("B58.4/7 live: each mobile carries a hard drop shadow in the level theme's shadow colour, with no soft glow", () => {
+      // B90: B89 replaced the rim copy with the level theme's drop shadow;
+      // the shadow colour is the map's theme shadow (the offset is pinned
+      // on the command stream in B58.4/B46.4/B89's tests).
       assert.equal(report.mobiles.length, 2, "two mobiles in the live frame");
       for (const m of report.mobiles) {
         assert.ok(m.dark >= 80, `mobile ${m.id}: near-black body (${m.dark})`);
-        assert.ok(m.gold >= 5, `mobile ${m.id}: gold rim pixels (${m.gold})`);
-        assert.ok(m.overhang <= 10, `mobile ${m.id}: hard edge (gold overhang ${m.overhang}px; 3% of 160 px = 4.8 px + antialias)`);
-        assert.equal(
-          Math.sign(m.rim_side),
-          Math.sign(m.sun_side),
-          `mobile ${m.id}: rim sits on the sunlit side (${m.rim_side} vs ${m.sun_side})`,
-        );
+        assert.ok(m.shadow >= 5, `mobile ${m.id}: theme shadow pixels (${m.shadow})`);
+        assert.ok(m.overhang <= 10, `mobile ${m.id}: hard edge (shadow overhang ${m.overhang}px)`);
       }
-      assert.equal(
-        Math.sign(report.mobiles[0].rim_side) * Math.sign(report.mobiles[1].rim_side),
-        -1,
-        "the two mobiles' rims are on opposite sides",
-      );
     });
 
     await t.test("B58.10 live: the mobiles are not hidden behind any instrument panel", () => {

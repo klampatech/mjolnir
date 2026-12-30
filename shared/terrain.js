@@ -371,18 +371,21 @@ function generateSpawnTable(seed, width, height, heights) {
 
 // The eleven map configurations (legal-stance.md §4.3 names; dimensions and
 // seeds match the B04 art lane's generated maps so the spawn tables agree).
+// B90: every map names one of the six level themes (art/src/themes/, the
+// generated data from the 2026-12-29 pack). The theme is a per-map field so
+// the simulation's map list stays the one authority both ends read.
 const MAP_SOURCES = [
-  { id: "hollow", name: "Hollow", mapIndex: 0, width: 1280, height: 720, seed: DEFAULT_MAP_SEED },
-  { id: "harbour-town", name: "Harbour Town", mapIndex: 1, width: 1280, height: 720, seed: 130363 },
-  { id: "serenity", name: "Serenity", mapIndex: 2, width: 1280, height: 720, seed: 155921 },
-  { id: "skyline", name: "Skyline", mapIndex: 3, width: 1280, height: 720, seed: 181081 },
-  { id: "heros-shore", name: "Hero's Shore", mapIndex: 4, width: 1280, height: 720, seed: 206369 },
-  { id: "deeproot", name: "Deeproot", mapIndex: 5, width: 1280, height: 720, seed: 231701 },
-  { id: "wyrmspire", name: "Wyrmspire", mapIndex: 6, width: 1280, height: 720, seed: 257053 },
-  { id: "warmtower", name: "Warmtower", mapIndex: 7, width: 1280, height: 720, seed: 282407 },
-  { id: "practice-slope", name: "Practice Slope", mapIndex: 8, width: 1280, height: 720, seed: 307759 },
-  { id: "starfall", name: "Starfall", mapIndex: 9, width: 1280, height: 720, seed: 333113 },
-  { id: "ironshaft", name: "Ironshaft", mapIndex: 10, width: 1280, height: 720, seed: 358471 },
+  { id: "hollow", name: "Hollow", mapIndex: 0, width: 1280, height: 720, seed: DEFAULT_MAP_SEED, theme: "sunset-dock" },
+  { id: "harbour-town", name: "Harbour Town", mapIndex: 1, width: 1280, height: 720, seed: 130363, theme: "moonlit-jungle" },
+  { id: "serenity", name: "Serenity", mapIndex: 2, width: 1280, height: 720, seed: 155921, theme: "glacier" },
+  { id: "skyline", name: "Skyline", mapIndex: 3, width: 1280, height: 720, seed: 181081, theme: "neon-dusk" },
+  { id: "heros-shore", name: "Hero's Shore", mapIndex: 4, width: 1280, height: 720, seed: 206369, theme: "sunset-dock" },
+  { id: "deeproot", name: "Deeproot", mapIndex: 5, width: 1280, height: 720, seed: 231701, theme: "toxic-swamp" },
+  { id: "wyrmspire", name: "Wyrmspire", mapIndex: 6, width: 1280, height: 720, seed: 257053, theme: "lava-cavern" },
+  { id: "warmtower", name: "Warmtower", mapIndex: 7, width: 1280, height: 720, seed: 282407, theme: "lava-cavern" },
+  { id: "practice-slope", name: "Practice Slope", mapIndex: 8, width: 1280, height: 720, seed: 307759, theme: "glacier" },
+  { id: "starfall", name: "Starfall", mapIndex: 9, width: 1280, height: 720, seed: 333113, theme: "neon-dusk" },
+  { id: "ironshaft", name: "Ironshaft", mapIndex: 10, width: 1280, height: 720, seed: 358471, theme: "toxic-swamp" },
 ];
 
 function deepFreeze(value) {

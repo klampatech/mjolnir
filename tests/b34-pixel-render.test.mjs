@@ -127,6 +127,7 @@ const STATES = {
 const ANALYZE = String.raw`
 async (states) => {
   const mod = await import('/render/canvas2d.js');
+  const stageMod = await import('/art/src/stage-art.js');
   const W = 1280;
   const H = 720;
   const canvas = document.createElement('canvas');
@@ -283,6 +284,13 @@ async (states) => {
         antipodeAdjacency: splashAdjacency(boxB, isAntipode),
       };
     } else if (name === 'rimLeft' || name === 'rimRight') {
+      // B90: the sky's sun disc is painted in the level theme's sun colour,
+      // which can be close to the warm key-light rim; the disc is layer-0
+      // decoration, not a rim pixel, so exclude its disc from this scan.
+      const stage = stageMod.stageFor(state.stage ?? state.mapId);
+      const sunX = stage.sunX;
+      const sunY = stage.horizonY;
+      const inSunDisc = (x, y) => Math.hypot(x - sunX, y - sunY) <= 122;
       let left = 0;
       let right = 0;
       let outOfBand = 0;
@@ -291,6 +299,7 @@ async (states) => {
       for (let y = 0; y < H; y += 1) {
         for (let x = 0; x < W; x += 1) {
           if (!isRim(px(x, y))) continue;
+          if (inSunDisc(x, y)) continue;
           if (y >= 396 && y <= 404) {
             if (x < 640) left += 1;
             else right += 1;

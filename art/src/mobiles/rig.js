@@ -161,7 +161,7 @@ export function muzzlePoint(
 // palette token or the level's shadow colour passed in.
 
 import { resolve } from "../palette.js";
-import LEVEL_THEMES from "../../pack/roster-2026-12-29/level-themes.json" with { type: "json" };
+import { THEMES } from "../themes/index.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -180,7 +180,7 @@ function el(doc, tag, attrs = {}, children = []) {
 /** The shadow colour for the surfaces that are not a battle frame:
  * the pack's first theme (Sunset dock). Frozen data, deterministic. */
 export function defaultShadowColor() {
-  return LEVEL_THEMES[0].shadow;
+  return THEMES[0].shadow;
 }
 
 /** Render one mobile's rig as a static SVG at rest. `facing` mirrors
