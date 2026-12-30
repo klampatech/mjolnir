@@ -16,9 +16,9 @@ verify, not proof. A row that names a tool is checked WITH that tool.
 | 5 | the conformance matrix's §8.2 cells report zero violations | PASS | PASS — `node scripts/conformance-report.mjs` regenerated `docs/playtest/conformance-matrix.md` and `conformance.json`: 1882 cells, 1724 PASS, 120 VIOLATION, 38 NOT ESTABLISHED; the four §8.2 cells PASS with zero violations — row 1 "shared/stage.js exposes 3 hazard type(s): tornado×8, amplification×8, electricity×8", row 3 "shared/stage.js exposes 8 toggle(s): force, gust, electric, wind, return, heal, fog, version", row 4 "on: two endpoints swap positions; off: no swap", row 8 "wind on: true; wind off: false". `violationRows` now lists only §2 row 1, §2 row 8, §4 row 6 and §9 row 7 (other beads). B86.5 asserts every §8.2 cell is PASS. |
 | 6 | the gate is green | PASS | PASS — `./scripts/gate.sh` GATE GREEN at this branch head: unit suite 558/558 pass, table invariants 36/36, spec layout (100 rule rows across 12 tables), watchdog drift, law, syntax — including the live browser probe `tests/b86-stage-hazards.test.mjs` B86.4b and B65's ready-room layout test. |
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** #217 — https://github.com/klampatech/mjolnir/pull/217
+**Merge sha:** `c53a0f0abd5eb9ecd122be149f3e42deee0d3cc3`
+**Verdict:** ☑ closed — criteria 1–6 PASS; `./scripts/gate.sh` green at PR head `da2d0e52a13d0fec71ec27f961cb42b5dbe2739b` (558/558); merged with a merge commit.
 
 ## Decisions taken
 
