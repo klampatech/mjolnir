@@ -48,6 +48,6 @@ verify, not proof. A row that names a tool is checked WITH that tool.
   `--mjolnir-motion-tint: 0.3s`); B54.9's expected timing map and the design
   doc §5.6/§6 were updated in the same commit.
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** [#240](https://github.com/klampatech/mjolnir/pull/240)
+**Merge sha:** 4d9796b93b5086db6841064f4f6a4692436c5ecb
+**Verdict:** closed — merged; gate green at the PR head.
