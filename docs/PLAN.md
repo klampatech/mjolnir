@@ -391,7 +391,7 @@ and `B4x`–`B5x` = art, `B3x` = research, `B5x`+ = the new UI design.
 | B93 | the playtest matrix covers the roster's projectiles | infra | 2 | closed (merged) |
 | B94 | the game is a full screen | art | 2 | closed (merged) |
 | B95 | the gradient's colours transition in a loop | art | 2 | closed (merged) |
-| B96 | the character select tints the background | art | 2 | B89 |
+| B96 | the character select tints the background | art | 2 | closed (merged) |
 | B97 | the keyboard plays the game | art | 2 | — |
 | B98 | the legs, wheels, treads and barrel are drawn in the mobile's own colours | art | 2 | — |
 | B99 | the mobile's feet land on the surface | art | 2 | — |
@@ -801,6 +801,29 @@ fail-closed `tests/browser/b95_probe.py` in chromium, webkit and firefox
 mean Δ 16.9 / max Δ 34.0, seamless wrap Δ ≤ 0.67, reduced motion still at
 the base set); `docs/playtest/b95-colours-a.png` / `b95-colours-b.png` are
 committed and examined in `screenshot-verdicts.md`. Gate green.
+
+**B96 (the character select tints the background) is closed** (2026-12-30):
+picking a mobile in the ready room tints the menu background with that
+mobile's own `accent.mobile.<id>` token, read from the art data
+(`mobile.accentToken`) and resolved from the palette — no second colour copy
+in the UI. `art/src/ui/menuBackground.js` adds a `[data-layer="tint"]` layer
+(`background-color: var(--mjolnir-tint-color); opacity: var(--mjolnir-tint-strength)`,
+transparent by default) with a CSS transition on the named 0.3 s timing
+(`--mjolnir-motion-tint`, `MOTION_TIMINGS.tint`); `client/ui/readyRoom.js`
+sets those two custom properties from the LOCAL player's server typeId
+(strength 0.32) and adds the design's Random choice (emits the actually
+chosen typeId, whose reply then drives the tint). `client/stage.js` carries
+the tint properties onto the persistent hoisted background so the transition
+animates across re-renders. Panels, text and buttons keep their palette
+colours; WCAG AA 4.5:1 is asserted for the text on the tinted panels across
+all 16 accents, gradient stops and pattern ink. Proved by
+`tests/b96-tint-background.test.mjs` and the fail-closed browser probe
+`tests/browser/b96_probe.py` (computed tint colour equals the picked mobile's
+accent on two independent clients; 9 intermediate computed colours over the
+0.3 s ease; Random tints with the actual pick; panel styles unchanged; the
+screenshot pair differs mean Δ 34.2). `docs/playtest/b96-ready-room-a.png` /
+`b96-ready-room-b.png` committed and examined in `screenshot-verdicts.md`.
+Gate green.
 
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.

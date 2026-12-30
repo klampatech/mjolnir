@@ -124,6 +124,10 @@
   --mjolnir-motion-watermark-drift: 12s;
   --mjolnir-motion-gradient-rotation: 48s;
   --mjolnir-motion-gradient-colours: 32s;
+  --mjolnir-motion-tint: 0.3s;
+  /* B96: the ready room's character tint (transparent until it sets these). */
+  --mjolnir-tint-color: transparent;
+  --mjolnir-tint-strength: 0;
   --mjolnir-motion-mobile-idle-bob: 2.8s;
   --mjolnir-motion-aim-arc: 1.6s;
   --mjolnir-motion-satellite-hover: 4s;
@@ -639,6 +643,22 @@ button[data-variant="secondary"] {
   animation:
     mjolnir-gradient-spin var(--mjolnir-motion-gradient-rotation) linear infinite,
     mjolnir-gradient-colours var(--mjolnir-motion-gradient-colours) ease-in-out infinite;
+}
+
+/* B96: the character tint layer. Transparent by default; the ready room
+ * sets --mjolnir-tint-color from the local player's mobile accent and
+ * --mjolnir-tint-strength to the treatment's opacity. Changing the pick
+ * eases the tint in/out over the named 0.3 s timing. */
+[data-family="menuBackground"] .mjolnir-menu-tint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: none;
+  background-color: var(--mjolnir-tint-color, transparent);
+  opacity: var(--mjolnir-tint-strength, 0);
+  transition:
+    background-color var(--mjolnir-motion-tint) ease,
+    opacity var(--mjolnir-motion-tint) ease;
 }
 
 [data-family="menuBackground"] .mjolnir-menu-pattern {

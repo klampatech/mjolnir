@@ -172,6 +172,7 @@ export function adoptMenuBackground(doc, screenElement) {
   const existing = typeof backdrop.querySelector === "function"
     ? backdrop.querySelector('[data-family="menuBackground"]')
     : null;
+  let target = own;
   if (
     existing &&
     existing !== own &&
@@ -179,14 +180,28 @@ export function adoptMenuBackground(doc, screenElement) {
     existing.getAttribute?.("data-motion") === own.getAttribute?.("data-motion")
   ) {
     if (typeof own.remove === "function") own.remove();
-    return existing;
-  }
-  if (typeof backdrop.replaceChildren === "function") backdrop.replaceChildren(own);
-  else {
-    if (typeof backdrop.replaceChildren === "function") backdrop.replaceChildren();
+    target = existing;
+  } else if (typeof backdrop.replaceChildren === "function") {
+    backdrop.replaceChildren(own);
+  } else {
     backdrop.appendChild?.(own);
   }
-  return own;
+  // B96: the screen's tint (the ready room's picked-mobile accent) rides as
+  // two custom properties on the PERSISTENT background element, so changing
+  // the pick (a re-mount that reuses this background) animates the tint
+  // layer's CSS transition instead of snapping.
+  const tintColor = screenElement.getAttribute?.("data-tint-color") ?? "";
+  const tintStrength = screenElement.getAttribute?.("data-tint-strength") ?? "0";
+  if (target?.style) {
+    if (typeof target.style.setProperty === "function") {
+      target.style.setProperty("--mjolnir-tint-color", tintColor || "transparent");
+      target.style.setProperty("--mjolnir-tint-strength", tintStrength || "0");
+    } else {
+      target.style["--mjolnir-tint-color"] = tintColor || "transparent";
+      target.style["--mjolnir-tint-strength"] = tintStrength || "0";
+    }
+  }
+  return target;
 }
 
 /**
