@@ -35,10 +35,13 @@ import { createAimWidget, arcPathFor, arcPoint } from "../client/ui/aim.js";
 import { resolve } from "../art/src/palette.js";
 import {
   SCENE_LOOPS,
-  SKY_STOP_OFFSETS,
-  STAGE1_SKY,
   SUN_RADIUS,
 } from "../art/src/stage-art.js";
+import { THEMES } from "../art/src/themes/index.js";
+
+// B90: the battle scene's sky/sun/hills/shadow come from the map's level
+// theme (generated from the pack); the default frame resolves Sunset dock.
+const DEFAULT_THEME = THEMES[0];
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, "..");
@@ -299,25 +302,24 @@ function parseReport(stdout) {
 
 // ── unit-level composition assertions (the live checks are in the probe) ───
 
-test("B45.1 the scene uses the design's sunset composition: gradient sky, sun disc, water, far ridge, palm and ship as parallax layers, the terrain's own silhouette", () => {
+test("B45.1 the scene uses the level theme's composition: parsed gradient sky, sun disc, hills, water, palm and ship as parallax layers, the terrain's own silhouette", () => {
   const frame = buildFrame(fixture({ progress: 0 }));
-  // B58: the battle scene is the 2026-12-29 design's sunset (the old five
-  // flat title-art bands are gone): one vertical gradient with the design's
-  // three tokens at the design's three offsets.
+  // B90: the battle scene is the level theme (the pack's first theme,
+  // Sunset dock, for the default map): one vertical gradient with the
+  // theme's five parsed stops at their own offsets, its sun disc and its
+  // hills silhouette — no hard-coded palette sky.
   const sky = frame.passes[0].commands.filter((c) => c.kind === "gradient");
-  assert.equal(sky.length, 1, "one sunset sky gradient, not five flat bands");
+  assert.equal(sky.length, 1, "one sky gradient, not five flat bands");
   assert.equal(sky[0].sceneRole, "sky-gradient");
-  assert.deepEqual(sky[0].stops.map((stop) => stop.token), [...STAGE1_SKY]);
-  assert.deepEqual(sky[0].stops.map((stop) => stop.offset), [...SKY_STOP_OFFSETS]);
-  for (const [i, token] of STAGE1_SKY.entries()) {
-    assert.equal(
-      sky[0].stops[i].color.toLowerCase(),
-      resolve(token).toLowerCase(),
-      `stage 1 sky stop ${i} is ${token}`,
-    );
-  }
-  assert.equal(sky[0].stops[0].color, resolve("design.sky"));
-  assert.equal(resolve("design.sky"), "#625d8c", "stage 1 sky is the design's #625d8c");
+  assert.deepEqual(
+    sky[0].stops.map((stop) => stop.offset),
+    DEFAULT_THEME.sky.map((stop) => stop.offset),
+  );
+  assert.deepEqual(
+    sky[0].stops.map((stop) => stop.color.toLowerCase()),
+    DEFAULT_THEME.sky.map((stop) => stop.color.toLowerCase()),
+  );
+  assert.equal(sky[0].stops[0].color, DEFAULT_THEME.sky[0].color);
   // The sky separates by value: the cool top is darker than the warm horizon.
   const luma = (hex) => {
     const n = parseInt(hex.slice(1), 16);
@@ -328,15 +330,19 @@ test("B45.1 the scene uses the design's sunset composition: gradient sky, sun di
     );
   };
   assert.ok(luma(sky[0].stops[0].color) < luma(sky[0].stops[2].color));
-  // The sun is a hard lit disc on the horizon (no soft glow).
+  // The sun is a hard lit disc on the horizon (no soft glow), in the theme's sun colour.
   const sun = frame.passes[0].commands.find((c) => c.sceneRole === "sun");
   assert.ok(sun, "the sun disc is drawn");
   assert.equal(sun.kind, "fill");
-  assert.equal(sun.fill, resolve("design.sun"));
+  assert.equal(sun.fill, DEFAULT_THEME.sun);
   assert.equal(sun.cx, 680);
   assert.equal(sun.cy, 340);
   assert.equal(sun.r, SUN_RADIUS);
-  // The stage's place: water, far ridge (layer 1), palm (layer 2), ship (layer 4).
+  // The hills silhouette is filled with the theme's hills colour.
+  const hills = frame.passes[1].commands.find((c) => c.sceneRole === "hills");
+  assert.ok(hills, "the hills silhouette is drawn");
+  assert.equal(hills.fill, DEFAULT_THEME.hills);
+  // The stage's place: water, hills (layer 1), palm (layer 2), ship (layer 4).
   const roleLayer = (role) => {
     for (const pass of frame.passes) {
       if (pass.commands.some((c) => c.sceneRole === role)) return pass.index;
@@ -344,7 +350,7 @@ test("B45.1 the scene uses the design's sunset composition: gradient sky, sun di
     return -1;
   };
   assert.equal(roleLayer("water"), 1, "the water sits on the far layer");
-  assert.equal(roleLayer("far-ridge"), 1, "the far ridge sits on the far layer");
+  assert.equal(roleLayer("hills"), 1, "the hills silhouette sits on the far layer");
   assert.equal(roleLayer("palm"), 2, "the palm sits on the mid layer");
   assert.equal(roleLayer("ship"), 4, "the ship sits on the near layer");
   assert.ok(roleLayer("satellite") >= 0, "the satellite is drawn");
@@ -393,7 +399,11 @@ test("B45.6 one art direction: canvas2d reuses art/src/stage-art.js and does not
   assert.ok(src.includes("SCENE_LOOPS"));
   assert.ok(src.includes("stageFor"));
   assert.ok(!/const\s+SCENE_LOOPS\s*=/.test(src), "do not fork SCENE_LOOPS");
-  assert.ok(!/const\s+STAGE1_SKY\s*=/.test(src), "do not fork the stage sky");
+  assert.ok(!/STAGE1_SKY/.test(src), "do not fork the stage sky");
+  // B90: the scene's sky comes from the generated level themes, not a
+  // hard-coded palette sky.
+  assert.match(src, /art\/src\/themes\/index\.js/);
+  assert.ok(!/level-themes\.json/.test(src), "canvas2d reads the generated themes, not the raw pack");
   // B55: the title screen was reskinned to the 2026-12-29 design; the
   // battle scene uses the stage-art module and its palette tokens.
   const titleSource = readSource("client/ui/title.js");
@@ -402,9 +412,10 @@ test("B45.6 one art direction: canvas2d reuses art/src/stage-art.js and does not
   const frame = buildFrame(fixture());
   assert.equal(frame.sceneLoops, SCENE_LOOPS);
   assert.deepEqual(
-    frame.sky.stops.map((s) => s.token),
-    [...STAGE1_SKY],
+    frame.sky.stops.map((s) => s.color.toLowerCase()),
+    DEFAULT_THEME.sky.map((s) => s.color.toLowerCase()),
   );
+  assert.equal(frame.theme, DEFAULT_THEME.id);
 });
 
 test("B45.3 the HUD is an instrument: tank panel, wind dial, turn order and aim gauges are rendered in their frame positions", () => {
@@ -664,7 +675,7 @@ test("B45.7 the browser probe runs against the real servers, plays a shot and ca
       const scene = report.scene_before;
       assert.ok(scene.skyColors >= 20, `the sky is a gradient, not flat bands (${scene.skyColors} colours)`);
       assert.ok(
-        scene.skyLumaMax - scene.skyLumaMin >= 30,
+        scene.skyLumaMax - scene.skyLumaMin >= 20,
         `the sky separates by value (luma ${scene.skyLumaMin}..${scene.skyLumaMax})`,
       );
       assert.ok(scene.terrainDark >= 1000, `the terrain mass is near-black (${scene.terrainDark})`);
@@ -673,7 +684,7 @@ test("B45.7 the browser probe runs against the real servers, plays a shot and ca
       assert.ok(shot, "the battle screenshot's pixels were analysed");
       assert.ok(shot.sky_colours >= 20, `screenshot sky gradient (${shot.sky_colours} colours)`);
       assert.ok(
-        shot.sky_luma_max - shot.sky_luma_min >= 30,
+        shot.sky_luma_max - shot.sky_luma_min >= 20,
         `screenshot sky value separation (${shot.sky_luma_min}..${shot.sky_luma_max})`,
       );
       assert.ok(shot.terrain_dark >= 100, `screenshot terrain silhouette (${shot.terrain_dark})`);

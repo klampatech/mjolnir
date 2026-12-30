@@ -1,25 +1,18 @@
 {
-  "sha": "dc71f925650653f8dd9c6db67c66b7f0bc13ad5b",
+  "sha": "a80e89121b9e9f7ad3d43f33f06e47c3d1b7baf1",
   "propositions": 32,
-  "true": 17,
-  "false": 15,
-  "notEstablished": 0,
+  "true": 23,
+  "false": 8,
+  "notEstablished": 1,
   "falsePropositions": [
-    "a shot that leaves the map does not carve a crater",
+    "a shot that lands inside the blast radius damages the opponent",
     "every gameplay verb works end to end: aim, power, fire, all three shot types, movement, item use, the turn timeout passing on its own, the team choice, and the weather",
-    "movement exists: a player can move and spend stamina",
+    "firing takes the shot's delay cost out of the shooter's delay cell and re-sorts the turn order",
     "no panel prints the same label twice",
-    "the aim control can select every integer degree of the mobile's clamp",
-    "the aim control is at least 24 CSS pixels wide and 24 pixels tall in both axes",
     "the chat line shows nothing when there are no messages",
     "the moon panel prints the number of turns until the moon shifts",
-    "the roster shows the current HP of each player (it drops when a player is hit)",
     "the roster shows the shooter's own delay as an absolute number and the other player's delay as a signed relative value",
-    "the shot type the player selects on the HUD is the shot type the server resolves",
-    "the turn passes to the other player after a shot",
-    "the turn timer counts down while a turn is running",
-    "weather runs during a match",
-    "when the 20-second turn window expires the turn passes on its own"
+    "the server accepts S1, S2 and SS shots and charges each shot type its own delay cost"
   ],
   "verbs": {
     "aim": true,
@@ -28,10 +21,10 @@
     "S1": true,
     "S2": false,
     "SS": false,
-    "movement": false,
+    "movement": true,
     "item use": true,
     "turn timeout passes on its own": false,
     "team choice": true,
-    "weather": false
+    "weather": true
   }
 }

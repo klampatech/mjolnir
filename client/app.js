@@ -25,14 +25,13 @@ import {
 } from "../shared/stage.js";
 import {
   DEFAULT_MAP,
-  MAPS,
   MAP_BY_ID,
   assignSpawnPositions,
   carveCrater,
   createTerrainForMap,
   surfaceYAtColumn,
 } from "../shared/terrain.js";
-import LEVEL_THEMES from "../art/pack/roster-2026-12-29/level-themes.json" with { type: "json" };
+import { DEFAULT_THEME, themeFor } from "../art/src/themes/index.js";
 
 // ------------------------------------------------------------------ B40: screens
 // The screen registry and the flow state machine. The modules themselves live
@@ -598,11 +597,15 @@ export function buildRenderState(state = {}, renderOverrides = {}) {
       },
     ];
   }
-  // B89: the level's shadow colour — the pack's themes, one per map in
-  // order (B90 gives each map a named theme; until then the six themes
-  // cycle across the eleven maps, deterministically).
-  const mapIndex = Math.max(0, MAPS.findIndex((map) => map.id === stage));
-  const theme = LEVEL_THEMES[mapIndex % LEVEL_THEMES.length];
+
+  // B90: the scene paints the level theme the SERVER's map names. The map
+  // list (shared/terrain.js MAPS, synced from the server's mapId) carries
+  // the theme id; art/src/themes/ holds the generated theme data. Both
+  // clients in a room read the same server map, so they paint one theme.
+  // (B89's interim cycle — the six themes across the eleven maps in order —
+  // is superseded: each map NAMES its theme.)
+  const map = MAP_BY_ID[stage] ?? DEFAULT_MAP;
+  const theme = themeFor(map.theme) ?? DEFAULT_THEME;
   return {
     camera: { x: 0, y: 0 },
     progress: Math.max(0, Math.min(1, (state.turn ?? 0) / MATCH_TURN_LIMIT)),
@@ -611,7 +614,7 @@ export function buildRenderState(state = {}, renderOverrides = {}) {
     terrain: { heights },
     aim: aimOverride,
     shotFx: shotFxOverride,
-    theme: { name: theme.level, shadow: theme.shadow },
+    theme,
     mobiles,
     projectiles,
     trajectory,
