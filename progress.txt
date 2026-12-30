@@ -822,3 +822,27 @@ memory of how the last iteration got here.*
 
 - **B87: a spawn slot's fixed y must be its x range's LOWEST ground, and the spawn test must query `isSolid` on the terrain.** `generateSpawnTable` now picks the slot column with the largest `heights[col]` (lowest ground) and sets `y = surfaceYAtColumn(heights, lowCol)`; `assignSpawnPositions` returns `placement.y = slot.y` unchanged. Any mode (including `random`) can place anywhere in `x_min..x_max`, and slots span up to 5 rows of slope, so only the lowest column keeps the feet cell solid via `isSolid` at every reachable x (higher columns put the anchor cell itself in solid ground, which satisfies "the cell it stands in, or the cell its feet rest on, is solid"). The renderer mirrors `MOBILE_GROUND_OFFSET` in `client/render/canvas2d.js` because B24's test forbids render modules importing `shared/`; pin the mirror by asserting `buildFrame`'s mobile `anchorY` equals `viewBoxHeight - (shared MOBILE_GROUND_OFFSET + 8) / MOBILE_RENDER_SCALE`. Regenerate `docs/playtest/conformance-matrix.md` and `conformance.json` (the JSON's `sha` is the parent commit; the conformance test rewrites it on every run) and revert any unrelated `docs/playtest/battle.png` regeneration.
 - **B92: every mobile fires its own animated projectile.** The shell design rides in the GENERATED art data beside each mobile (`art/src/mobiles/build.mjs` SHELL_SHAPES/SHELL_MOTION emit `shell:{shape:{d,fill:accent.mobile.<id>},size,motion:{kind,rate,amp}}` into `art/mobiles/<id>.json` + `art/src/mobiles/<id>.js`; build-time check asserts the 16 shapes/colours/sizes/motions are pairwise distinct). `client/render/canvas2d.js` draws each shell as its own light halo (alpha 0.32) + body (own accent, `at:[x,y]`) + motion (spin/tumble rotate, pulse/tumble scale via a new chain `s` op, trail strokes the recent path points) as a PURE function of the flight's elapsed seconds; `client/app.js` carries `seconds` + `trail` on the sampled projectile. The shell leaves where the muzzle flash is (server launch point) and stops when playback ends (lands/leaves). `tests/browser/b92_probe.py` is fail-closed and pixel-proves: each shell drawn (own-colour pixels), the 16 pairwise distinct, each animated (crop changes), the position on the server's path, launch near the muzzle. NOTE: the probe has an intermittent turn-alignment race at the 15th shot (~half of runs fail it); it is fail-closed (fails, never skips) and the committed run is a real pass.
+
+- **B94: the page IS the 1280 × 720 design stage, scaled to fit, with one viewport-level menu backdrop.**
+  `client/stage.js` owns the geometry: `fitStage(vw,vh)` = `scale=min(vw/1280, vh/720)` centred (`x=(vw-w)/2`, `y=(vh-h)/2`),
+  `backingStoreSize(vw,vh,dpr)` = `round(cssWidth*dpr)` where `cssWidth = 1280*scale`, and `backdropBounds` sizes the
+  menu gradient square to `max(1520, ceil(hypot(vw,vh)))` centred on the viewport (so it is the design's -120,-400 1520×1520
+  at 1280×720 and never uncovers a corner at any rotation on a larger window). `#stage` is a fixed 1280×720 element with
+  `left:50%; top:50%; transform: translate(-50%,-50%) scale(var(--mjolnir-stage-scale,1)); transform-origin: 50% 50%` —
+  it holds `#battle-stage` (canvas + `#battle-overlay`), `#room-mount` and `#hud-mount`, so DOM screens and the canvas
+  scale together; screens' design coordinates stay exact at scale 1 (B65/B67 rect assertions pass unchanged at 1280×720 and
+  map by `stage + design*scale` at other sizes). `client/boot.js` calls `attachStage` before `selectRenderer`, re-fits on
+  `resize` and on `matchMedia("(resolution: <dpr>dppx)")` change (zoom), and re-rasterises via `drawNow`. `canvas2d.js`
+  `render()` does `ctx.setTransform(canvas.width/1280, 0, 0, canvas.height/720, 0, 0)` so the 1280×720 draw commands fill
+  the `cssWidth×dpr` backing store (probes reading `canvas.width/height` at 1280×720 dpr1 still see 1280×720).
+  The menu background is hoisted out of the mounted screen (`adoptMenuBackground`) into viewport-level `#menu-backdrop`
+  and the screen root's opaque `fill.near` is set transparent, so there is no seam/gutter; during battle `#menu-backdrop`
+  gets `data-mode="battle"` which CSS-freezes the gradient/pattern animation (`animation:none !important`) — without that
+  the full-viewport rotating gradient doubled the battle frame time (46ms vs 26ms at 1360×820) and broke B46.4's 33ms
+  budget. Probes that booted the app at a non-16:9 viewport (b45/b46 at 1360×820) measured design coordinates / clicked
+  pointer fractions assuming 1:1 — under B94 that window scales the stage 1.0625× (backing 1360×765, pointer rounding
+  turned 60° into 59°); set those probes to the design viewport 1280×720 and leave fitted-size coverage to
+  `tests/browser/b94_probe.py`. The Fullscreen setting (`client/fullscreen.js`) is wired to `documentElement.requestFullscreen()`
+  / `document.exitFullscreen()` and `fullscreenchange`; the checkbox shows the browser's real `document.fullscreenElement`
+  state, not the stored default, and a refused request reverts. `docs/playtest/*` is gitignored — `git add -f` the four
+  b94 screenshots.

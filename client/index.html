@@ -6,17 +6,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mjolnir</title>
   <link rel="stylesheet" href="./styles.css">
-  <style>
-    html, body { margin: 0; height: 100%; background: #120C16; color: #FFF1C9; }
-    #app { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px; }
-    #game-canvas { display: block; max-width: 100%; height: auto; touch-action: none; }
-  </style>
 </head>
 <body>
   <div id="app">
-    <canvas id="game-canvas" width="1280" height="720" aria-label="Mjolnir game canvas"></canvas>
-    <div id="room-mount"></div>
-    <div id="hud-mount"></div>
+    <div id="menu-backdrop" aria-hidden="true"></div>
+    <div id="stage">
+      <div id="battle-stage">
+        <canvas id="game-canvas" width="1280" height="720" aria-label="Mjolnir game canvas"></canvas>
+        <div id="battle-overlay"></div>
+      </div>
+      <div id="room-mount"></div>
+      <div id="hud-mount"></div>
+    </div>
   </div>
   <script type="module" src="./boot.js"></script>
 </body>

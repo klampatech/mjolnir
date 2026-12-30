@@ -388,7 +388,7 @@ and `B4x`–`B5x` = art, `B3x` = research, `B5x`+ = the new UI design.
 | B91 | the shot is the server's: a path to play, from the right place | logic | 2 | closed (merged) |
 | B92 | every mobile fires its own animated projectile | art | 2 | closed (merged) |
 | B93 | the playtest matrix covers the roster's projectiles | infra | 2 | closed (merged) |
-| B94 | the game is a full screen | art | 2 | — |
+| B94 | the game is a full screen | art | 2 | closed (merged) |
 | B95 | the gradient's colours transition in a loop | art | 2 | — |
 | B96 | the character select tints the background | art | 2 | B89 |
 | B97 | the keyboard plays the game | art | 2 | — |
@@ -750,6 +750,30 @@ shared constant by B87.3's frame assertion. Proved by
 `tests/b87-spawn-slots.test.mjs` B87.1–B87.4; the conformance matrix's
 §9 row 7 cells are all PASS for the eleven maps (1735 PASS, 109
 VIOLATION, 38 NOT ESTABLISHED). Gate green 563/563.
+
+
+**B94 (the game is a full screen) is closed** (2026-12-30): the page IS the
+game. `client/stage.js` fits the fixed 1280 × 720 design stage to the
+viewport (contain, centred, `fitStage`) via a CSS transform on `#stage`,
+so the canvas, the ready room, the HUD and the menus share one scaled
+coordinate space; `client/index.html`/`client/styles.css` make `html`,
+`body`, `#app` fill the window with no scrollbar or card; the screen's
+menu background is hoisted to a viewport-level `#menu-backdrop`
+(`adoptMenuBackground`), its gradient square grows to the viewport diagonal
+(`backdropBounds`), and its loops freeze during a battle so the canvas keeps
+the frame budget; the canvas backing store is `cssWidth × devicePixelRatio`
+(`backingStoreSize`) and re-rasterised on resize and on a dpr/zoom change,
+with `client/render/canvas2d.js` drawing the 1280 × 720 design through that
+scale; the `Fullscreen` setting is wired to the browser's Fullscreen API
+(`client/fullscreen.js`, `client/ui/settings.js`) with the checkbox
+following the browser's real state. Proved by
+`tests/b94-full-screen.test.mjs` and the fail-closed headless-Chromium probe
+`tests/browser/b94_probe.py` (geometry, background pixels, backing store at
+dpr 1 and dpr 2, ready-room and HUD design boxes scaled at 1280×720,
+1440×900, 1920×1080 and 1280×1600, and the live fullscreen toggle); the
+four screenshots are committed (`docs/playtest/b94-*.png`) and examined in
+`screenshot-verdicts.md`. B45/B46's probes now measure the design frame at
+1280 × 720 (the fitted sizes are B94's own probe). Gate green 584/584.
 
 
 **B03 and B10 can start on the same day.** That is the parallel work Kyle

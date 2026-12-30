@@ -504,7 +504,10 @@ def run_scenario(browser, url):
     out_dir.mkdir(parents=True, exist_ok=True)
     before_path = str(out_dir / "mjolnir-b45-battle-before.png")
     after_path = str(out_dir / "mjolnir-b45-battle-after.png")
-    context = browser.new_context(viewport={"width": 1360, "height": 820})
+    # B94: the design stage is 1280 × 720 and scales to fit the window; the
+    # probe measures the design frame at 1:1 (the fitted sizes are B94's own
+    # browser probe, tests/browser/b94_probe.py).
+    context = browser.new_context(viewport={"width": 1280, "height": 720})
     try:
         page1 = context.new_page()
         attach_events(page1, events)

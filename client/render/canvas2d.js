@@ -1024,7 +1024,17 @@ export function init(canvas, { context, animate } = {}) {
     const reduceMotion =
       state.reduceMotion !== undefined ? Boolean(state.reduceMotion) : readReduceMotion();
     const frame = buildFrame({ ...state, reduceMotion });
+    // B94: the backing store is cssWidth × devicePixelRatio, so it can be
+    // larger (or smaller) than the 1280 × 720 design space. Draw the design
+    // coordinates through a scale transform that fills the whole store.
+    const backingWidth =
+      canvas && Number.isFinite(canvas.width) && canvas.width > 0 ? canvas.width : 1280;
+    const backingHeight =
+      canvas && Number.isFinite(canvas.height) && canvas.height > 0 ? canvas.height : 720;
     ctx.save();
+    if (typeof ctx.setTransform === "function") {
+      ctx.setTransform(backingWidth / 1280, 0, 0, backingHeight / 720, 0, 0);
+    }
     ctx.clearRect(0, 0, 1280, 720);
     const layers = frame.passes;
     for (let i = 0; i < layers.length; i += 1) {

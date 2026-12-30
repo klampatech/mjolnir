@@ -208,7 +208,10 @@ export function createReadyRoomScreen(options = {}) {
         "data-background-icon": BACKGROUND_ICON,
       });
       setStyle(root, "position", "relative");
-      setStyle(root, "minHeight", "100vh");
+      // B94: the ready room lives inside the fixed 1280 × 720 stage; its
+      // height is the frame's 720, not the window's 100vh (which would
+      // overflow the stage on a tall window).
+      setStyle(root, "minHeight", "720px");
       setStyle(root, "overflow", "hidden");
       setStyle(root, "padding", "0px");
 
