@@ -53,7 +53,6 @@ tool.
   mobile with its ember stem, not floating in the sky; the turn timer shows
   0:19 counting down.
 
-<<<<<<< HEAD
 ## The level themes paint the scene — added by B90, 2026-12-29
 
 `docs/playtest/themes/{sunset-dock,moonlit-jungle,glacier,lava-cavern,toxic-swamp,neon-dusk}.png`
@@ -75,7 +74,7 @@ tool.
   green hills, lime shadows), Neon dusk (purple/pink sky, pink sun, dark
   purple hills, pink shadows). The HUD panels and the terrain stay legible in
   every frame; no console errors.
-=======
+
 ## The projectiles — added by B92, 2026-12-29
 
 `docs/playtest/b92-shells.png` (the contact sheet of all sixteen shells) and
@@ -113,4 +112,3 @@ both players' columns. The agent examined the frame with the Read tool.
   the flight), on the server's flight path and launched near the muzzle, with
   no two crops identical — in Chromium, WebKit and Firefox, real browser
   pixels, not DOM.
->>>>>>> origin/main

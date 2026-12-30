@@ -385,13 +385,7 @@ and `B4x`–`B5x` = art, `B3x` = research, `B5x`+ = the new UI design.
 | B87 | the spawn slot table's y is stale | logic | 2 | B68 |
 | B88 | the mobiles are unreadable | art | 2 | B69 |
 | B89 | the 16 character designs land 1:1 | art | 2 | closed (merged) |
-<<<<<<< HEAD
 | B90 | the six level themes paint the scene | art | 2 | closed (merged) |
-| B91 | the shot is the server's: a path to play, from the right place | logic | 2 | B89 |
-| B92 | every mobile fires its own animated projectile | art | 2 | B89, B91 |
-| B93 | the playtest matrix covers the roster's projectiles | infra | 2 | B92 |
-=======
-| B90 | the six level themes paint the scene | art | 2 | B89 |
 | B91 | the shot is the server's: a path to play, from the right place | logic | 2 | closed (merged) |
 | B92 | every mobile fires its own animated projectile | art | 2 | closed (merged) |
 | B93 | the playtest matrix covers the roster's projectiles | infra | 2 | closed (merged) |
@@ -425,7 +419,6 @@ neither of B87's two branches holds any more). B89's landing also left
 `main` RED — B87's test pinned the old anchor transform — which blocked
 every lane's merge; the pin is updated to the new mechanism and B99 owns
 the fix.
->>>>>>> origin/main
 
 **B89–B93 are the roster pack** (Kyle's silhouette pack, 2026-12-29, in
 `art/pack/roster-2026-12-29/`). The pack is the art's design of record: the
