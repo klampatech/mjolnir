@@ -10,8 +10,8 @@ spec does not state the rule, so no expected value is invented for it.
 
 ## Summary
 
-- cells: **1934**
-- PASS: **1896**
+- cells: **1989**
+- PASS: **1951**
 - VIOLATION: **0**
 - NOT ESTABLISHED: **38**
 
@@ -1012,6 +1012,68 @@ No violations.
 | Backdraft SS angle 129 (outside-clamp) penalty | spec.md §3 row 5 | no shot: the angle is refused | no shot: the angle is refused | PASS |
 | Backdraft SS angle 135 (rear-facing) is accepted | spec.md §3 row 1 | accepted | accepted | PASS |
 | Backdraft SS angle 135 (rear-facing) penalty | spec.md §3 row 5 | none | none (falseAngle=false) | PASS |
+
+## Aiming — the ground tilt (B102/B103)
+
+55 cell(s) — 55 PASS, 0 VIOLATION, 0 NOT ESTABLISHED.
+
+| cell | spec row | expected | observed | verdict |
+|---|---|---|---|---|
+| world angle facing right on a -11° slope | spec.md §5 row 10 | aim + slope = 56.000° | 56.000° | PASS |
+| world angle facing left on a -11° slope | spec.md §5 row 10 | 180 - (aim + slope) = 146.000° | 146.000° | PASS |
+| world angle facing right on a 0° slope | spec.md §5 row 10 | aim + slope = 45.000° | 45.000° | PASS |
+| world angle facing left on a 0° slope | spec.md §5 row 10 | 180 - (aim + slope) = 135.000° | 135.000° | PASS |
+| world angle facing right on a 11° slope | spec.md §5 row 10 | aim + slope = 34.000° | 34.000° | PASS |
+| world angle facing left on a 11° slope | spec.md §5 row 10 | 180 - (aim + slope) = 124.000° | 124.000° | PASS |
+| Bastion S1 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 10..55, band 25..40 | clamp 10..55, band 25..40 | PASS |
+| Bastion S2 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 10..50, band 25..40 | clamp 10..50, band 25..40 | PASS |
+| Bastion SS legal aim and band ignore the ground | spec.md §5 row 14 | clamp 10..50, band 10..50 | clamp 10..50, band 10..50 | PASS |
+| Sable S1 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 15..50, band 15..50 | clamp 15..50, band 15..50 | PASS |
+| Sable S2 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 15..50, band 15..50 | clamp 15..50, band 15..50 | PASS |
+| Sable SS legal aim and band ignore the ground | spec.md §5 row 14 | clamp 15..50, band 15..50 | clamp 15..50, band 15..50 | PASS |
+| Antipode S1 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 130..170, band 135..165 | clamp 130..170, band 135..165 | PASS |
+| Antipode S2 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 130..170, band 135..165 | clamp 130..170, band 135..165 | PASS |
+| Antipode SS legal aim and band ignore the ground | spec.md §5 row 14 | clamp 130..170, band 130..170 | clamp 130..170, band 130..170 | PASS |
+| Thicket S1 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 10..50, band 20..40 | clamp 10..50, band 20..40 | PASS |
+| Thicket S2 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 10..50, band 20..40 | clamp 10..50, band 20..40 | PASS |
+| Thicket SS legal aim and band ignore the ground | spec.md §5 row 14 | clamp 20..40, band 20..40 | clamp 20..40, band 20..40 | PASS |
+| Cairn S1 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 18..40, band 23..35 | clamp 18..40, band 23..35 | PASS |
+| Cairn S2 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 18..40, band 23..35 | clamp 18..40, band 23..35 | PASS |
+| Cairn SS legal aim and band ignore the ground | spec.md §5 row 14 | clamp 23..35, band 23..35 | clamp 23..35, band 23..35 | PASS |
+| Sweep S1 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 10..90, band 35..65 | clamp 10..90, band 35..65 | PASS |
+| Sweep S2 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 10..90, band 35..65 | clamp 10..90, band 35..65 | PASS |
+| Sweep SS legal aim and band ignore the ground | spec.md §5 row 14 | clamp 10..90, band 35..65 | clamp 10..90, band 35..65 | PASS |
+| Marshal S1 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 10..50, band 10..50 | clamp 10..50, band 10..50 | PASS |
+| Marshal S2 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 10..50, band 10..50 | clamp 10..50, band 10..50 | PASS |
+| Marshal SS legal aim and band ignore the ground | spec.md §5 row 14 | clamp 10..50, band 10..50 | clamp 10..50, band 10..50 | PASS |
+| Zephyr S1 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 18..40, band 23..35 | clamp 18..40, band 23..35 | PASS |
+| Zephyr S2 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 18..40, band 23..35 | clamp 18..40, band 23..35 | PASS |
+| Zephyr SS legal aim and band ignore the ground | spec.md §5 row 14 | clamp 23..35, band 23..35 | clamp 23..35, band 23..35 | PASS |
+| Lance S1 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 15..55, band 15..55 | clamp 15..55, band 15..55 | PASS |
+| Lance S2 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 15..55, band 15..55 | clamp 15..55, band 15..55 | PASS |
+| Lance SS legal aim and band ignore the ground | spec.md §5 row 14 | clamp 15..55, band 15..55 | clamp 15..55, band 15..55 | PASS |
+| Vesper S1 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 20..60, band 20..60 | clamp 20..60, band 20..60 | PASS |
+| Vesper S2 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 20..60, band 20..60 | clamp 20..60, band 20..60 | PASS |
+| Vesper SS legal aim and band ignore the ground | spec.md §5 row 14 | clamp 25..55, band 25..55 | clamp 25..55, band 25..55 | PASS |
+| Hoarfrost S1 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 20..70, band 30..60 | clamp 20..70, band 30..60 | PASS |
+| Hoarfrost S2 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 20..70, band 30..60 | clamp 20..70, band 30..60 | PASS |
+| Hoarfrost SS legal aim and band ignore the ground | spec.md §5 row 14 | clamp 30..60, band 30..60 | clamp 30..60, band 30..60 | PASS |
+| Carapace S1 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 25..50, band 25..50 | clamp 25..50, band 25..50 | PASS |
+| Carapace S2 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 25..50, band 25..50 | clamp 25..50, band 25..50 | PASS |
+| Carapace SS legal aim and band ignore the ground | spec.md §5 row 14 | clamp 25..50, band 25..50 | clamp 25..50, band 25..50 | PASS |
+| Maw S1 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 30..60, band 35..55 | clamp 30..60, band 35..55 | PASS |
+| Maw S2 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 30..60, band 35..55 | clamp 30..60, band 35..55 | PASS |
+| Maw SS legal aim and band ignore the ground | spec.md §5 row 14 | clamp 30..60, band 30..60 | clamp 30..60, band 30..60 | PASS |
+| Wyrm S1 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 30..60, band 30..60 | clamp 30..60, band 30..60 | PASS |
+| Wyrm S2 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 30..60, band 30..60 | clamp 30..60, band 30..60 | PASS |
+| Wyrm SS legal aim and band ignore the ground | spec.md §5 row 14 | clamp 30..60, band 30..60 | clamp 30..60, band 30..60 | PASS |
+| Vanguard S1 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 10..80, band 10..80 | clamp 10..80, band 10..80 | PASS |
+| Vanguard S2 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 10..80, band 10..80 | clamp 10..80, band 10..80 | PASS |
+| Vanguard SS legal aim and band ignore the ground | spec.md §5 row 14 | clamp 10..80, band 10..80 | clamp 10..80, band 10..80 | PASS |
+| Backdraft S1 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 130..170, band 130..170 | clamp 130..170, band 130..170 | PASS |
+| Backdraft S2 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 130..170, band 130..170 | clamp 130..170, band 130..170 | PASS |
+| Backdraft SS legal aim and band ignore the ground | spec.md §5 row 14 | clamp 130..170, band 130..170 | clamp 130..170, band 130..170 | PASS |
+| the drawn mobile carries the same ground slope the shot uses | spec.md §5 row 13 | worldTilt 0.785398 rad (from groundTiltRadians) | 0.785398 rad | PASS |
 
 ## Aiming — the 3-degree quantiser
 
