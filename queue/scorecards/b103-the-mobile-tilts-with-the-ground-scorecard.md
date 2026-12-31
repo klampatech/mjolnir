@@ -16,7 +16,7 @@ verify, not proof. A row that names a tool is checked WITH that tool.
 | 5 | the tilt is recomputed as the ground changes: the drawn rotation changes after a walk and after a crater is carved beside the mobile | PASS | B103.5: on a curved heightmap a walk from x=260 to x=360 changes `worldTilt.angle` from `groundTiltRadians(curved,260)` to `groundTiltRadians(curved,360)` and moves the transformed rig point; `carveCrater` on Hollow beside x=420 changes the shared tilt and the drawn body's `worldTilt.angle`; changing only `mobile.y` (a fall) leaves the tilt at the same shared answer. |
 | 6 | with B99 landed, the pack's ground line still lands on the surface row on a slope — the feet do not lift off the ground | PASS | B103.6: on the linear 45° slope for all 16 mobiles the transformed ground anchor (local `[105,128]`, the pack's ground line) stays at `(mobile.x, mobile.y)` and equals `surfaceYAtColumn(heights, floor(x/10))*10`; ground-line points at local x ±10/±20 transform onto the sloped surface line `y = 200 + x` within 1e-6 — the feet follow the ground and do not lift. |
 | 7 | B36's drop-shadow test, B45.5, B46.4, B58.4, B69.4 and B89's placement test stay green and untweaked | PASS | The bead changes only `client/render/canvas2d.js` (plus new B103 test/docs); B36's drop-shadow test, B45.5, B46.4, B58.4, B69.4 and B89's placement test are untweaked and pass in the gate and in the targeted run (`b101`, `b102`, `b98`, `b88`, `b99`, `b36`, `b69`: 42/42). |
-| 8 | the gate is green | PENDING | awaiting full gate run |
+| 8 | the gate is green | PASS | `./scripts/gate.sh` GATE GREEN at the PR head: unit suite 0 fail (including `tests/b103-mobile-tilts-with-the-ground.test.mjs` 7/7), table invariants 36/36, spec layout, every bead has a scorecard, watchdog drift, the law, tracked-script syntax. |
 
 **Findings (measured, 2026-12-30):** the renderer draws every mobile
 upright — no tilt anywhere in `client/render/`. The mockup rotates the
@@ -57,4 +57,4 @@ visibly off the ground once the mobile rotates.
 
 **PR:** —
 **Merge sha:** —
-**Verdict:** closed — criteria 1–7 PASS; gate row filled after the full gate run.
+**Verdict:** closed — criteria 1–8 PASS; gate green at the PR head; PR link and merge sha recorded after merge.
