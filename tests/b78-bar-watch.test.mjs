@@ -94,6 +94,9 @@ const BEADS = [
   "b112-the-wardens-rules",
   "b113-the-matrices-carry-the-new-design",
   "b114-the-bar-notification-names-what-to-look-at",
+  "b115-the-power-charges-while-you-hold",
+  "b116-the-in-match-keys-are-the-originals",
+  "b117-the-shooting-mode-is-a-setting-you-change-mid-battle",
 ];
 
 const ALL_VERBS = {

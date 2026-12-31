@@ -66,15 +66,25 @@ with five ticked scorecards and called it *"nearly completely broken"*).
    distinct from one another — a row that cannot tell the sunset dock from
    the neon dusk is a row that measured nothing.
 
-6. **The pinned counts move with the claim.** `tests/b50-playtest.test.mjs`
+6. **The browser playtest matrix carries the SHOOTING CONTROLS.** The
+   playtest matrix gains propositions for: the power **charging** while the
+   shot key is held and the **release** firing at the power the bar showed;
+   a charge reaching a known power from a hold of a known length; and each
+   of the **three shooting modes** doing what `spec.md` §4.1 says it does —
+   Slice charges, Sniper centres on the grey slider mark and still charges,
+   Dragshot follows the drag and fires on the release. Measured in a **real
+   browser**, with the probe **charging** to a power rather than clicking
+   one.
+
+7. **The pinned counts move with the claim.** `tests/b50-playtest.test.mjs`
    and `scripts/playtest.sh`'s two hard-coded counts are updated in the same
    commit, **and an assertion is added for every new row** so the pin cannot
    drift back. A weakened pin is not a fix.
 
-7. **A row the probe did not record is a FAIL, never a skip.** The same
+8. **A row the probe did not record is a FAIL, never a skip.** The same
    fail-closed rule the projectile row obeys.
 
-8. **The gate is green.**
+9. **The gate is green.**
 
 ## Out of scope
 
