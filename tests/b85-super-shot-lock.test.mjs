@@ -32,7 +32,7 @@ import {
 import { delayIncrement, shotDelayCost } from "../shared/delay.js";
 import { applyServerMessage, createShellState } from "../client/app.js";
 import { buildMatrix } from "../scripts/conformance-report.mjs";
-import { worldAngleFor } from "../shared/aim.js";
+import { groundTiltRadians, tiltedLaunch } from "../shared/tilt.js";
 import {
   createProjectile,
   forceMaxFor,
@@ -75,15 +75,26 @@ function eventsOf(messages) {
 function predictLanding(game, clientId, typeId, angle, powerPercent) {
   const shooter = game.combatants.get(clientId);
   const facing = shooter.side === "left" ? "right" : "left";
-  const launch = muzzlePoint(BY_TYPE_ID[typeId], {
-    x: shooter.x,
-    y: shooter.y,
+  // B91/B102: the shot launches from the TILTED muzzle — the offset is
+  // rotated by the ground tilt and the world angle carries the tilt.
+  const anchor = { x: shooter.x, y: shooter.y };
+  const tiltRad = groundTiltRadians(game.terrain.heights, anchor.x);
+  const upright = muzzlePoint(BY_TYPE_ID[typeId], {
+    x: anchor.x,
+    y: anchor.y,
     facing,
     angle,
   });
+  const { launch, worldTheta } = tiltedLaunch({
+    anchor,
+    muzzle: upright,
+    aim: angle,
+    facingRight: facing === "right",
+    tiltRad,
+  });
   const projectile = createProjectile({
     typeId,
-    theta: worldAngleFor(angle, facing === "right"),
+    theta: worldTheta,
     power: nativePower(powerPercent, forceMaxFor(typeId)),
     position: launch,
     wind: { force: game.wind.force, angle: game.wind.angle },
@@ -321,25 +332,26 @@ test("B85.5 the SS shot keeps its table cost, measured damage formula and shot e
   const game = startMatch();
   fire(game, "c2", 5, "S1", 45, 60);
   const delayBefore = game.room.delays[0];
-  const messages = fire(game, "c1", 0, "SS", 15, 56);
+  const targetBefore = { ...game.combatants.get("c2") };
+  const messages = fire(game, "c1", 0, "SS", 25, 48);
   const events = eventsOf(messages);
   const shot = events.find((e) => e.type === "shot");
   assert.equal(shot.shot, "SS");
   assert.equal(shot.typeId, 0);
-  assert.equal(shot.angle, 15);
-  assert.equal(shot.power, 56);
+  assert.equal(shot.angle, 25);
+  assert.equal(shot.power, 48);
   assert.ok(shot.launch && shot.landing && shot.ticks > 0, "the SS has its projectile flight");
   const damage = events.find((e) => e.type === "damage");
   const hit = damage.hits.find((h) => h.slot === 1);
   assert.ok(hit, "the SS blast hit slot 1");
   const distance = Math.hypot(
-    shot.landing.x - 898,
-    shot.landing.y - 448,
+    shot.landing.x - targetBefore.x,
+    shot.landing.y - targetBefore.y,
   );
   assert.ok(distance < 25, `the SS landed inside the 25 px blast radius (${distance.toFixed(1)})`);
   assert.equal(
     hit.damage,
-    shotDamage(0, "SS", 15, distance),
+    shotDamage(0, "SS", 25, distance),
     "the SS damage is the shared measured formula",
   );
   assert.equal(game.room.delays[0] - delayBefore, delayIncrement(0, "SS", 0, 0));

@@ -18,7 +18,7 @@ import { GameServer } from "../server/server.js";
 import { createMessage, MESSAGE_LIST } from "../shared/protocol.js";
 import { DAMAGE_CONSTANTS, shotDamage, winnerOf } from "../shared/damage.js";
 import { GOLD_AWARD } from "../server/meta.js";
-import { worldAngleFor } from "../shared/aim.js";
+import { groundTiltRadians, worldThetaWithTilt, rotateOffset } from "../shared/tilt.js";
 import { BY_TYPE_ID } from "../art/src/mobiles/index.js";
 import { muzzlePoint } from "../art/src/mobiles/rig.js";
 import {
@@ -64,15 +64,20 @@ function eventsOf(messages) {
 function predictLanding(game, clientId, typeId, angle, powerPercent) {
   const shooter = game.combatants.get(clientId);
   const facing = shooter.side === "left" ? "right" : "left";
-  const launch = muzzlePoint(BY_TYPE_ID[typeId], {
+  // B102: the ground tilts the shot — the world angle carries the tilt and
+  // the launch is the TILTED muzzle (offset rotated by the tilt).
+  const tilt = groundTiltRadians(game.terrain.heights, shooter.x);
+  const muzzle = muzzlePoint(BY_TYPE_ID[typeId], {
     x: shooter.x,
     y: shooter.y,
     facing,
     angle,
   });
+  const off = rotateOffset(muzzle.x - shooter.x, muzzle.y - shooter.y, tilt);
+  const launch = { x: shooter.x + off.x, y: shooter.y + off.y };
   const projectile = createProjectile({
     typeId,
-    theta: worldAngleFor(angle, facing === "right"),
+    theta: worldThetaWithTilt(angle, facing === "right", tilt),
     power: nativePower(powerPercent, forceMaxFor(typeId)),
     position: launch,
     wind: { force: game.wind.force, angle: game.wind.angle },

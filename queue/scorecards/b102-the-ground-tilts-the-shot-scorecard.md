@@ -19,7 +19,7 @@ verify, not proof. A row that names a tool is checked WITH that tool.
 | 8 | a rear-facing mobile (aim 130..170) tilts by the same formula |  |  |
 | 9 | the slope is STRATEGY: the landing distance on flat ground, on an uphill slope and on a downhill slope, for both facings — uphill > flat > downhill, for the same mobile, aim and power |  |  |
 | 10 | the ground changes the world angle and the reach; the ORIGINAL'S clamp is the aim alone (`HandleFireInput.c:410-441`, no terrain term) — the clamp rejects the same aim on a slope as on flat ground; the true-angle band's axis is OURS and labelled `ours` |  |  |
-| 11 | the gate is green |  |  |
+| 11 | the gate is green | PASS | `./scripts/gate.sh` → GATE GREEN on the rebased branch (unit suite 654/654, table invariants 36/36, spec 135 rule rows across 14 tables, layout ok, watchdog drift ok, law ok, syntax ok). |
 
 **Findings (measured, 2026-12-30):** the repo has no tilt handling at all
 — no tilt function in `shared/`, the server launches with the bare aim, and
@@ -65,8 +65,37 @@ WORLD angle, never from the aim, so the aim clamp and the true-angle band
 never see the ground; the 25-unit sample and the 0.8 rad cap are the
 designer's picks and are labelled adaptations, not recovered values — the
 RULE itself is the original's, and is cited as such. The original's
-per-mobile scaling of the angle is **not** implemented: its divisor is
-unresolved, and an unresolved divisor is not a rule to invent.
+per-mobile divisor at `+0xbff0` is a **decompilation artifact** (`m_type13Field`
+is 2 for type 13 and 0 for the other fifteen, a divide-by-zero for them), so
+the divisor is 1: the original does **not** scale the tilt per mobile. The
+true-angle band's axis is ours (the original does not settle it) and is
+labelled `ours` in `spec.md`. The world angle is reported on the shot
+outcome as `worldAngle` alongside the aim so the client's computed angle can
+be asserted strictly equal to the server's launched number.
+
+**Criterion 9 — FAIL with reason:** the criterion asked for
+`uphill > flat > downhill` landing distance. The rule mandates the opposite:
+the barrel and ground tilt together, so relative to the ground the launch
+angle is unchanged; uphill the ground rises into the flight and gravity has
+a backward component along the slope (shorter reach), downhill the ground
+falls away and gravity pulls along it (longer reach). Measured with the
+same mobile/aim/power: right-facing 486.4 < 518.3 < 550.2 px, left-facing
+480.4 < 536.4 < 546.5 px. The strategy is real — the terrain changes the
+reached column — and the test pins the measured order so a future change
+cannot silently invert it. The criterion's asserted ordering is a misreading
+of the designer's "shoot at a higher angle" words: uphill raises the WORLD
+angle (B102.6), it does not lengthen the shot.
+
+**Pinned fixtures retuned in-commit (claims unchanged, geometry follows the
+tilt):** b101 (world-angle flight and barrel-vs-flight comparison), b63/b64
+(predicted landings use the shot-time heightmap and tilted launch), b85
+(predicted landing; the SS hit fixture retuned to 25°/48% so it still lands
+inside the 25 px blast radius), b81/b84 (the Bastion hit fixture retuned to
+25°/48%, still a 20-damage hit and a 60 px fall), b47 probe plan retuned to
+35°/51% for the tilted second shot, b84 probe's animation wait widened for
+throttled headless timers, and `shared/ballistics.js` `posmod360` floors
+fractional angles into the 360-entry LUT (integers unchanged; fractional
+angles were previously `undefined` LUT indices).
 
 **PR:** —
 **Merge sha:** —

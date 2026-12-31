@@ -11,7 +11,7 @@ fires four S1 shots through the mounted controls:
   2. slot 0 drives the real pointer aim to (10°, 50%) and fires a MISS —
      the shot lands between the players, no damage event, no HP change;
   3. slot 1 fires another harmless shot to hand the turn back;
-  4. slot 0 drives the real pointer aim to (30°, 55%) and fires a HIT —
+  4. slot 0 drives the real pointer aim to (35°, 50%) and fires a HIT —
      the server converted the UI percent through nativePower, the shot
      lands in the opponent's blast radius, slot 1's HP drops.
 
@@ -30,7 +30,7 @@ SHOTS = [
     {"slot": 1, "angle": 45, "power": 60, "kind": "pass"},
     {"slot": 0, "angle": 10, "power": 50, "kind": "miss"},
     {"slot": 1, "angle": 45, "power": 60, "kind": "pass"},
-    {"slot": 0, "angle": 15, "power": 56, "kind": "hit"},
+    {"slot": 0, "angle": 35, "power": 50, "kind": "hit"},
 ]
 
 
@@ -150,7 +150,8 @@ def player_hp(page):
     return page.evaluate(
         """() => window.__mjolnir.shell.getState().players.map((p) => ({
              slot: p.slot, typeId: p.typeId, hp: p.hp ?? null,
-             maxHp: p.maxHp ?? null, alive: p.alive ?? null }))"""
+             maxHp: p.maxHp ?? null, alive: p.alive ?? null,
+             x: p.x ?? null, y: p.y ?? null }))"""
     )
 
 

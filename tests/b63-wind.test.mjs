@@ -23,13 +23,8 @@ import {
   nativePower,
   stepProjectile,
 } from "../shared/ballistics.js";
-import {
-  DEFAULT_MAP,
-  assignSpawnPositions,
-  createTerrain,
-} from "../shared/terrain.js";
 import { applyServerMessage, createShellState } from "../client/app.js";
-import { worldAngleFor } from "../shared/aim.js";
+import { groundTiltRadians, tiltedLaunch } from "../shared/tilt.js";
 import { BY_TYPE_ID } from "../art/src/mobiles/index.js";
 import { muzzlePoint } from "../art/src/mobiles/rig.js";
 
@@ -61,20 +56,28 @@ function stateOf(messages) {
   return messages.find((m) => m.type === "turn:state");
 }
 
-/** Step a projectile on fresh terrain with the given native P and wind. */
-function expectedLanding({ typeId, angle, nativeP, anchor, facing, wind }) {
-  const terrain = createTerrain();
+/** Step a projectile on the shot-time terrain with the given native P and wind. */
+function expectedLanding({ typeId, angle, nativeP, anchor, facing, wind, terrain }) {
   const cell = terrain.cellSize;
-  // B91: the shot launches from the muzzle, not the ground anchor.
-  const launch = muzzlePoint(BY_TYPE_ID[typeId], {
+  // B91/B102: the shot launches from the TILTED muzzle — the offset is
+  // rotated by the ground tilt and the world angle carries the tilt.
+  const tiltRad = groundTiltRadians(terrain.heights, anchor.x);
+  const upright = muzzlePoint(BY_TYPE_ID[typeId], {
     x: anchor.x,
     y: anchor.y,
     facing,
     angle,
   });
+  const { launch, worldTheta } = tiltedLaunch({
+    anchor,
+    muzzle: upright,
+    aim: angle,
+    facingRight: facing === "right",
+    tiltRad,
+  });
   const projectile = createProjectile({
     typeId,
-    theta: worldAngleFor(angle, facing === "right"),
+    theta: worldTheta,
     power: nativeP,
     position: launch,
     wind: { force: wind.force, angle: wind.angle },
@@ -137,34 +140,40 @@ test("B63.2 the wind changes between turns and the projectile uses it", () => {
   // The pass left no crater on slot 0's side of the map, so slot 0's next
   // shot is compared against the shared ballistics on fresh terrain.
   assert.equal(game.activeSlot(), 0);
-  const placements = assignSpawnPositions(DEFAULT_MAP.id, 2, "ordered", 0).placements;
   const typeId = 0;
   const angle = 10;
   const powerPercent = 50;
   const nativeP = nativePower(powerPercent, forceMaxFor(typeId));
+  // B102: predict on the shot-time heightmap and the shooter's live anchor.
+  const shooter = game.combatants.get("c1");
+  const shotTerrain = { ...game.terrain, heights: [...game.terrain.heights] };
+  const anchor = { x: shooter.x, y: shooter.y };
   const expectedWithWind = expectedLanding({
     typeId,
     angle,
     nativeP,
-    anchor: placements[0],
+    anchor,
     facing: "right",
     wind: wind1,
+    terrain: shotTerrain,
   });
   const expectedNoWind = expectedLanding({
     typeId,
     angle,
     nativeP,
-    anchor: placements[0],
+    anchor,
     facing: "right",
     wind: { force: 0, angle: 90 },
+    terrain: shotTerrain,
   });
   const expectedOldWind = expectedLanding({
     typeId,
     angle,
     nativeP,
-    anchor: placements[0],
+    anchor,
     facing: "right",
     wind: wind0,
+    terrain: shotTerrain,
   });
 
   const shot = fire(game, "c1", typeId, angle, powerPercent);

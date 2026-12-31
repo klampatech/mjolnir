@@ -65,10 +65,11 @@ function eventsOf(messages) {
 test("B84.1 a blast that removes the ground under a mobile makes the mobile fall", () => {
   const game = startTwoPlayerMatch();
   const before = { ...game.combatants.get("c2") };
-  // Slot 1 passes off-map; slot 0's shot (B91: from the muzzle) lands at
-  // column 89 and its crater lowers the ground under slot 1 (x=898, column 89).
+  // Slot 1 passes off-map; slot 0's shot (B91: from the muzzle; B102: the
+  // ground tilts it) lands at column 89 and its crater lowers the ground
+  // under slot 1 (x=898, column 89).
   fire(game, "c2", 5, 45, 60);
-  const messages = fire(game, "c1", 0, 15, 56);
+  const messages = fire(game, "c1", 0, 25, 48);
   const events = eventsOf(messages);
   const crater = events.find((e) => e.type === "crater");
   assert.ok(crater, "the blast carved a crater");
