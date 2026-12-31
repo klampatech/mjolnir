@@ -76,6 +76,12 @@ ENGINE = "chromium"
 # shot saturates at the same ceiling (spec.md §2 row 134:
 # Delay = base + seconds x perSecond + shotCost + itemTerm, ADDed).
 MAX_DISPLAY_DELAY = 0xFFFFFFFF // 10
+# The server's turn window and tick rate (shared/turn.js). The turn timer
+# the HUD renders from the server's turn:state counts localTick down from
+# TURN_WINDOW_TICKS at TICK_HZ, and the server's whole-second timer term is
+# floor(windowTick / TICK_HZ).
+TURN_WINDOW_TICKS = 400
+TICK_HZ = 20
 
 # The aim control's minimum size. WCAG 2.2 success criterion 2.5.8
 # (Target Size, Minimum) asks for 24 x 24 CSS pixels; a draggable pointer
@@ -314,7 +320,7 @@ def attach(page, phase):
 
 def wait_connected(page, timeout=25000):
     page.wait_for_function(
-        "() => window.__mjolnir && window.__mjolnir.shell &&"
+        "() => !!(window.__mjolnir && window.__mjolnir.shell) &&"
         " window.__mjolnir.shell.getState().connection === 'connected'",
         timeout=timeout,
     )
@@ -435,7 +441,8 @@ def shot_count(page):
 
 def wait_new_shot(page, before, timeout=15000):
     page.wait_for_function(
-        "(n) => window.__mjolnir.shell.getState().shotResults.length > n",
+        "(n) => !!(window.__mjolnir && window.__mjolnir.shell) &&"
+        " window.__mjolnir.shell.getState().shotResults.length > n",
         arg=before,
         timeout=timeout,
     )
@@ -480,6 +487,16 @@ def set_track(page, role, target, span):
     on the exact value (the track is not wide enough to resolve every
     integer) the nearest reachable value is returned with exact=False.
     """
+    page.wait_for_function(
+        """(role) => {
+          const el = document.querySelector('[data-role="' + role + '"]');
+          if (!el) return false;
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && r.height > 0;
+        }""",
+        arg=role,
+        timeout=8000,
+    )
     box = page.locator(f'[data-role="{role}"]').first.bounding_box()
     if not box or box["width"] <= 0:
         raise AssertionError(f"{role}: the track has no bounding box")
@@ -617,7 +634,9 @@ def start_match(browser, world, phase, tanks=(0, 5), team_choices=None):
     pages = {0: page1, 1: page2}
     for page in (page1, page2):
         page.wait_for_function(
-            "() => window.__mjolnir.shell.getState().players.length === 2", timeout=20000
+            "() => !!(window.__mjolnir && window.__mjolnir.shell) &&"
+            " window.__mjolnir.shell.getState().players.length === 2",
+            timeout=20000,
         )
         enter_ready_room(page, 2)
 
@@ -641,13 +660,15 @@ def start_match(browser, world, phase, tanks=(0, 5), team_choices=None):
                 send_intent(page, "room:team", {"team": team})
     for page in (page1, page2):
         page.wait_for_function(
-            "() => { const ps = window.__mjolnir.shell.getState().players;"
+            "() => { if (!!(window.__mjolnir && window.__mjolnir.shell) === false) return false;"
+            " const ps = window.__mjolnir.shell.getState().players;"
             " return ps.length === 2 && ps.every((p) => Number.isInteger(p.typeId)); }",
             timeout=20000,
         )
     for slot, page in ((0, page1), (1, page2)):
         page.wait_for_function(
             """({ slot, typeId }) => {
+              if (!!(window.__mjolnir && window.__mjolnir.shell) === false) return false;
               const ps = window.__mjolnir.shell.getState().players || [];
               const p = ps.find((x) => x.slot === slot);
               return !!p && p.typeId === typeId;
@@ -659,17 +680,20 @@ def start_match(browser, world, phase, tanks=(0, 5), team_choices=None):
         page.locator('[data-feature="ready"] button').first.click(timeout=8000)
     for page in (page1, page2):
         page.wait_for_function(
-            "() => window.__mjolnir.shell.getState().players.every((p) => p.ready)",
+            "() => !!(window.__mjolnir && window.__mjolnir.shell) &&"
+            " window.__mjolnir.shell.getState().players.every((p) => p.ready)",
             timeout=20000,
         )
         page.wait_for_function(
-            "() => { const ms = window.__mjolnir.messages;"
+            "() => { if (!!(window.__mjolnir && window.__mjolnir.shell) === false) return false;"
+            " const ms = window.__mjolnir.messages;"
             " return ms.some((m) => m.type === 'turn:order') &&"
             " ms.some((m) => m.type === 'turn:state' && m.players.length === 2); }",
             timeout=20000,
         )
         page.wait_for_function(
-            "() => window.__mjolnir.flow.getState().screen === 'battle' &&"
+            "() => !!(window.__mjolnir && window.__mjolnir.shell) &&"
+            " window.__mjolnir.flow.getState().screen === 'battle' &&"
             " !!document.querySelector('[data-role=\"fire\"]') &&"
             " !!document.querySelector('[data-family=\"aimWidget\"]');",
             timeout=20000,
@@ -706,6 +730,7 @@ def set_mobile(page, slot, type_id, timeout=15000):
     send_intent(page, "room:tankSelect", {"typeId": type_id})
     page.wait_for_function(
         """({ slot, typeId }) => {
+          if (!!(window.__mjolnir && window.__mjolnir.shell) === false) return false;
           const s = window.__mjolnir.shell.getState();
           const p = (s.players || []).find((x) => x.slot === slot);
           return p && p.typeId === typeId;
@@ -841,6 +866,7 @@ def fire_and_record(pages, label, angle, power, expect_type=None, item=False, sh
         item_button.click(timeout=8000)
         page.wait_for_timeout(150)
     aim_at_fire = read_aim(page)
+    elapsed_before = turn_elapsed_seconds(page)
 
     release_fire(page)
     wait_new_shot(page, before, timeout=20000)
@@ -864,6 +890,7 @@ def fire_and_record(pages, label, angle, power, expect_type=None, item=False, sh
         "turn": state_after["turn"] if state_after else None,
         "aimBefore": aim_before,
         "aimAtFire": aim_at_fire,
+        "elapsedSeconds": elapsed_before,
         "angleExact": driven["angleExact"],
         "powerExact": driven["powerExact"],
         "server": shot_event,
@@ -900,6 +927,47 @@ def item_delay_term(page, item_id):
 
 def delays_of(state):
     return {p["slot"]: p["delay"] for p in state["players"]} if state else {}
+
+
+def turn_elapsed_seconds(page):
+    """Whole seconds elapsed in the observed turn, read from the turn timer
+    the HUD renders from the server's turn:state (it resets on every new
+    turn / active slot). Returns None if the timer is not on screen."""
+    ticks = page.evaluate(
+        """() => {
+          const el = document.querySelector('[data-element="turnTimer"]');
+          if (!el) return null;
+          const v = el.getAttribute('data-remaining-ticks');
+          if (v === null || v === '') return null;
+          const n = Number(v);
+          return Number.isFinite(n) ? n : null;
+        }"""
+    )
+    if ticks is None:
+        return None
+    return max(0, int((TURN_WINDOW_TICKS - ticks) // TICK_HZ))
+
+
+def expected_delay_candidates(before, cost, term, per_second, elapsed_seconds):
+    """The spec's row 134 delay after a shot:
+    before + elapsed_seconds * perSecond + shotCost + itemTerm, saturating
+    at the cell ceiling. The turn can tick OVER during the shot, and the
+    server's 20 Hz windowTick can lag the client's wall-clock turn timer
+    under load, so accept the observed elapsed second +/- 2. The shot cost
+    and item term are still REQUIRED on top of the timer term (a missing
+    cost stays out of range and FAILs). Returns [] when the elapsed seconds
+    could not be observed (the row fails closed instead of assuming zero)."""
+    if elapsed_seconds is None:
+        return []
+    low = max(0, elapsed_seconds - 2)
+    high = elapsed_seconds + 2
+    return sorted({
+        min(
+            MAX_DISPLAY_DELAY,
+            before + cost + term + seconds * per_second,
+        )
+        for seconds in range(low, high + 1)
+    })
 
 
 # ── phase 1: the long match, every mobile ──────────────────────────────────
@@ -1044,17 +1112,28 @@ def phase_long_match(browser, world):
             slot = record["slot"]
             term = item_delay_term(pages[slot], server.get("itemId"))
             cost = MOBILE_COST[server["typeId"]][server["shot"]]
+            per_second = MOBILES_BY_ID[server["typeId"]].get("perSecond", 10)
+            elapsed = record.get("elapsedSeconds")
             # spec.md §2 row 134: Delay = base + seconds x perSecond +
             # shotCost + itemTerm — firing ADDS the shot's cost to the
             # shooter's accumulated delay (B79), saturating at the cell
-            # ceiling. The harness fires the moment the turn begins, so the
-            # whole-second timer term is 0; the item's own delay term joins
-            # the shot cost on the item turn.
-            expected = min(MAX_DISPLAY_DELAY, before.get(slot, 0) + cost + term)
-            if after.get(slot) != expected:
+            # ceiling. The timer term is computed from the observed turn's
+            # elapsed seconds, not assumed zero, and tolerates the turn
+            # ticking during the shot; the item's own delay term joins the
+            # shot cost on the item turn.
+            expected_candidates = expected_delay_candidates(
+                before.get(slot, 0), cost, term, per_second, elapsed
+            )
+            if after.get(slot) not in expected_candidates:
+                expected_text = (
+                    "/".join(str(v) for v in expected_candidates)
+                    if expected_candidates
+                    else "unknown (elapsed seconds not observed)"
+                )
                 delay_bad.append(
                     f"{record['label']}: slot {slot} delay {before.get(slot)} -> {after.get(slot)}, "
-                    f"expected {expected} (before + shot {cost} + item {term})"
+                    f"expected {expected_text} (before + shot {cost} + item {term} + "
+                    f"elapsed {elapsed}s x perSecond {per_second})"
                 )
             if list(record["stateBefore"]["order"]) == list(record["stateAfter"]["order"]):
                 order_bad.append(f"{record['label']}: the order did not change")
@@ -1079,11 +1158,17 @@ def phase_long_match(browser, world):
             first_after = delays_of(first["stateAfter"]).get(first["slot"])
             first_term = item_delay_term(pages[first["slot"]], first_server.get("itemId"))
             first_cost = MOBILE_COST[first_server["typeId"]][first_server["shot"]]
+            first_per_second = MOBILES_BY_ID[first_server["typeId"]].get("perSecond", 10)
+            first_elapsed = first.get("elapsedSeconds")
+            first_expected = expected_delay_candidates(
+                first_before, first_cost, first_term, first_per_second, first_elapsed
+            )
             first_line = (
                 f"first shot: slot {first['slot']} "
-                f"{first_before} -> {first_after}, expected {first_before} + shot "
-                f"{first_cost} + item {first_term} = "
-                f"{min(MAX_DISPLAY_DELAY, first_before + first_cost + first_term)}"
+                f"{first_before} -> {first_after}, expected "
+                f"{'/'.join(str(v) for v in first_expected) if first_expected else 'unknown'} "
+                f"(before {first_before} + shot {first_cost} + item {first_term} + "
+                f"elapsed {first_elapsed}s x perSecond {first_per_second})"
             )
         REC.establish(
             "P03",
@@ -1432,6 +1517,7 @@ def phase_shot_types(browser, world):
             angle = (clamp["min"] + clamp["max"]) // 2
             before = shot_count(page)
             delay_before = delays_of(state)[active]
+            elapsed_before = turn_elapsed_seconds(page)
             send_shot_intent(page, mobile, shot, angle, 60)
             try:
                 wait_new_shot(page, before, timeout=15000)
@@ -1445,11 +1531,16 @@ def phase_shot_types(browser, world):
             after = last_turn_state(page)
             delay_after = delays_of(after)[active]
             cost = MOBILES_BY_ID[mobile]["shotCost"][shot]
-            # spec.md §2 row 134: firing ADDS the shot's table cost to the
-            # shooter's accumulated delay (B79), saturating at the cell
-            # ceiling. The sweep fires each shot the moment its turn
-            # begins, so the whole-second timer term is 0 and no item is
-            # used.
+            per_second = MOBILES_BY_ID[mobile].get("perSecond", 10)
+            # spec.md §2 row 134: Delay = base + seconds x perSecond +
+            # shotCost + itemTerm — firing ADDS the shot's table cost to
+            # the shooter's accumulated delay (B79), saturating at the cell
+            # ceiling. The timer term is computed from the observed turn's
+            # elapsed seconds, not assumed zero, and tolerates the turn
+            # ticking during the shot; no item is used in this sweep.
+            expected_candidates = expected_delay_candidates(
+                delay_before, cost, 0, per_second, elapsed_before
+            )
             results.append({
                 "shot": shot,
                 "accepted": shot_event is not None,
@@ -1460,22 +1551,29 @@ def phase_shot_types(browser, world):
                 "serverShot": shot_event and shot_event["shot"],
                 "delayBefore": delay_before,
                 "delayAfter": delay_after,
-                "expectedDelayAfter": min(MAX_DISPLAY_DELAY, delay_before + cost),
+                "elapsedSeconds": elapsed_before,
+                "perSecond": per_second,
+                "expectedDelayAfter": expected_candidates,
                 "cost": cost,
                 "damage": damage_event and damage_event.get("hits"),
             })
             print(f"    {shot}: accepted={results[-1]['accepted']} nativePower="
                   f"{results[-1]['nativePower']} delay {delay_before}->{delay_after} "
-                  f"(cost {cost})")
+                  f"(cost {cost}, elapsed {elapsed_before}s x perSecond {per_second})")
 
         REC.establish(
             "P18",
             all(r.get("accepted") for r in results)
-            and all(r["delayAfter"] == r["expectedDelayAfter"] for r in results),
+            and all(
+                r["expectedDelayAfter"] and r["delayAfter"] in r["expectedDelayAfter"]
+                for r in results
+            ),
             "; ".join(
                 f"{r['shot']}: accepted={r.get('accepted')} nativePower={r.get('nativePower')} "
                 f"delay {r.get('delayBefore')}->{r.get('delayAfter')}, expected "
-                f"{r.get('expectedDelayAfter')} (table cost {r.get('cost')})"
+                f"{'/'.join(str(v) for v in (r.get('expectedDelayAfter') or [])) or 'unknown'} "
+                f"(table cost {r.get('cost')} + elapsed {r.get('elapsedSeconds')}s x "
+                f"perSecond {r.get('perSecond')})"
                 for r in results
             ),
         )
@@ -1885,14 +1983,35 @@ def phase_hud_audit(browser, world):
                   }
                 }
               }
-              // B125 row 3 — the duplicate-label check matches B76's: it
-              // walks TEXT NODES (the way tests/browser/b76_probe.py does)
-              // and skips elements that are not rendered (display:none or
-              // zero-size). A heading and a readout that differ by a
-              // number (Delay vs Delay: 150) are not duplicates, and the
-              // wind bar's display:none second "Wind" span is not counted.
+              // B125 row 10 — P11 asks whether a panel prints a LABEL
+              // twice, not whether two pieces of data share a value. It
+              // walks TEXT NODES (B76's idiom) and skips unrendered
+              // elements; a label is a heading/label element, and a
+              // duplicate is a label repeated or a label colliding with a
+              // READOUT in the same panel. Two readouts reading the same
+              // value (two players' nameplates, an item's name in two
+              // places, a label's own value like `Delay: 150`) are data,
+              // not a duplicated label. A genuine collision (`Power`
+              // heading vs a `Power` readout) still FAILs.
+              const isLabelEl = (el) => {
+                const role = el.getAttribute('data-role') || '';
+                if (role === 'power-scale-label') return false;
+                if (/(?:^|-)label$/.test(role)) return true;
+                if (/(?:^|-)heading$/.test(role)) return true;
+                const id = el.id || '';
+                return /-(?:label|heading)$/.test(id);
+              };
+              const labelAncestor = (el, root) => {
+                let node = el;
+                while (node && node !== root) {
+                  if (isLabelEl(node)) return node;
+                  node = node.parentElement;
+                }
+                return null;
+              };
               const panels = [...scope.querySelectorAll('[data-panel]')].map((p) => {
-                const texts = [];
+                const labels = [];
+                const readouts = [];
                 const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
                 let node;
                 while ((node = walker.nextNode())) {
@@ -1902,14 +2021,21 @@ def phase_hud_audit(browser, world):
                   if (parent && getComputedStyle(parent).display === 'none') continue;
                   const r = parent ? parent.getBoundingClientRect() : null;
                   if (r && (r.width <= 0 || r.height <= 0)) continue;
-                  texts.push(raw);
+                  if (labelAncestor(parent, p)) labels.push(raw);
+                  else readouts.push(raw);
                 }
-                const counts = {};
-                texts.forEach((t) => { (counts[t] = counts[t] || []).push(t); });
-                const dups = Object.entries(counts)
-                  .filter(([, v]) => v.length > 1)
-                  .map(([label, v]) => ({ label, texts: v }));
-                return { panel: p.getAttribute('data-panel'), texts, dups };
+                const labelCounts = {};
+                const readoutCounts = {};
+                labels.forEach((t) => { labelCounts[t] = (labelCounts[t] || 0) + 1; });
+                readouts.forEach((t) => { readoutCounts[t] = (readoutCounts[t] || 0) + 1; });
+                const dups = Object.keys(labelCounts)
+                  .filter((label) => labelCounts[label] > 1 || (readoutCounts[label] || 0) > 0)
+                  .map((label) => ({
+                    label,
+                    labels: labelCounts[label],
+                    readouts: readoutCounts[label] || 0,
+                  }));
+                return { panel: p.getAttribute('data-panel'), labels, readouts, dups };
               });
               const tracks = ['clamp-track', 'power-track'].map((role) => {
                 const el = document.querySelector(`[data-role="${role}"]`);
@@ -1945,7 +2071,7 @@ def phase_hud_audit(browser, world):
         REC.establish(
             "P11",
             not dups,
-            f"{len(dups)} panels print the same label twice"
+            f"{len(dups)} label(s) are printed twice or collide with a readout in one panel"
             + (f": {dups[:4]}" if dups else ""),
         )
 

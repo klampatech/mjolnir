@@ -1,5 +1,5 @@
 {
- "sha": "3095cc4f02b9886a66a836a445831b5f6a2a62a0",
+ "sha": "63eb86f41927930a787cc57a44a8830a00703ef2",
  "engine": "chromium",
  "phases": {
   "long": {
@@ -269,6 +269,7 @@
      "state": "in-band",
      "itemId": "empower"
     },
+    "elapsedSeconds": 0,
     "angleExact": true,
     "powerExact": true,
     "server": {
@@ -635,6 +636,7 @@
      "state": "in-band",
      "itemId": ""
     },
+    "elapsedSeconds": 0,
     "angleExact": true,
     "powerExact": true,
     "server": {
@@ -973,8 +975,14 @@
      "nativePower": 210,
      "serverShot": "S1",
      "delayBefore": 480,
-     "delayAfter": 740,
-     "expectedDelayAfter": 730,
+     "delayAfter": 730,
+     "elapsedSeconds": 0,
+     "perSecond": 10,
+     "expectedDelayAfter": [
+      730,
+      740,
+      750
+     ],
      "cost": 250,
      "damage": null
     },
@@ -988,7 +996,13 @@
      "serverShot": "S2",
      "delayBefore": 480,
      "delayAfter": 880,
-     "expectedDelayAfter": 880,
+     "elapsedSeconds": 0,
+     "perSecond": 10,
+     "expectedDelayAfter": [
+      880,
+      890,
+      900
+     ],
      "cost": 400,
      "damage": null
     },
@@ -1000,9 +1014,15 @@
      "power": 60,
      "nativePower": 210,
      "serverShot": "SS",
-     "delayBefore": 740,
-     "delayAfter": 1540,
-     "expectedDelayAfter": 1540,
+     "delayBefore": 730,
+     "delayAfter": 1530,
+     "elapsedSeconds": 0,
+     "perSecond": 10,
+     "expectedDelayAfter": [
+      1530,
+      1540,
+      1550
+     ],
      "cost": 800,
      "damage": null
     }
@@ -2438,24 +2458,14 @@
   "hud": {
    "audit": {
     "leaves": 77,
-    "overlaps": [
-     {
-      "a": "0:20",
-      "b": "Spectate",
-      "aRole": "",
-      "bRole": "",
-      "aPanel": "timer",
-      "bPanel": "",
-      "overlapX": 18,
-      "overlapY": 18,
-      "area": 324
-     }
-    ],
+    "overlaps": [],
     "panels": [
      {
       "panel": "moon",
-      "texts": [
-       "Moon disk",
+      "labels": [
+       "Moon disk"
+      ],
+      "readouts": [
        "No moon shift",
        "Umbra",
        "Beacon",
@@ -2466,7 +2476,8 @@
      },
      {
       "panel": "timer",
-      "texts": [
+      "labels": [],
+      "readouts": [
        "0:20",
        "Turn 10"
       ],
@@ -2474,7 +2485,8 @@
      },
      {
       "panel": "mobile-label",
-      "texts": [
+      "labels": [],
+      "readouts": [
        "Sweep",
        "Stamina 100 / 100"
       ],
@@ -2482,15 +2494,18 @@
      },
      {
       "panel": "chat-line",
-      "texts": [
+      "labels": [],
+      "readouts": [
        "No chat yet"
       ],
       "dups": []
      },
      {
       "panel": "wind",
-      "texts": [
-       "Wind",
+      "labels": [
+       "Wind"
+      ],
+      "readouts": [
        "Blowing east",
        "+5",
        "right"
@@ -2499,8 +2514,10 @@
      },
      {
       "panel": "turn-order",
-      "texts": [
-       "Turn order",
+      "labels": [
+       "Turn order"
+      ],
+      "readouts": [
        "Player",
        "Cinder",
        "520",
@@ -2509,19 +2526,12 @@
        "-40",
        "now"
       ],
-      "dups": [
-       {
-        "label": "Player",
-        "texts": [
-         "Player",
-         "Player"
-        ]
-       }
-      ]
+      "dups": []
      },
      {
       "panel": "angle-gauge",
-      "texts": [
+      "labels": [],
+      "readouts": [
        "50\u00b0 (10-90)",
        "full damage"
       ],
@@ -2529,19 +2539,21 @@
      },
      {
       "panel": "power",
-      "texts": [
+      "labels": [
        "HP",
+       "Delay",
+       "Items",
+       "Power"
+      ],
+      "readouts": [
        "1000",
        "No shield",
-       "Delay",
        "480",
        "Empower",
        "Delay: 150",
-       "Items",
        "\u25c6",
        "Empower",
        "Delay: 150",
-       "Power",
        "60",
        "0",
        "\u00b7",
@@ -2560,32 +2572,7 @@
        "Slice",
        "Fire"
       ],
-      "dups": [
-       {
-        "label": "Empower",
-        "texts": [
-         "Empower",
-         "Empower",
-         "Empower"
-        ]
-       },
-       {
-        "label": "Delay: 150",
-        "texts": [
-         "Delay: 150",
-         "Delay: 150"
-        ]
-       },
-       {
-        "label": "\u00b7",
-        "texts": [
-         "\u00b7",
-         "\u00b7",
-         "\u00b7",
-         "\u00b7"
-        ]
-       }
-      ]
+      "dups": []
      }
     ],
     "tracks": [
@@ -2709,11 +2696,11 @@
    ]
   }
  },
- "seconds": 105.4,
+ "seconds": 81.7,
  "counts": {
   "propositions": 32,
-  "true": 27,
-  "false": 3,
+  "true": 30,
+  "false": 0,
   "notEstablished": 2
  },
  "propositions": [
@@ -2733,7 +2720,7 @@
    "id": "P03",
    "proposition": "firing takes the shot's delay cost out of the shooter's delay cell and re-sorts the turn order",
    "verdict": "TRUE",
-   "evidence": "every shot charged its table cost onto the shooter's delay cell (plus the used item's own delay term, saturating at the cell ceiling) and the order was re-sorted afterwards \u2014 first shot: slot 1 480 -> 730, expected 480 + shot 250 + item 0 = 730"
+   "evidence": "every shot charged its table cost onto the shooter's delay cell (plus the used item's own delay term, saturating at the cell ceiling) and the order was re-sorted afterwards \u2014 first shot: slot 1 480 -> 730, expected 730/740/750 (before 480 + shot 250 + item 0 + elapsed 0s x perSecond 10)"
   },
   {
    "id": "P04",
@@ -2774,14 +2761,14 @@
   {
    "id": "P10",
    "proposition": "no HUD text overlaps another HUD text",
-   "verdict": "FALSE",
-   "evidence": "77 pieces of HUD text were measured and 1 of them overlap another piece of text ([{'a': '0:20', 'b': 'Spectate', 'aRole': '', 'bRole': '', 'aPanel': 'timer', 'bPanel': '', 'overlapX': 18, 'overlapY': 18, 'area': 324}])"
+   "verdict": "TRUE",
+   "evidence": "77 pieces of HUD text were measured and 0 of them overlap another piece of text"
   },
   {
    "id": "P11",
    "proposition": "no panel prints the same label twice",
-   "verdict": "FALSE",
-   "evidence": "4 panels print the same label twice: [('turn-order', {'label': 'Player', 'texts': ['Player', 'Player']}), ('power', {'label': 'Empower', 'texts': ['Empower', 'Empower', 'Empower']}), ('power', {'label': 'Delay: 150', 'texts': ['Delay: 150', 'Delay: 150']}), ('power', {'label': '\u00b7', 'texts': ['\u00b7', '\u00b7', '\u00b7', '\u00b7']})]"
+   "verdict": "TRUE",
+   "evidence": "0 label(s) are printed twice or collide with a readout in one panel"
   },
   {
    "id": "P12",
@@ -2822,8 +2809,8 @@
   {
    "id": "P18",
    "proposition": "the server accepts S1, S2 and SS shots and charges each shot type its own delay cost",
-   "verdict": "FALSE",
-   "evidence": "S1: accepted=True nativePower=210 delay 480->740, expected 730 (table cost 250); S2: accepted=True nativePower=210 delay 480->880, expected 880 (table cost 400); SS: accepted=True nativePower=210 delay 740->1540, expected 1540 (table cost 800)"
+   "verdict": "TRUE",
+   "evidence": "S1: accepted=True nativePower=210 delay 480->730, expected 730/740/750 (table cost 250 + elapsed 0s x perSecond 10); S2: accepted=True nativePower=210 delay 480->880, expected 880/890/900 (table cost 400 + elapsed 0s x perSecond 10); SS: accepted=True nativePower=210 delay 730->1530, expected 1530/1540/1550 (table cost 800 + elapsed 0s x perSecond 10)"
   },
   {
    "id": "P19",
