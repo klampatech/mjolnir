@@ -1,7 +1,7 @@
-# B106 — the Moonlit jungle scene
+# B119 — the Moonlit jungle scene
 
 **Lane:** art · **Tier:** 2 · **Depends on:** B104
-**Scorecard:** `queue/scorecards/b106-the-moonlit-jungle-scene-scorecard.md`
+**Scorecard:** `queue/scorecards/b119-the-moonlit-jungle-scene-scorecard.md`
 **Filed by:** Evo, 2026-12-30, from the designer's level-scene handoff
 (`docs/design/2026-12-30-level-scenes.md` §4).
 
@@ -81,8 +81,8 @@ Harbour Town.
 ## Out of scope
 
 - the layer system this scene is built on (B104);
-- the other five scenes (B105–B110);
-- the Warden (B111) and the Warden's rules (B112);
+- the other five scenes (B118–B123);
+- the Warden (B124) and the Warden's rules (B112);
 - the mobile's tilt (B103), the ground tilt (B102) and the facing fix
   (B101);
 - the mobile's draw scale (the game's scale stands — the design note §5).

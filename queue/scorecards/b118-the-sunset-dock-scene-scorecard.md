@@ -1,7 +1,7 @@
-# B105 scorecard — the Sunset dock scene
+# B118 scorecard — the Sunset dock scene
 
-**Bead:** `queue/b105-the-sunset-dock-scene.md`
-bead: B105
+**Bead:** `queue/b118-the-sunset-dock-scene.md`
+bead: B118
 **Lane:** art · **Depends on:** B104
 
 Every row must be PASS, or FAIL with the reason. A ticked row is a claim to

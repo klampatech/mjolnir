@@ -13,9 +13,10 @@ verify, not proof. A row that names a tool is checked WITH that tool.
 | 2 | the notification names the new design work and what to look at for each: the six level scenes, the ground tilt, the Warden |  |  |
 | 3 | the names come from the two reports' own rows, so the notification cannot claim a measurement the reports do not carry |  |  |
 | 4 | the notification still points at the live game: the URL and the deployed build |  |  |
-| 5 | `tests/b78-bar-watch.test.mjs` pins the new lines (B78.6 extended) |  |  |
-| 6 | the watcher's deployed copy is synced and the gate's watchdog-drift stage is green |  |  |
-| 7 | the gate is green |  |  |
+| 5 | the notification names the shooting controls: the charge (hold, and the release fires), the three shooting modes, and the original's keys — taken from the reports' own rows |  |  |
+| 6 | `tests/b78-bar-watch.test.mjs` pins the new lines (B78.6 extended) |  |  |
+| 7 | the watcher's deployed copy is synced and the gate's watchdog-drift stage is green |  |  |
+| 8 | the gate is green |  |  |
 
 **Findings (2026-12-30):** the notification's bead range is **hard-coded**
 as `(B68–B88)` while the watcher's list now runs to B112 — it has been

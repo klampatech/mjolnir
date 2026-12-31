@@ -255,13 +255,13 @@ behaviour is the baseline; those three are the knobs.
 | B102 | logic | the ground tilts the shot — the shared tilt, the server's launch |
 | B103 | art | the mobile tilts with the ground |
 | B104 | art | the scenes' baked layers and their depth |
-| B105 | art | the sunset dock scene |
-| B106 | art | the moonlit jungle scene |
-| B107 | art | the glacier scene |
-| B108 | art | the lava cavern scene |
-| B109 | art | the toxic swamp scene |
-| B110 | art | the neon dusk scene |
-| B111 | art | the Warden |
+| B118 | art | the sunset dock scene |
+| B119 | art | the moonlit jungle scene |
+| B120 | art | the glacier scene |
+| B121 | art | the lava cavern scene |
+| B122 | art | the toxic swamp scene |
+| B123 | art | the neon dusk scene |
+| B124 | art | the Warden |
 | B112 | logic | the Warden's rules |
 
 **One bead per PR.** The six scenes are six beads because the designer's

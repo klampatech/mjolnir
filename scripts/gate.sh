@@ -136,7 +136,7 @@ if [ -x scripts/sync-watchdog.sh ]; then
   if out=$(./scripts/sync-watchdog.sh --check 2>&1); then
     pass "$out"
   else
-    fail "the deployed watchdog differs from the repo copy — run ./scripts/sync-watchdog.sh"
+    fail "the deployed watchdog differs from MAIN's copy — run ./scripts/sync-watchdog.sh"
     printf '%s\n' "$out" | sed 's/^/        /'
   fi
 fi

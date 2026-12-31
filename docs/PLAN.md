@@ -85,7 +85,7 @@ mjolnir/
 │   │   └── roster-2026-12-29/  the sixteen SVGs, the mobile data, the themes
 │   ├── terrain/               tiles and silhouettes
 │   ├── src/themes/            the six generated level themes (B90)
-│   ├── src/scenes/            the six level scenes + the Warden (B104-B111)
+│   ├── src/scenes/            the six level scenes + the Warden (B104-B124)
 │   ├── ui/                    the UI kit
 │   └── icons/                 the item icons
 ├── audio/
@@ -297,6 +297,16 @@ runtime surface: the value the user sees, against the authoritative source.
 Bead ids are stable. `B0x` = infrastructure, `B1x`/`B2x` = logic, `B2x`–`B27`
 and `B4x`–`B5x` = art, `B3x` = research, `B5x`+ = the new UI design.
 
+**The id is the QUEUE ORDER, and the lanes work it in id order** (the
+watchdog's picker sorts the briefs by filename and takes the first
+non-terminal bead of its lane). So an id can be **renumbered** to put work
+in front of other work — which is what happened on 2026-12-30: the six
+scene beads and the Warden (then B105–B111) moved to **B118–B124** so the
+shooting controls (B115–B117) come **first** in the art lane's queue,
+because Kyle felt the controls' absence while playing. A renumbering is a
+schedule change, not a new bead, and it carries its reason in the commit
+that does it.
+
 | Id | Title | Lane | Tier | Depends on |
 |---|---|---|---|---|
 | B00 | the test harness and the gate | infra | 1 | — |
@@ -401,16 +411,19 @@ and `B4x`–`B5x` = art, `B3x` = research, `B5x`+ = the new UI design.
 | B102 | the ground tilts the shot | logic | 2 | B101 |
 | B103 | the mobile tilts with the ground | art | 2 | B99, B102 |
 | B104 | the scenes' baked layers and their depth | art | 2 | B99 |
-| B105 | the sunset dock scene | art | 2 | B104 |
-| B106 | the moonlit jungle scene | art | 2 | B104 |
-| B107 | the glacier scene | art | 2 | B104 |
-| B108 | the lava cavern scene | art | 2 | B104 |
-| B109 | the toxic swamp scene | art | 2 | B104 |
-| B110 | the neon dusk scene | art | 2 | B104 |
-| B111 | the Warden | art | 2 | B104 |
-| B112 | the Warden's rules | logic | 2 | B101, B111 |
-| B113 | the matrices carry the new design | infra | 2 | B102, B103, B105, B111, B112 |
+| B112 | the Warden's rules | logic | 2 | B101, B124 |
+| B113 | the matrices carry the new design | infra | 2 | B102, B103, B118, B124, B112 |
 | B114 | the bar notification names what to look at | infra | 2 | B113 |
+| B115 | the power charges while you hold, and the release fires | art | 2 | B77, B82 |
+| B116 | the in-match keys are the original's | art | 2 | B97, B115 |
+| B117 | the shooting mode is a setting, and you change it mid-battle | art | 2 | B115, B116 |
+| B118 | the sunset dock scene | art | 2 | B104 |
+| B119 | the moonlit jungle scene | art | 2 | B104 |
+| B120 | the glacier scene | art | 2 | B104 |
+| B121 | the lava cavern scene | art | 2 | B104 |
+| B122 | the toxic swamp scene | art | 2 | B104 |
+| B123 | the neon dusk scene | art | 2 | B104 |
+| B124 | the Warden | art | 2 | B104 |
 
 **B94–B97 are Kyle's 2026-12-29 bars** (GOAL.md §12a, *"the frame and the
 feel"*): the game is a full screen instead of a card floating in a page
@@ -451,10 +464,10 @@ possible"*, and it is split the way the work is:
   — never a canvas filter), the backlight haze, the ground's rim line, the
   surface props that vanish when their column is carved, and the front
   frame's fade.
-- **B105–B110 — the six scenes**, one bead and one PR each, in the
+- **B118–B123 — the six scenes**, one bead and one PR each, in the
   designer's order: sunset dock, moonlit jungle, glacier, lava cavern,
   toxic swamp, neon dusk.
-- **B111/B112 — the Warden.** The picture and its playback (art), then the
+- **B124/B112 — the Warden.** The picture and its playback (art), then the
   rules (logic). **B112's four decisions are answered from the original's
   own record** — the 2004 guides for the original's "Thor" plus the
   decompilation (`docs/thors-hammer-1to1/reference/warden-the-satellite.md`,

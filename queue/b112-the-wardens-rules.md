@@ -1,6 +1,6 @@
 # B112 — the Warden's rules
 
-**Lane:** logic · **Tier:** 2 · **Depends on:** B101, B111
+**Lane:** logic · **Tier:** 2 · **Depends on:** B101, B124
 **Scorecard:** `queue/scorecards/b112-the-wardens-rules-scorecard.md`
 **Filed by:** Evo, 2026-12-30, from the designer's level-scene handoff
 (`docs/design/2026-12-30-level-scenes.md` §6).
@@ -23,7 +23,7 @@ client only plays the event back."*
 The repo has the name (`legal-stance.md` §4), the protocol bit
 (`shared/weather.js`: `{ id: "warden", ourName: "Warden", protocolBit: 17 }`),
 the per-map weights and the server's weather round (`_applyWeatherEffect`
-is the hook) — and, after B111, the picture and the playback. It has **no
+is the hook) — and, after B124, the picture and the playback. It has **no
 rule**: the server never decides a target, a hit, a damage number or a
 crater for the Warden, and there is no event on the wire.
 
@@ -148,14 +148,14 @@ beam's own visible duration (the mock-up's 0.45 s) is ours.
 
 10. **The client's playback is the event.** The event carries the target,
     the hit point and the duration; the client draws exactly that and
-    computes nothing (B111's criterion 5).
+    computes nothing (B124's criterion 5).
 
 11. **The gate is green**, and the conformance matrix still reports zero
     violations with the new rule in it.
 
 ## Out of scope
 
-- the Warden's **picture** (B111 — the chassis, the dressing, the beam
+- the Warden's **picture** (B124 — the chassis, the dressing, the beam
   colour, the sequence);
 - the original's #16's tracer shots calling the laser (that is our
   rear-facing mobile's own weapon rule, and it is a different bead);
@@ -171,7 +171,7 @@ beam's own visible duration (the mock-up's 0.45 s) is ours.
   designer's mock-up's numbers are used and labelled `ours`.
 - **The Warden's level ladder is state on the match**, and the level's
   display is part of the rule (the original showed it in the sky) — so
-  B111's picture and this bead's rules agree on one number.
+  B124's picture and this bead's rules agree on one number.
 - The trigger, the friendly fire and the hole are **the original's**, so
   they are not re-decided here: the designer asked for the original's
   behaviour, and this is it.

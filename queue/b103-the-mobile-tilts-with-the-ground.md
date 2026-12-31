@@ -101,7 +101,7 @@ function** the server launches with.
 ## Out of scope
 
 - the tilt's **physics** (B102 — the shared function and the server);
-- the level scenes (B104–B110);
+- the level scenes (B104–B123);
 - the mobile's draw scale (the game's scale stands — see the design note
   §5);
 - the legs, wheels, treads and barrel in the mobile's own colours (B98).

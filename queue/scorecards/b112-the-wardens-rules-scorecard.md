@@ -2,7 +2,7 @@
 
 **Bead:** `queue/b112-the-wardens-rules.md`
 bead: B112
-**Lane:** logic · **Depends on:** B101, B111
+**Lane:** logic · **Depends on:** B101, B124
 
 Every row must be PASS, or FAIL with the reason. A ticked row is a claim to
 verify, not proof. A row that names a tool is checked WITH that tool.

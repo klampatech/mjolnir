@@ -43,14 +43,19 @@ not tell Kyle what he is about to look at.
    deployed build — because *"see it in action"* means the deployed build,
    not a report.
 
-5. **`tests/b78-bar-watch.test.mjs` pins the new lines** (B78.6's
+5. **The notification names the SHOOTING CONTROLS** too, so the player
+   knows what to try the moment it fires: the charge (hold, and the release
+   fires), the three shooting modes, and the original's keys. The names
+   come from the reports' own rows, like the rest.
+
+6. **`tests/b78-bar-watch.test.mjs` pins the new lines** (B78.6's
    assertions extended), so the notification cannot quietly lose them.
 
-6. **The watcher's deployed copy is synced** — `scripts/sync-watchdog.sh` —
+7. **The watcher's deployed copy is synced** — `scripts/sync-watchdog.sh` —
    and the gate's watchdog-drift stage is green. The deployed copy is what
    cron runs.
 
-7. **The gate is green.**
+8. **The gate is green.**
 
 ## Out of scope
 

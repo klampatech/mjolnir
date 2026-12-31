@@ -1,7 +1,7 @@
-# B111 scorecard — the Warden
+# B124 scorecard — the Warden
 
-**Bead:** `queue/b111-the-warden.md`
-bead: B111
+**Bead:** `queue/b124-the-warden.md`
+bead: B124
 **Lane:** art · **Depends on:** B104
 
 Every row must be PASS, or FAIL with the reason. A ticked row is a claim to

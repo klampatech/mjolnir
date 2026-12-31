@@ -182,6 +182,25 @@ Every rule is one row. Four columns:
 
 ---
 
+### 4.1 The shooting controls
+
+*The controls are the original's, not ours — see
+`reference/the-in-match-controls.md` for the sources. Two of the era's
+guides describe them; they are `period`, so the behaviour is adopted and
+labelled, and every number is `ours`.*
+
+| Rule | Value | Prov | Verdict |
+|---|---|---|---|
+| the shooting mode is a client setting | one byte, saved with the client's settings and changed from the battle's option menu (Esc) | asm | fact |
+| the shooting modes | Slice, Sniper and Dragshot | period | adaptation |
+| the power is charged while the shot key is held | the bar fills from 0 to the mobile's maximum while the key is held; the release fires at the power the bar shows | period | adaptation |
+| the charge rate | 50 %/s — a full charge in two seconds | ours | ours |
+| the power bar's section marks | 25 %, 50 % and 75 % | period | adaptation |
+| the power bar marks the last power | a slit at the previous shot's power, so the same shot can be repeated | period | adaptation |
+| the in-match keys | Space charges and shoots, ↑ and ↓ adjust the angle, ← and → face and move, F1–F6 use the six items, Esc opens the option menu | period | adaptation |
+| the angle's step | 1° per press | ours | ours |
+| the mouse's aim speed | a setting (`MouseSpeed` in the original) that changes how fast the angle follows the pointer | asm | fact |
+
 ## 5. Ballistics
 
 | Rule | Value | Prov | Verdict |

@@ -1,7 +1,7 @@
-# B108 scorecard — the Lava cavern scene
+# B121 scorecard — the Lava cavern scene
 
-**Bead:** `queue/b108-the-lava-cavern-scene.md`
-bead: B108
+**Bead:** `queue/b121-the-lava-cavern-scene.md`
+bead: B121
 **Lane:** art · **Depends on:** B104
 
 Every row must be PASS, or FAIL with the reason. A ticked row is a claim to
