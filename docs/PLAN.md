@@ -426,7 +426,7 @@ that does it.
 | B123 | the neon dusk scene | art | 2 | B104 |
 | B124 | the Warden | art | 2 | B104 |
 | B125 | the playtest harness measures the game, not its assumptions | infra | 2 | closed (merged) |
-| B126 | the battle HUD's controls do not print on top of the turn timer | art | 2 | B116 |
+| B126 | the battle HUD's controls do not print on top of the turn timer | art | 2 | closed (merged) |
 
 **B94–B97 are Kyle's 2026-12-29 bars** (GOAL.md §12a, *"the frame and the
 feel"*): the game is a full screen instead of a card floating in a page
