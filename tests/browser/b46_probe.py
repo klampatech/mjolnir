@@ -212,6 +212,33 @@ def frame_times(page, frames=FRAME_SAMPLES):
     )
 
 
+
+def charge_fire(page, power):
+    """B115: the power charges while the shot key is held (CHARGE_RATE
+    50 %/s, 20 ms per percent). Hold Enter, advance the controlled clock to
+    `power`, wait for the bar to show it, then release — the shot fires at
+    the bar's value."""
+    page.evaluate(
+        """() => {
+          if (!window.__advance) {
+            window.__t = Date.now();
+            Date.now = () => window.__t;
+            window.__advance = (ms) => { window.__t += ms; };
+          }
+        }"""
+    )
+    page.keyboard.down("Enter")
+    page.evaluate("(ms) => window.__advance(ms)", power * 20)
+    try:
+        page.wait_for_function(
+            "(p) => { const el = document.querySelector('[data-role=\"power-fill\"]');"
+            " return !!el && Number(el.getAttribute('data-power')) === p; }",
+            arg=power,
+            timeout=8000,
+        )
+    finally:
+        page.keyboard.up("Enter")
+
 def run_scenario(browser, url):
     events = {
         "console_messages": [],
@@ -306,9 +333,9 @@ def run_scenario(browser, url):
             }"""
         )
         # B91: from the muzzle, the default 50°/60% shot leaves the map; drive
-        # the mounted aim widget with the pointer to an in-bounds shot (20°,
-        # 40%) so the server carves a crater.
-        for role, value, span in (("clamp-track", 20, 180), ("power-track", 40, 100)):
+        # the mounted aim widget with the pointer to an in-bounds shot (20°)
+        # and charge the power to 40% (B115) so the server carves a crater.
+        for role, value, span in (("clamp-track", 20, 180),):
             # The battle HUD re-renders on the turn timer's 1 s tick, replacing
             # the aim widget's DOM; re-resolve the track until it has a laid-out
             # box (B91's point() retry pattern).
@@ -330,7 +357,7 @@ def run_scenario(browser, url):
             page2.mouse.down()
             page2.mouse.up()
             page2.wait_for_timeout(25)
-        page2.locator('[data-role="fire"]').click()
+        charge_fire(page2, 40)
         for page in (page1, page2):
             page.wait_for_function(
                 "() => { const s = window.__mjolnir.shell.getState();"

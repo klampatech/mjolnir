@@ -20,15 +20,26 @@
 // state and the arc marker change colour and text).
 //
 // B43: the pointer drives the angle (on the clamp track, clamped to the
-// mobile's clamp) and the power (0..100 on the power track); Fire builds a
-// turn:shot intent through emitAim -> shared/protocol.createMessage and
-// hands it to the caller's onFire. The widget never computes an outcome.
+// mobile's clamp); Fire builds a turn:shot intent through emitAim ->
+// shared/protocol.createMessage and hands it to the caller's onFire. The
+// widget never computes an outcome.
+//
+// B115: the power CHARGES while the shot control is held and the release
+// fires at the power the bar shows (spec.md §4.1). The charge rate is one
+// named constant, CHARGE_RATE (50 %/s — a full charge in two seconds), and
+// the widget reads it here and nowhere else. The bar carries the original's
+// section marks (25 %, 50 %, 75 %) and a slit at the previous shot's power.
+// The "click a spot on the power track" gesture is gone: the power track is
+// a display, and the charge is driven by the hold anchor (holdStartMs) the
+// caller hands in.
 //
 // One owner per DOM id (PLAN.md §3): every id this module creates is
 // namespaced `ui-aim-<n>-…` and belongs to this module alone.
 //
 // The presentation is deterministic and render-agnostic: plain DOM via
-// the B05 helpers, no clock, no random source, no network.
+// the B05 helpers, no random source, no network. B115 adds the one
+// sanctioned clock — the charge loop (16 ms, anchored at holdStartMs and
+// driven by CHARGE_RATE) — and it lives in this module alone.
 
 import {
   getAimClamp,
@@ -54,6 +65,23 @@ import {
 
 const FULL_RANGE = 180; // the aim axis is 0..180 degrees (spec.md §3)
 export const POWER_RANGE = Object.freeze({ min: 0, max: 100 });
+
+/**
+ * B115: the charge rate — percent of power per second (spec.md §4.1,
+ * `ours`: the original's rate is unrecovered). One named constant; the
+ * widget's charge loop and every probe read it from here, never as a magic
+ * number in a timer callback. 50 %/s is a full charge in two seconds.
+ */
+export const CHARGE_RATE = 50;
+
+/** The integer power (0..100) after `ms` of charging at CHARGE_RATE. */
+export function chargePowerAfter(ms) {
+  if (!Number.isFinite(ms) || ms < 0) return POWER_RANGE.min;
+  return Math.max(
+    POWER_RANGE.min,
+    Math.min(POWER_RANGE.max, Math.round((CHARGE_RATE * ms) / 1000)),
+  );
+}
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 /** The arc instrument's local geometry (SVG user units = CSS px). */
@@ -105,15 +133,6 @@ export function pointerToAngle(clientX, rect, clampBand) {
   return clamp(Math.round(t * FULL_RANGE), min, max);
 }
 
-/** The integer power (0..100) under a pointer's clientX on the power track. */
-export function pointerToPower(clientX, rect) {
-  if (!rect || !(rect.width > 0) || typeof clientX !== "number") {
-    return POWER_RANGE.min;
-  }
-  const t = clamp((clientX - rect.left) / rect.width, 0, 1);
-  return Math.round(t * POWER_RANGE.max);
-}
-
 /**
  * Build the outbound turn:shot intent from an aim through the shared
  * validation path (emitAim -> protocol.createMessage). Outbound only: it
@@ -144,8 +163,14 @@ export function createShotIntent(options = {}) {
  * @param {"S1"|"S2"|"SS"} [options.shot] - the shot type
  * @param {number} [options.angle] - the current aim, integer degrees
  * @param {number} [options.power] - the current power, integer 0..100
+ *   (also the last-power slit's mark when not charging)
+ * @param {number|null} [options.holdStartMs] - B115: the absolute timestamp
+ *   at which the shot control was pressed. Finite => the power charges from
+ *   0 at CHARGE_RATE while held; null => the widget sits at `power`.
  * @param {Function} [options.onAimChange] - called with {angle, power}
  * @param {Function} [options.onFire] - called with the turn:shot intent
+ * @param {Function} [options.onHoldStart] - B115: called when the Fire
+ *   control is pressed (the caller anchors the hold).
  * @param {Function} [options.measure] - optional rect provider for tests:
  *   (kind: "angle"|"power") => {left, width}
  */
@@ -155,9 +180,11 @@ export function createAimWidget(options = {}) {
     shot = "S1",
     angle = 0,
     power = 60,
+    holdStartMs = null,
     itemId = null,
     onAimChange = null,
     onFire = null,
+    onHoldStart = null,
     measure = null,
   } = options;
 
@@ -182,9 +209,40 @@ export function createAimWidget(options = {}) {
     );
   }
 
+  // B115: while the hold anchor is finite, the power charges from 0 at
+  // CHARGE_RATE; the widget's own 16 ms loop updates the bar and the
+  // readout (the display IS the value the release fires).
+  const charging = Number.isFinite(holdStartMs);
   let currentAngle = angle;
-  let currentPower = power;
+  let currentPower = charging ? chargePowerAfter(Date.now() - holdStartMs) : power;
+  // The slit marks the previous shot's power (the initial power until a
+  // shot is fired), so the same shot can be repeated.
+  let lastPower = power;
   let live = null;
+  let chargeTimer = null;
+
+  function stopCharge() {
+    if (chargeTimer !== null) {
+      clearInterval(chargeTimer);
+      chargeTimer = null;
+    }
+  }
+
+  function chargeTick() {
+    // A remounted widget keeps charging from the SAME anchor; a detached
+    // one stops (its replacement carries the anchor).
+    if (live && live.root && live.root.isConnected === false) {
+      stopCharge();
+      return;
+    }
+    currentPower = chargePowerAfter(Date.now() - holdStartMs);
+    refresh();
+  }
+
+  if (charging) {
+    chargeTimer = setInterval(chargeTick, 16);
+    if (typeof chargeTimer.unref === "function") chargeTimer.unref();
+  }
 
   const instance = createInstance("aim");
   const tokens = deepFreeze({
@@ -262,11 +320,8 @@ export function createAimWidget(options = {}) {
       "data-left": `${p}%`,
     });
     setStyle(live.powerMarker, "left", `${p}%`);
-    live.powerSegments.forEach((segment, index) => {
-      setAttrs(segment, {
-        "data-filled": String(index < Math.round(p / 10)),
-      });
-    });
+    // B115: the section marks (25/50/75) and the last-power slit are
+    // static — they do not move with the charge.
   }
 
   function setAim(nextAngle, nextPower = currentPower) {
@@ -292,6 +347,26 @@ export function createAimWidget(options = {}) {
     return message;
   }
 
+  /**
+   * B115: the release. The shot fires at the power the bar showed — the
+   * widget's own last-ticked value, the frame's value — and the slit moves
+   * to that power so the shot can be repeated. Returns the fired message.
+   */
+  function endHold() {
+    stopCharge();
+    const message = fire();
+    lastPower = currentPower;
+    if (live) {
+      setAttrs(live.powerSlit, {
+        "data-role": "power-slit",
+        "data-power": String(lastPower),
+        "data-left": `${lastPower}%`,
+      });
+      setStyle(live.powerSlit, "left", `${lastPower}%`);
+    }
+    return message;
+  }
+
   function rectFor(el, kind) {
     if (typeof measure === "function") {
       const measured = measure(kind);
@@ -311,12 +386,6 @@ export function createAimWidget(options = {}) {
     setAim(pointerToAngle(clientX, rect, clampBand), currentPower);
   }
 
-  function pointerPower(event, el) {
-    const rect = rectFor(el, "power");
-    if (!rect) return;
-    const clientX = event?.clientX ?? event?.pageX;
-    setAim(currentAngle, pointerToPower(clientX, rect));
-  }
 
   return deepFreeze({
     family: "aimWidget",
@@ -338,6 +407,7 @@ export function createAimWidget(options = {}) {
     },
     setAim,
     fire,
+    endHold,
     render(doc) {
       const target = requireDocument(doc);
       const root = makeElement(target, "div", instance.rootId);
@@ -563,7 +633,10 @@ export function createAimWidget(options = {}) {
         }
       });
 
-      // Power: 0..100, a SEGMENTED bar with the same pointer discipline.
+      // Power: 0..100, the original's bar — section marks at 25 %, 50 %
+      // and 75 %, and a slit at the previous shot's power (B115). The
+      // track is a DISPLAY: B115 removed the "click a spot on the track"
+      // gesture — the power charges while the shot control is held.
       // B76: the readout shows just the number; the panel heading carries the label.
       const powerReadout = makeElement(
         target,
@@ -579,7 +652,7 @@ export function createAimWidget(options = {}) {
         "data-role": "power-track",
         "data-min": String(POWER_RANGE.min),
         "data-max": String(POWER_RANGE.max),
-        "data-segments": "10",
+        "data-marks": "3",
       });
       setTokenStyle(powerTrack, "backgroundColor", tokens.track);
       setStyle(powerTrack, "backgroundImage", "none");
@@ -604,28 +677,44 @@ export function createAimWidget(options = {}) {
       setStyle(powerFill, "width", `${currentPower}%`);
       powerTrack.appendChild(powerFill);
 
-      // The segment gaps: ten equal cells along the power bar.
-      const powerSegments = [];
-      for (let i = 0; i < 10; i += 1) {
-        const segment = makeElement(
+      // B115: the original's section marks — the V's at 25 %, 50 % and
+      // 75 % — and the last-power slit (the original's yellow slit; here
+      // the neutral accent, the bar's own reference mark).
+      const powerMarks = [];
+      for (const mark of [25, 50, 75]) {
+        const section = makeElement(
           target,
           "div",
-          instance.id(`power-segment-${i}`),
+          instance.id(`power-section-${mark}`),
         );
-        setAttrs(segment, {
-          "data-role": "power-segment",
-          "data-index": String(i),
-          "data-filled": String(i < Math.round(currentPower / 10)),
+        setAttrs(section, {
+          "data-role": "power-section",
+          "data-mark": String(mark),
+          "data-left": `${mark}%`,
         });
-        setTokenStyle(segment, "backgroundColor", tokens.track);
-        setStyle(segment, "position", "absolute");
-        setStyle(segment, "left", `${i * 10}%`);
-        setStyle(segment, "top", "4px");
-        setStyle(segment, "width", "2px");
-        setStyle(segment, "height", "10px");
-        powerSegments.push(segment);
-        powerTrack.appendChild(segment);
+        setTokenStyle(section, "backgroundColor", tokens.clamp);
+        setStyle(section, "position", "absolute");
+        setStyle(section, "left", `${mark}%`);
+        setStyle(section, "top", "2px");
+        setStyle(section, "width", "2px");
+        setStyle(section, "height", "14px");
+        powerMarks.push(section);
+        powerTrack.appendChild(section);
       }
+
+      const powerSlit = makeElement(target, "div", instance.id("power-slit"));
+      setAttrs(powerSlit, {
+        "data-role": "power-slit",
+        "data-power": String(lastPower),
+        "data-left": `${lastPower}%`,
+      });
+      setTokenStyle(powerSlit, "backgroundColor", tokens.clamp);
+      setStyle(powerSlit, "position", "absolute");
+      setStyle(powerSlit, "left", `${lastPower}%`);
+      setStyle(powerSlit, "top", "0");
+      setStyle(powerSlit, "width", "2px");
+      setStyle(powerSlit, "height", "18px");
+      powerTrack.appendChild(powerSlit);
 
       const powerMarker = makeElement(target, "div", instance.id("power-marker"));
       setAttrs(powerMarker, {
@@ -640,9 +729,9 @@ export function createAimWidget(options = {}) {
       setStyle(powerMarker, "width", "2px");
       setStyle(powerMarker, "height", "18px");
       powerTrack.appendChild(powerMarker);
-      powerTrack.addEventListener("pointermove", (e) => pointerPower(e, powerTrack));
-      powerTrack.addEventListener("pointerdown", (e) => pointerPower(e, powerTrack));
-      powerTrack.addEventListener("click", (e) => pointerPower(e, powerTrack));
+      // B115: the track is a display — no pointer gesture sets the power;
+      // the power charges while the shot control is held. The arrow keys
+      // (B77's legacy step keys) still nudge the displayed power.
       // B77: keyboard support — up/down arrows adjust power by 1 percent.
       powerTrack.addEventListener("keydown", (event) => {
         if (event.key === "ArrowUp") {
@@ -673,21 +762,22 @@ export function createAimWidget(options = {}) {
       setStyle(fireButton, "borderWidth", "1px");
       setStyle(fireButton, "padding", "6px 16px");
       setStyle(fireButton, "cursor", "pointer");
-      const activateFire = (event) => {
+      // B115: the Fire control is a HOLD control — press it and the
+      // power charges, release it and the shot fires at the bar's value.
+      // The press hands the anchor to the caller (onHoldStart); the
+      // release fires through the caller's endHold. The global keyboard
+      // dispatcher carries the fire key, so no per-button key handler.
+      const activateHold = (event) => {
         if (event && typeof event.preventDefault === "function") event.preventDefault();
         try {
-          fire();
+          if (typeof onHoldStart === "function") onHoldStart();
         } catch (err) {
-          // An invalid initial aim cannot be fired: the simulation would
-          // reject it, so the widget sends nothing.
+          // An invalid initial aim cannot be charged: send nothing.
           return null;
         }
         return null;
       };
-      fireButton.addEventListener("click", activateFire);
-      fireButton.addEventListener("keydown", (event) => {
-        if (event && (event.key === "Enter" || event.key === " ")) activateFire(event);
-      });
+      fireButton.addEventListener("pointerdown", activateHold);
 
       root.appendChild(readout);
       root.appendChild(bandState);
@@ -706,7 +796,7 @@ export function createAimWidget(options = {}) {
         powerReadout,
         powerFill,
         powerMarker,
-        powerSegments,
+        powerSlit,
       };
       return root;
     },

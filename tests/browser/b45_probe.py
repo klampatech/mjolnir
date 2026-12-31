@@ -29,6 +29,33 @@ SLOT1_TEAM = "tide"
 SHOT_POWER = 60
 
 
+def charge_to(page, power):
+    """B115: the power charges while the shot key is held (CHARGE_RATE
+    50 %/s — 20 ms per percent). Hold Enter, advance the controlled clock
+    to `power`, wait for the bar to show it, then release — the shot fires
+    at the bar's value."""
+    page.evaluate(
+        """() => {
+          if (!window.__advance) {
+            window.__t = Date.now();
+            Date.now = () => window.__t;
+            window.__advance = (ms) => { window.__t += ms; };
+          }
+        }"""
+    )
+    page.keyboard.down("Enter")
+    page.evaluate("(ms) => window.__advance(ms)", power * 20)
+    try:
+        page.wait_for_function(
+            "(p) => { const el = document.querySelector('[data-role=\"power-fill\"]');"
+            " return !!el && Number(el.getAttribute('data-power')) === p; }",
+            arg=power,
+            timeout=8000,
+        )
+    finally:
+        page.keyboard.up("Enter")
+
+
 def attach_events(page, events):
     def on_console(msg):
         events["console_messages"].append({"type": msg.type, "text": msg.text})
@@ -225,7 +252,8 @@ def snapshot_hud(page):
             arcClampMax: arcClamp?.getAttribute('data-max') || null,
             arcMarkerStroke: q('[data-role="arc-marker"]')?.getAttribute('stroke') || null,
             powerFillWidth: q('[data-role="power-fill"]')?.style.width || null,
-            powerSegments: qa('[data-role="power-segment"]').length,
+            powerSections: qa('[data-role="power-section"]').length,
+            powerSlit: q('[data-role="power-slit"]')?.getAttribute('data-power') || null,
             roster: qa('[data-role="roster-player"]').map((e) => ({
               text: e.textContent,
               slot: e.getAttribute('data-player-slot'),
@@ -616,16 +644,12 @@ def run_scenario(browser, url):
         aim_outside = aim_click_state(page2, outside_angle)
         aim_inside = aim_click_state(page2, inside_angle)
 
-        # Then the shot aim/power through the same pointer path.
+        # Then the shot aim through the same pointer path. B115: the power
+        # is no longer clicked on the track — it charges while the shot key
+        # is held; charge_to() below holds the fire key to SHOT_POWER and
+        # the release fires.
         target_angle = min(clamp_info["max"], max(clamp_info["min"], 60))
         aim_at_target = aim_click_state(page2, target_angle)
-        ptrack = page2.locator('[data-role="power-track"]').bounding_box()
-        px = ptrack["x"] + ptrack["width"] * (SHOT_POWER / 100.0)
-        py = ptrack["y"] + ptrack["height"] / 2.0
-        page2.mouse.move(ptrack["x"] + 1, py)
-        page2.mouse.move(px, py)
-        page2.mouse.down()
-        page2.mouse.up()
         aim_after_pointer = page2.evaluate(
             """() => {
               const w = document.querySelector('[data-family="aimWidget"]');
@@ -670,7 +694,8 @@ def run_scenario(browser, url):
               };
             }"""
         )
-        page2.locator('[data-role="fire"]').click()
+        # B115: hold the shot key to SHOT_POWER; the release fires.
+        charge_to(page2, SHOT_POWER)
         for page in (page1, page2):
             page.wait_for_function(
                 "() => { const s = window.__mjolnir.shell.getState();"

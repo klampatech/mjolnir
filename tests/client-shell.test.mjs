@@ -389,12 +389,21 @@ test("loading the shell modules does no network call and has no clock-dependent 
     globalThis.WebSocket = originalWebSocket;
   }
 
-  for (const file of ["client/app.js", "client/net.js", "client/boot.js"]) {
+  // B115: the charge is a real clock — boot.js anchors the hold with
+  // Date.now and the widget charges from that anchor (CHARGE_RATE, one
+  // named constant). The invariant now reads "no clock OUTSIDE the B115
+  // charge anchor": app/net stay clock-free, no random source anywhere,
+  // and the charge itself is pinned in tests/b115-power-charges.test.mjs.
+  for (const file of ["client/app.js", "client/net.js"]) {
     const src = readShell(file);
     assert.ok(!/Date\s*\.\s*now/.test(src), `${file} must not use Date.now`);
     assert.ok(!/\bnew\s+Date\s*\(/.test(src), `${file} must not read a clock`);
     assert.ok(!/Math\s*\.\s*random/.test(src), `${file} must not use Math.random`);
   }
+  const bootSrc = readShell("client/boot.js");
+  assert.ok(!/Math\s*\.\s*random/.test(bootSrc), "boot.js must not use Math.random");
+  assert.ok(!/\bnew\s+Date\s*\(/.test(bootSrc), "boot.js must not construct a Date");
+  assert.ok(/holdStartMs/.test(bootSrc), "boot.js anchors the B115 hold");
 
   // The state module is importable and testable without a DOM.
   assert.equal(typeof globalThis.document, "undefined");

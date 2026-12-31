@@ -8,6 +8,11 @@
 // at once) and routes the eight actions from anywhere in the window, without
 // the player having to click a widget first.
 //
+// B115: the fire action is a HOLD — keydown charges, keyup releases. The
+// dispatcher routes the keyup of a bound action to the action's
+// `<action>Release` handler when one is registered (fireRelease), so the
+// shot fires at the power the bar showed at the release.
+//
 // Rules that keep typing and browser shortcuts safe:
 //   - a key aimed at a text entry (input / textarea / select / contenteditable
 //     / textbox role) is a letter, never a command;
@@ -177,22 +182,46 @@ export function createKeyDispatcher(options = {}) {
     return null;
   }
 
+  // B115: the release half of a hold — the keyup of a bound action runs
+  // the action's `<action>Release` handler when one is registered. Only
+  // fire has one today; every other action's keyup is a no-op.
+  function handleKeyUp(event) {
+    if (!event) return null;
+    if (event.defaultPrevented) return null;
+    if (isModifiedEvent(event)) return null;
+    if (isTypingTarget(event.target)) return null;
+    const controls = currentSettings().controls ?? {};
+    for (const def of CONTROL_DEFS) {
+      const spec = controls[def.action];
+      if (!spec || !matchBinding(event, spec)) continue;
+      const release = handlers[`${def.action}Release`];
+      if (typeof release !== "function") continue;
+      if (typeof event.preventDefault === "function") event.preventDefault();
+      release(event);
+      return def.action;
+    }
+    return null;
+  }
+
   let attached = false;
   function attach() {
     if (attached || !win || typeof win.addEventListener !== "function") return false;
     win.addEventListener("keydown", handleKeyDown);
+    win.addEventListener("keyup", handleKeyUp);
     attached = true;
     return true;
   }
   function detach() {
     if (!attached || !win || typeof win.removeEventListener !== "function") return false;
     win.removeEventListener("keydown", handleKeyDown);
+    win.removeEventListener("keyup", handleKeyUp);
     attached = false;
     return true;
   }
 
   return {
     handleKeyDown,
+    handleKeyUp,
     attach,
     detach,
     getBindings,

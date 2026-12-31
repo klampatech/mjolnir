@@ -992,6 +992,29 @@ and x after a walk, a crater and a fall; and the transformed ground anchor
 `tests/b103-mobile-tilts-with-the-ground.test.mjs` (7/7) and the green
 gate; B36/B45.5/B46.4/B58.4/B69.4/B89 stay green and untweaked.
 
+**B115 (the power charges while you hold, and the release fires) is closed**
+(2026-12-30): the shot's power is now charged, not clicked. `client/ui/aim.js`
+exports the one named rate `CHARGE_RATE = 50` %/s (20 ms per percent,
+`chargePowerAfter`), creates the 16 ms charge loop anchored at
+`holdStartMs`, and `endHold()` fires at the power the bar displayed on that
+frame (the last-ticked value, never a clock re-read); the bar carries the
+original's 25 / 50 / 75 % section marks and the yellow (`accent.neutral`)
+last-power slit, which moves to each fired power. The "click a spot on the
+power track" gesture (`pointerToPower` and the track's pointer listeners) is
+gone. `client/ui/hud.js` passes the hold anchor and exposes the live aim
+widget; `client/boot.js` anchors a hold on the Fire button (pointerdown) and
+the fire key (keydown, repeat ignored), and releases on the matching
+keyup/pointerup (`fireRelease` in `client/ui/keyboard.js`) so the intent's
+power is the bar's displayed power; the turn clock is untouched. The server
+still owns the shot: `turn:shot` carries the charged percent, the existing
+`nativePower` clamp holds over-maximum (150 %) to native max and negative
+powers to native P 1, and the server resolves the shot. Every browser probe
+that set a power by clicking/dragging the track now charges with the shot
+key (controlled clock to `power * 20 ms`), including the new
+`tests/browser/b115_probe.py` (real browser: smooth cap, timer running,
+frame-value release at a known power, slit, pointer Fire hold/release).
+Proved by `tests/b115-power-charges.test.mjs` (7/7) and the green gate.
+
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.
 

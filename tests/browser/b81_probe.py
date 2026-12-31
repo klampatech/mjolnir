@@ -183,19 +183,38 @@ def point(page, role, current, target, span):
     return read_aim(page)
 
 
+def charge_to(page, power):
+    """B115: the power charges while the shot key is held. Hold the fire
+    key; the charge restarts from ~0 on the anchor; wait for the bar to
+    reach `power`. The hold stays engaged — fire() releases to fire."""
+    page.keyboard.down("Enter")
+    page.wait_for_function(
+        "() => { const el = document.querySelector('[data-role=\"power-fill\"]');"
+        " return !!el && Number(el.getAttribute('data-power')) <= 1; }",
+        timeout=8000,
+    )
+    page.wait_for_function(
+        "(p) => { const el = document.querySelector('[data-role=\"power-fill\"]');"
+        " return !!el && Number(el.getAttribute('data-power')) >= p; }",
+        arg=power,
+        timeout=8000,
+    )
+
+
 def drive_aim(page, angle, power):
     cur = read_aim(page)
     if cur is None:
         raise AssertionError("aim widget is not mounted")
     if not (cur["min"] <= angle <= cur["max"]):
         raise AssertionError(f"target angle {angle} outside clamp {cur['min']}..{cur['max']}")
-    cur = point(page, "clamp-track", cur["angle"], angle, 180)
-    cur = point(page, "power-track", cur["power"], power, 100)
-    return cur
+    point(page, "clamp-track", cur["angle"], angle, 180)
+    charge_to(page, power)
+    return read_aim(page)
 
 
 def fire_and_wait(page, all_pages, expected_count):
-    page.locator('[data-role="fire"]').click(timeout=8000)
+    # B115: the release fires at the bar's value.
+    page.keyboard.up("Enter")
     for p in all_pages:
         p.wait_for_function(
             "n => { const s = window.__mjolnir.shell.getState();"

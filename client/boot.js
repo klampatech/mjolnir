@@ -439,7 +439,7 @@ export async function boot(options = {}) {
   // player dismisses it.
   let connectionNotice = null;
   let connectionError = null;
-  const mounted = { screen: null, overlay: null, titleCreditsOpen: false, titleExited: false };
+  const mounted = { screen: null, overlay: null, titleCreditsOpen: false, titleExited: false, battleScreen: null };
 
   // ── the battle frame: the canvas with the HUD layered on top ──────────────
   //
@@ -455,7 +455,9 @@ export async function boot(options = {}) {
   // The player's local aim input and power. These are INPUTS, not outcomes:
   // the widget clamps the pointer into the mobile's clamp and builds a
   // turn:shot intent; the server still decides everything that follows.
-  const localAim = { mobile: null, shot: "S1", angle: null, power: 60, itemId: null };
+  // B115: holdStartMs anchors the charge — finite while the shot control
+  // is held (the power charges from 0 at CHARGE_RATE), null otherwise.
+  const localAim = { mobile: null, shot: "S1", angle: null, power: 60, itemId: null, holdStartMs: null, holdSource: null };
 
   // B82: the turn timer runs on the client once per second while the
   // battle is mounted. The HUD itself holds no clock (it renders the tick
@@ -668,6 +670,8 @@ export async function boot(options = {}) {
       shot,
       angle: localAim.angle,
       power: localAim.power,
+      // B115: the charge anchor — finite while the shot control is held.
+      holdStartMs: localAim.holdStartMs,
       tick: localTick,
       turn: s.turn ?? 0,
       delay: active?.delay ?? 0,
@@ -696,6 +700,9 @@ export async function boot(options = {}) {
       localAim.angle = angle;
       localAim.power = power;
     },
+    // B115: the Fire control is a hold — pressing it (pointer or key)
+    // anchors the charge; the release fires at the bar's value.
+    onHoldStart: () => beginHold("pointer"),
     onFire: (message) => {
       try {
         if (net && typeof net.sendIntent === "function") net.sendIntent(message);
@@ -767,24 +774,43 @@ export async function boot(options = {}) {
     draw();
     return true;
   }
-  function fireFromKeyboard() {
+  /** B115: the live aim widget of the mounted battle screen (null absent). */
+  function mountedBattleWidget() {
+    const screen = mounted.battleScreen;
+    const widget = screen && screen.hud ? screen.hud.aim : null;
+    return widget && typeof widget.endHold === "function" ? widget : null;
+  }
+
+  /**
+   * B115: the hold begins — the charge is anchored at this instant and the
+   * widget charges from 0 while the control is held (spec.md §4.1: the bar
+   * fills from 0 to the mobile's maximum while the key is held).
+   */
+  function beginHold(source) {
     if (!keyboardBattleActive()) return false;
-    const state = battleState();
-    if (!Number.isInteger(state.angle) || !Number.isInteger(state.power)) return false;
-    let accepted;
-    try {
-      accepted = validateAim(state.mobile, state.shot, state.angle);
-    } catch {
-      return false;
-    }
-    const message = createMessage("turn:shot", {
-      typeId: state.mobile,
-      shot: state.shot,
-      angle: accepted,
-      power: state.power,
-      itemId: state.itemId,
-    });
-    battleHandlers.onFire(message);
+    localAim.holdStartMs = Date.now();
+    // B115: the hold's source decides which release fires it. A keyboard
+    // hold ("key") releases on the key's keyup ONLY — a mouse click
+    // elsewhere (a pointerup) must not fire it. A pointer hold ("pointer",
+    // the Fire button) releases on the pointerup.
+    localAim.holdSource = source;
+    requestSync();
+    return true;
+  }
+
+  /**
+   * B115: the release — the shot fires at the power the bar showed at the
+   * moment of release (the widget's own last-ticked value), and the slit
+   * moves to that power so the shot can be repeated.
+   */
+  function releaseHold() {
+    if (!keyboardBattleActive()) return false;
+    const widget = mountedBattleWidget();
+    if (!widget) return false;
+    localAim.holdStartMs = null;
+    localAim.holdSource = null;
+    const message = widget.endHold();
+    if (message && Number.isInteger(message.power)) localAim.power = message.power;
     return true;
   }
   function focusChatInput() {
@@ -852,7 +878,13 @@ export async function boot(options = {}) {
     aimRight: () => adjustAimFromKeyboard("angle", 1),
     powerUp: () => adjustAimFromKeyboard("power", 1),
     powerDown: () => adjustAimFromKeyboard("power", -1),
-    fire: () => fireFromKeyboard(),
+    // B115: the fire key is a HOLD — keydown charges, keyup releases.
+    // Auto-repeat keydowns do not restart the charge.
+    fire: (event) => {
+      if (event && event.repeat) return undefined;
+      return beginHold("key");
+    },
+    fireRelease: () => releaseHold(),
     chat: () => keyboardChat(),
     help: () => keyboardHelp(),
     pause: () => keyboardEscape(),
@@ -949,6 +981,12 @@ export async function boot(options = {}) {
         ...extra,
         ...serverExtras,
       });
+      // B115: keep the live battle screen (and its aim widget) so the
+      // hold's release fires through the mounted widget; any other
+      // room-mount screen retires it.
+      if (containerId === "room-mount") {
+        mounted.battleScreen = id === "battle" ? screen : null;
+      }
       const element = screen.render(doc);
       // B94: the menu background (design §5.6) covers the WHOLE viewport,
       // not only the frame — hoist it to the viewport-level backdrop and let
@@ -1306,6 +1344,20 @@ export async function boot(options = {}) {
     }
   } catch {
     keyboardDispatcher = null;
+  }
+
+  // B115: the pointer release — releasing the held shot control (the Fire
+  // button) fires at the bar's value. It acts only on a POINTER hold: a
+  // keyboard hold (Enter) releases on its own keyup, so a mouse click
+  // elsewhere mid-charge (a stray pointerup) must not fire it.
+  if (win && typeof win.addEventListener === "function") {
+    const onReleasePointer = () => {
+      if (localAim.holdStartMs !== null && localAim.holdSource === "pointer") {
+        releaseHold();
+      }
+    };
+    win.addEventListener("pointerup", onReleasePointer);
+    win.addEventListener("pointercancel", onReleasePointer);
   }
 
   const api = {

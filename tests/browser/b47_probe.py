@@ -165,16 +165,42 @@ def point(page, role, current, target, span):
         f"(box={box}, step={step}, seen={seen})"
     )
 
+def charge_to(page, power):
+    """B115: the power charges while the shot key is held. The clock is
+    controlled (fake Date.now, installed once): hold the fire key, advance
+    `power` * 20 ms (CHARGE_RATE 50 %/s — a full charge in two seconds),
+    let the bar settle at `power`. The hold stays engaged — fire() releases
+    to fire at exactly the bar's value."""
+    page.evaluate(
+        """() => {
+          if (!window.__advance) {
+            window.__t = Date.now();
+            Date.now = () => window.__t;
+            window.__advance = (ms) => { window.__t += ms; };
+          }
+        }"""
+    )
+    page.keyboard.down("Enter")
+    page.evaluate("(ms) => window.__advance(ms)", power * 20)
+    page.wait_for_function(
+        "(p) => { const el = document.querySelector('[data-role=\"power-fill\"]');"
+        " return !!el && Number(el.getAttribute('data-power')) === p; }",
+        arg=power,
+        timeout=8000,
+    )
+
+
 def drive_aim(page, angle, power):
-    """Drive the aim widget with real pointer events to (angle, power)."""
+    """Drive the aim widget: the angle by pointer, the power by charging
+    (B115 — hold the shot key to `power`; the release fires)."""
     cur = read_aim(page)
     if cur is None:
         raise AssertionError("aim widget is not mounted")
     if not (cur["min"] <= angle <= cur["max"]):
         raise AssertionError(f"target angle {angle} outside clamp {cur['min']}..{cur['max']}")
-    cur = point(page, "clamp-track", cur["angle"], angle, 180)
-    cur = point(page, "power-track", cur["power"], power, 100)
-    return cur
+    point(page, "clamp-track", cur["angle"], angle, 180)
+    charge_to(page, power)
+    return read_aim(page)
 
 
 def results_snapshot(page):
@@ -322,13 +348,14 @@ def run_scenario(browser, url):
             counts[active_slot] += 1
 
             after_aim = drive_aim(active_page, angle, power)
-            if after_aim["angle"] != angle or after_aim["power"] != power:
+            if after_aim["angle"] != angle or after_aim["power"] < power:
                 raise AssertionError(
-                    f"turn {shot}: pointer aim landed on "
-                    f"{after_aim['angle']}/{after_aim['power']}, wanted {angle}/{power}"
+                    f"turn {shot}: charge aim landed on "
+                    f"{after_aim['angle']}/{after_aim['power']}, wanted {angle}/>= {power}"
                 )
 
-            active_page.locator('[data-role="fire"]').click()
+            # B115: the release fires at the bar's value.
+            active_page.keyboard.up("Enter")
             for page in (page1, page2):
                 page.wait_for_function(
                     """(n) => {

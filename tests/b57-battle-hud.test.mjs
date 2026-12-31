@@ -315,7 +315,7 @@ test("B57.5 the angle gauge carries the clamp arc, true-angle band and needle; t
 
 // ── 6. the power panel is an instrument ───────────────────────────────────
 
-test("B57.6 the power panel carries the segmented bar, shot buttons, item buttons, scale and Skip", () => {
+test("B57.6 the power panel carries the original's bar (section marks + last-power slit), shot buttons, item buttons, scale and Skip", () => {
   const root = createHud(hudState({ shot: "SS", power: 73, items: [VOLLEY, SURGE] })).render(makeFakeDocument());
   const power = findByAttr(root, "data-panel", "power");
   assert.match(allText(power), /Power/);
@@ -323,7 +323,12 @@ test("B57.6 the power panel carries the segmented bar, shot buttons, item button
   const fill = findByAttr(power, "data-role", "power-fill");
   assert.equal(fill.attributes["data-power"], "73");
   assert.equal(fill.style.width, "73%");
-  assert.equal(findAllByAttr(power, "data-role", "power-segment").length, 10);
+  // B115: the original's bar — three section marks at 25/50/75 and the
+  // last-power slit (here the current power, 73).
+  const sections = findAllByAttr(power, "data-role", "power-section");
+  assert.equal(sections.length, 3);
+  assert.deepEqual(sections.map((s) => s.attributes["data-mark"]), ["25", "50", "75"]);
+  assert.equal(findByAttr(power, "data-role", "power-slit").attributes["data-power"], "73");
   const shots = findAllByAttr(power, "data-role", "shot-type");
   // B80: each shot button shows its own delay cost from the mobile's table row.
   assert.deepEqual(shots.map((b) => b.textContent), ["1 · 250", "2 · 400", "SS · 800"]);

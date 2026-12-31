@@ -25,12 +25,13 @@ import {
   windDirection,
 } from "../client/ui/hud.js";
 import {
+  CHARGE_RATE,
   POWER_RANGE,
+  chargePowerAfter,
   createAimWidget,
   createShotIntent,
   emitAim,
   pointerToAngle,
-  pointerToPower,
 } from "../client/ui/aim.js";
 import { mobiles } from "../shared/data.js";
 import { getAimClamp, getTrueAngleBand } from "../shared/aim.js";
@@ -319,17 +320,27 @@ test("B43.2 the in-battle HUD renders turn, delay, wind direction, HP, item slot
 });
 
 // ---------------------------------------------------------------- 3. aim
-test("B43.3 the aim widget takes pointer angle and power, clamps to the mobile, and fires a turn:shot intent through the protocol", () => {
-  // Pure pointer mapping: x across the 0..180 track, clamped to the mobile.
+test("B43.3 the aim widget charges the power while held and the release fires at the bar's value (B115)", () => {
+  // Pure pointer mapping for the ANGLE (unchanged): x across the 0..180
+  // track, clamped to the mobile.
   const clamp = getAimClamp(5, "S1");
   assert.deepEqual(clamp, { min: 10, max: 90 });
   assert.equal(pointerToAngle(0, { left: 0, width: 180 }, clamp), 10);
   assert.equal(pointerToAngle(180, { left: 0, width: 180 }, clamp), 90);
   assert.equal(pointerToAngle(60, { left: 0, width: 180 }, clamp), 60);
   assert.equal(pointerToAngle(5000, { left: 0, width: 180 }, clamp), 90, "pointer past the end clamps");
-  assert.equal(pointerToPower(0, { left: 0, width: 100 }), 0);
-  assert.equal(pointerToPower(60, { left: 0, width: 100 }), 60);
-  assert.equal(pointerToPower(500, { left: 0, width: 100 }), POWER_RANGE.max);
+
+  // B115: the power is no longer a number picked by clicking the track —
+  // it charges while the shot control is held, at the one named rate
+  // (spec.md §4.1: 50 %/s, a full charge in two seconds).
+  assert.equal(CHARGE_RATE, 50);
+  assert.equal(chargePowerAfter(0), 0);
+  assert.equal(chargePowerAfter(500), 25);
+  assert.equal(chargePowerAfter(1000), 50);
+  assert.equal(chargePowerAfter(2000), 100);
+  assert.equal(chargePowerAfter(9000), 100, "the bar never exceeds the maximum");
+  assert.equal(chargePowerAfter(-500), 0);
+  assert.equal(chargePowerAfter(NaN), 0);
 
   const changes = [];
   const fired = [];
@@ -338,6 +349,8 @@ test("B43.3 the aim widget takes pointer angle and power, clamps to the mobile, 
     shot: "S1",
     angle: clamp.min,
     power: 20,
+    // Held for 1.2 s => the bar shows 60 %.
+    holdStartMs: Date.now() - 1200,
     onAimChange: (aim) => changes.push(aim),
     onFire: (message) => fired.push(message),
   });
@@ -349,6 +362,12 @@ test("B43.3 the aim widget takes pointer angle and power, clamps to the mobile, 
   track.getBoundingClientRect = () => ({ left: 100, width: 360 });
   powerTrack.getBoundingClientRect = () => ({ left: 200, width: 200 });
 
+  // The bar shows the charged value from the anchor: 1.2 s => 60 %.
+  assert.equal(root.attributes["data-power"], "60");
+  // B76: the power readout shows just the number (the heading carries the label).
+  assert.equal(findByAttr(root, "data-role", "power-readout").textContent, "60");
+  assert.equal(findByAttr(root, "data-role", "power-fill").style.width, "60%");
+
   // Pointer move over the angle track: clientX = left + width * 60/180.
   fire(track, "pointermove", { clientX: 100 + 360 * (60 / 180) });
   assert.equal(root.attributes["data-angle"], "60");
@@ -356,7 +375,7 @@ test("B43.3 the aim widget takes pointer angle and power, clamps to the mobile, 
   assert.match(findByAttr(root, "data-role", "angle").textContent, /^60° \(\d+-\d+\)$/);
   assert.equal(findByAttr(root, "data-role", "marker").style.left, `${((60 / 180) * 100).toFixed(4)}%`);
   assert.equal(changes.at(-1).angle, 60);
-  assert.equal(changes.at(-1).power, 20);
+  assert.equal(changes.at(-1).power, 60);
 
   // Pointer move past the clamp edge clamps to the mobile's clamp maximum.
   fire(track, "pointermove", { clientX: 100 + 360 });
@@ -365,42 +384,46 @@ test("B43.3 the aim widget takes pointer angle and power, clamps to the mobile, 
   assert.equal(root.attributes["data-in-band"], "false");
   assert.equal(findByAttr(root, "data-role", "band-state").textContent, "outside true band");
 
-  // Pointer move over the power track drives power independently.
-  fire(powerTrack, "pointermove", { clientX: 200 + 200 * 0.6 });
-  assert.equal(root.attributes["data-power"], "60");
-  // B76: the power readout shows just the number (the heading carries the label).
-  assert.equal(findByAttr(root, "data-role", "power-readout").textContent, "60");
-  assert.equal(findByAttr(root, "data-role", "power-fill").style.width, "60%");
-  assert.equal(changes.at(-1).power, 60);
-  assert.equal(changes.at(-1).angle, 90);
+  // B115: the power track is a DISPLAY — no pointer gesture moves it.
+  fire(powerTrack, "pointermove", { clientX: 200 + 200 * 0.9 });
+  assert.equal(root.attributes["data-power"], "60", "the track click gesture is gone");
 
-  // Set a true-band angle, then Fire: the intent is built through emitAim and
-  // protocol.createMessage, and no outcome is computed here.
+  // B115: the original's bar — three section marks at 25/50/75 and the
+  // last-power slit (here the previous power, 20).
+  const sections = findAllByAttr(root, "data-role", "power-section");
+  assert.equal(sections.length, 3);
+  assert.deepEqual(sections.map((n) => n.attributes["data-mark"]), ["25", "50", "75"]);
+  assert.deepEqual(sections.map((n) => n.attributes["data-left"]), ["25%", "50%", "75%"]);
+  assert.equal(findByAttr(root, "data-role", "power-slit").attributes["data-power"], "20");
+
+  // Set a true-band angle, then the RELEASE: the intent is built through
+  // emitAim and protocol.createMessage at the bar's value, and no outcome
+  // is computed here.
   const band = getTrueAngleBand(5, "S1");
   fire(track, "pointermove", { clientX: 100 + 360 * (band.min / 180) });
   assert.equal(root.attributes["data-angle"], String(band.min));
   assert.equal(root.attributes["data-in-band"], "true");
-  fire(findByAttr(root, "data-role", "fire"), "click", {});
+  const message = widget.endHold();
   assert.equal(fired.length, 1);
   const intent = fired[0];
   assert.equal(intent.type, "turn:shot");
   assert.equal(intent.typeId, 5);
   assert.equal(intent.shot, "S1");
   assert.equal(intent.angle, band.min);
-  assert.equal(intent.power, 60);
+  assert.equal(intent.power, 60, "the release fires at the power the bar showed");
   assert.equal(intent.itemId, null);
   assert.equal(intent.angle, emitAim({ mobile: 5, shot: "S1", angle: band.min }));
+  // The slit moves to the fired power, so the shot can be repeated.
+  assert.equal(findByAttr(root, "data-role", "power-slit").attributes["data-power"], "60");
 
   // The exported intent builder is the same path and validates.
   assert.equal(createShotIntent({ mobile: 5, shot: "S1", angle: 60, power: 60 }).type, "turn:shot");
   assert.throws(() => createShotIntent({ mobile: 5, shot: "S1", angle: 5, power: 60 }), RangeError);
   assert.throws(() => createShotIntent({ mobile: 5, shot: "S1", angle: 60, power: 101 }), RangeError);
 
-  // Keyboard Enter on Fire also fires.
-  fire(findByAttr(root, "data-role", "fire"), "keydown", { key: "Enter", preventDefault() {} });
-  assert.equal(fired.length, 2);
-
-  // The widget holds no clock/random source.
+  // B115: the charge loop is the widget's one clock — no random source,
+  // and the rate lives in the one named constant, not a magic number.
   const aimSrc = readSource("client/ui/aim.js");
-  assert.ok(!/Date\.now|setTimeout|setInterval|Math\.random|performance\.now/.test(aimSrc));
+  assert.ok(!/Math\.random/.test(aimSrc));
+  assert.ok(/CHARGE_RATE/.test(aimSrc));
 });

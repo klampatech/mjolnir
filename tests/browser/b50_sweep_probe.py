@@ -367,16 +367,52 @@ def point(page, role, current, target, span):
     return read_aim(page)
 
 
+
+def charge_hold(page, power):
+    """B115: the power charges while the shot key is held (CHARGE_RATE
+    50 %/s, 20 ms per percent). Hold Enter, advance the controlled clock to
+    `power`, wait for the bar to show it, and return the aim with the key
+    still held — release_fire() fires at the bar's value."""
+    page.evaluate(
+        """() => {
+          if (!window.__advance) {
+            window.__t = Date.now();
+            Date.now = () => window.__t;
+            window.__advance = (ms) => { window.__t += ms; };
+          }
+        }"""
+    )
+    page.keyboard.down("Enter")
+    page.evaluate("(ms) => window.__advance(ms)", power * 20)
+    page.wait_for_function(
+        "(p) => { const el = document.querySelector('[data-role=\"power-fill\"]');"
+        " return !!el && Number(el.getAttribute('data-power')) === p; }",
+        arg=power,
+        timeout=8000,
+    )
+    return read_aim(page)
+
+
+def release_fire(page):
+    """B115: release the held shot key — the shot fires at the bar's value."""
+    page.keyboard.up("Enter")
+
+
+def charge_fire(page, power=60):
+    """B115: hold the shot key to `power`, then release to fire."""
+    charge_hold(page, power)
+    release_fire(page)
+
 def drive_aim(page, angle, power):
-    """Drive the aim widget with real pointer events to (angle, power)."""
+    """Drive the aim widget: the angle by pointer, the power by charging
+    (B115 — hold the shot key to `power`; the release fires)."""
     cur = read_aim(page)
     if cur is None:
         raise AssertionError("aim widget is not mounted")
     if not (cur["min"] <= angle <= cur["max"]):
         raise AssertionError(f"target angle {angle} outside clamp {cur['min']}..{cur['max']}")
-    cur = point(page, "clamp-track", cur["angle"], angle, 180)
-    cur = point(page, "power-track", cur["power"], power, 100)
-    return cur
+    point(page, "clamp-track", cur["angle"], angle, 180)
+    return charge_hold(page, power)
 
 
 def enter_ready_room(page, expect_players=None):
@@ -827,10 +863,12 @@ def phase_simple_match(browser, host, shots_dir):
                 f"{label}: active slot was {slot}, expected {expected_slot}"
             )
             firing = pages[slot]
+            held = False
             if drive is not None:
                 got = drive_aim(firing, drive[0], drive[1])
+                held = True
                 assert got and got["angle"] == drive[0] and got["power"] == drive[1], (
-                    f"{label}: the pointer aimed {got}, wanted {drive}"
+                    f"{label}: the charge aimed {got}, wanted {drive}"
                 )
                 if expect_item is not None:
                     assert got.get("itemId") == expect_item, (
@@ -859,7 +897,10 @@ def phase_simple_match(browser, host, shots_dir):
                 p["slot"]: {"x": p["x"], "y": p["y"]}
                 for p in (before_state or {}).get("players", [])
             }
-            click_fire(firing)
+            if held:
+                release_fire(firing)
+            else:
+                charge_fire(firing, 60)
             if wrapper:
                 cap = firing.evaluate("() => window.__b50")
                 assert cap["at"] == cap["sync"], (
@@ -1349,7 +1390,7 @@ def phase_item_use(browser, host):
             assert got["itemId"] == "empower", (
                 f"the selected item was lost before Fire: {got}"
             )
-            click_fire(firing)
+            release_fire(firing)
             for pg in (page1, page2):
                 wait_shot(pg, 1)
             firing.wait_for_timeout(150)
@@ -1534,7 +1575,7 @@ def phase_full_match(browser, host, shots_dir):
             assert got and got["angle"] == angle and got["power"] == power, (
                 f"shot {shot}: pointer aim landed on {got}, wanted {angle}/{power}"
             )
-            click_fire(active_page)
+            release_fire(active_page)
             for pg in (page1, page2):
                 pg.wait_for_function(
                     """(n) => {
@@ -1806,7 +1847,7 @@ def phase_reload_departure(browser, host):
                     timeout=15000,
                 )
             next_active = page1.evaluate("() => window.__mjolnir.shell.getState().activeSlot")
-            click_fire(pages[next_active])
+            charge_fire(pages[next_active], 60)
             for pg in (page1, page2):
                 pg.wait_for_function(
                     f"() => window.__mjolnir.shell.getState().turn >= {join_turn + 2}",
@@ -1839,7 +1880,7 @@ def phase_reload_departure(browser, host):
             survivor = pages[1 - active]
             # Click Fire, then close the firing tab immediately — the shot is
             # in flight while its tab disappears.
-            click_fire(firing)
+            charge_fire(firing, 60)
             firing.close()
             survivor.wait_for_function(
                 f"() => window.__mjolnir.shell.getState().turn >= {state['turn'] + 1}",
@@ -1961,7 +2002,7 @@ def phase_join_departure(browser, host):
             )
             active = live["activeSlot"]
             actor = {0: page1, 1: page2}[active]
-            click_fire(actor)
+            charge_fire(actor, 60)
             page1.wait_for_function(
                 f"() => window.__mjolnir.shell.getState().turn >= {live['turn'] + 1}",
                 timeout=15000,
