@@ -1,5 +1,5 @@
 {
- "sha": "63eb86f41927930a787cc57a44a8830a00703ef2",
+ "sha": "c7e908901120db84d4c2873f90e4b7ac07afabca",
  "engine": "chromium",
  "phases": {
   "long": {
@@ -2694,12 +2694,1759 @@
      "silhouetteWidth": 44
     }
    ]
+  },
+  "design": {
+   "tilt": {
+    "tiltRad": -0.3805063771123649,
+    "expected": 151.80140948635182,
+    "flat": 130,
+    "drawn": [
+     0.8,
+     -0.3805063771123649
+    ]
+   },
+   "warden": {
+    "id": "c1",
+    "slot": 0,
+    "typeId": 5,
+    "team": "cinder",
+    "x": 249,
+    "y": 430,
+    "facing": "right",
+    "wardenActive": true,
+    "wardenRoles": [
+     "warden-glow",
+     "warden-dressing",
+     "warden-shadow",
+     "warden-chassis",
+     "warden-core",
+     "warden-core-glow",
+     "warden-accent",
+     "warden-level"
+    ],
+    "terrain": {
+     "cols": 128,
+     "rows": 72,
+     "cellSize": 10,
+     "heights": [
+      35,
+      35,
+      36,
+      36,
+      37,
+      38,
+      39,
+      39,
+      40,
+      41,
+      42,
+      43,
+      43,
+      44,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      45,
+      44,
+      44,
+      43,
+      43,
+      43,
+      42,
+      42,
+      42,
+      42,
+      42,
+      42,
+      42,
+      42,
+      42,
+      43,
+      43,
+      44,
+      44,
+      44,
+      45,
+      45,
+      46,
+      46,
+      46,
+      46,
+      47,
+      47,
+      46,
+      46,
+      46,
+      45,
+      45,
+      44,
+      43,
+      42,
+      42,
+      41,
+      40,
+      40,
+      39,
+      39,
+      39,
+      39,
+      39,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      47,
+      48,
+      49,
+      49,
+      49,
+      49,
+      49,
+      49,
+      49,
+      48,
+      48,
+      48,
+      47,
+      47,
+      46,
+      46,
+      46,
+      45,
+      45,
+      45,
+      45,
+      44,
+      44,
+      45,
+      45,
+      45,
+      45,
+      45,
+      46,
+      46,
+      46,
+      46,
+      47,
+      47,
+      47,
+      47,
+      47,
+      46,
+      46,
+      45,
+      45,
+      44,
+      43,
+      43,
+      42,
+      41,
+      40,
+      39,
+      38,
+      38,
+      37,
+      37,
+      37
+     ]
+    },
+    "wind": {
+     "force": 5,
+     "angle": 306
+    }
+   },
+   "b115": {
+    "errors": {
+     "console_errors": [],
+     "page_errors": [],
+     "unhandled_rejections": [],
+     "bad_responses": [],
+     "failed_requests": []
+    },
+    "initial": {
+     "typeId": 5,
+     "angle": 50,
+     "power": 60,
+     "min": 10,
+     "max": 90,
+     "readout": "60",
+     "fillPower": "60",
+     "fillWidth": "60%",
+     "markerLeft": "60%",
+     "sections": [
+      {
+       "mark": "25",
+       "left": "25%",
+       "ratio": 0.2517241379310345
+      },
+      {
+       "mark": "50",
+       "left": "50%",
+       "ratio": 0.5017241379310344
+      },
+      {
+       "mark": "75",
+       "left": "75%",
+       "ratio": 0.7517241379310344
+      }
+     ],
+     "slit": {
+      "power": "60",
+      "left": "60%",
+      "styleLeft": "60%",
+      "color": "rgb(255, 209, 102)"
+     }
+    },
+    "after_track_click": {
+     "typeId": 5,
+     "angle": 50,
+     "power": 60,
+     "min": 10,
+     "max": 90,
+     "readout": "60",
+     "fillPower": "60",
+     "fillWidth": "60%",
+     "markerLeft": "60%",
+     "sections": [
+      {
+       "mark": "25",
+       "left": "25%",
+       "ratio": 0.2517241379310345
+      },
+      {
+       "mark": "50",
+       "left": "50%",
+       "ratio": 0.5017241379310344
+      },
+      {
+       "mark": "75",
+       "left": "75%",
+       "ratio": 0.7517241379310344
+      }
+     ],
+     "slit": {
+      "power": "60",
+      "left": "60%",
+      "styleLeft": "60%",
+      "color": "rgb(255, 209, 102)"
+     }
+    },
+    "timer_before": {
+     "remainingTicks": 400,
+     "remainingSeconds": 20,
+     "turn": 0
+    },
+    "timer_during": {
+     "remainingTicks": 360,
+     "remainingSeconds": 18,
+     "turn": 0
+    },
+    "charge_start": {
+     "typeId": 5,
+     "angle": 50,
+     "power": 0,
+     "min": 10,
+     "max": 90,
+     "readout": "0",
+     "fillPower": "0",
+     "fillWidth": "0%",
+     "markerLeft": "0%",
+     "sections": [
+      {
+       "mark": "25",
+       "left": "25%",
+       "ratio": 0.2517241379310345
+      },
+      {
+       "mark": "50",
+       "left": "50%",
+       "ratio": 0.5017241379310344
+      },
+      {
+       "mark": "75",
+       "left": "75%",
+       "ratio": 0.7517241379310344
+      }
+     ],
+     "slit": {
+      "power": "60",
+      "left": "60%",
+      "styleLeft": "60%",
+      "color": "rgb(255, 209, 102)"
+     }
+    },
+    "samples": [
+     {
+      "power": 0,
+      "fill": "0",
+      "width": "0%",
+      "readout": "0",
+      "markerLeft": "0%"
+     },
+     {
+      "power": 1,
+      "fill": "1",
+      "width": "1%",
+      "readout": "1",
+      "markerLeft": "1%"
+     },
+     {
+      "power": 2,
+      "fill": "2",
+      "width": "2%",
+      "readout": "2",
+      "markerLeft": "2%"
+     },
+     {
+      "power": 3,
+      "fill": "3",
+      "width": "3%",
+      "readout": "3",
+      "markerLeft": "3%"
+     },
+     {
+      "power": 3,
+      "fill": "3",
+      "width": "3%",
+      "readout": "3",
+      "markerLeft": "3%"
+     },
+     {
+      "power": 4,
+      "fill": "4",
+      "width": "4%",
+      "readout": "4",
+      "markerLeft": "4%"
+     },
+     {
+      "power": 5,
+      "fill": "5",
+      "width": "5%",
+      "readout": "5",
+      "markerLeft": "5%"
+     },
+     {
+      "power": 6,
+      "fill": "6",
+      "width": "6%",
+      "readout": "6",
+      "markerLeft": "6%"
+     },
+     {
+      "power": 6,
+      "fill": "6",
+      "width": "6%",
+      "readout": "6",
+      "markerLeft": "6%"
+     },
+     {
+      "power": 7,
+      "fill": "7",
+      "width": "7%",
+      "readout": "7",
+      "markerLeft": "7%"
+     },
+     {
+      "power": 8,
+      "fill": "8",
+      "width": "8%",
+      "readout": "8",
+      "markerLeft": "8%"
+     },
+     {
+      "power": 9,
+      "fill": "9",
+      "width": "9%",
+      "readout": "9",
+      "markerLeft": "9%"
+     },
+     {
+      "power": 10,
+      "fill": "10",
+      "width": "10%",
+      "readout": "10",
+      "markerLeft": "10%"
+     },
+     {
+      "power": 10,
+      "fill": "10",
+      "width": "10%",
+      "readout": "10",
+      "markerLeft": "10%"
+     },
+     {
+      "power": 11,
+      "fill": "11",
+      "width": "11%",
+      "readout": "11",
+      "markerLeft": "11%"
+     },
+     {
+      "power": 12,
+      "fill": "12",
+      "width": "12%",
+      "readout": "12",
+      "markerLeft": "12%"
+     },
+     {
+      "power": 13,
+      "fill": "13",
+      "width": "13%",
+      "readout": "13",
+      "markerLeft": "13%"
+     },
+     {
+      "power": 13,
+      "fill": "13",
+      "width": "13%",
+      "readout": "13",
+      "markerLeft": "13%"
+     },
+     {
+      "power": 15,
+      "fill": "15",
+      "width": "15%",
+      "readout": "15",
+      "markerLeft": "15%"
+     },
+     {
+      "power": 16,
+      "fill": "16",
+      "width": "16%",
+      "readout": "16",
+      "markerLeft": "16%"
+     },
+     {
+      "power": 17,
+      "fill": "17",
+      "width": "17%",
+      "readout": "17",
+      "markerLeft": "17%"
+     },
+     {
+      "power": 17,
+      "fill": "17",
+      "width": "17%",
+      "readout": "17",
+      "markerLeft": "17%"
+     },
+     {
+      "power": 18,
+      "fill": "18",
+      "width": "18%",
+      "readout": "18",
+      "markerLeft": "18%"
+     },
+     {
+      "power": 19,
+      "fill": "19",
+      "width": "19%",
+      "readout": "19",
+      "markerLeft": "19%"
+     },
+     {
+      "power": 20,
+      "fill": "20",
+      "width": "20%",
+      "readout": "20",
+      "markerLeft": "20%"
+     },
+     {
+      "power": 20,
+      "fill": "20",
+      "width": "20%",
+      "readout": "20",
+      "markerLeft": "20%"
+     },
+     {
+      "power": 21,
+      "fill": "21",
+      "width": "21%",
+      "readout": "21",
+      "markerLeft": "21%"
+     },
+     {
+      "power": 22,
+      "fill": "22",
+      "width": "22%",
+      "readout": "22",
+      "markerLeft": "22%"
+     },
+     {
+      "power": 23,
+      "fill": "23",
+      "width": "23%",
+      "readout": "23",
+      "markerLeft": "23%"
+     },
+     {
+      "power": 23,
+      "fill": "23",
+      "width": "23%",
+      "readout": "23",
+      "markerLeft": "23%"
+     },
+     {
+      "power": 24,
+      "fill": "24",
+      "width": "24%",
+      "readout": "24",
+      "markerLeft": "24%"
+     },
+     {
+      "power": 25,
+      "fill": "25",
+      "width": "25%",
+      "readout": "25",
+      "markerLeft": "25%"
+     },
+     {
+      "power": 26,
+      "fill": "26",
+      "width": "26%",
+      "readout": "26",
+      "markerLeft": "26%"
+     },
+     {
+      "power": 26,
+      "fill": "26",
+      "width": "26%",
+      "readout": "26",
+      "markerLeft": "26%"
+     },
+     {
+      "power": 27,
+      "fill": "27",
+      "width": "27%",
+      "readout": "27",
+      "markerLeft": "27%"
+     },
+     {
+      "power": 28,
+      "fill": "28",
+      "width": "28%",
+      "readout": "28",
+      "markerLeft": "28%"
+     },
+     {
+      "power": 29,
+      "fill": "29",
+      "width": "29%",
+      "readout": "29",
+      "markerLeft": "29%"
+     },
+     {
+      "power": 29,
+      "fill": "29",
+      "width": "29%",
+      "readout": "29",
+      "markerLeft": "29%"
+     },
+     {
+      "power": 30,
+      "fill": "30",
+      "width": "30%",
+      "readout": "30",
+      "markerLeft": "30%"
+     },
+     {
+      "power": 31,
+      "fill": "31",
+      "width": "31%",
+      "readout": "31",
+      "markerLeft": "31%"
+     },
+     {
+      "power": 32,
+      "fill": "32",
+      "width": "32%",
+      "readout": "32",
+      "markerLeft": "32%"
+     },
+     {
+      "power": 33,
+      "fill": "33",
+      "width": "33%",
+      "readout": "33",
+      "markerLeft": "33%"
+     },
+     {
+      "power": 34,
+      "fill": "34",
+      "width": "34%",
+      "readout": "34",
+      "markerLeft": "34%"
+     },
+     {
+      "power": 35,
+      "fill": "35",
+      "width": "35%",
+      "readout": "35",
+      "markerLeft": "35%"
+     },
+     {
+      "power": 35,
+      "fill": "35",
+      "width": "35%",
+      "readout": "35",
+      "markerLeft": "35%"
+     },
+     {
+      "power": 36,
+      "fill": "36",
+      "width": "36%",
+      "readout": "36",
+      "markerLeft": "36%"
+     },
+     {
+      "power": 37,
+      "fill": "37",
+      "width": "37%",
+      "readout": "37",
+      "markerLeft": "37%"
+     },
+     {
+      "power": 38,
+      "fill": "38",
+      "width": "38%",
+      "readout": "38",
+      "markerLeft": "38%"
+     },
+     {
+      "power": 38,
+      "fill": "38",
+      "width": "38%",
+      "readout": "38",
+      "markerLeft": "38%"
+     },
+     {
+      "power": 39,
+      "fill": "39",
+      "width": "39%",
+      "readout": "39",
+      "markerLeft": "39%"
+     },
+     {
+      "power": 40,
+      "fill": "40",
+      "width": "40%",
+      "readout": "40",
+      "markerLeft": "40%"
+     },
+     {
+      "power": 41,
+      "fill": "41",
+      "width": "41%",
+      "readout": "41",
+      "markerLeft": "41%"
+     },
+     {
+      "power": 41,
+      "fill": "41",
+      "width": "41%",
+      "readout": "41",
+      "markerLeft": "41%"
+     },
+     {
+      "power": 42,
+      "fill": "42",
+      "width": "42%",
+      "readout": "42",
+      "markerLeft": "42%"
+     },
+     {
+      "power": 43,
+      "fill": "43",
+      "width": "43%",
+      "readout": "43",
+      "markerLeft": "43%"
+     },
+     {
+      "power": 44,
+      "fill": "44",
+      "width": "44%",
+      "readout": "44",
+      "markerLeft": "44%"
+     },
+     {
+      "power": 45,
+      "fill": "45",
+      "width": "45%",
+      "readout": "45",
+      "markerLeft": "45%"
+     },
+     {
+      "power": 45,
+      "fill": "45",
+      "width": "45%",
+      "readout": "45",
+      "markerLeft": "45%"
+     },
+     {
+      "power": 46,
+      "fill": "46",
+      "width": "46%",
+      "readout": "46",
+      "markerLeft": "46%"
+     },
+     {
+      "power": 47,
+      "fill": "47",
+      "width": "47%",
+      "readout": "47",
+      "markerLeft": "47%"
+     },
+     {
+      "power": 48,
+      "fill": "48",
+      "width": "48%",
+      "readout": "48",
+      "markerLeft": "48%"
+     },
+     {
+      "power": 48,
+      "fill": "48",
+      "width": "48%",
+      "readout": "48",
+      "markerLeft": "48%"
+     },
+     {
+      "power": 49,
+      "fill": "49",
+      "width": "49%",
+      "readout": "49",
+      "markerLeft": "49%"
+     },
+     {
+      "power": 50,
+      "fill": "50",
+      "width": "50%",
+      "readout": "50",
+      "markerLeft": "50%"
+     },
+     {
+      "power": 51,
+      "fill": "51",
+      "width": "51%",
+      "readout": "51",
+      "markerLeft": "51%"
+     },
+     {
+      "power": 51,
+      "fill": "51",
+      "width": "51%",
+      "readout": "51",
+      "markerLeft": "51%"
+     },
+     {
+      "power": 52,
+      "fill": "52",
+      "width": "52%",
+      "readout": "52",
+      "markerLeft": "52%"
+     },
+     {
+      "power": 54,
+      "fill": "54",
+      "width": "54%",
+      "readout": "54",
+      "markerLeft": "54%"
+     },
+     {
+      "power": 54,
+      "fill": "54",
+      "width": "54%",
+      "readout": "54",
+      "markerLeft": "54%"
+     },
+     {
+      "power": 55,
+      "fill": "55",
+      "width": "55%",
+      "readout": "55",
+      "markerLeft": "55%"
+     },
+     {
+      "power": 56,
+      "fill": "56",
+      "width": "56%",
+      "readout": "56",
+      "markerLeft": "56%"
+     },
+     {
+      "power": 57,
+      "fill": "57",
+      "width": "57%",
+      "readout": "57",
+      "markerLeft": "57%"
+     },
+     {
+      "power": 58,
+      "fill": "58",
+      "width": "58%",
+      "readout": "58",
+      "markerLeft": "58%"
+     },
+     {
+      "power": 58,
+      "fill": "58",
+      "width": "58%",
+      "readout": "58",
+      "markerLeft": "58%"
+     },
+     {
+      "power": 59,
+      "fill": "59",
+      "width": "59%",
+      "readout": "59",
+      "markerLeft": "59%"
+     },
+     {
+      "power": 60,
+      "fill": "60",
+      "width": "60%",
+      "readout": "60",
+      "markerLeft": "60%"
+     },
+     {
+      "power": 61,
+      "fill": "61",
+      "width": "61%",
+      "readout": "61",
+      "markerLeft": "61%"
+     },
+     {
+      "power": 61,
+      "fill": "61",
+      "width": "61%",
+      "readout": "61",
+      "markerLeft": "61%"
+     },
+     {
+      "power": 62,
+      "fill": "62",
+      "width": "62%",
+      "readout": "62",
+      "markerLeft": "62%"
+     },
+     {
+      "power": 63,
+      "fill": "63",
+      "width": "63%",
+      "readout": "63",
+      "markerLeft": "63%"
+     },
+     {
+      "power": 64,
+      "fill": "64",
+      "width": "64%",
+      "readout": "64",
+      "markerLeft": "64%"
+     },
+     {
+      "power": 64,
+      "fill": "64",
+      "width": "64%",
+      "readout": "64",
+      "markerLeft": "64%"
+     },
+     {
+      "power": 65,
+      "fill": "65",
+      "width": "65%",
+      "readout": "65",
+      "markerLeft": "65%"
+     },
+     {
+      "power": 66,
+      "fill": "66",
+      "width": "66%",
+      "readout": "66",
+      "markerLeft": "66%"
+     },
+     {
+      "power": 67,
+      "fill": "67",
+      "width": "67%",
+      "readout": "67",
+      "markerLeft": "67%"
+     },
+     {
+      "power": 68,
+      "fill": "68",
+      "width": "68%",
+      "readout": "68",
+      "markerLeft": "68%"
+     },
+     {
+      "power": 68,
+      "fill": "68",
+      "width": "68%",
+      "readout": "68",
+      "markerLeft": "68%"
+     },
+     {
+      "power": 69,
+      "fill": "69",
+      "width": "69%",
+      "readout": "69",
+      "markerLeft": "69%"
+     },
+     {
+      "power": 70,
+      "fill": "70",
+      "width": "70%",
+      "readout": "70",
+      "markerLeft": "70%"
+     },
+     {
+      "power": 71,
+      "fill": "71",
+      "width": "71%",
+      "readout": "71",
+      "markerLeft": "71%"
+     },
+     {
+      "power": 71,
+      "fill": "71",
+      "width": "71%",
+      "readout": "71",
+      "markerLeft": "71%"
+     },
+     {
+      "power": 73,
+      "fill": "73",
+      "width": "73%",
+      "readout": "73",
+      "markerLeft": "73%"
+     },
+     {
+      "power": 74,
+      "fill": "74",
+      "width": "74%",
+      "readout": "74",
+      "markerLeft": "74%"
+     },
+     {
+      "power": 75,
+      "fill": "75",
+      "width": "75%",
+      "readout": "75",
+      "markerLeft": "75%"
+     },
+     {
+      "power": 75,
+      "fill": "75",
+      "width": "75%",
+      "readout": "75",
+      "markerLeft": "75%"
+     },
+     {
+      "power": 76,
+      "fill": "76",
+      "width": "76%",
+      "readout": "76",
+      "markerLeft": "76%"
+     },
+     {
+      "power": 77,
+      "fill": "77",
+      "width": "77%",
+      "readout": "77",
+      "markerLeft": "77%"
+     },
+     {
+      "power": 78,
+      "fill": "78",
+      "width": "78%",
+      "readout": "78",
+      "markerLeft": "78%"
+     },
+     {
+      "power": 78,
+      "fill": "78",
+      "width": "78%",
+      "readout": "78",
+      "markerLeft": "78%"
+     },
+     {
+      "power": 79,
+      "fill": "79",
+      "width": "79%",
+      "readout": "79",
+      "markerLeft": "79%"
+     },
+     {
+      "power": 80,
+      "fill": "80",
+      "width": "80%",
+      "readout": "80",
+      "markerLeft": "80%"
+     },
+     {
+      "power": 81,
+      "fill": "81",
+      "width": "81%",
+      "readout": "81",
+      "markerLeft": "81%"
+     },
+     {
+      "power": 81,
+      "fill": "81",
+      "width": "81%",
+      "readout": "81",
+      "markerLeft": "81%"
+     },
+     {
+      "power": 82,
+      "fill": "82",
+      "width": "82%",
+      "readout": "82",
+      "markerLeft": "82%"
+     },
+     {
+      "power": 83,
+      "fill": "83",
+      "width": "83%",
+      "readout": "83",
+      "markerLeft": "83%"
+     },
+     {
+      "power": 84,
+      "fill": "84",
+      "width": "84%",
+      "readout": "84",
+      "markerLeft": "84%"
+     },
+     {
+      "power": 84,
+      "fill": "84",
+      "width": "84%",
+      "readout": "84",
+      "markerLeft": "84%"
+     },
+     {
+      "power": 85,
+      "fill": "85",
+      "width": "85%",
+      "readout": "85",
+      "markerLeft": "85%"
+     },
+     {
+      "power": 86,
+      "fill": "86",
+      "width": "86%",
+      "readout": "86",
+      "markerLeft": "86%"
+     },
+     {
+      "power": 87,
+      "fill": "87",
+      "width": "87%",
+      "readout": "87",
+      "markerLeft": "87%"
+     },
+     {
+      "power": 88,
+      "fill": "88",
+      "width": "88%",
+      "readout": "88",
+      "markerLeft": "88%"
+     },
+     {
+      "power": 88,
+      "fill": "88",
+      "width": "88%",
+      "readout": "88",
+      "markerLeft": "88%"
+     },
+     {
+      "power": 89,
+      "fill": "89",
+      "width": "89%",
+      "readout": "89",
+      "markerLeft": "89%"
+     },
+     {
+      "power": 90,
+      "fill": "90",
+      "width": "90%",
+      "readout": "90",
+      "markerLeft": "90%"
+     },
+     {
+      "power": 91,
+      "fill": "91",
+      "width": "91%",
+      "readout": "91",
+      "markerLeft": "91%"
+     },
+     {
+      "power": 92,
+      "fill": "92",
+      "width": "92%",
+      "readout": "92",
+      "markerLeft": "92%"
+     },
+     {
+      "power": 93,
+      "fill": "93",
+      "width": "93%",
+      "readout": "93",
+      "markerLeft": "93%"
+     },
+     {
+      "power": 94,
+      "fill": "94",
+      "width": "94%",
+      "readout": "94",
+      "markerLeft": "94%"
+     },
+     {
+      "power": 95,
+      "fill": "95",
+      "width": "95%",
+      "readout": "95",
+      "markerLeft": "95%"
+     },
+     {
+      "power": 95,
+      "fill": "95",
+      "width": "95%",
+      "readout": "95",
+      "markerLeft": "95%"
+     },
+     {
+      "power": 96,
+      "fill": "96",
+      "width": "96%",
+      "readout": "96",
+      "markerLeft": "96%"
+     },
+     {
+      "power": 97,
+      "fill": "97",
+      "width": "97%",
+      "readout": "97",
+      "markerLeft": "97%"
+     },
+     {
+      "power": 98,
+      "fill": "98",
+      "width": "98%",
+      "readout": "98",
+      "markerLeft": "98%"
+     },
+     {
+      "power": 98,
+      "fill": "98",
+      "width": "98%",
+      "readout": "98",
+      "markerLeft": "98%"
+     },
+     {
+      "power": 99,
+      "fill": "99",
+      "width": "99%",
+      "readout": "99",
+      "markerLeft": "99%"
+     },
+     {
+      "power": 100,
+      "fill": "100",
+      "width": "100%",
+      "readout": "100",
+      "markerLeft": "100%"
+     },
+     {
+      "power": 100,
+      "fill": "100",
+      "width": "100%",
+      "readout": "100",
+      "markerLeft": "100%"
+     },
+     {
+      "power": 100,
+      "fill": "100",
+      "width": "100%",
+      "readout": "100",
+      "markerLeft": "100%"
+     },
+     {
+      "power": 100,
+      "fill": "100",
+      "width": "100%",
+      "readout": "100",
+      "markerLeft": "100%"
+     },
+     {
+      "power": 100,
+      "fill": "100",
+      "width": "100%",
+      "readout": "100",
+      "markerLeft": "100%"
+     },
+     {
+      "power": 100,
+      "fill": "100",
+      "width": "100%",
+      "readout": "100",
+      "markerLeft": "100%"
+     },
+     {
+      "power": 100,
+      "fill": "100",
+      "width": "100%",
+      "readout": "100",
+      "markerLeft": "100%"
+     },
+     {
+      "power": 100,
+      "fill": "100",
+      "width": "100%",
+      "readout": "100",
+      "markerLeft": "100%"
+     },
+     {
+      "power": 100,
+      "fill": "100",
+      "width": "100%",
+      "readout": "100",
+      "markerLeft": "100%"
+     },
+     {
+      "power": 100,
+      "fill": "100",
+      "width": "100%",
+      "readout": "100",
+      "markerLeft": "100%"
+     },
+     {
+      "power": 100,
+      "fill": "100",
+      "width": "100%",
+      "readout": "100",
+      "markerLeft": "100%"
+     },
+     {
+      "power": 100,
+      "fill": "100",
+      "width": "100%",
+      "readout": "100",
+      "markerLeft": "100%"
+     },
+     {
+      "power": 100,
+      "fill": "100",
+      "width": "100%",
+      "readout": "100",
+      "markerLeft": "100%"
+     }
+    ],
+    "at_max": {
+     "typeId": 5,
+     "angle": 50,
+     "power": 100,
+     "min": 10,
+     "max": 90,
+     "readout": "100",
+     "fillPower": "100",
+     "fillWidth": "100%",
+     "markerLeft": "100%",
+     "sections": [
+      {
+       "mark": "25",
+       "left": "25%",
+       "ratio": 0.2517241379310345
+      },
+      {
+       "mark": "50",
+       "left": "50%",
+       "ratio": 0.5017241379310344
+      },
+      {
+       "mark": "75",
+       "left": "75%",
+       "ratio": 0.7517241379310344
+      }
+     ],
+     "slit": {
+      "power": "60",
+      "left": "60%",
+      "styleLeft": "60%",
+      "color": "rgb(255, 209, 102)"
+     }
+    },
+    "over_max": {
+     "typeId": 5,
+     "angle": 50,
+     "power": 100,
+     "min": 10,
+     "max": 90,
+     "readout": "100",
+     "fillPower": "100",
+     "fillWidth": "100%",
+     "markerLeft": "100%",
+     "sections": [
+      {
+       "mark": "25",
+       "left": "25%",
+       "ratio": 0.2517241379310345
+      },
+      {
+       "mark": "50",
+       "left": "50%",
+       "ratio": 0.5017241379310344
+      },
+      {
+       "mark": "75",
+       "left": "75%",
+       "ratio": 0.7517241379310344
+      }
+     ],
+     "slit": {
+      "power": "60",
+      "left": "60%",
+      "styleLeft": "60%",
+      "color": "rgb(255, 209, 102)"
+     }
+    },
+    "shot1": {
+     "sent": {
+      "version": 1,
+      "type": "turn:shot",
+      "typeId": 5,
+      "shot": "S1",
+      "angle": 50,
+      "power": 100,
+      "itemId": null
+     },
+     "server": {
+      "typeId": 5,
+      "shot": "S1",
+      "angle": 50,
+      "power": 100,
+      "nativePower": 350
+     },
+     "after": {
+      "typeId": 0,
+      "angle": 32,
+      "power": 100,
+      "min": 10,
+      "max": 55,
+      "readout": "100",
+      "fillPower": "100",
+      "fillWidth": "100%",
+      "markerLeft": "100%",
+      "sections": [
+       {
+        "mark": "25",
+        "left": "25%",
+        "ratio": 0.2517241379310345
+       },
+       {
+        "mark": "50",
+        "left": "50%",
+        "ratio": 0.5017241379310344
+       },
+       {
+        "mark": "75",
+        "left": "75%",
+        "ratio": 0.7517241379310344
+       }
+      ],
+      "slit": {
+       "power": "100",
+       "left": "100%",
+       "styleLeft": "100%",
+       "color": "rgb(255, 209, 102)"
+      }
+     },
+     "turn": 1
+    },
+    "mouse": {
+     "aimed": {
+      "typeId": 0,
+      "angle": 30,
+      "power": 60,
+      "min": 10,
+      "max": 55,
+      "readout": "60",
+      "fillPower": "60",
+      "fillWidth": "60%",
+      "markerLeft": "60%",
+      "sections": [
+       {
+        "mark": "25",
+        "left": "25%",
+        "ratio": 0.2517241379310345
+       },
+       {
+        "mark": "50",
+        "left": "50%",
+        "ratio": 0.5017241379310344
+       },
+       {
+        "mark": "75",
+        "left": "75%",
+        "ratio": 0.7517241379310344
+       }
+      ],
+      "slit": {
+       "power": "60",
+       "left": "60%",
+       "styleLeft": "60%",
+       "color": "rgb(255, 209, 102)"
+      }
+     },
+     "at_fire": {
+      "typeId": 0,
+      "angle": 30,
+      "power": 50,
+      "min": 10,
+      "max": 55,
+      "readout": "50",
+      "fillPower": "50",
+      "fillWidth": "50%",
+      "markerLeft": "50%",
+      "sections": [
+       {
+        "mark": "25",
+        "left": "25%",
+        "ratio": 0.2517241379310345
+       },
+       {
+        "mark": "50",
+        "left": "50%",
+        "ratio": 0.5017241379310344
+       },
+       {
+        "mark": "75",
+        "left": "75%",
+        "ratio": 0.7517241379310344
+       }
+      ],
+      "slit": {
+       "power": "60",
+       "left": "60%",
+       "styleLeft": "60%",
+       "color": "rgb(255, 209, 102)"
+      }
+     },
+     "sent": {
+      "version": 1,
+      "type": "turn:shot",
+      "typeId": 0,
+      "shot": "S1",
+      "angle": 30,
+      "power": 50,
+      "itemId": null
+     },
+     "server": {
+      "typeId": 0,
+      "shot": "S1",
+      "angle": 30,
+      "power": 50,
+      "nativePower": 230
+     },
+     "turn": 2
+    },
+    "shot3": {
+     "aim": {
+      "typeId": 5,
+      "angle": 50,
+      "power": 33,
+      "min": 10,
+      "max": 90,
+      "readout": "33",
+      "fillPower": "33",
+      "fillWidth": "33%",
+      "markerLeft": "33%",
+      "sections": [
+       {
+        "mark": "25",
+        "left": "25%",
+        "ratio": 0.2517241379310345
+       },
+       {
+        "mark": "50",
+        "left": "50%",
+        "ratio": 0.5017241379310344
+       },
+       {
+        "mark": "75",
+        "left": "75%",
+        "ratio": 0.7517241379310344
+       }
+      ],
+      "slit": {
+       "power": "100",
+       "left": "100%",
+       "styleLeft": "100%",
+       "color": "rgb(255, 209, 102)"
+      }
+     },
+     "sent": {
+      "version": 1,
+      "type": "turn:shot",
+      "typeId": 5,
+      "shot": "S1",
+      "angle": 50,
+      "power": 33,
+      "itemId": null
+     },
+     "server": {
+      "typeId": 5,
+      "shot": "S1",
+      "angle": 50,
+      "power": 33,
+      "nativePower": 115
+     },
+     "after": {
+      "typeId": 0,
+      "angle": 32,
+      "power": 33,
+      "min": 10,
+      "max": 55,
+      "readout": "33",
+      "fillPower": "33",
+      "fillWidth": "33%",
+      "markerLeft": "33%",
+      "sections": [
+       {
+        "mark": "25",
+        "left": "25%",
+        "ratio": 0.2517241379310345
+       },
+       {
+        "mark": "50",
+        "left": "50%",
+        "ratio": 0.5017241379310344
+       },
+       {
+        "mark": "75",
+        "left": "75%",
+        "ratio": 0.7517241379310344
+       }
+      ],
+      "slit": {
+       "power": "33",
+       "left": "33%",
+       "styleLeft": "33%",
+       "color": "rgb(255, 209, 102)"
+      }
+     },
+     "turn": 3
+    }
+   },
+   "b117": {
+    "errors": {
+     "console_errors": [],
+     "page_errors": [],
+     "unhandled_rejections": [],
+     "bad_responses": [],
+     "failed_requests": []
+    },
+    "initial": {
+     "mode": "slice",
+     "modeText": "Slice",
+     "optionsButton": {
+      "x": 24,
+      "y": 112,
+      "w": 73,
+      "h": 24,
+      "visible": true,
+      "text": "Options"
+     }
+    },
+    "menuFromButton": {
+     "overlay": "pause",
+     "role": "option-menu",
+     "modeAttr": "slice",
+     "modes": [
+      {
+       "mode": "slice",
+       "pressed": "true",
+       "text": "Slice"
+      },
+      {
+       "mode": "sniper",
+       "pressed": "false",
+       "text": "Sniper"
+      },
+      {
+       "mode": "dragshot",
+       "pressed": "false",
+       "text": "Dragshot"
+      }
+     ],
+     "mouseSpeed": {
+      "min": "1",
+      "max": "10",
+      "value": "10"
+     },
+     "musicVolume": {
+      "value": "80"
+     },
+     "effectsVolume": {
+      "value": "80"
+     },
+     "background": {
+      "pressed": "true",
+      "value": "true",
+      "text": "On"
+     },
+     "quit": {
+      "gated": "true",
+      "disabled": true,
+      "minTurn": "3",
+      "cost": "100",
+      "text": "Quit unlocks at turn 3 (\u2212100 gold per teammate)"
+     }
+    },
+    "menuFromEsc": {
+     "overlay": "pause"
+    },
+    "sniperSelected": {
+     "selectedMode": "sniper",
+     "persisted": "sniper"
+    },
+    "afterSniper": {
+     "mode": "sniper",
+     "modeText": "Sniper",
+     "markVisible": true
+    },
+    "sniperAim": {
+     "angleBefore": 32,
+     "angleAfterMarkDrag": 50,
+     "powerBefore": 60,
+     "powerAfterMarkDrag": 60
+    },
+    "sniperShot": {
+     "aimed": {
+      "angle": 50,
+      "power": 40
+     },
+     "sent": {
+      "version": 1,
+      "type": "turn:shot",
+      "typeId": 0,
+      "shot": "S1",
+      "angle": 50,
+      "power": 40,
+      "itemId": null
+     },
+     "serverShot": {
+      "typeId": 0,
+      "shot": "S1",
+      "angle": 50,
+      "power": 40,
+      "nativePower": 184
+     },
+     "turnBefore": 0,
+     "turnAfter": 1
+    },
+    "afterDragshot": {
+     "mode": "dragshot",
+     "modeText": "Dragshot"
+    },
+    "dragshotSpace": {
+     "noHold": true,
+     "sent": []
+    },
+    "dragshotDrag": {
+     "powerAtRelease": 50,
+     "sent": {
+      "version": 1,
+      "type": "turn:shot",
+      "typeId": 0,
+      "shot": "S1",
+      "angle": 50,
+      "power": 50,
+      "itemId": null
+     },
+     "serverShot": {
+      "typeId": 0,
+      "shot": "S1",
+      "angle": 50,
+      "power": 50,
+      "nativePower": 230
+     },
+     "turnBefore": 1,
+     "turnAfter": 2
+    },
+    "dragshotAuto": {
+     "firedBeforeRelease": true,
+     "sent": {
+      "version": 1,
+      "type": "turn:shot",
+      "typeId": 0,
+      "shot": "S1",
+      "angle": 50,
+      "power": 100,
+      "itemId": null
+     },
+     "serverShot": {
+      "typeId": 0,
+      "shot": "S1",
+      "angle": 50,
+      "power": 100,
+      "nativePower": 460
+     },
+     "doubleFired": false
+    },
+    "mouseSpeed": {
+     "slowStart": 50,
+     "slowAngle": 46,
+     "slowPersisted": 1,
+     "targetAngle": 10,
+     "fastAngle": 10,
+     "fastPersisted": 10
+    },
+    "volumes": {
+     "music": 31,
+     "effects": 23,
+     "background": false,
+     "musicPersisted": 31,
+     "effectsPersisted": 23,
+     "backgroundPersisted": false
+    },
+    "chargeCancelled": {
+     "holdStartMs": null,
+     "powerBefore": 100,
+     "powerAfter": 100,
+     "sentAfter": 0
+    },
+    "persistence": {
+     "afterReload": "sniper",
+     "newBattleMode": "sniper",
+     "newBattleModeText": "Sniper",
+     "newBattleMarkVisible": true
+    }
+   },
+   "scenes": {
+    "P35": "sunset-dock",
+    "P36": "moonlit-jungle",
+    "P37": "glacier",
+    "P38": "lava-cavern",
+    "P39": "toxic-swamp",
+    "P40": "neon-dusk"
+   }
   }
  },
- "seconds": 81.7,
+ "seconds": 124.9,
  "counts": {
-  "propositions": 32,
-  "true": 30,
+  "propositions": 45,
+  "true": 43,
   "false": 0,
   "notEstablished": 2
  },
@@ -2895,6 +4642,84 @@
    "proposition": "the roster shows the current HP of each player (it drops when a player is hit)",
    "verdict": "NOT ESTABLISHED",
    "evidence": "no shot damaged a combatant, so the roster's HP readout could not be compared against the server's HP"
+  },
+  {
+   "id": "P33",
+   "proposition": "a mobile on a slope is drawn tilted and its shot leaves at the tilted world angle",
+   "verdict": "TRUE",
+   "evidence": "the mobile at x=898 stands on the Hollow slope: the shared groundTiltRadians is -0.3805 rad (-21.8\u00b0); the drawn mobile-body command carries worldTilt [0.8, -0.3805063771123649] and the server's shot left at worldAngle 151.80140948635182 (flat aim mapping 130.00\u00b0, tilted expectation 151.80\u00b0)"
+  },
+  {
+   "id": "P34",
+   "proposition": "the Warden is in the battle: a hit fires the beam, the beam digs a hole and lands on the shooter's own team",
+   "verdict": "TRUE",
+   "evidence": "the Warden is active in the battle (weatherSeed 2): satellite roles ['warden-glow', 'warden-dressing', 'warden-shadow', 'warden-chassis', 'warden-core', 'warden-core-glow', 'warden-accent', 'warden-level']; strike 1 at 10\u00b0/5% emitted the Warden event (target {'x': 312.27734375, 'y': 432.109375}) and a warden crater (radius 4.2), lowering the client heightmap in 9 column(s); strike 2 at 35\u00b0/90% hit own-team combatant(s) ['c1'] (team cinder, all players on the default team)"
+  },
+  {
+   "id": "P35",
+   "proposition": "the Sunset dock scene is on the canvas with its own live layers",
+   "verdict": "TRUE",
+   "evidence": "sunset-dock: the real renderer on its map reports theme sunset-dock, scene sunset-dock/Sunset dock, live roles ['air-mote', 'dock-crate', 'dock-gull', 'lantern', 'sun-ray', 'water-glint'], moved {'sunRays': True, 'reflection': True, 'crate': True, 'gulls': True, 'lanterns': True}, zero console/page errors; the six scene signatures are distinct (True)"
+  },
+  {
+   "id": "P36",
+   "proposition": "the Moonlit jungle scene is on the canvas with its own live layers",
+   "verdict": "TRUE",
+   "evidence": "moonlit-jungle: the real renderer on its map reports theme moonlit-jungle, scene moonlit-jungle/Moonlit jungle, live roles ['brush-eyes', 'firefly', 'idol-eyes', 'vine'], moved {'idolGlow': True, 'vines': True, 'fireflies': True}, zero console/page errors; the six scene signatures are distinct (True)"
+  },
+  {
+   "id": "P37",
+   "proposition": "the Glacier scene is on the canvas with its own live layers",
+   "verdict": "TRUE",
+   "evidence": "glacier: the real renderer on its map reports theme glacier, scene glacier/Glacier, live roles ['aurora', 'glint', 'snow-fast', 'snow-fine'], moved {'aurora': True, 'glint': True, 'snow': True}, zero console/page errors; the six scene signatures are distinct (True)"
+  },
+  {
+   "id": "P38",
+   "proposition": "the Lava cavern scene is on the canvas with its own live layers",
+   "verdict": "TRUE",
+   "evidence": "lava-cavern: the real renderer on its map reports theme lava-cavern, scene lava-cavern/Lava cavern, live roles ['bubble', 'cage', 'ember', 'lavafall', 'lavafall-glow', 'lavafall-streak', 'under-glow'], moved {'lavafall': True, 'bubble': True, 'cage': True}, zero console/page errors; the six scene signatures are distinct (True)"
+  },
+  {
+   "id": "P39",
+   "proposition": "the Toxic swamp scene is on the canvas with its own live layers",
+   "verdict": "TRUE",
+   "evidence": "toxic-swamp: the real renderer on its map reports theme toxic-swamp, scene toxic-swamp/Toxic swamp, live roles ['acid-drip', 'bubble', 'fog-band', 'lantern', 'lantern-cord', 'lantern-core', 'lantern-glow', 'mote', 'pool-glow'], moved {'lantern': True, 'acid-drip': True, 'bubble': True, 'fog-band': True}, zero console/page errors; the six scene signatures are distinct (True)"
+  },
+  {
+   "id": "P40",
+   "proposition": "the Neon dusk scene is on the canvas with its own live layers",
+   "verdict": "TRUE",
+   "evidence": "neon-dusk: the real renderer on its map reports theme neon-dusk, scene neon-dusk/Neon dusk, live roles ['monorail-car', 'monorail-light', 'mote', 'neon-ring', 'ring-glow', 'window'], moved {'window': True, 'monorail-car': True, 'neon-ring': False}, zero console/page errors; the six scene signatures are distinct (True)"
+  },
+  {
+   "id": "P41",
+   "proposition": "the power charges while the shot key is held and the release fires at the power the bar showed",
+   "verdict": "TRUE",
+   "evidence": "hold/release: the bar rose through 138 frames (0->100); the full hold sent and the server resolved {'version': 1, 'type': 'turn:shot', 'typeId': 5, 'shot': 'S1', 'angle': 50, 'power': 100, 'itemId': None} / {'typeId': 5, 'shot': 'S1', 'angle': 50, 'power': 100, 'nativePower': 350}; the mouse Fire hold showed 50% and released 50% (server 50%)"
+  },
+  {
+   "id": "P42",
+   "proposition": "a charge held for a known length reaches a known power",
+   "verdict": "TRUE",
+   "evidence": "a known hold reached 33% on the bar (readout 33) and the release sent {'version': 1, 'type': 'turn:shot', 'typeId': 5, 'shot': 'S1', 'angle': 50, 'power': 33, 'itemId': None} which the server resolved as 33%"
+  },
+  {
+   "id": "P43",
+   "proposition": "Slice charges while the shot key is held and fires on the release",
+   "verdict": "TRUE",
+   "evidence": "Slice is the default mode (slice/Slice) and its hold charges the bar and the release fires at the shown power (P41: 50% -> 50%)"
+  },
+  {
+   "id": "P44",
+   "proposition": "Sniper centres on the grey slider mark and still charges",
+   "verdict": "TRUE",
+   "evidence": "Sniper: dragging the grey mark centred the aim 32\u00b0->50\u00b0 and left the power at 60%; the hold still charged to 40% and the release sent angle 50 / power 40, which the server resolved at 40%"
+  },
+  {
+   "id": "P45",
+   "proposition": "Dragshot follows the drag and fires on the release",
+   "verdict": "TRUE",
+   "evidence": "Dragshot: Space starts no hold (True); the drag to 50% sent 50% and the server resolved 50%; a full drag fired before release at 100% and the later release did not fire again (doubleFired=False)"
   }
  ]
 }

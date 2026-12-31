@@ -1,7 +1,7 @@
 {
-  "sha": "63eb86f41927930a787cc57a44a8830a00703ef2",
-  "propositions": 32,
-  "true": 30,
+  "sha": "c7e908901120db84d4c2873f90e4b7ac07afabca",
+  "propositions": 45,
+  "true": 43,
   "false": 0,
   "notEstablished": 2,
   "falsePropositions": [],

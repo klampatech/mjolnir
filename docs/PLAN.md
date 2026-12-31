@@ -413,7 +413,7 @@ that does it.
 | B103 | the mobile tilts with the ground | art | 2 | B99, B102 |
 | B104 | the scenes' baked layers and their depth | art | 2 | B99 |
 | B112 | the Warden's rules | logic | 2 | closed (merged) |
-| B113 | the matrices carry the new design | infra | 2 | B102, B103, B118, B124, B112, B125, B126 |
+| B113 | the matrices carry the new design | infra | 2 | closed (merged) |
 | B114 | the bar notification names what to look at | infra | 2 | B113 |
 | B115 | the power charges while you hold, and the release fires | art | 2 | B77, B82 |
 | B116 | the in-match keys are the original's | art | 2 | B97, B115 |

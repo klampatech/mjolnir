@@ -3,7 +3,7 @@
 #
 #   ./scripts/playtest.sh          B50 — the playtest sweep: run the whole
 #                                  written matrix (docs/playtest/matrix.md,
-#                                  32 rows) headlessly in Chromium, WebKit and
+#                                  45 rows) headlessly in Chromium, WebKit and
 #                                  Firefox (tests/browser/b50_sweep_probe.py),
 #                                  merge the three reports into the matrix,
 #                                  copy the four evidence screenshots from the
@@ -146,6 +146,19 @@ SCENARIOS = {
     30: "every screen renders with no console errors and no missing assets",
     31: "the frame's pixels are inspected, not the DOM: the title, the room, the battle and the results each get a screenshot that a human has LOOKED at and said yes",
     32: "every mobile fires its own animated projectile (the sixteen-mobile scenario, B92's probe reused)",
+    33: "a mobile on a slope is drawn tilted and its shot leaves at the tilted world angle",
+    34: "the Warden is in the battle: a hit fires the beam, the beam digs a hole and lands on the shooter's own team",
+    35: "the Sunset dock scene is on the canvas with its own live layers",
+    36: "the Moonlit jungle scene is on the canvas with its own live layers",
+    37: "the Glacier scene is on the canvas with its own live layers",
+    38: "the Lava cavern scene is on the canvas with its own live layers",
+    39: "the Toxic swamp scene is on the canvas with its own live layers",
+    40: "the Neon dusk scene is on the canvas with its own live layers",
+    41: "the power charges while the shot key is held and the release fires at the power the bar showed",
+    42: "a charge held for a known length reaches a known power",
+    43: "Slice charges while the shot key is held and fires on the release",
+    44: "Sniper centres on the grey slider mark and still charges",
+    45: "Dragshot follows the drag and fires on the release",
 }
 
 reports = {}
@@ -170,7 +183,7 @@ if os.path.exists(src):
 matrix = []  # (n, scenario, result, evidence)
 tool = "`tests/browser/b50_sweep_probe.py` (Playwright real headless browsers)"
 
-for n in list(range(1, 27)) + [30, 32]:
+for n in list(range(1, 27)) + [30, 32] + list(range(33, 46)):
     entries = []
     for engine in ENGINES:
         row = reports[engine].get("rows", {}).get(str(n))
@@ -284,7 +297,7 @@ lines = [
     f"**Engines:** chromium {versions['chromium']}, webkit {versions['webkit']}, "
     f"firefox {versions['firefox']} (Playwright, headless, 1280×720).",
     "",
-    f"**Result:** {passed}/32 rows PASS, {len(failed)} FAIL.",
+    f"**Result:** {passed}/45 rows PASS, {len(failed)} FAIL.",
     "",
     "| # | Scenario | Result | Evidence (tool) |",
     "|---|---|---|---|",
@@ -307,7 +320,7 @@ for engine in ENGINES:
 if failed:
     print(f"playtest FAIL: {len(failed)} red row(s): " + ", ".join(f"#{n}" for n, _ in failed))
     sys.exit(1)
-print(f"playtest OK: 32/32 rows PASS in chromium, webkit, firefox")
+print(f"playtest OK: 45/45 rows PASS in chromium, webkit, firefox")
 PYEOF
 then
   exit 1
