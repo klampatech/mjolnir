@@ -74,6 +74,6 @@ layers are static per level.
   leaked `undefined` instead of `false`), and `buildFrame` defaults
   `camera` to `{x:0,y:0}` when a state object omits it.
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** closed — criteria 1–11 PASS; gate green at the PR head; PR link and merge sha recorded after merge.
+**PR:** [#263](https://github.com/klampatech/mjolnir/pull/263)
+**Merge sha:** 73e142d86abf217e2b88dbe5faa47d3d0f018c97
+**Verdict:** closed — criteria 1–11 PASS; gate green at the PR head (664/664 tests); PR #263 merged.
