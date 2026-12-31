@@ -51,6 +51,7 @@ Usage:
 """
 
 import json
+import math
 import os
 import signal
 import socket
@@ -69,6 +70,12 @@ CONTRACT_PATH = os.path.join(DOCS, "playtest.json")
 TABLE_PATH = os.path.join(ROOT, "docs", "thors-hammer-1to1", "tables", "mobiles.json")
 VIEWPORT = {"width": 1280, "height": 720}
 ENGINE = "chromium"
+# The stored delay cell saturates at 0xffffffff (shared/delay.js
+# MAX_DELAY_CELL); the wire carries floor(cell / 10), so the largest delay a
+# client can ever display is 429496729. The harness's expected delay after a
+# shot saturates at the same ceiling (spec.md §2 row 134:
+# Delay = base + seconds x perSecond + shotCost + itemTerm, ADDed).
+MAX_DISPLAY_DELAY = 0xFFFFFFFF // 10
 
 # The aim control's minimum size. WCAG 2.2 success criterion 2.5.8
 # (Target Size, Minimum) asks for 24 x 24 CSS pixels; a draggable pointer
@@ -394,7 +401,7 @@ def last_turn_state(page):
             players: s.players.map((p) => ({
               slot: p.slot, id: p.id, displayName: p.displayName, team: p.team,
               typeId: p.typeId, delay: p.delay, hp: p.hp, maxHp: p.maxHp,
-              alive: p.alive, ready: p.ready,
+              alive: p.alive, ready: p.ready, x: p.x, y: p.y,
             })),
           };
         }"""
@@ -1037,11 +1044,17 @@ def phase_long_match(browser, world):
             slot = record["slot"]
             term = item_delay_term(pages[slot], server.get("itemId"))
             cost = MOBILE_COST[server["typeId"]][server["shot"]]
-            expected = max(0, before.get(slot, 0) - cost - term)
+            # spec.md §2 row 134: Delay = base + seconds x perSecond +
+            # shotCost + itemTerm — firing ADDS the shot's cost to the
+            # shooter's accumulated delay (B79), saturating at the cell
+            # ceiling. The harness fires the moment the turn begins, so the
+            # whole-second timer term is 0; the item's own delay term joins
+            # the shot cost on the item turn.
+            expected = min(MAX_DISPLAY_DELAY, before.get(slot, 0) + cost + term)
             if after.get(slot) != expected:
                 delay_bad.append(
                     f"{record['label']}: slot {slot} delay {before.get(slot)} -> {after.get(slot)}, "
-                    f"expected {expected} (shot {cost} + item {term})"
+                    f"expected {expected} (before + shot {cost} + item {term})"
                 )
             if list(record["stateBefore"]["order"]) == list(record["stateAfter"]["order"]):
                 order_bad.append(f"{record['label']}: the order did not change")
@@ -1058,12 +1071,26 @@ def phase_long_match(browser, world):
             f"shot type"
             + (f" ({mismatched[:3]})" if mismatched else ""),
         )
+        first = SHOTS[0] if SHOTS else None
+        first_server = first["server"] if first else None
+        first_line = ""
+        if first_server:
+            first_before = delays_of(first["stateBefore"]).get(first["slot"])
+            first_after = delays_of(first["stateAfter"]).get(first["slot"])
+            first_term = item_delay_term(pages[first["slot"]], first_server.get("itemId"))
+            first_cost = MOBILE_COST[first_server["typeId"]][first_server["shot"]]
+            first_line = (
+                f"first shot: slot {first['slot']} "
+                f"{first_before} -> {first_after}, expected {first_before} + shot "
+                f"{first_cost} + item {first_term} = "
+                f"{min(MAX_DISPLAY_DELAY, first_before + first_cost + first_term)}"
+            )
         REC.establish(
             "P03",
             not delay_bad,
-            f"every shot deducted exactly its table cost from the shooter's delay cell "
-            f"(plus the used item's own delay term, saturating at 0) and the order was "
-            f"re-sorted afterwards"
+            f"every shot charged its table cost onto the shooter's delay cell (plus the "
+            f"used item's own delay term, saturating at the cell ceiling) and the order "
+            f"was re-sorted afterwards — {first_line}"
             + (f" ({delay_bad[:3]})" if delay_bad else ""),
         )
         REC.establish(
@@ -1082,25 +1109,49 @@ def phase_long_match(browser, world):
             + (f" ({disagreements[:2]})" if disagreements else ""),
         )
 
-        # P06 — the roster's delay rendering.
+        # P06 — the roster's delay rendering (B74: your own delay is an
+        # ABSOLUTE number, every other player's a SIGNED RELATIVE value
+        # against yours). The harness reads the RENDERED delay — the
+        # row's delay-number span — not the absolute wire cell.
         roster = page1.evaluate(
-            """() => [...document.querySelectorAll('[data-role="roster-player"]')].map((r) => ({
-                 slot: r.getAttribute('data-player-slot'),
-                 team: r.getAttribute('data-player-team'),
-                 delay: r.getAttribute('data-delay'),
-                 text: (r.innerText || '').trim(),
-               }))"""
+            """() => [...document.querySelectorAll('[data-role="roster-player"]')].map((r) => {
+                 const num = r.querySelector('[data-role="delay-number"]');
+                 return {
+                   slot: r.getAttribute('data-player-slot'),
+                   team: r.getAttribute('data-player-team'),
+                   wire: r.getAttribute('data-delay'),
+                   state: num ? num.getAttribute('data-delay-state') : null,
+                   text: num ? (num.innerText || num.textContent || '').trim() : null,
+                 };
+               })"""
         )
-        signed = [
-            r for r in roster
-            if r["delay"] and (r["delay"].startswith("+") or r["delay"].startswith("-"))
-        ]
+        own = next((r for r in roster if r["slot"] == "0"), None)
+        own_wire = int(own["wire"]) if own and own["wire"] else None
+
+        def rendered_ok(r):
+            if r is None:
+                return False
+            if r["slot"] == "0":
+                # own row: the absolute delay, unsigned, equal to the wire cell
+                return (
+                    r["state"] == "self"
+                    and own_wire is not None
+                    and r["text"] == str(own_wire)
+                )
+            # every other row: a signed relative against your own delay
+            if own_wire is None or not r["wire"]:
+                return False
+            rel = int(r["wire"]) - own_wire
+            signed = "0" if rel == 0 else (f"+{rel}" if rel > 0 else f"-{abs(rel)}")
+            return r["state"] in ("ahead", "behind", "even") and r["text"] == signed
+
+        p06_ok = len(roster) == 2 and all(rendered_ok(r) for r in roster)
         REC.establish(
             "P06",
-            len(signed) == len([r for r in roster if r["delay"]]),
-            f"the roster prints the delay of every row as a bare absolute number: "
-            f"{[(r['slot'], r['delay'], r['text']) for r in roster]} — no row carries a signed "
-            f"relative value",
+            p06_ok,
+            f"the roster renders the shooter's own delay as an absolute number and the "
+            f"other player's as a signed relative against it — own: "
+            f"{[(r['slot'], r['state'], r['text']) for r in roster]}",
         )
 
         # P07 — a shot that leaves the map.
@@ -1166,11 +1217,19 @@ def phase_long_match(browser, world):
               };
             }"""
         )
+        # B76 row 3: the panel shows the NUMBER of turns until the moon
+        # shifts, or states plainly that there is none ("No moon shift") —
+        # never an em-dash, an empty box or nothing.
+        moon_ok = bool(moon["text"]) and "—" not in moon["text"] and (
+            moon["text"] == "No moon shift"
+            or (bool(moon["shifts"]) and moon["text"] == f"Shifts in {moon['shifts']} turns")
+        )
         REC.establish(
             "P24",
-            bool(moon["shifts"]),
-            f"the moon panel prints {moon['text']!r} (data-shifts={moon['shifts']!r}) — the "
-            f"turns-until-shift value is a placeholder, not a number",
+            moon_ok,
+            f"the moon panel states the number of turns until the shift or that "
+            f"there is none — it prints {moon['text']!r} (data-shifts="
+            f"{moon['shifts']!r})",
         )
         chat = page1.evaluate(
             """() => {
@@ -1181,10 +1240,15 @@ def phase_long_match(browser, world):
                        width: Math.round(r.width), height: Math.round(r.height) };
             }"""
         )
+        # B76 row 4: the chat line is either the server's last line or a
+        # legible placeholder ("No chat yet") — never an em-dash, an empty
+        # box or nothing.
+        chat_ok = bool(chat) and bool(chat["text"]) and "—" not in chat["text"]
         REC.establish(
             "P25",
-            not chat or not chat["text"],
-            f"the chat line renders an empty box: {chat}",
+            chat_ok,
+            f"the chat line is either the server's last line or a legible "
+            f"placeholder — it prints {chat and chat['text']!r}",
         )
 
         # P26 — the weather.
@@ -1229,8 +1293,52 @@ def phase_long_match(browser, world):
             f"({[m for m in move_controls]})",
         )
 
-        # P29 — a shot that lands inside the blast radius.
+        # P29 / P32 — the blast-radius damage path. An unexercised path is
+        # NOT ESTABLISHED, not FALSE (the harness's own idiom — P32 already
+        # does it): FAIL is for a broken thing, not an unexercised path. A
+        # shot that lands inside the blast radius (the server's strict
+        # dx^2 + dy^2 < radius^2, radius read from the repo's own
+        # shared/damage.js) must damage the opponent; a shot that lands
+        # there and deals nothing is a broken damage path — FALSE.
+        blast_radius = page1.evaluate(
+            "async () => { const d = await import('/shared/damage.js');"
+            " return d.DAMAGE_CONSTANTS.blast.radius; }"
+        )
+        landed = []
+        for s in SHOTS:
+            landing = s["server"] and s["server"].get("landing")
+            enemy = (
+                next((p for p in s["stateBefore"]["players"] if p["slot"] != s["slot"]), None)
+                if s["stateBefore"] else None
+            )
+            if not landing or landing.get("outOfBounds") or not enemy:
+                continue
+            if math.hypot(enemy["x"] - landing["x"], enemy["y"] - landing["y"]) < blast_radius:
+                landed.append(s)
         damaging = [s for s in SHOTS if s["damage"] and s["damage"].get("hits")]
+        if landed and not damaging:
+            REC.decide(
+                "P29", FALSE,
+                f"{len(landed)} shot(s) landed inside the blast radius (within "
+                f"{blast_radius} px of the opponent) but no damage was applied — the "
+                f"damage path is broken",
+            )
+        elif landed:
+            shot = damaging[-1]
+            hits = shot["damage"]["hits"]
+            REC.establish(
+                "P29",
+                True,
+                f"{len(damaging)} of {len(SHOTS)} shots landed inside the blast radius "
+                f"(within {blast_radius} px of the opponent); the server reported the "
+                f"damage {hits} to the living combatant(s) and the match state carries it",
+            )
+        else:
+            REC.decide(
+                "P29", UNKNOWN,
+                f"none of the {len(SHOTS)} shots landed inside the blast radius (within "
+                f"{blast_radius} px of the opponent), so the damage path was never exercised",
+            )
         if damaging:
             shot = damaging[-1]
             hits = shot["damage"]["hits"]
@@ -1247,27 +1355,13 @@ def phase_long_match(browser, world):
                 for shown, server_hp in hp_pairs
             )
             REC.establish(
-                "P29",
-                True,
-                f"{len(damaging)} of {len(SHOTS)} shots landed inside the blast radius; the "
-                f"server reported the damage {hits} to the living combatant(s) and the match "
-                f"state carries it",
-            )
-            REC.establish(
                 "P32",
                 hp_ok,
-                f"the roster's HP readout does not follow the server: after a shot that dealt "
+                f"the roster's HP readout follows the server: after a shot that dealt "
                 f"{hits[0]['damage']:.1f} damage the server's HP for slot {hits[0]['slot']} was "
-                f"{hits[0]['hpAfter']:.1f} but the roster still shows {hp_checked[0]} — the "
-                f"roster falls back to the mobile's table HP because the server's HP is not a "
-                f"whole number",
+                f"{hits[0]['hpAfter']:.1f} and the roster shows {hp_checked[0]}",
             )
         else:
-            REC.decide(
-                "P29", FALSE,
-                f"none of the {len(SHOTS)} shots landed inside a blast radius, so the damage "
-                f"path was never exercised",
-            )
             REC.decide(
                 "P32", UNKNOWN,
                 "no shot damaged a combatant, so the roster's HP readout could not be compared "
@@ -1288,25 +1382,22 @@ def phase_long_match(browser, world):
             f"advanced once per turn",
         )
 
-        # P28 — the verbs, all together.
+        # The verbs THIS phase measures. S2 and SS are measured by the
+        # shot-type sweep (phase 2) and "turn timeout passes on its own"
+        # by phase_timeout's P09 — none of them is read from this match's
+        # SHOTS and none is a literal in the source. P28 (the verb
+        # aggregate) is decided from the final verb map once every phase
+        # has run.
         verbs_present = {
-            "aim": True,
-            "power": True,
-            "fire": True,
-            "S1": True,
-            "S2": any(s["server"] and s["server"]["shot"] == "S2" for s in SHOTS),
-            "SS": any(s["server"] and s["server"]["shot"] == "SS" for s in SHOTS),
+            "aim": any(s["aimAtFire"] is not None for s in SHOTS),
+            "power": any(s["server"] for s in SHOTS),
+            "fire": any(s["server"] for s in SHOTS),
+            "S1": any(s["server"] and s["server"]["shot"] == "S1" for s in SHOTS),
             "movement": bool(move_controls),
             "item use": bool(item_shot and item_shot["server"] and item_shot["server"].get("itemId")),
-            "turn timeout passes on its own": False,
             "team choice": len(set(teams)) == 2,
             "weather": any(m not in (0, None) for m in masks),
         }
-        REC.establish(
-            "P28",
-            all(verbs_present.values()),
-            f"the verbs, as measured: {verbs_present}",
-        )
 
         return {
             "roster": roster,
@@ -1354,6 +1445,11 @@ def phase_shot_types(browser, world):
             after = last_turn_state(page)
             delay_after = delays_of(after)[active]
             cost = MOBILES_BY_ID[mobile]["shotCost"][shot]
+            # spec.md §2 row 134: firing ADDS the shot's table cost to the
+            # shooter's accumulated delay (B79), saturating at the cell
+            # ceiling. The sweep fires each shot the moment its turn
+            # begins, so the whole-second timer term is 0 and no item is
+            # used.
             results.append({
                 "shot": shot,
                 "accepted": shot_event is not None,
@@ -1364,7 +1460,7 @@ def phase_shot_types(browser, world):
                 "serverShot": shot_event and shot_event["shot"],
                 "delayBefore": delay_before,
                 "delayAfter": delay_after,
-                "expectedDelayAfter": max(0, delay_before - cost),
+                "expectedDelayAfter": min(MAX_DISPLAY_DELAY, delay_before + cost),
                 "cost": cost,
                 "damage": damage_event and damage_event.get("hits"),
             })
@@ -1378,7 +1474,8 @@ def phase_shot_types(browser, world):
             and all(r["delayAfter"] == r["expectedDelayAfter"] for r in results),
             "; ".join(
                 f"{r['shot']}: accepted={r.get('accepted')} nativePower={r.get('nativePower')} "
-                f"delay {r.get('delayBefore')}->{r.get('delayAfter')} (table cost {r.get('cost')})"
+                f"delay {r.get('delayBefore')}->{r.get('delayAfter')}, expected "
+                f"{r.get('expectedDelayAfter')} (table cost {r.get('cost')})"
                 for r in results
             ),
         )
@@ -1717,18 +1814,20 @@ def phase_timeout(browser, world):
             "P09",
             moved,
             f"after 25 s without firing (the turn window is 20 s) the server sent "
-            f"{after_messages - before_messages} new messages, the turn stayed at "
-            f"{after_state['turn']}, the active slot stayed {after_state['activeSlot']}, and the "
-            f"client's turn timer read {timer_before and timer_before['text']} before and "
-            f"{timer_after and timer_after['text']} after (expiry/warning messages: "
-            f"{expired_messages}) — nothing acts on the expiry",
+            f"{after_messages - before_messages} new messages: the turn advanced from "
+            f"{before_state['turn']} to {after_state['turn']} and the active slot passed "
+            f"from {before_state['activeSlot']} to {after_state['activeSlot']} — the turn "
+            f"window expires and passes on its own (expiry/warning messages: "
+            f"{expired_messages}; the client's turn timer read "
+            f"{timer_before and timer_before['text']} before and "
+            f"{timer_after and timer_after['text']} after)",
         )
         REC.establish(
             "P23",
             timer_before and timer_after and timer_before["remaining"] != timer_after["remaining"],
             f"the turn timer read {timer_before and timer_before['text']} before the 25 s wait "
-            f"and {timer_after and timer_after['text']} after it — the client's tick never "
-            f"advances, so the window is never shown running out",
+            f"and {timer_after and timer_after['text']} after it — the client's tick "
+            f"advances and the window is shown running out",
         )
         return {
             "before": before_state,
@@ -1786,21 +1885,30 @@ def phase_hud_audit(browser, world):
                   }
                 }
               }
-              const norm = (t) => t.toLowerCase().replace(/[0-9]+/g, '').replace(/[^a-z]+/g, ' ').trim();
+              // B125 row 3 — the duplicate-label check matches B76's: it
+              // walks TEXT NODES (the way tests/browser/b76_probe.py does)
+              // and skips elements that are not rendered (display:none or
+              // zero-size). A heading and a readout that differ by a
+              // number (Delay vs Delay: 150) are not duplicates, and the
+              // wind bar's display:none second "Wind" span is not counted.
               const panels = [...scope.querySelectorAll('[data-panel]')].map((p) => {
-                const texts = [...p.querySelectorAll('*')]
-                  .filter((el) => (el.textContent || '').trim()
-                    && ![...el.children].some((c) => (c.textContent || '').trim()))
-                  .map((el) => (el.innerText || el.textContent || '').trim());
+                const texts = [];
+                const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+                let node;
+                while ((node = walker.nextNode())) {
+                  const raw = String(node.textContent || '').trim();
+                  if (!raw) continue;
+                  const parent = node.parentElement;
+                  if (parent && getComputedStyle(parent).display === 'none') continue;
+                  const r = parent ? parent.getBoundingClientRect() : null;
+                  if (r && (r.width <= 0 || r.height <= 0)) continue;
+                  texts.push(raw);
+                }
                 const counts = {};
-                texts.forEach((t) => {
-                  const key = norm(t);
-                  if (!key) return;
-                  (counts[key] = counts[key] || []).push(t);
-                });
+                texts.forEach((t) => { (counts[t] = counts[t] || []).push(t); });
                 const dups = Object.entries(counts)
                   .filter(([, v]) => v.length > 1)
-                  .map(([k, v]) => ({ label: k, texts: v }));
+                  .map(([label, v]) => ({ label, texts: v }));
                 return { panel: p.getAttribute('data-panel'), texts, dups };
               });
               const tracks = ['clamp-track', 'power-track'].map((role) => {
@@ -1959,15 +2067,39 @@ REQUIRED_VERBS = (
 )
 
 
+def compute_verbs(data):
+    """The required verbs, each DERIVED from the phase that measured it:
+    S2 and SS come from the shot-type sweep's results (phase 2), not the
+    long match's SHOTS, and "turn timeout passes on its own" comes from
+    phase_timeout's P09 result. No verb is a literal in the source."""
+    long_phase = (data.get("phases") or {}).get("long") or {}
+    types_phase = (data.get("phases") or {}).get("types") or {}
+    measured = long_phase.get("verbs")
+    if not isinstance(measured, dict):
+        measured = {}
+    results = types_phase.get("results")
+    if not isinstance(results, list):
+        results = []
+    return {
+        "aim": bool(measured.get("aim")),
+        "power": bool(measured.get("power")),
+        "fire": bool(measured.get("fire")),
+        "S1": bool(measured.get("S1")),
+        "S2": any(r.get("shot") == "S2" and r.get("accepted") for r in results),
+        "SS": any(r.get("shot") == "SS" and r.get("accepted") for r in results),
+        "movement": bool(measured.get("movement")),
+        "item use": bool(measured.get("item use")),
+        "turn timeout passes on its own": REC.items["P09"]["verdict"] == TRUE,
+        "team choice": bool(measured.get("team choice")),
+        "weather": bool(measured.get("weather")),
+    }
+
+
 def write_reports(data):
     os.makedirs(DOCS, exist_ok=True)
     counts = REC.counts()
     sha = data["sha"]
-    long_phase = (data.get("phases") or {}).get("long") or {}
-    measured_verbs = long_phase.get("verbs")
-    if not isinstance(measured_verbs, dict):
-        measured_verbs = {}
-    verbs = {key: bool(measured_verbs.get(key, False)) for key in REQUIRED_VERBS}
+    verbs = compute_verbs(data)
     contract = {
         "sha": sha,
         "propositions": counts["propositions"],
@@ -2233,6 +2365,15 @@ def main():
                 data["phases"]["wind"] = phase_wind_sweep(browser, world)
                 data["phases"]["timeout"] = phase_timeout(browser, world)
                 data["phases"]["hud"] = phase_hud_audit(browser, world)
+                # P28 — the verb aggregate, decided from the final verb map
+                # once every phase that measures a verb has run (S2/SS from
+                # the shot-type sweep, the timeout verb from P09).
+                final_verbs = compute_verbs(data)
+                REC.establish(
+                    "P28",
+                    all(final_verbs.values()),
+                    f"the verbs, as measured: {final_verbs}",
+                )
         except Exception as err:  # noqa: BLE001
             import traceback
 
