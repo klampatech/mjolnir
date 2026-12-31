@@ -177,6 +177,15 @@
   --mjolnir-motion-star-fall: 4s;
   --mjolnir-motion-star-fall-span: 0.7s;
   --mjolnir-motion-neon-motes: 77.78s;
+  /* B124: the Warden's named timings. */
+  --mjolnir-motion-warden-idle-drift: 28.56s;
+  --mjolnir-motion-warden-idle-hover: 4.49s;
+  --mjolnir-motion-warden-idle-scan: 12.57s;
+  --mjolnir-motion-warden-sway: 3.93s;
+  --mjolnir-motion-warden-drip: 1.25s;
+  --mjolnir-motion-warden-halo: 3.14s;
+  --mjolnir-motion-warden-turn: 0.9s;
+  --mjolnir-motion-warden-beam: 0.45s;
 
   /* The cut-paper shapes — one polygon constant each (design §5.1/§5.2). */
   --mjolnir-panel-clip: polygon(0 6px, 30% 0, 72% 5px, 100% 0,

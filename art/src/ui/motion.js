@@ -90,6 +90,20 @@ export const MOTION_TIMINGS = Object.freeze({
   starFall: 4,
   starFallSpan: 0.7,
   neonMotes: 77.78,
+  // B124: the Warden, taken from the designer's recipe
+  // (20-level-scenes-reference.js: warden/wd): the idle drift t*0.22
+  // (2 pi / 0.22), hover t*1.4 (2 pi / 1.4), scan tilt t*0.5 (2 pi / 0.5),
+  // the hanging dressings' sway t*1.6 (2 pi / 1.6), the swamp drip t*0.8
+  // (1 / 0.8), the neon halo's spin t*2 (2 pi / 2), and the strike's
+  // 0.9 s turn + 0.45 s beam (design §3).
+  wardenIdleDrift: 28.56,
+  wardenIdleHover: 4.49,
+  wardenIdleScan: 12.57,
+  wardenSway: 3.93,
+  wardenDrip: 1.25,
+  wardenHalo: 3.14,
+  wardenTurn: 0.9,
+  wardenBeam: 0.45,
 });
 
 /** The CSS custom property carrying each timing. */
@@ -146,6 +160,14 @@ export const MOTION_CSS_VARS = Object.freeze({
   starFall: "--mjolnir-motion-star-fall",
   starFallSpan: "--mjolnir-motion-star-fall-span",
   neonMotes: "--mjolnir-motion-neon-motes",
+  wardenIdleDrift: "--mjolnir-motion-warden-idle-drift",
+  wardenIdleHover: "--mjolnir-motion-warden-idle-hover",
+  wardenIdleScan: "--mjolnir-motion-warden-idle-scan",
+  wardenSway: "--mjolnir-motion-warden-sway",
+  wardenDrip: "--mjolnir-motion-warden-drip",
+  wardenHalo: "--mjolnir-motion-warden-halo",
+  wardenTurn: "--mjolnir-motion-warden-turn",
+  wardenBeam: "--mjolnir-motion-warden-beam",
 });
 
 export const REDUCED_MOTION_ATTRIBUTE = "data-reduce-motion";

@@ -8,7 +8,8 @@
   "shadowOffset": [
    2.5,
    -2.5
-  ]
+  ],
+  "wardenBeam": "#ffd978"
  },
  {
   "level": "Moonlit jungle",
@@ -19,7 +20,8 @@
   "shadowOffset": [
    2.5,
    -2.5
-  ]
+  ],
+  "wardenBeam": "#6ff0e0"
  },
  {
   "level": "Glacier",
@@ -30,7 +32,8 @@
   "shadowOffset": [
    2.5,
    -2.5
-  ]
+  ],
+  "wardenBeam": "#2f7fe0"
  },
  {
   "level": "Lava cavern",
@@ -41,7 +44,8 @@
   "shadowOffset": [
    2.5,
    -2.5
-  ]
+  ],
+  "wardenBeam": "#ff7a18"
  },
  {
   "level": "Toxic swamp",
@@ -52,7 +56,8 @@
   "shadowOffset": [
    2.5,
    -2.5
-  ]
+  ],
+  "wardenBeam": "#d4ff3d"
  },
  {
   "level": "Neon dusk",
@@ -63,6 +68,7 @@
   "shadowOffset": [
    2.5,
    -2.5
-  ]
+  ],
+  "wardenBeam": "#ff4fd8"
  }
 ]

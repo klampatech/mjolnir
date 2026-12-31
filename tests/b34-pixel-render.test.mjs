@@ -291,6 +291,12 @@ async (states) => {
       const sunX = stage.sunX;
       const sunY = stage.horizonY;
       const inSunDisc = (x, y) => Math.hypot(x - sunX, y - sunY) <= 122;
+      // B124: the Warden's painted sky body glow and its theme-shadow copy
+      // (Sunset dock's shadow is the warm gold #ffd978) can match the warm
+      // rim scan in the sky above the terrain; the Warden's idle footprint
+      // (centre (640,135), wings ±122.5, glow r=120) is surface decoration,
+      // not the terrain rim, so exclude it from this scan.
+      const inWarden = (x, y) => x >= 480 && x <= 800 && y >= 0 && y <= 300;
       let left = 0;
       let right = 0;
       let outOfBand = 0;
@@ -300,6 +306,7 @@ async (states) => {
         for (let x = 0; x < W; x += 1) {
           if (!isRim(px(x, y))) continue;
           if (inSunDisc(x, y)) continue;
+          if (inWarden(x, y)) continue;
           if (y >= 396 && y <= 404) {
             if (x < 640) left += 1;
             else right += 1;
