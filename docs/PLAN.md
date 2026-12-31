@@ -1101,6 +1101,28 @@ pre-existing live-browser timeout decided and recorded in the scorecard).
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.
 
+**B123 (the neon dusk scene) is closed** (2026-12-31): the Neon dusk — the
+rooftops against a striped retro sun, one of the designer's six levels — is
+now a real scene (`art/src/scenes/neon-dusk.js`, selected by theme: Skyline
+and Starfall): a far horizon ridge in `theme.hills` behind the skyline of
+28 towers with 13 aerials (`scene.neonTower`), the middle static layer of 14
+nearer rooftops with steps, the monorail track, the ring mast and six street
+posts, a live layer on named `MOTION_TIMINGS` loops (110 windows switching on
+and off while dimmed to 55 %, the four-car monorail crossing, the neon ring
+stuttering with its painted glow, the falling star, 28 pink air motes —
+windowSwitch 15.71 s, monorailCross 13.68 s, neonRing 5 s with 0.12 s
+stutter, starFall 4 s with 0.7 s span, neonMotes 77.78 s), the front frame
+(four sagging cables, fire-escape landings, street lamp) and the props
+(2 aerials, 10 short rails on terrain columns that vanish when carved).
+The renderer stays scene-generic and carries no hex literal; the six new
+scene tokens go to `art/palette.json`; the scenery's fully-saturated pixels
+stay below the players' accents (1,725 visible vs 8,878 on a full 4v4
+frame); the star reads 4.11:1 against the sky in the real browser; Reduce
+motion freezes every loop while the shot still flies and the front frame
+still fades. Proved by `tests/b123-neon-dusk-scene.test.mjs` (9/9) and the
+real-browser `tests/browser/b123_probe.py` (fail-closed) — the 1280×720
+capture and side-by-side mockup committed — and the green gate.
+
 ---
 
 ## 10. What is deliberately last

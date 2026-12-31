@@ -78,6 +78,18 @@ export const MOTION_TIMINGS = Object.freeze({
   fogDriftNear: 56.67,
   bubbleRise: 4,
   moteDrift: 20,
+  // B123: the Neon dusk live layer, taken from the designer's recipe
+  // (20-level-scenes-reference.js L[5]): the windows' t*0.4 switch
+  // (2 pi / 0.4), the monorail's t*190 wrap 2600 cross, the neon ring's
+  // 5 s cycle with its 0.12 s stutter, the star's 4 s cycle with its
+  // 0.7 s fall, and the pink air motes' linear drift (wrap 1400 over 18).
+  windowSwitch: 15.71,
+  monorailCross: 13.68,
+  neonRing: 5,
+  neonRingStutter: 0.12,
+  starFall: 4,
+  starFallSpan: 0.7,
+  neonMotes: 77.78,
 });
 
 /** The CSS custom property carrying each timing. */
@@ -127,6 +139,13 @@ export const MOTION_CSS_VARS = Object.freeze({
   fogDriftNear: "--mjolnir-motion-fog-drift-near",
   bubbleRise: "--mjolnir-motion-bubble-rise",
   moteDrift: "--mjolnir-motion-mote-drift",
+  windowSwitch: "--mjolnir-motion-window-switch",
+  monorailCross: "--mjolnir-motion-monorail-cross",
+  neonRing: "--mjolnir-motion-neon-ring",
+  neonRingStutter: "--mjolnir-motion-neon-ring-stutter",
+  starFall: "--mjolnir-motion-star-fall",
+  starFallSpan: "--mjolnir-motion-star-fall-span",
+  neonMotes: "--mjolnir-motion-neon-motes",
 });
 
 export const REDUCED_MOTION_ATTRIBUTE = "data-reduce-motion";

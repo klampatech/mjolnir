@@ -438,3 +438,50 @@ tool.
   with the live layer running (lantern bob and glow, pipe drip, bubble
   rise, three-band fog drift, air motes; Reduce motion freezes all of
   them and the shot still flies and the front frame still fades).
+
+## The Neon dusk scene — added by B123, 2026-12-31
+
+The designer's own mock-up for this level is
+`docs/design/mockups/20-level-scenes/level-6.png` (rooftops against a
+striped retro sun). `tests/browser/b123_probe.py` opens the served page at
+1280 × 720 with `?anim=1`, starts a live match on the Skyline map (a Neon
+dusk map, picked through the stage picker before ready) and reads the
+rendered frame at two moments; `docs/playtest/b123-neon-dusk.png` is the
+1280 × 720 live capture and `docs/playtest/b123-vs-mockup.png` places that
+capture beside the designer's own mock-up. The agent examined the
+side-by-side with the Read tool.
+
+- b123-vs-mockup.png: YES (B123) — the live frame is the Neon dusk place,
+  not the shared stage art with a palette swap: the far skyline of towers
+  with aerials stands over the low horizon ridge, the nearer rooftops with
+  their roof steps sit in front of it, the neon ring hangs from its mast
+  and stutters with its painted magenta glow, the four sagging cables cross
+  the top, the fire-escape landings poke in at the left edge and the street
+  lamp closes the right corner, and the pink air motes drift through the
+  frame. The windows are dimmed to 55 % alpha per the designer's risk note
+  (pink/cyan scenery against Sable, Vesper and Zephyr): the browser
+  saturation measure counts 1,725 visible fully-saturated scenery pixels
+  (2,430 rendered with no mobiles) against 8,878 fully-saturated pixels in
+  the players' accents on a full 4v4 frame, and at the stricter HSV
+  saturation 0.6 the scenery is 1,325 against 8,197 — the scenery never
+  outnumbers the accents. The falling star is verified in the real
+  renderer at the live moment (34 lit pixels against the sky, contrast
+  4.11:1 ≥ 2.5, above the far skyline and the 340 horizon); the probe's two
+  live moments show the windows switching and the monorail moving, at the
+  named timings 15.71 s window switch / 13.68 s monorail cross / 5 s ring
+  with its 0.12 s stutter / 4 s star cycle with its 0.7 s fall / 77.78 s
+  motes. The game's own rules stay the game's: the real seeded heightmap
+  stands over the middle layer (on Skyline the terrain surface sits above
+  the monorail track and cars and the window band at y 560..660, so those
+  live commands stay hidden behind the playfield — the mock-up's smooth
+  fake profile is not copied), the amber haze bands and backlight wash the
+  purple sky toward the game's warm tint (unchanged since B90; the mock-up
+  shows the un-hazed purple), and the sun disc, the drop shadow, the HUD
+  and the mobile sprites are the game's own (the full scene tests are in
+  `tests/b123-neon-dusk-scene.test.mjs`).
+- b123-neon-dusk.png: YES (B123) — the 1280 × 720 live capture alone:
+  skyline, rooftops, ring and glow, cables, fire escape, street lamp, air
+  motes on Skyline; the live layer's windows and monorail are verified by
+  the probe's two-moment comparison and the frame command tests, and
+  Reduce motion freezes all of them while the shot still flies and the
+  front frame still fades.

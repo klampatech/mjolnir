@@ -169,6 +169,14 @@
   --mjolnir-motion-fog-drift-near: 56.67s;
   --mjolnir-motion-bubble-rise: 4s;
   --mjolnir-motion-mote-drift: 20s;
+  /* B123: the Neon dusk live loops. */
+  --mjolnir-motion-window-switch: 15.71s;
+  --mjolnir-motion-monorail-cross: 13.68s;
+  --mjolnir-motion-neon-ring: 5s;
+  --mjolnir-motion-neon-ring-stutter: 0.12s;
+  --mjolnir-motion-star-fall: 4s;
+  --mjolnir-motion-star-fall-span: 0.7s;
+  --mjolnir-motion-neon-motes: 77.78s;
 
   /* The cut-paper shapes — one polygon constant each (design §5.1/§5.2). */
   --mjolnir-panel-clip: polygon(0 6px, 30% 0, 72% 5px, 100% 0,

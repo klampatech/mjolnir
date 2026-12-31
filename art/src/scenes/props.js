@@ -47,6 +47,16 @@ export const PROP_SHAPES = Object.freeze({
     path: "M-1 0 V-26 H1 V0 Z M-3 -34 H3 V-26 H-3 Z",
     fill: "fill.near",
   }),
+  // B123: the Neon dusk's surface props — rooftop aerials (a thin mast
+  // with a round tip) and short rails (a low horizontal bar).
+  aerial: Object.freeze({
+    path: "M-1.5 0 V-25 H1.5 V0 Z M-3.5 -25 A3.5 3.5 0 1 1 3.5 -25 A3.5 3.5 0 1 1 -3.5 -25 Z",
+    fill: "fill.near",
+  }),
+  rail: Object.freeze({
+    path: "M-5 -12 H5 V-10 H-5 Z",
+    fill: "fill.near",
+  }),
 });
 
 /** One terrain column is 10 px wide in the render grid. */

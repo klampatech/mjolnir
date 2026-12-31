@@ -546,6 +546,14 @@ test("B54.9 every timing is a named constant, and Reduce motion (setting and med
     fogDriftNear: 56.67,
     bubbleRise: 4,
     moteDrift: 20,
+    // B123: the Neon dusk live loops.
+    windowSwitch: 15.71,
+    monorailCross: 13.68,
+    neonRing: 5,
+    neonRingStutter: 0.12,
+    starFall: 4,
+    starFallSpan: 0.7,
+    neonMotes: 77.78,
   };
   assert.deepEqual({ ...motion.MOTION_TIMINGS }, expected);
   for (const [name, seconds] of Object.entries(expected)) {

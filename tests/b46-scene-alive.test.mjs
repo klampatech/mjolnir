@@ -415,7 +415,9 @@ test("B46.6 the scene palette did not drift: the fifteen scene tokens are unchan
   // rising streaks and the cage / cave mouths) on top of B120's nine.
   // B122: the Toxic swamp scene adds two scene.* tokens (the acid stream
   // and the fog bands) on top of B121's twelve.
-  assert.equal(Object.keys(palette.scene).length, 23, "B58's two scene tokens plus B119's seven, B120's nine, B121's three and B122's two");
+  // B123: the Neon dusk scene adds six scene.* tokens (far towers, night
+  // silhouettes, pink and cyan windows, monorail light strip, star) on top.
+  assert.equal(Object.keys(palette.scene).length, 29, "B58's two scene tokens plus B119's seven, B120's nine, B121's three, B122's two and B123's six");
   assert.equal(
     Object.keys(TOKENS).length,
     31 +

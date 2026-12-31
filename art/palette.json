@@ -343,6 +343,30 @@
     "swampFog": {
       "hex": "#b9c94a",
       "role": "fog bands drifting in three depths (B122)"
+    },
+    "neonTower": {
+      "hex": "#4a1c68",
+      "role": "far skyline towers and aerials (B123)"
+    },
+    "neonNight": {
+      "hex": "#1d0a30",
+      "role": "live rooftops, monorail body, track and posts (B123)"
+    },
+    "neonWindowPink": {
+      "hex": "#ffb0d8",
+      "role": "pink windows (B123)"
+    },
+    "neonWindowCyan": {
+      "hex": "#8ff3ff",
+      "role": "cyan windows (B123)"
+    },
+    "neonMonorailLight": {
+      "hex": "#ffd9f0",
+      "role": "monorail window strip (B123)"
+    },
+    "neonStar": {
+      "hex": "#ffe6f6",
+      "role": "falling star (B123)"
     }
   }
 }
