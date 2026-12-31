@@ -11,8 +11,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { decide } from "./watchdog-sim-harness.mjs";
 import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -308,4 +310,67 @@ test("inside Tone's window the eviction is NOT deferred", () => {
   // contention against someone else's GPU.
   const tone = Number(windowAnswer("grace", { MJOLNIR_TONE_WINDOW: "1" }));
   assert.equal(tone, 0, "the grace inside Tone's window must be zero seconds");
+});
+
+// ---------------------------------------------------------------------------
+// The behavioural proof. The tests above read the watchdog's SOURCE; this one
+// runs the REAL script and reads what it DECIDED. The harness is hermetic —
+// `herdr` and `curl` are shadowed by bash functions injected through
+// BASH_ENV, and the watchdog's STATE_DIR comes from a sandboxed $HOME — so
+// nothing here touches the real herdr server, the real lanes, or the pool.
+//
+// The scenario is the one that actually happened on 2026-12-31: the art lane
+// was ALREADY on the Mac mini when Tone's window opened, the agent was
+// mid-turn, and the watchdog deferred the switch on every tick for 54
+// minutes while the lane fired 51 requests into Tone's GPU.
+
+test("BEHAVIOUR: a lane already on the Mac mini LEAVES it when Tone's window opens", () => {
+  const { log } = decide({ watchdog: WATCHDOG, window: 1, route: "macmini", pending: 3600 });
+  assert.match(log, /Tone's window is open/, "the lane must be told it is leaving");
+  assert.match(log, /switching the model route macmini -> pool-a/, "it must move to the pool");
+  // The unbounded wait was the bug: it must NOT still be waiting.
+  assert.doesNotMatch(log, /but the agent is mid-turn — waiting/, "the wait must not be unbounded");
+});
+
+test("BEHAVIOUR: outside Tone's window the Mac mini is ours and the lane waits", () => {
+  // The window must not fire when it is not open — otherwise the fix would
+  // cost us the fallback for the whole day.
+  const { log } = decide({ watchdog: WATCHDOG, window: 0, route: "macmini", pending: 0 });
+  assert.doesNotMatch(log, /Tone's window is open/, "the eviction must not fire outside the window");
+  assert.match(log, /mid-turn/, "the lane should still be waiting for its turn to finish");
+});
+
+test("BEHAVIOUR: the old watchdog would have waited forever (the bug, pinned)", () => {
+  // The regression itself, pinned by RUNNING the pre-fix script. It is taken
+  // from git history (the commit before this fix), so it cannot rot and it
+  // cannot be quietly "fixed" alongside the new code: the old script really
+  // did wait forever, and this asserts it.
+  const before = spawnSync("git", ["show", "origin/main~1:ops/watchdog/mjolnir-watchdog.sh"], {
+    encoding: "utf8",
+    cwd: REPO,
+  });
+  if (before.status !== 0 || !before.stdout.includes("in_tone_window()")) {
+    // The historical commit is not reachable here (a shallow clone, or a
+    // rebase). Do not fail the suite for a missing archaeology - the
+    // behavioural tests above still pin the fixed behaviour.
+    return;
+  }
+  const dir = mkdtempSync(join(tmpdir(), "mj-old-watchdog-"));
+  try {
+    const old = join(dir, "mjolnir-watchdog.sh");
+    writeFileSync(old, before.stdout);
+    const { log } = decide({ watchdog: old, window: 1, route: "macmini", pending: 3600 });
+    assert.match(
+      log,
+      /but the agent is mid-turn — waiting/,
+      "the pre-fix watchdog must be shown waiting forever",
+    );
+    assert.doesNotMatch(
+      log,
+      /Tone's window is open/,
+      "the pre-fix watchdog must be shown NOT evicting the lane",
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
