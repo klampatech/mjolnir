@@ -153,6 +153,35 @@ export function createBattleScreen(options = {}) {
       }
       root.appendChild(controls);
 
+      // B117: the original's option-menu button at the top left of the
+      // battle screen (Esc opens the same option menu).
+      const optionsButton = makeButton(
+        doc,
+        instance,
+        "options",
+        t("battle.options"),
+        options.onPause,
+        {
+          action: "options",
+          text: "design.sand",
+          background: "ui.battleDeep",
+          border: "ui.battleDeep",
+        },
+      );
+      setAttrs(optionsButton, {
+        "data-role": "open-options",
+        "aria-keyshortcuts": "Escape",
+        title: `${t("battle.options")} (Escape)`,
+      });
+      setStyle(optionsButton, "position", "absolute");
+      setStyle(optionsButton, "left", "24px");
+      setStyle(optionsButton, "top", "112px");
+      setStyle(optionsButton, "padding", "4px 10px");
+      setStyle(optionsButton, "minHeight", "24px");
+      setStyle(optionsButton, "fontSize", "11px");
+      setStyle(optionsButton, "pointerEvents", "auto");
+      root.appendChild(optionsButton);
+
       // B97: the aim / power / fire key hints, in the free strip between the
       // top panels. The controls row above carries Chat/Help/Pause hints.
       const keyHints = doc.createElement("div");

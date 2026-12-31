@@ -55,6 +55,10 @@ import {
 } from "../../art/src/ui/base.js";
 import { createAimWidget } from "./aim.js";
 import {
+  DEFAULT_MOUSE_SPEED,
+  DEFAULT_SHOOTING_MODE,
+} from "../../art/src/ui/preferences.js";
+import {
   FONT_FAMILIES,
   FONT_WEIGHTS,
   PANEL_POLYGON,
@@ -203,6 +207,8 @@ export function createHud(state = {}, handlers = {}) {
     shotDelays = null,
     mobileAnchor = null,
     holdStartMs = null,
+    shootingMode = DEFAULT_SHOOTING_MODE,
+    mouseSpeed = DEFAULT_MOUSE_SPEED,
     source = "state",
   } = state;
   const {
@@ -234,6 +240,8 @@ export function createHud(state = {}, handlers = {}) {
     power,
     holdStartMs,
     itemId,
+    shootingMode,
+    mouseSpeed,
     onAimChange,
     onFire,
     onHoldStart,
@@ -1385,6 +1393,7 @@ export function createHud(state = {}, handlers = {}) {
       const clampTrack = childByRole("clamp-track");
       const powerReadout = childByRole("power-readout");
       const powerTrack = childByRole("power-track");
+      const modeIndicator = childByRole("shooting-mode");
       const fireButton = childByRole("fire");
 
       if (angleReadout) {
@@ -1583,6 +1592,16 @@ export function createHud(state = {}, handlers = {}) {
       setTokenStyle(skipButton, "color", "design.sand");
       setStyle(skipButton, "fontSize", "10px");
       powerPanel.appendChild(skipButton);
+      if (modeIndicator) {
+        // B117: the selected shooting mode sits at the left of the power bar.
+        setStyle(modeIndicator, "position", "absolute");
+        setStyle(modeIndicator, "left", "100px");
+        setStyle(modeIndicator, "top", "53px");
+        setStyle(modeIndicator, "fontSize", "10px");
+        setStyle(modeIndicator, "lineHeight", "1");
+        setTokenStyle(modeIndicator, "color", tokens.text);
+        powerPanel.appendChild(modeIndicator);
+      }
       if (fireButton) {
         setStyle(fireButton, "position", "absolute");
         setStyle(fireButton, "right", "10px");
