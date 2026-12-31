@@ -387,7 +387,7 @@ def run_scenario(browser, url):
               window.__advance = (ms) => { window.__t += ms; };
             }"""
         )
-        page2.keyboard.down("Enter")
+        page2.keyboard.down("Space")
         page2.evaluate("() => window.__advance(1200)")
         page2.wait_for_function(
             "() => { const el = document.querySelector('[data-role=\"power-fill\"]');"
@@ -428,7 +428,7 @@ def run_scenario(browser, url):
             }"""
         )
         # B115: the release fires at the bar's value (60).
-        page2.keyboard.up("Enter")
+        page2.keyboard.up("Space")
 
         for page in (page1, page2):
             page.wait_for_function(

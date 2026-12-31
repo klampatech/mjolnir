@@ -357,7 +357,7 @@ def run_scenario(browser, url):
         install_clock(page2)
         arm_capture(page2)
         timer_before = read_timer(page2)
-        page2.keyboard.down("Enter")
+        page2.keyboard.down("Space")
         page2.wait_for_function(
             "() => { const el = document.querySelector('[data-role=\"power-fill\"]');"
             " return !!el && Number(el.getAttribute('data-power')) === 0; }",
@@ -372,7 +372,7 @@ def run_scenario(browser, url):
         page2.wait_for_timeout(80)
         over_max = read_widget(page2)
         timer_during = read_timer(page2)
-        page2.keyboard.up("Enter")
+        page2.keyboard.up("Space")
         wait_turn(page2, 1, 1)
         page2.wait_for_timeout(120)
         shot1_sent = captured(page2)[-1] if captured(page2) else None
@@ -415,7 +415,7 @@ def run_scenario(browser, url):
         # ── 5. known power 33 % on the next turn; the slit moves to it ───
         wait_active(page2, 1)
         before_third = len(captured(page2))
-        page2.keyboard.down("Enter")
+        page2.keyboard.down("Space")
         page2.wait_for_function(
             "() => { const el = document.querySelector('[data-role=\"power-fill\"]');"
             " return !!el && Number(el.getAttribute('data-power')) === 0; }",
@@ -428,7 +428,7 @@ def run_scenario(browser, url):
             timeout=8000,
         )
         third_aim = read_widget(page2)
-        page2.keyboard.up("Enter")
+        page2.keyboard.up("Space")
         wait_turn(page2, 3, 3)
         page2.wait_for_timeout(120)
         sent2 = captured(page2)

@@ -149,7 +149,7 @@ def charge_to(page, power):
           }
         }"""
     )
-    page.keyboard.down("Enter")
+    page.keyboard.down("Space")
     page.evaluate("(ms) => window.__advance(ms)", power * 20)
     try:
         page.wait_for_function(
@@ -160,7 +160,7 @@ def charge_to(page, power):
         )
         return read_aim(page)
     finally:
-        page.keyboard.up("Enter")
+        page.keyboard.up("Space")
 
 
 def drive_aim(page, angle, power):

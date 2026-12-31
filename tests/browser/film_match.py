@@ -194,7 +194,7 @@ def main():
               window.__advance = (ms) => { window.__t += ms; };
             }"""
         )
-        p1.keyboard.down("Enter")
+        p1.keyboard.down("Space")
         p1.evaluate("(ms) => window.__advance(ms)", target_power * 20)
         p1.wait_for_function(
             "(p) => { const el = document.querySelector('[data-role=\"power-fill\"]');"
@@ -207,7 +207,7 @@ def main():
         print(f"  aim: after charge to {target_power}% {after}")
         shot(p1, outdir, "05-aim-set")
 
-        p1.keyboard.up("Enter")
+        p1.keyboard.up("Space")
         print("  FIRED")
         time.sleep(0.6)
         shot(p1, outdir, "06-in-flight")

@@ -19,7 +19,11 @@ import {
   setTokenStyle,
 } from "../../art/src/ui/screen.js";
 import { normalizeLanguage, translate } from "../../art/src/ui/i18n.js";
-import { DEFAULT_SETTINGS, bindingList } from "../../art/src/ui/preferences.js";
+import {
+  DEFAULT_SETTINGS,
+  ITEM_ACTIONS,
+  bindingList,
+} from "../../art/src/ui/preferences.js";
 import { resolve } from "../../art/src/palette.js";
 import { createHud } from "./hud.js";
 
@@ -203,9 +207,10 @@ export function createBattleScreen(options = {}) {
         });
         keyHints.appendChild(group);
       };
-      addHintGroup(t("battle.aim"), ["aimLeft", "aimRight"]);
-      addHintGroup(t("battle.power"), ["powerUp", "powerDown"]);
+      addHintGroup(t("battle.angle"), ["angleUp", "angleDown"]);
+      addHintGroup(t("battle.move"), ["moveLeft", "moveRight"]);
       addHintGroup(t("battle.fire"), ["fire"]);
+      addHintGroup(t("battle.items"), [...ITEM_ACTIONS]);
       root.appendChild(keyHints);
 
       finalizeScreenRoot(root, budget);

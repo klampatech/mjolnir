@@ -43,7 +43,7 @@ def charge_to(page, power):
           }
         }"""
     )
-    page.keyboard.down("Enter")
+    page.keyboard.down("Space")
     page.evaluate("(ms) => window.__advance(ms)", power * 20)
     try:
         page.wait_for_function(
@@ -53,7 +53,7 @@ def charge_to(page, power):
             timeout=8000,
         )
     finally:
-        page.keyboard.up("Enter")
+        page.keyboard.up("Space")
 
 
 def attach_events(page, events):

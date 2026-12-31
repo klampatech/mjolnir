@@ -148,7 +148,7 @@ def charge_to(page, power, release=False):
           }
         }"""
     )
-    page.keyboard.down("Enter")
+    page.keyboard.down("Space")
     page.evaluate("(ms) => window.__advance(ms)", power * 20)
     page.wait_for_function(
         "(p) => { const el = document.querySelector('[data-role=\"power-fill\"]');"
@@ -158,13 +158,13 @@ def charge_to(page, power, release=False):
     )
     aim = read_aim(page)
     if release:
-        page.keyboard.up("Enter")
+        page.keyboard.up("Space")
     return aim
 
 
 def release_fire(page):
     """B115: let the held shot key go — the release fires at the bar's value."""
-    page.keyboard.up("Enter")
+    page.keyboard.up("Space")
 
 def drive_aim(page, angle, power):
     cur = read_aim(page)

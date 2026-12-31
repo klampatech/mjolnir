@@ -757,21 +757,47 @@ export async function boot(options = {}) {
   function adjustAimFromKeyboard(kind, delta) {
     if (!keyboardBattleActive()) return false;
     const state = battleState();
-    if (kind === "angle") {
-      let clamp;
-      try {
-        clamp = getAimClamp(state.mobile, state.shot);
-      } catch {
-        return false;
-      }
-      const cur = Number.isFinite(localAim.angle) ? localAim.angle : state.angle;
-      localAim.angle = Math.max(clamp.min, Math.min(clamp.max, Math.round(cur) + delta));
-    } else {
-      const cur = Number.isFinite(localAim.power) ? localAim.power : state.power;
-      localAim.power = Math.max(0, Math.min(100, Math.round(cur) + delta));
+    if (kind !== "angle") return false;
+    let clamp;
+    try {
+      clamp = getAimClamp(state.mobile, state.shot);
+    } catch {
+      return false;
     }
+    const cur = Number.isFinite(localAim.angle) ? localAim.angle : state.angle;
+    localAim.angle = Math.max(clamp.min, Math.min(clamp.max, Math.round(cur) + delta));
     requestSync();
     draw();
+    return true;
+  }
+
+  /**
+   * B116: ←/→ face the mobile and move it — a turn:move intent the server
+   * bounds by the movement bar (stamina) and answers with the server's
+   * facing; they are not an aim nudge.
+   */
+  function moveFromKeyboard(direction) {
+    if (!keyboardBattleActive()) return false;
+    try {
+      const message = createMessage("turn:move", { direction });
+      if (net && typeof net.sendIntent === "function") net.sendIntent(message);
+    } catch (err) {
+      if (globalThis) globalThis.__mjolnirIntentError = String(err?.message ?? err);
+      return false;
+    }
+    return true;
+  }
+
+  /**
+   * B116: F1–F6 use the six item slots, through the same onItemSelect path
+   * as the HUD's item buttons (the selected item rides the next shot).
+   */
+  function useItemSlot(index) {
+    if (!keyboardBattleActive()) return false;
+    const state = battleState();
+    const items = Array.isArray(state.items) ? state.items : [];
+    const entry = items[index];
+    if (entry) battleHandlers.onItemSelect(entry);
     return true;
   }
   /** B115: the live aim widget of the mounted battle screen (null absent). */
@@ -874,11 +900,20 @@ export async function boot(options = {}) {
     return true;
   }
   const keyboardHandlers = {
-    aimLeft: () => adjustAimFromKeyboard("angle", -1),
-    aimRight: () => adjustAimFromKeyboard("angle", 1),
-    powerUp: () => adjustAimFromKeyboard("power", 1),
-    powerDown: () => adjustAimFromKeyboard("power", -1),
+    // B116: ↑/↓ move the angle by 1° (ours), clamped by the mobile's clamp.
+    angleUp: () => adjustAimFromKeyboard("angle", 1),
+    angleDown: () => adjustAimFromKeyboard("angle", -1),
+    // B116: ←/→ face the mobile and move it (server-bounded by stamina).
+    moveLeft: () => moveFromKeyboard("left"),
+    moveRight: () => moveFromKeyboard("right"),
+    item1: () => useItemSlot(0),
+    item2: () => useItemSlot(1),
+    item3: () => useItemSlot(2),
+    item4: () => useItemSlot(3),
+    item5: () => useItemSlot(4),
+    item6: () => useItemSlot(5),
     // B115: the fire key is a HOLD — keydown charges, keyup releases.
+    // Default key is Space (B116: the original's charge-and-shoot key).
     // Auto-repeat keydowns do not restart the charge.
     fire: (event) => {
       if (event && event.repeat) return undefined;

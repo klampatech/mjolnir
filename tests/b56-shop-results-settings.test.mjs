@@ -443,20 +443,26 @@ test("B56.6 the settings screen is the design's: three panels at 24/440/856, thr
     ["video.fullscreen", "video.parallax", "video.reduceMotion", "video.largeText"],
   );
 
-  // B97: the eight advertised bindings from the one preferences list.
+  // B116: the original's in-match bindings from the one preferences list.
   const rows = allNodes(controls).filter(
     (n) => attrOf(n, "data-control-action") !== undefined,
   );
-  assert.equal(rows.length, 8, "the eight advertised bindings render in the Controls panel");
+  assert.equal(rows.length, 14, "the fourteen advertised bindings render in the Controls panel");
   for (const [action, label, key] of [
-    ["aimLeft", "Aim left", "ArrowLeft"],
-    ["aimRight", "Aim right", "ArrowRight"],
-    ["powerUp", "Power up", "ArrowUp"],
-    ["powerDown", "Power down", "ArrowDown"],
-    ["fire", "Fire", "Enter"],
+    ["fire", "Fire", "Space"],
+    ["angleUp", "Angle up", "ArrowUp"],
+    ["angleDown", "Angle down", "ArrowDown"],
+    ["moveLeft", "Face / move left", "ArrowLeft"],
+    ["moveRight", "Face / move right", "ArrowRight"],
+    ["item1", "Item slot 1", "F1"],
+    ["item2", "Item slot 2", "F2"],
+    ["item3", "Item slot 3", "F3"],
+    ["item4", "Item slot 4", "F4"],
+    ["item5", "Item slot 5", "F5"],
+    ["item6", "Item slot 6", "F6"],
     ["chat", "Chat", "T"],
     ["help", "Help", "H"],
-    ["pause", "Pause", "Escape"],
+    ["pause", "Option menu / pause", "Escape"],
   ]) {
     const row = rows.find((n) => attrOf(n, "data-control-action") === action);
     assert.ok(row, `Controls row for ${action}`);

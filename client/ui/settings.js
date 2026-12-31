@@ -476,7 +476,9 @@ export function createSettingsScreen(options = {}) {
         setStyle(row, "justifyContent", "space-between");
         setStyle(row, "alignItems", "center");
         setStyle(row, "gap", "12px");
-        setStyle(row, "padding", "6px 0");
+        // B116: fourteen bindings now share this 400 × 510 panel; keep every
+        // row inside it (no overflow) without changing the panel's design box.
+        setStyle(row, "padding", "3px 0");
         setStyle(row, "borderBottomColor", resolve("ui.rule"));
         setStyle(row, "borderBottomStyle", "solid");
         setStyle(row, "borderBottomWidth", "1px");
@@ -498,7 +500,7 @@ export function createSettingsScreen(options = {}) {
         });
         input.value = binding.key;
         setStyle(input, "width", "132px");
-        setStyle(input, "height", "26px");
+        setStyle(input, "height", "22px");
         setStyle(input, "padding", "2px 6px");
         setStyle(input, "boxSizing", "border-box");
         setStyle(input, "borderStyle", "solid");

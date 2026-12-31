@@ -77,7 +77,7 @@ def set_aim(page, angle, power):
           }
         }"""
     )
-    page.keyboard.down("Enter")
+    page.keyboard.down("Space")
     page.evaluate("(ms) => window.__advance(ms)", power * 20)
     page.wait_for_function(
         "(p) => { const el = document.querySelector('[data-role=\"power-fill\"]');"
@@ -207,7 +207,7 @@ def main():
 
         before = turn(p1)
         # B115: release the held shot key to fire at the bar's value.
-        p1.keyboard.up("Enter")
+        p1.keyboard.up("Space")
         time.sleep(3.0)
         after = turn(p1)
         report["turn_before_fire"] = before

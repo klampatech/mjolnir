@@ -546,7 +546,10 @@ export function buildRenderState(state = {}, renderOverrides = {}) {
         x: serverX,
         y: serverY,
         moving: Boolean(override && override.moving === true),
-        facing: placement.side === "left" ? "right" : "left",
+        // B116: the server's facing when it sends one (a move turns the
+        // mobile); the spawn side is the fallback for a state without it.
+        facing:
+          player.facing ?? (placement.side === "left" ? "right" : "left"),
         seatColor: player.team === "tide" ? "#4DA6FF" : "#FF4D4D",
       };
     });

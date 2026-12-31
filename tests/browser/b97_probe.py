@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""B97 — the keyboard plays the game, proved in a headless browser.
+"""B97/B116 — the keyboard plays the game, proved in a headless browser.
 
 Usage: python3 tests/browser/b97_probe.py <page-url>
 
@@ -7,25 +7,28 @@ Sends NO pointer events at all (no pointer moves, no click calls): every
 screen is driven with keyboard events only. It proves:
 
   - Help is reachable by its own binding ("h") from the title screen (and
-    Escape goes back) and lists the eight bindings from settings;
-  - the Settings screen's Controls panel renders the same eight bindings and
-    is reachable/leavable by keyboard (Tab/Enter, Escape);
-  - a title text field turns typed letters into text, not commands;
+    Escape goes back) and lists the fourteen bindings from settings (B116:
+    Space, ↑/↓, ←/→, F1–F6, Esc, plus chat/help/pause), and labels F11 as
+    the browser's screenshot key;
+  - the Settings screen's Controls panel renders the same fourteen bindings
+    and is reachable/leavable by keyboard (Tab/Enter, Escape);
+  - a title text field turns typed letters (and Space) into text, not
+    commands;
   - title → Play → ready room → Ready → battle is walked with Tab/Enter/Space
     alone;
-  - the battle controls show their key hints for the eight bindings;
-  - aim left/right and power up/down adjust the mounted aim widget from the
-    page (no click first);
-  - Enter (the fire binding) sends the server the turn:shot intent with the
-    aimed angle/power and the server resolves it (turn + shot event);
+  - the battle controls show their key hints for the bindings;
+  - ↑/↓ move the angle by 1° (clamped by the mobile), ←/→ face and move the
+    mobile (not an aim nudge), and F1 selects the first item slot;
+  - Space (the fire binding) charges and releases the turn:shot intent with
+    the aimed angle/power/item, and the server resolves it;
   - Ctrl/⌘/Alt combinations do nothing;
-  - "t" (chat) opens the chat overlay focused in its input, typing "f" there
-    is a letter and does not fire, and Escape closes it;
+  - "t" (chat) opens the chat overlay focused in its input, typing "f", "h"
+    and Space there is text and does not fire/move, and Escape closes it;
   - "h" opens Help over the battle without leaving it; Escape closes the
-    overlay (does not open pause); Escape again in battle opens pause and
-    Escape closes pause;
-  - rebinding fire/aimLeft in the stored settings takes effect at once
-    ("f" fires, "j" aims) and the Help list then shows the rebound keys.
+    overlay; Escape again in battle opens the pause/option menu and Escape
+    closes it;
+  - rebinding fire/angleUp in the stored settings takes effect at once
+    ("f" fires, "j" raises the angle) and the Help list shows the rebound keys.
 
 Fails non-zero (no JSON) when Chromium cannot launch — never skips.
 """
@@ -38,11 +41,17 @@ from playwright.sync_api import sync_playwright
 VIEWPORT = {"width": 1280, "height": 720}
 
 DEFAULT_BINDINGS = [
-    ("aimLeft", "ArrowLeft"),
-    ("aimRight", "ArrowRight"),
-    ("powerUp", "ArrowUp"),
-    ("powerDown", "ArrowDown"),
-    ("fire", "Enter"),
+    ("fire", "Space"),
+    ("angleUp", "ArrowUp"),
+    ("angleDown", "ArrowDown"),
+    ("moveLeft", "ArrowLeft"),
+    ("moveRight", "ArrowRight"),
+    ("item1", "F1"),
+    ("item2", "F2"),
+    ("item3", "F3"),
+    ("item4", "F4"),
+    ("item5", "F5"),
+    ("item6", "F6"),
     ("chat", "T"),
     ("help", "H"),
     ("pause", "Escape"),
@@ -141,10 +150,48 @@ def aim_state(page):
             shot: w.getAttribute('data-shot'),
             clampMin: Number(w.getAttribute('data-clamp-min') || 0),
             clampMax: Number(w.getAttribute('data-clamp-max') || 180),
+            bandMin: Number(w.getAttribute('data-band-min') || 0),
+            bandMax: Number(w.getAttribute('data-band-max') || 180),
             local: window.__mjolnir && window.__mjolnir.aim
               ? { ...window.__mjolnir.aim }
               : null,
           };
+        }"""
+    )
+
+
+def player_info(page):
+    return page.evaluate(
+        """() => {
+          const s = window.__mjolnir.shell.getState();
+          const p = (s.players || []).find((x) => x.slot === s.activeSlot) || null;
+          const r = window.__mjolnir.getLastRendered ? window.__mjolnir.getLastRendered() : null;
+          const mobiles = r && Array.isArray(r.mobiles) ? r.mobiles : [];
+          const m = p
+            ? mobiles.find((x) => x.id === p.id) ||
+              mobiles.find((x) => x.id === String(p.slot)) ||
+              null
+            : null;
+          return {
+            slot: s.activeSlot,
+            id: p ? p.id : null,
+            x: p && Number.isFinite(p.x) ? p.x : null,
+            facing: p ? p.facing ?? null : null,
+            renderedFacing: m ? m.facing ?? null : null,
+            stamina: p && Number.isFinite(p.stamina) ? p.stamina : null,
+            items: p && Array.isArray(p.items) ? p.items.map((i) => i.id ?? i.itemId) : [],
+            turn: s.turn,
+            activeSlot: s.activeSlot,
+          };
+        }"""
+    )
+
+
+def help_screenshot_note(page):
+    return page.evaluate(
+        """() => {
+          const el = document.querySelector('[data-role="screenshot-note"]');
+          return el ? (el.textContent || '').trim() : null;
         }"""
     )
 
@@ -240,6 +287,7 @@ def main():
             report["help_from_title"] = {
                 "flow": flow_state(page),
                 "help": help_bindings(page),
+                "screenshot_note": help_screenshot_note(page),
             }
             page.keyboard.press("Escape")
             page.wait_for_function(
@@ -362,27 +410,92 @@ def main():
             page.wait_for_timeout(80)
             report["battle_focus"] = active_info(page)
 
-            # ── Aim and power from the keyboard (no click first) ───────────
+            # ── B116: ↑/↓ move the angle by 1° and clamp; ←/→ face and move ─
             before = aim_state(page)
             report["aim_before"] = before
-            # Aim right +1
-            page.keyboard.press("ArrowRight")
-            wait_aim(page, expected_angle=before["angle"] + 1)
-            report["aim_after_right"] = aim_state(page)
-            # Aim left -1 (back to start)
-            page.keyboard.press("ArrowLeft")
-            wait_aim(page, expected_angle=before["angle"])
-            report["aim_after_left"] = aim_state(page)
-            # Power up +1
             page.keyboard.press("ArrowUp")
-            wait_aim(page, expected_power=before["power"] + 1)
-            report["aim_after_up"] = aim_state(page)
-            # Power down -1 (back to start)
+            wait_aim(page, expected_angle=before["angle"] + 1)
+            report["angle_after_up"] = aim_state(page)
             page.keyboard.press("ArrowDown")
-            wait_aim(page, expected_power=before["power"])
-            report["aim_after_down"] = aim_state(page)
+            wait_aim(page, expected_angle=before["angle"])
+            report["angle_after_down"] = aim_state(page)
 
-            # ── Fire through the binding; the server resolves the shot ─────
+            # Clamp: pressing ↑ past the clamp maximum stays at the clamp
+            # maximum; pressing ↓ the same count returns to the start angle.
+            steps_to_max = (before["clampMax"] - before["angle"]) + 4
+            for _ in range(steps_to_max):
+                page.keyboard.press("ArrowUp")
+            wait_aim(page, expected_angle=before["clampMax"])
+            angle_at_clamp = aim_state(page)
+            for _ in range(steps_to_max - 4):
+                page.keyboard.press("ArrowDown")
+            wait_aim(page, expected_angle=before["angle"])
+            report["angle_clamp"] = {
+                "clampMax": before["clampMax"],
+                "at": angle_at_clamp["angle"],
+                "back": aim_state(page)["angle"],
+            }
+
+            # Movement / facing: ←/→ send turn:move (server-owned) and do not
+            # change the aim angle.
+            move_before = player_info(page)
+            page.keyboard.press("ArrowRight")
+            page.wait_for_function(
+                """(x) => {
+                  const s = window.__mjolnir.shell.getState();
+                  const p = (s.players || []).find((x) => x.slot === s.activeSlot);
+                  return !!p && Number(p.x) === x;
+                }""",
+                arg=move_before["x"] + 20,
+                timeout=8000,
+            )
+            page.wait_for_timeout(120)
+            move_right = player_info(page)
+            page.keyboard.press("ArrowLeft")
+            page.wait_for_function(
+                """(x) => {
+                  const s = window.__mjolnir.shell.getState();
+                  const p = (s.players || []).find((x) => x.slot === s.activeSlot);
+                  return !!p && Number(p.x) === x;
+                }""",
+                arg=move_before["x"],
+                timeout=8000,
+            )
+            page.wait_for_timeout(120)
+            move_left = player_info(page)
+            report["move"] = {
+                "before": move_before,
+                "after_right": move_right,
+                "after_left": move_left,
+                "angle_after": aim_state(page)["angle"],
+            }
+
+            # ── Items: F1 selects the first item slot ──────────────────────
+            item_before = aim_state(page)
+            page.keyboard.press("F1")
+            page.wait_for_function(
+                "() => { const w = document.querySelector('[data-family=\"aimWidget\"]');"
+                " return !!w && w.getAttribute('data-item-id') === 'empower'; }",
+                timeout=8000,
+            )
+            page.wait_for_timeout(80)
+            report["item"] = {
+                "before": item_before["local"]["itemId"] if item_before and item_before.get("local") else null,
+                "after_f1": aim_state(page)["local"]["itemId"],
+                "widget_item_id": page.evaluate(
+                    "() => document.querySelector('[data-family=\"aimWidget\"]')?.getAttribute('data-item-id')"
+                ),
+                "active_items": player_info(page)["items"],
+                "selected_buttons": page.evaluate(
+                    """() => [...document.querySelectorAll('[data-role="item-button"]')]
+                         .map((b) => ({
+                           id: b.getAttribute('data-item-id'),
+                           selected: b.getAttribute('data-selected'),
+                         }))"""
+                ),
+            }
+
+            # ── Fire (Space) through the binding; the server resolves it ───
             arm_send_capture(page)
             reset_sent(page)
             turn_before = shell_turn(page)
@@ -398,7 +511,7 @@ def main():
                   }
                 }"""
             )
-            page.keyboard.down("Enter")
+            page.keyboard.down("Space")
             page.evaluate("() => window.__advance(1200)")
             page.wait_for_function(
                 "() => { const el = document.querySelector('[data-role=\"power-fill\"]');"
@@ -406,7 +519,7 @@ def main():
                 timeout=8000,
             )
             aimed = aim_state(page)
-            page.keyboard.up("Enter")
+            page.keyboard.up("Space")
             page.wait_for_function(
                 "() => { const s = window.__mjolnir.shell.getState();"
                 " const ms = window.__mjolnir.messages;"
@@ -428,6 +541,7 @@ def main():
                           shot: e.shot,
                           angle: e.angle,
                           power: e.power,
+                          itemId: e.itemId ?? null,
                         };
                       }
                     }
@@ -447,7 +561,7 @@ def main():
             # ── Modified keys are never commands ───────────────────────────
             reset_sent(page)
             turn_frozen = shell_turn(page)
-            for chord in ("Control+Enter", "Meta+Enter", "Alt+Enter", "Control+h", "Alt+t"):
+            for chord in ("Control+Space", "Meta+Space", "Alt+Space", "Control+h", "Alt+t"):
                 page.keyboard.press(chord)
             page.wait_for_timeout(400)
             report["modified"] = {
@@ -469,6 +583,7 @@ def main():
             chat_focus = active_info(page)
             page.keyboard.type("f")
             page.keyboard.type("h")
+            page.keyboard.press("Space")
             page.wait_for_timeout(300)
             report["chat_typing"] = {
                 "focus": chat_focus,
@@ -496,6 +611,7 @@ def main():
             report["help_in_battle"] = {
                 "flow": flow_state(page),
                 "help": help_bindings(page),
+                "screenshot_note": help_screenshot_note(page),
             }
             page.keyboard.press("Escape")
             page.wait_for_function(
@@ -527,24 +643,26 @@ def main():
                   const KEY = 'mjolnir.settings.v1';
                   const current = JSON.parse(localStorage.getItem(KEY) || 'null') || {};
                   const controls = Object.assign(
-                    { aimLeft: 'ArrowLeft', aimRight: 'ArrowRight', powerUp: 'ArrowUp',
-                      powerDown: 'ArrowDown', fire: 'Enter', chat: 'T', help: 'H', pause: 'Escape' },
+                    { fire: 'Space', angleUp: 'ArrowUp', angleDown: 'ArrowDown',
+                      moveLeft: 'ArrowLeft', moveRight: 'ArrowRight',
+                      item1: 'F1', item2: 'F2', item3: 'F3', item4: 'F4', item5: 'F5', item6: 'F6',
+                      chat: 'T', help: 'H', pause: 'Escape' },
                     current.controls || {},
-                    { fire: 'F', aimLeft: 'J' },
+                    { fire: 'F', angleUp: 'J' },
                   );
                   const next = Object.assign({}, current, { controls });
                   localStorage.setItem(KEY, JSON.stringify(next));
                 }"""
             )
             reset_sent(page)
+            turn_rebind = shell_turn(page)
             angle_before_rebind = aim_state(page)["angle"]
             page.keyboard.press("j")
-            wait_aim(page, expected_angle=angle_before_rebind - 1)
-            report["rebind_aim"] = {
+            wait_aim(page, expected_angle=angle_before_rebind + 1)
+            report["rebind_angle"] = {
                 "before": angle_before_rebind,
                 "after": aim_state(page)["angle"],
             }
-            turn_rebind = shell_turn(page)
             # B115: hold the rebound fire key; charge (controlled clock to
             # 60 %); release fires at the bar's value.
             page.evaluate(

@@ -937,6 +937,13 @@ export class GameServer {
               maxStamina: staminaBudgetFor(player.typeId),
             }
           : { stamina: 0, maxStamina: staminaBudgetFor(player.typeId) }),
+        // B116: the facing the mobile currently has (left/right), so the
+        // client draws the same facing the server launches the shot with.
+        facing: combatant
+          ? combatant.side === "left"
+            ? "right"
+            : "left"
+          : null,
         // B63: the server's wind rides once at the top level; B64: each
         // player's item inventory is authoritative server state (the HUD
         // renders item + items verbatim).
@@ -1455,6 +1462,11 @@ export class GameServer {
     const targetCol = Math.floor(targetX / this.terrain.cellSize);
     combatant.x = targetX;
     combatant.y = surfaceYAtColumn(this.terrain.heights, targetCol);
+    // B116: the direction faces the mobile the way the original's ←/→ did:
+    // moving right faces right, moving left faces left. `side` is the spawn
+    // side convention (side "left" faces right), so the facing flips with
+    // the step direction; the server's shot launch reads the same side.
+    combatant.side = message.direction === "left" ? "right" : "left";
     this.stamina.set(
       clientId,
       (this.stamina.get(clientId) ?? 0) - MOVEMENT_CONSTANTS.staminaCostPerMove,

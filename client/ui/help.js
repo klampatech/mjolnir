@@ -19,23 +19,20 @@ import {
 } from "../../art/src/ui/screen.js";
 import { createMenuBackground } from "../../art/src/ui/menuBackground.js";
 import { normalizeLanguage, translate } from "../../art/src/ui/i18n.js";
-import { bindingList, DEFAULT_SETTINGS } from "../../art/src/ui/preferences.js";
+import {
+  CONTROL_DEFS,
+  bindingList,
+  DEFAULT_SETTINGS,
+} from "../../art/src/ui/preferences.js";
 
 export const SCREEN_ID = "help";
 const instance = createInstance("screen-help");
 export const SCREEN_NAMESPACE = instance.namespace;
 export const BACKGROUND_ICON = "hammer";
 
-export const KEY_BINDING_ACTIONS = Object.freeze([
-  "aimLeft",
-  "aimRight",
-  "powerUp",
-  "powerDown",
-  "fire",
-  "chat",
-  "help",
-  "pause",
-]);
+// B116: the Help list's actions come from the ONE binding list (CONTROL_DEFS),
+// so the original's defaults and any future binding change have one home.
+export const KEY_BINDING_ACTIONS = Object.freeze(CONTROL_DEFS.map((def) => def.action));
 
 export function createHelpScreen(options = {}) {
   const language = normalizeLanguage(options.language ?? options.settings?.language ?? "en");
@@ -97,6 +94,15 @@ export function createHelpScreen(options = {}) {
         list.appendChild(row);
       }
       root.appendChild(list);
+
+      // B116: the screenshot key is labelled honestly — a browser game
+      // cannot own F11, so the item keys are F1–F6 and F11 is the browser's.
+      const screenshotNote = doc.createElement("p");
+      screenshotNote.setAttribute("id", instance.id("screenshot-note"));
+      setAttrs(screenshotNote, { "data-role": "screenshot-note" });
+      screenshotNote.textContent = t("help.screenshotNote");
+      setTokenStyle(screenshotNote, "color", "sky.sunCore");
+      root.appendChild(screenshotNote);
 
       const close = makeButton(doc, instance, "close", t("help.close"), options.onClose, {
         action: "close",

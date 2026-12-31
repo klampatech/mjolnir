@@ -256,20 +256,30 @@ test("B56 real browser: shop, results and settings render the design with real f
     boxNear(settings.settingsPanels.controls, 856, 96, 400, 510, "Controls panel");
     assert.equal(settings.sliders.length, 3);
     assert.equal(settings.checkboxes.length, 4);
-    assert.equal(settings.controlRows.length, 8, "B97: the eight advertised bindings");
+    assert.equal(settings.controlRows.length, 14, "B116: the fourteen advertised bindings");
     assert.ok(
       settings.controlRows.some(
-        (r) => r.action === "aimLeft" && r.text.includes("Aim left") && r.key === "ArrowLeft",
+        (r) => r.action === "angleUp" && r.text.includes("Angle up") && r.key === "ArrowUp",
       ),
     );
     assert.ok(
       settings.controlRows.some(
-        (r) => r.action === "fire" && r.text.includes("Fire") && r.key === "Enter" && r.inputs.includes("Enter"),
+        (r) => r.action === "fire" && r.text.includes("Fire") && r.key === "Space" && r.inputs.includes("Space"),
       ),
     );
     assert.ok(
       settings.controlRows.some(
-        (r) => r.action === "pause" && r.text.includes("Pause") && r.key === "Escape",
+        (r) => r.action === "moveLeft" && r.text.includes("Face / move left") && r.key === "ArrowLeft",
+      ),
+    );
+    assert.ok(
+      settings.controlRows.some(
+        (r) => r.action === "item1" && r.text.includes("Item slot 1") && r.key === "F1",
+      ),
+    );
+    assert.ok(
+      settings.controlRows.some(
+        (r) => r.action === "pause" && r.text.includes("Option menu / pause") && r.key === "Escape",
       ),
     );
     assert.equal(settings.saveButton.text, "Save changes");

@@ -187,7 +187,7 @@ def charge_to(page, power):
     """B115: the power charges while the shot key is held. Hold the fire
     key; the charge restarts from ~0 on the anchor; wait for the bar to
     reach `power`. The hold stays engaged — fire() releases to fire."""
-    page.keyboard.down("Enter")
+    page.keyboard.down("Space")
     page.wait_for_function(
         "() => { const el = document.querySelector('[data-role=\"power-fill\"]');"
         " return !!el && Number(el.getAttribute('data-power')) <= 1; }",
@@ -214,7 +214,7 @@ def drive_aim(page, angle, power):
 
 def fire_and_wait(page, all_pages, expected_count):
     # B115: the release fires at the bar's value.
-    page.keyboard.up("Enter")
+    page.keyboard.up("Space")
     for p in all_pages:
         p.wait_for_function(
             "n => { const s = window.__mjolnir.shell.getState();"
