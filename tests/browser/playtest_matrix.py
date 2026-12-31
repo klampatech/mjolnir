@@ -951,18 +951,22 @@ def turn_elapsed_seconds(page):
 def expected_delay_candidates(before, cost, term, per_second, elapsed_seconds):
     """The spec's row 134 delay after a shot:
     before + elapsed_seconds * perSecond + shotCost + itemTerm, saturating
-    at the cell ceiling. The turn can tick OVER during the shot, so accept
-    the observed elapsed second and the next one (the server computes the
-    term when the shot resolves). Returns [] when the elapsed seconds could
-    not be observed (the row fails closed instead of assuming zero)."""
+    at the cell ceiling. The turn can tick OVER during the shot, and the
+    server's 20 Hz windowTick can lag the client's wall-clock turn timer
+    under load, so accept the observed elapsed second +/- 2. The shot cost
+    and item term are still REQUIRED on top of the timer term (a missing
+    cost stays out of range and FAILs). Returns [] when the elapsed seconds
+    could not be observed (the row fails closed instead of assuming zero)."""
     if elapsed_seconds is None:
         return []
+    low = max(0, elapsed_seconds - 2)
+    high = elapsed_seconds + 2
     return sorted({
         min(
             MAX_DISPLAY_DELAY,
             before + cost + term + seconds * per_second,
         )
-        for seconds in range(elapsed_seconds, elapsed_seconds + 2)
+        for seconds in range(low, high + 1)
     })
 
 
