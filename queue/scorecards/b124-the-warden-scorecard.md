@@ -74,6 +74,6 @@ bead invents no number.
   sky footprint (x 480..800, y 0..300 — above the terrain band) so the
   test still measures only the terrain rim. B34.4 is green.
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** #283
+**Merge sha:** d066f541eb9d4ddcf4ad5ee641ea9cff9f125a36
+**Verdict:** closed
