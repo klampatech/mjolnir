@@ -335,6 +335,14 @@
     "lavaCage": {
       "hex": "#1b0710",
       "role": "hanging cage and cave mouths (B121)"
+    },
+    "swampAcid": {
+      "hex": "#b9e03a",
+      "role": "acid pour stream at the pipe mouth (B122)"
+    },
+    "swampFog": {
+      "hex": "#b9c94a",
+      "role": "fog bands drifting in three depths (B122)"
     }
   }
 }

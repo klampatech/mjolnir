@@ -400,3 +400,41 @@ tool.
   the live layer running (lavafall pour, bubble swell, cage swing, ember
   rise, under-glow breathe; Reduce motion freezes all of them and the shot
   still flies and the front frame still fades).
+
+## The Toxic swamp scene — added by B122, 2026-12-31
+
+The designer's own mock-up for this level is
+`docs/design/mockups/20-level-scenes/level-5.png` (drowned mangroves and
+a rusted outflow pipe). `tests/browser/b122_probe.py` opens the served
+page at 1280 × 720 with `?anim=1`, starts a live match on the Deeproot
+map (a Toxic swamp map, picked through the stage picker before ready)
+and reads the rendered frame at two moments;
+`docs/playtest/b122-toxic-swamp.png` is the 1280 × 720 live capture and
+`docs/playtest/b122-vs-mockup.png` places that capture beside the
+designer's own mock-up. The agent examined the side-by-side with the Read
+tool.
+
+- b122-vs-mockup.png: YES (B122) — the live frame is the Toxic swamp
+  place, not the shared stage art with a palette swap: the drowned
+  mangrove silhouettes with their root legs and branches rise from the
+  real ground line, the canopy scallops close the top edge, the lantern
+  pods hang on their cords from the top edge and glow in the theme's
+  acid-green shadow, the reed props stand on the surface and the twisted
+  roots and reeds frame both sides with the top centre left open. The
+  fog drifts in THREE bands at three depths BEHIND the terrain — drawn in
+  the middle layer before the playfield, so no mobile's pixels are ever
+  covered by a fog pixel. The game's own rules stay the game's: the real
+  seeded heightmap stands over the middle layer (on Deeproot the ground
+  line sits above the fog bands, the pipe body and the two side lantern
+  pods, so those commands stay hidden behind the playfield — the mock-up's
+  smooth fake profile is not copied) and the HUD, the mobile sprites and
+  the amber haze bands are the game's own (unchanged since B90); the sun
+  disc and the acid-green drop shadow stand. The probe confirmed the
+  lantern pods, the pipe drips, the gas bubbles and the fog bands all
+  moved between two moments, at the named timings 6.28 s bob / 3.14 s
+  glow / 1.25 s drip / 4 s bubble rise, with the three fog drifts
+  141.67 s / 80.95 s / 56.67 s and the air motes' 20 s.
+- b122-toxic-swamp.png: YES (B122) — the 1280 × 720 live capture alone,
+  with the live layer running (lantern bob and glow, pipe drip, bubble
+  rise, three-band fog drift, air motes; Reduce motion freezes all of
+  them and the shot still flies and the front frame still fades).

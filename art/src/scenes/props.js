@@ -41,6 +41,12 @@ export const PROP_SHAPES = Object.freeze({
     path: "M-4 0 L0 -26 L4 0 Z",
     fill: "fill.near",
   }),
+  // B122: the Toxic swamp's surface props — reeds standing on the
+  // surface (a thin stem with a seed head on top).
+  reed: Object.freeze({
+    path: "M-1 0 V-26 H1 V0 Z M-3 -34 H3 V-26 H-3 Z",
+    fill: "fill.near",
+  }),
 });
 
 /** One terrain column is 10 px wide in the render grid. */

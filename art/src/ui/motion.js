@@ -64,6 +64,20 @@ export const MOTION_TIMINGS = Object.freeze({
   cageSwing: 8.98,
   emberRise: 13.82,
   underGlow: 3.14,
+  // B122: the Toxic swamp live layer, taken from the designer's recipe
+  // (20-level-scenes-reference.js L[4]): the lantern pods' t*1 bob
+  // (2 pi / 1) and t*2 glow (2 pi / 2), the pipe drips' t*0.8 fall
+  // (wrap 1 / 0.8), the three fog bands' linear drift (wrap 1700 over
+  // the speeds 12 / 21 / 30), the gas bubbles' rise (wrap 1 / 0.25) and
+  // the slow green air motes' t*22 rise (wrap 440 / 22).
+  lanternBob: 6.28,
+  lanternGlow: 3.14,
+  pipeDrip: 1.25,
+  fogDriftFar: 141.67,
+  fogDriftMid: 80.95,
+  fogDriftNear: 56.67,
+  bubbleRise: 4,
+  moteDrift: 20,
 });
 
 /** The CSS custom property carrying each timing. */
@@ -105,6 +119,14 @@ export const MOTION_CSS_VARS = Object.freeze({
   cageSwing: "--mjolnir-motion-cage-swing",
   emberRise: "--mjolnir-motion-ember-rise",
   underGlow: "--mjolnir-motion-under-glow",
+  lanternBob: "--mjolnir-motion-lantern-bob",
+  lanternGlow: "--mjolnir-motion-lantern-glow",
+  pipeDrip: "--mjolnir-motion-pipe-drip",
+  fogDriftFar: "--mjolnir-motion-fog-drift-far",
+  fogDriftMid: "--mjolnir-motion-fog-drift-mid",
+  fogDriftNear: "--mjolnir-motion-fog-drift-near",
+  bubbleRise: "--mjolnir-motion-bubble-rise",
+  moteDrift: "--mjolnir-motion-mote-drift",
 });
 
 export const REDUCED_MOTION_ATTRIBUTE = "data-reduce-motion";
