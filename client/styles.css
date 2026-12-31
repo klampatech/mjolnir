@@ -141,6 +141,14 @@
   --mjolnir-motion-gull-flap: 1.26s;
   --mjolnir-motion-lantern-sway: 4.83s;
   --mjolnir-motion-dock-motes: 116.67s;
+  /* B119: the Moonlit jungle live loops. */
+  --mjolnir-motion-idol-glow: 8.98s;
+  --mjolnir-motion-vine-sway: 7.85s;
+  --mjolnir-motion-eye-blink: 7s;
+  --mjolnir-motion-eye-blink-open: 5.5s;
+  --mjolnir-motion-firefly-pulse: 4.19s;
+  --mjolnir-motion-firefly-drift-x: 15.71s;
+  --mjolnir-motion-firefly-drift-y: 10.47s;
 
   /* The cut-paper shapes — one polygon constant each (design §5.1/§5.2). */
   --mjolnir-panel-clip: polygon(0 6px, 30% 0, 72% 5px, 100% 0,

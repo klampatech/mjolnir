@@ -53,3 +53,7 @@ docs/playtest/*
 # designer's mock-up are evidence.
 !docs/playtest/b118-sunset-dock.png
 !docs/playtest/b118-vs-mockup.png
+# B119: the Moonlit jungle capture + its side-by-side with the
+# designer's mock-up are evidence.
+!docs/playtest/b119-moonlit-jungle.png
+!docs/playtest/b119-vs-mockup.png

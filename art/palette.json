@@ -259,6 +259,34 @@
     "weatheredLight": {
       "hex": "#5A4A6A",
       "role": "cool key light under weather"
+    },
+    "jungleDark": {
+      "hex": "#0e2b30",
+      "role": "jungle silhouette (B119)"
+    },
+    "jungleMoss": {
+      "hex": "#1f5450",
+      "role": "idol moss (B119)"
+    },
+    "jungleMossDot": {
+      "hex": "#2c6a58",
+      "role": "moss fleck (B119)"
+    },
+    "jungleEye": {
+      "hex": "#8ff8ea",
+      "role": "idol eye (B119)"
+    },
+    "jungleBlink": {
+      "hex": "#d8fff5",
+      "role": "brush eyes (B119)"
+    },
+    "fireflyGlow": {
+      "hex": "#d4ff8a",
+      "role": "firefly glow (B119)"
+    },
+    "fireflyCore": {
+      "hex": "#efffc0",
+      "role": "firefly core (B119)"
     }
   }
 }

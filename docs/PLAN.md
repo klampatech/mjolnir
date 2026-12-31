@@ -1077,6 +1077,27 @@ Proved by `tests/b118-sunset-dock-scene.test.mjs` (9/9) and the real-browser
 contrast 3.55:1 ≥ 2.5, the 1280×720 capture and side-by-side mockup
 committed — and the green gate.
 
+**B119 (the moonlit jungle scene) is closed** (2026-12-31): the Moonlit
+jungle — the moonlit canopy with the half-buried stone idol, one of the
+designer's six levels — is now a real scene (`art/src/scenes/moonlit-jungle.js`,
+selected by theme: Harbour Town): a far layer (low ridge and a band of tree
+crowns in `theme.hills`), the middle static layer (three great trunks with
+branches, the canopy leaf band, the half-buried idol with its moss and
+undergrowth flecks), a live layer on named `MOTION_TIMINGS` loops (the
+idol's eyes wake and dim — a pulsing `theme.shadow` glow over each eye bar,
+11 swaying vines, the pair of eyes blinking in the brush, 34 drifting,
+pulsing fireflies above the ground line and below shot brightness —
+idolGlow 8.98 s, vineSway 7.85 s, eyeBlink 7 s, fireflyPulse 4.19 s), and
+the front frame (six oversized fern fronds in all four corners). The
+renderer carries no hex literal for the level (B90's rule holds) and stays
+scene-generic (`sceneWithArt`); the props are six grass tufts on terrain
+columns that vanish when carved (B104); Reduce motion freezes every jungle
+loop while the shot still flies and the front frame still fades. Proved by
+`tests/b119-moonlit-jungle-scene.test.mjs` (9/9) and the real-browser
+`tests/browser/b119_probe.py` (fail-closed) — the 1280×720 capture and the
+side-by-side with `level-2.png` committed — and the green gate (B117.6's
+pre-existing live-browser timeout decided and recorded in the scorecard).
+
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.
 

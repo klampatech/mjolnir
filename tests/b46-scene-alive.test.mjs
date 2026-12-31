@@ -406,7 +406,10 @@ test("B46.6 the scene palette did not drift: the fifteen scene tokens are unchan
   // old scene tokens stay intact so the current renderer is unchanged.
   assert.ok(Object.keys(palette.design).length > 0);
   assert.ok(Object.keys(palette.ui).length > 0);
-  assert.equal(Object.keys(palette.scene).length, 2, "B58's two scene tokens");
+  // B119: the Moonlit jungle scene adds seven scene.* tokens (the jungle
+  // silhouette, the idol's moss, moss fleck, eye, the brush blink, the
+  // firefly glow and core) on top of B58's two.
+  assert.equal(Object.keys(palette.scene).length, 9, "B58's two scene tokens plus B119's seven jungle tokens");
   assert.equal(
     Object.keys(TOKENS).length,
     31 +

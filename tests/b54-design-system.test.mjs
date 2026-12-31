@@ -518,6 +518,14 @@ test("B54.9 every timing is a named constant, and Reduce motion (setting and med
     gullFlap: 1.26,
     lanternSway: 4.83,
     dockMotes: 116.67,
+    // B119: the Moonlit jungle live loops.
+    idolGlow: 8.98,
+    vineSway: 7.85,
+    eyeBlink: 7,
+    eyeBlinkOpen: 5.5,
+    fireflyPulse: 4.19,
+    fireflyDriftX: 15.71,
+    fireflyDriftY: 10.47,
   };
   assert.deepEqual({ ...motion.MOTION_TIMINGS }, expected);
   for (const [name, seconds] of Object.entries(expected)) {

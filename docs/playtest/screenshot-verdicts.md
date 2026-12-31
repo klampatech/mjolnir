@@ -289,3 +289,39 @@ examined the side-by-side with the Read tool.
   the live layer running (the probe confirmed the sun rays, reflection,
   crate, gulls and lanterns all moved between two moments, at the named
   timings 41.89 s / 3.14 s / 6.98 s / 42.86 s / 4.83 s).
+
+## The Moonlit jungle scene — added by B119, 2026-12-31
+
+`docs/playtest/b119-moonlit-jungle.png` is the live Moonlit jungle level
+captured by `tests/browser/b119_probe.py` (headless Chromium at
+1280 × 720, `?anim=1`, a real single-client match on Harbour Town, the only
+Moonlit jungle map, picked through the stage picker before ready) and
+`docs/playtest/b119-vs-mockup.png` places that capture beside the designer's
+own mock-up (`docs/design/mockups/20-level-scenes/level-2.png`). The agent
+examined the side-by-side with the Read tool.
+
+- b119-vs-mockup.png: YES (B119) — the live frame is the Moonlit jungle
+  place, not the shared stage art with a palette swap: the oversized fern
+  fronds frame all four corners, the vines sway from the canopy, the three
+  great trunks and the canopy leaf band stand over the half-buried stone
+  idol whose eyes wake and dim in the theme's cyan drop-shadow colour
+  (`#6ff0e0`) while the pair blinks in the brush, and the 34 fireflies
+  pulse in the band above the ground line. The game's real terrain, mobile
+  and HUD stay the game's own (the mock-up's smooth fake profile and
+  HUD-less frame are not copied — the game's rules and one live match frame
+  stand). The sky reads warm-khaki under the game's own amber haze bands
+  (the haze rule of style-bible §4, unchanged since B90 — B90's own
+  `themes/moonlit-jungle.png` shows the same wash; the mock-up draws no
+  haze and the game's rule is not this bead's to change); the drop shadow
+  stays the theme's cyan against the deep teal. The probe measured the
+  fireflies against the ground line and the shot light: every firefly
+  pixel sits at y ≤ 339, above the 350 surface row, and the brightest
+  firefly pixel (the core at alpha 0.2) has effective luminance 0.187,
+  below the shot light's 0.247 (`#ff3b3b` at full alpha). The probe
+  confirmed the idol glow, the vines and the fireflies all moved between
+  two moments, at the named timings 8.98 s / 7.85 s / 4.19 s, with the
+  blink cycle at 7 s.
+- b119-moonlit-jungle.png: YES (B119) — the 1280 × 720 live capture alone,
+  with the live layer running (idol glow pulse, vine sway, firefly pulse
+  and the blinking pair; Reduce motion freezes all four and the shot still
+  flies and the front frame still fades).
