@@ -667,16 +667,24 @@ test("B104.8 Reduce motion (setting + media query) stops ambient loops and camer
   const reducedAtZero = buildFrame({ ...withMotion, time: 0, reduceMotion: true });
   assert.deepEqual(reduced, reducedAtZero, "Reduce motion stops every ambient loop");
 
-  // Ambient loops are frozen: palm sway, ship bob, glints, fireflies, haze
-  // drift and the camera crawl.
-  const palm = reduced.passes[2].commands.find((c) => c.sceneRole === "palm");
-  assert.equal(palm.rotate.angle, 0, "palm sway stopped");
-  const ship = reduced.passes[4].commands.find((c) => c.sceneRole === "ship");
-  assert.equal(ship.translate[1], -100, "ship bob stopped");
-  const fly = reduced.passes[2].commands.find((c) => c.sceneRole === "firefly");
-  assert.ok(fly.translate.every((v) => v === 0), "fireflies stopped");
-  const glint = reduced.passes[1].commands.find((c) => c.sceneRole === "water-glint");
-  assert.ok(glint.translate.every((v) => v === 0), "water glints stopped");
+  // Ambient loops are frozen (B118: the Sunset dock scene's own live layer —
+  // sun rays, reflection, swinging crate, crossing gulls, air motes and the
+  // front lanterns — matches the time-0 still exactly), and the camera crawl.
+  const glint = reduced.passes[2].commands.find((c) => c.sceneRole === "water-glint");
+  assert.ok(glint, "the reflection glint exists");
+  assert.ok(glint.translate.every((v) => v === 0), "reflection shimmer stopped");
+  const ray = reduced.passes[2].commands.find((c) => c.sceneRole === "sun-ray");
+  assert.ok(ray && ray.live === true, "the turning sun rays exist");
+  const crate = reduced.passes[2].commands.find(
+    (c) => c.sceneRole === "dock-crate" && c.part === "crate",
+  );
+  assert.ok(crate && crate.live === true, "the swinging crate exists");
+  const gull = reduced.passes[2].commands.find((c) => c.sceneRole === "dock-gull");
+  assert.ok(gull && gull.live === true, "the gulls exist");
+  const mote = reduced.passes[2].commands.find((c) => c.sceneRole === "air-mote");
+  assert.ok(mote && mote.live === true, "the air motes exist");
+  const lantern = reduced.passes[4].commands.find((c) => c.sceneRole === "lantern");
+  assert.ok(lantern && lantern.live === true, "the front lanterns exist");
   // The camera drift (crawl) is zero with Reduce motion: with the camera at
   // rest, every offset is zero even at t = 5.
   assert.deepEqual(

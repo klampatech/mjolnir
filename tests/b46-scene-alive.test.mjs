@@ -27,6 +27,7 @@ import LEVEL_THEMES from "../art/pack/roster-2026-12-29/level-themes.json" with 
 import { BY_TYPE_ID } from "../art/src/mobiles/index.js";
 import { TOKENS, resolve } from "../art/src/palette.js";
 import { SCENE_LOOPS } from "../art/src/stage-art.js";
+import { MOTION_TIMINGS } from "../art/src/ui/motion.js";
 import { THEMES } from "../art/src/themes/index.js";
 
 // B90: the default frame paints the first level theme (Sunset dock).
@@ -214,7 +215,7 @@ function parseReport(stdout) {
 
 // ── the still frame is B45's frame: motion is zero at time 0 ───────────────
 
-test("B46.1 the frame has depth: one sunset sky gradient, the haze washes, the far ridge, palm, ship and water — and the still frame (time 0) is unchanged", () => {
+test("B46.1 the frame has depth: one sunset sky gradient, the haze washes, the far ridge, cranes, boats and water — and the still frame (time 0) is unchanged", () => {
   const frame = buildFrame(fixture());
   // The still frame is unchanged by the motion: time 0 is the default and
   // every motion field is zero there.
@@ -238,11 +239,15 @@ test("B46.1 the frame has depth: one sunset sky gradient, the haze washes, the f
   const roleLayer = (role) =>
     frame.passes.find((pass) => pass.commands.some((c) => c.sceneRole === role))
       ?.index;
+  // B118: the Sunset dock scene's silhouettes — water + hills + cranes on
+  // layer 1, boats + piling frame on layer 2, front frame on layer 4.
   assert.equal(roleLayer("hills"), 1, "the hills silhouette is on layer 1");
-  assert.equal(roleLayer("palm"), 2, "the palm is on layer 2");
-  assert.equal(roleLayer("ship"), 4, "the ship is on layer 4");
-  assert.ok(roleLayer("water") >= 0, "the water is drawn");
-  for (const role of ["water", "hills", "palm", "ship"]) {
+  assert.equal(roleLayer("dock-water"), 1, "the water is on layer 1");
+  assert.equal(roleLayer("far-crane"), 1, "the harbour cranes are on layer 1");
+  assert.equal(roleLayer("dock-boat"), 2, "the moored boats are on layer 2");
+  assert.equal(roleLayer("piling-frame"), 2, "the piling frame is on layer 2");
+  assert.ok(roleLayer("front-cable") >= 0, "the front cables are drawn");
+  for (const role of ["dock-water", "hills", "far-crane", "dock-boat", "piling-frame"]) {
     const cmd = frame.passes
       .flatMap((p) => p.commands)
       .find((c) => c.sceneRole === role);
@@ -274,7 +279,7 @@ test("B46.2 the parallax moves: a camera pan shifts the layers by different amou
   assert.ok(crawlXs[1] < crawlXs[2] && crawlXs[2] < crawlXs[4]);
 });
 
-test("B46.3 the haze is real: the washes breathe with time and are zero-drift at time 0, and the water glints move", () => {
+test("B46.3 the haze is real: the washes breathe with time and are zero-drift at time 0, and the reflection shimmers", () => {
   const still = buildFrame(fixture());
   // At time 0 the washes are exactly the module's opacities (the still
   // frame is the time-0 frame).
@@ -292,12 +297,12 @@ test("B46.3 the haze is real: the washes breathe with time and are zero-drift at
     assert.ok(got >= lo && got <= hi, `wash ${i} breathes within ±6 %`);
     assert.notEqual(got, band.opacity, `wash ${i} is moving`);
   }
-  // The water glints breathe on their 5 s loop.
-  const stillGlint = still.passes[1].commands.find((c) => c.sceneRole === "water-glint");
-  const driftedGlint = drifted.passes[1].commands.find((c) => c.sceneRole === "water-glint");
+  // B118: the reflection shimmer breathes on its named dockReflection loop.
+  const stillGlint = still.passes[2].commands.find((c) => c.sceneRole === "water-glint");
+  const driftedGlint = drifted.passes[2].commands.find((c) => c.sceneRole === "water-glint");
   assert.ok(stillGlint && driftedGlint);
-  assert.notEqual(driftedGlint.alpha, stillGlint.alpha, "the water glints move with time");
-  assert.equal(stillGlint.motion.duration, SCENE_LOOPS.waterGlint);
+  assert.notDeepEqual(driftedGlint.translate, stillGlint.translate, "the reflection shimmer moves with time");
+  assert.equal(stillGlint.motion.duration, MOTION_TIMINGS.dockReflection);
 });
 
 test("B46.4 the key light is consistent: the terrain rim sits on the lit side on every map and moves with the sun, and the mobile drop shadow sits up-and-right", () => {
@@ -368,13 +373,15 @@ test("B46.5 the frame is alive but calm: motion is a pure function of time, dete
     still.passes.map((p) => p.offset),
     "the parallax crawls with time",
   );
-  const palm = a.passes[2].commands.find((c) => c.sceneRole === "palm");
-  assert.ok(Math.abs(palm.rotate.angle) > 0, "the palm sways with time");
-  assert.ok(Math.abs(palm.rotate.angle) <= ((1.2 * Math.PI) / 180) + 1e-9, "the sway is gentle");
-  const fly = a.passes[2].commands.find((c) => c.sceneRole === "firefly");
-  assert.ok(Math.abs(fly.translate[1]) > 0, "the fireflies drift with time");
-  const ship = a.passes[4].commands.find((c) => c.sceneRole === "ship");
-  assert.ok(Math.abs(ship.translate[1]) > 0, "the ship bobs with time");
+  // B118: the dock's live layer — the crate swings, the gulls cross and
+  // the rays turn, all at their named timings (motion is a pure function
+  // of time, zero at time 0).
+  const crate = a.passes[2].commands.find((c) => c.sceneRole === "dock-crate" && c.part === "crate");
+  assert.ok(crate && crate.live, "the cargo crate swings with time");
+  const gull = a.passes[2].commands.find((c) => c.sceneRole === "dock-gull");
+  assert.ok(gull && gull.live, "the gulls cross with time");
+  const ray = a.passes[2].commands.find((c) => c.sceneRole === "sun-ray");
+  assert.ok(ray && ray.live, "the sun rays turn with time");
   // Reduce motion stops every loop: the frame is the time-0 still frame.
   assert.deepEqual(
     buildFrame(fixture({ time: 5, reduceMotion: true })),

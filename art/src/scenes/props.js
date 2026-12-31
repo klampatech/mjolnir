@@ -25,6 +25,16 @@ export const PROP_SHAPES = Object.freeze({
     path: "M-5 0 Q-4 -6 0 -7 Q4 -6 5 0 Z",
     fill: "fill.near",
   }),
+  // B118: the Sunset dock's surface props — pilings with a lamp on the head
+  // and short mooring posts.
+  "piling-lamp": Object.freeze({
+    path: "M-1.5 0 V-26 H1.5 V0 Z M-5 -29 A5 5 0 1 1 5 -29 A5 5 0 1 1 -5 -29 Z",
+    fill: "fill.near",
+  }),
+  "mooring-post": Object.freeze({
+    path: "M-2 0 V-9 H2 V0 Z M-4 -10 H4 V-8 H-4 Z",
+    fill: "fill.near",
+  }),
 });
 
 /** One terrain column is 10 px wide in the render grid. */

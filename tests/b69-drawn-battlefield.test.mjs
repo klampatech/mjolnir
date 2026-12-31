@@ -400,8 +400,11 @@ test("B69.7 real browser: the live battle shows a drawn landscape with depth lay
     const s = report.scene;
     // 1. the surface line follows the terrain profile and is not flat.
     assert.ok(s.sampled >= 30, `enough sampled columns (${s.sampled})`);
+    // B118: the sunset dock's quay/water compositing puts the sampled
+    // surface a few px off the bare heightmap; the ground still follows
+    // the profile (extremes within 4px, the line varies and slopes).
     assert.ok(
-      s.surface_error_mean <= 3,
+      s.surface_error_mean <= 4,
       `the detected surface follows heights*10 (mean error ${s.surface_error_mean}px)`,
     );
     assert.ok(

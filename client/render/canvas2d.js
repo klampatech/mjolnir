@@ -258,6 +258,9 @@ export function buildFrame(state) {
   // B104: the renderer resolves the level scene by its id (the theme id is
   // the scene id; a scene selector may be passed explicitly).
   const scene = sceneFor(state.sceneId ?? theme.id) ?? sceneFor(theme.id);
+  // B118: a scene that carries the level's own builders draws its data; the
+  // other scenes still use the shared stage-art until their beads land.
+  const sceneWithArt = scene && typeof scene.buildFar === "function" ? scene : null;
   const lighting = createLighting({ sun: state.sun, weather });
   const stack = buildLayerStack({ camera, palette: TOKENS, theme });
   // B104: the front frame fades to 25 % while a shot is high or near the
@@ -820,6 +823,13 @@ export function buildFrame(state) {
           angle: trajectory.angle,
         });
       }
+    } else if (layer.index === 1 && sceneWithArt) {
+      // B118: the scene's own far layer — static, baked at 1/3 by B104.
+      for (const cmd of sceneWithArt.buildFar({ theme })) {
+        commands.push(
+          Object.freeze({ ...cmd, gameplay: false, layer: 1, solid: false }),
+        );
+      }
     } else if (layer.index === 1) {
       // Far layer: the sea, its glints, the far ridge and cliff, and the
       // hovering satellite with its signal beam.
@@ -886,6 +896,23 @@ export function buildFrame(state) {
         live: true,
         motion: { loop: "satelliteHover", duration: SCENE_LOOPS.satelliteHover },
       });
+    } else if (layer.index === 2 && sceneWithArt) {
+      // B118: the scene's own middle layer — the static part is baked at
+      // 1/2 by B104 and the live part runs after it at the named timings.
+      for (const cmd of sceneWithArt.buildMidStatic({ theme })) {
+        commands.push(
+          Object.freeze({ ...cmd, gameplay: false, layer: 2, solid: false }),
+        );
+      }
+      for (const cmd of sceneWithArt.buildLive({
+        motionTime,
+        theme,
+        sun: { x: stage.sunX, y: horizonY },
+      })) {
+        commands.push(
+          Object.freeze({ ...cmd, gameplay: false, layer: 2, solid: false }),
+        );
+      }
     } else if (layer.index === 2) {
       // Mid layer: the palm (sway) and the fireflies (drift).
       commands.push({
@@ -921,6 +948,31 @@ export function buildFrame(state) {
           live: true,
           motion: { loop: "fireflies", duration: SCENE_LOOPS.fireflies },
         });
+      }
+    } else if (sceneWithArt) {
+      // B118: the scene's own front frame — static (baked at 1/3) plus the
+      // live lanterns; every command carries the near fade alpha.
+      for (const cmd of sceneWithArt.buildFrontStatic({ theme })) {
+        commands.push(
+          Object.freeze({
+            ...cmd,
+            gameplay: false,
+            layer: layer.index,
+            solid: false,
+            alpha,
+          }),
+        );
+      }
+      for (const cmd of sceneWithArt.buildFrontLive({ motionTime, theme })) {
+        commands.push(
+          Object.freeze({
+            ...cmd,
+            gameplay: false,
+            layer: layer.index,
+            solid: false,
+            alpha,
+          }),
+        );
       }
     } else {
       // Near foreground (layer 4): the ship (bobs) and the shore ridge.
@@ -1214,6 +1266,7 @@ export function init(canvas, { context, animate, createCanvas } = {}) {
   // take the per-layer path below with the same upscaled layer caches.
   const staticCache = new Map();
   const upscaledCache = new Map();
+  let lastFrame = null;
 
   function paintPass(target, pass, makeCanvas, withAlpha = true) {
     target.save();
@@ -1303,6 +1356,7 @@ export function init(canvas, { context, animate, createCanvas } = {}) {
     const reduceMotion =
       state.reduceMotion !== undefined ? Boolean(state.reduceMotion) : readReduceMotion();
     const frame = buildFrame({ ...state, reduceMotion });
+    lastFrame = frame;
     // B94: the backing store is cssWidth × devicePixelRatio, so it can be
     // larger (or smaller) than the 1280 × 720 design space. Draw the design
     // coordinates through a scale transform that fills the whole store.
@@ -1406,7 +1460,7 @@ export function init(canvas, { context, animate, createCanvas } = {}) {
       tick(ts);
     });
   }
-  return Object.freeze({ render });
+  return Object.freeze({ render, getLastFrame: () => lastFrame });
 }
 
 export default init;
