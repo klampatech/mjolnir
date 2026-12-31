@@ -105,9 +105,15 @@ export function createBattleScreen(options = {}) {
 
       const controls = doc.createElement("div");
       controls.setAttribute("id", instance.id("controls"));
+      // B126: the controls row sits in the free strip BELOW the top panel
+      // band (the timer panel ends at y 106) — the key hints widened the
+      // row to 370px, which printed `Spectate` over the `0:20` timer at
+      // top 20px. The toolbar moves; the timer stays where the original
+      // put it (1100/16).
+      setAttrs(controls, { "data-role": "controls" });
       setStyle(controls, "position", "absolute");
       setStyle(controls, "left", "760px");
-      setStyle(controls, "top", "20px");
+      setStyle(controls, "top", "112px");
       setStyle(controls, "width", "auto");
       setStyle(controls, "display", "flex");
       setStyle(controls, "gap", "4px");
