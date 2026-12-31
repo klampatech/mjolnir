@@ -1,13 +1,13 @@
-# B105 — the Sunset dock scene
+# B122 — the Toxic swamp scene
 
 **Lane:** art · **Tier:** 2 · **Depends on:** B104
-**Scorecard:** `queue/scorecards/b105-the-sunset-dock-scene-scorecard.md`
+**Scorecard:** `queue/scorecards/b122-the-toxic-swamp-scene-scorecard.md`
 **Filed by:** Evo, 2026-12-30, from the designer's level-scene handoff
 (`docs/design/2026-12-30-level-scenes.md` §4).
 
 ## The gap
 
-**Sunset dock is one of the designer's six levels and the repo has no such
+**Toxic swamp is one of the designer's six levels and the repo has no such
 scene.** The renderer paints a theme's colours (B90 — the sky, the sun,
 the hills, the drop shadow) over ONE shared set of vector shapes: the same
 frame on every map, with the theme's palette swapped in. The designer's
@@ -16,10 +16,10 @@ front frame, its own props and its own air.
 
 The designer's notes for this level:
 
-- **Setting:** Harbor at golden hour: two depths of cranes and moored boats.
-- **Animation:** Sun rays turn slowly, the reflection shimmers, a cargo crate swings and gulls cross.
-- **Front frame:** Nets, ropes and a piling frame the view; lanterns sway from the cables.
-- **Lighting and risk:** The warm gold drop shadow and the low sun make this the clearest read. Use it as the baseline map.
+- **Setting:** Drowned mangroves and a rusted outflow pipe.
+- **Animation:** Lantern pods bob and glow, the pipe drips, fog drifts in three bands and gas bubbles rise.
+- **Front frame:** Twisted roots and reeds frame the sides and leave the top center open.
+- **Lighting and risk:** Acid-green shadow. Keep fog behind the terrain so it never hides a mobile.
 
 The recipe (the shapes, the positions and the timings) is in
 `docs/design/mockups/20-level-scenes-reference.js`, object `L` — the entry
@@ -27,16 +27,16 @@ for this theme. The rule it implements is
 `docs/design/2026-12-30-level-scenes.md`.
 
 **The maps that name this theme** (`shared/terrain.js` `MAP_SOURCES`):
-Hollow, Hero's Shore.
+Deeproot, Ironshaft.
 
 ## The recipe
 
-**Far (0.15, baked at 1/3):** a low ridge and three harbour cranes — mast, jib and the two guy cables.
-**Middle (0.40, static part baked at 1/2):** the quay wall, three moored boats with masts, sails and awnings, and a piling frame with a hanging cargo crate.
-**Live:** the sun's rays turn slowly (seven rays off the sun disc), the reflection shimmers as a band of dashes on the water, the cargo crate swings on its cable, and gulls cross the frame.
-**Front frame (1.60, baked at 1/3):** overhead cables across the top, a mast with rungs down the right edge, netting at the left.
-**Surface props:** pilings with a lamp on the head, and short mooring posts.
-**Air:** slow drifting motes.
+**Far (0.15, baked at 1/3):** a ridge and drowned trunks.
+**Middle (0.40, static part baked at 1/2):** drowned mangroves with their roots, and a rusted outflow pipe on trestles.
+**Live:** the lantern pods bob and glow, the pipe drips, fog drifts in three bands, and gas bubbles rise.
+**Front frame (1.60, baked at 1/3):** twisted roots and reeds down both sides, with the top centre left open.
+**Surface props:** reeds.
+**Air:** slow green motes (30).
 
 ## What must be true
 
@@ -57,9 +57,9 @@ Hollow, Hero's Shore.
    invented in the renderer.
 
 4. **The level's own behaviour happens:**
-   - the crate swings and the gulls cross — the level's live layer is running, not a still picture
-   - the sun's rays turn and the reflection shimmers, from the design's own timings
-   - the dock is the BASELINE: its readability is the reference the other five scenes are compared against (a committed screenshot and a measured silhouette-against-sky contrast)
+   - the lantern pods bob and glow, the pipe drips and the gas bubbles rise — the level's live layer is running
+   - the fog stays BEHIND the terrain: a test asserts the fog band is drawn before the playfield, and that a mobile's pixels are never covered by a fog pixel
+   - the fog drifts in THREE bands, at three depths
 
 5. **The props belong to columns and vanish when they are carved**, through
    B104's mechanism. The scenery is never solid.
@@ -81,8 +81,8 @@ Hollow, Hero's Shore.
 ## Out of scope
 
 - the layer system this scene is built on (B104);
-- the other five scenes (B105–B110);
-- the Warden (B111) and the Warden's rules (B112);
+- the other five scenes (B118–B123);
+- the Warden (B124) and the Warden's rules (B112);
 - the mobile's tilt (B103), the ground tilt (B102) and the facing fix
   (B101);
 - the mobile's draw scale (the game's scale stands — the design note §5).

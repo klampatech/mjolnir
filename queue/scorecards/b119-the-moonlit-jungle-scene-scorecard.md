@@ -1,7 +1,7 @@
-# B107 scorecard — the Glacier scene
+# B119 scorecard — the Moonlit jungle scene
 
-**Bead:** `queue/b107-the-glacier-scene.md`
-bead: B107
+**Bead:** `queue/b119-the-moonlit-jungle-scene.md`
+bead: B119
 **Lane:** art · **Depends on:** B104
 
 Every row must be PASS, or FAIL with the reason. A ticked row is a claim to
@@ -12,9 +12,9 @@ verify, not proof. A row that names a tool is checked WITH that tool.
 | 1 | the scene is selected by the theme — over all eleven maps the scene's id equals the map's theme id |  |  |
 | 2 | the level's data lives in its own module under `art/src/scenes/`, and the renderer carries no hex literal for this level (B90's rule) |  |  |
 | 3 | the far and middle layers are baked through B104's mechanism; the live layer runs at the design's own timings, taken from `art/src/ui/motion.js` |  |  |
-| 4 | the aurora rolls and the glint sweeps across the ice over the whale — the level's live layer is running |  |  |
-| 5 | the snow falls at TWO depths (a fine fall and a fast, large one) — a test reads two distinct particle sizes |  |  |
-| 6 | the mobiles stay BELOW the horizon line and the sky behind them is darkened if the render shows a loss of contrast: a test measures the silhouette-against-sky contrast of a mobile on this level and fails if it falls under the level's stated floor |  |  |
+| 4 | the idol's eyes wake and dim, and a pair of eyes blinks in the brush — the level's live layer is running |  |  |
+| 5 | the fireflies stay ABOVE the ground line and BELOW shot brightness: a test measures that no firefly pixel is brighter than the level's shot light, and none sits below the surface row |  |  |
+| 6 | the fern fronds frame all four corners — the front layer covers the corners and nothing else |  |  |
 | 7 | the props belong to columns and vanish when they are carved; the scenery is never solid |  |  |
 | 8 | reduce motion stops this level's ambient loops; the shot still flies and the front frame still fades |  |  |
 | 9 | a committed 1280×720 capture of the live level in a real browser, beside the designer's mockup screenshot, with the verdict in `docs/playtest/screenshot-verdicts.md` |  |  |
@@ -22,7 +22,7 @@ verify, not proof. A row that names a tool is checked WITH that tool.
 
 **Findings (measured, 2026-12-30):** the renderer paints one shared set
 of vector shapes with the theme's palette swapped in — there is no
-Glacier scene. The designer's recipe for this level is
+Moonlit jungle scene. The designer's recipe for this level is
 `docs/design/mockups/20-level-scenes-reference.js`, object `L`.
 
 **Decisions taken:** the scene's data lives in its own module under

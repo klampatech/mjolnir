@@ -13,7 +13,7 @@ every pair of layers. It has **no depth of field, no backlight haze behind
 the terrain, no rim line on the ground, no surface props, and a front
 frame that fades only while a projectile is in the air.**
 
-The designer's stack (the six scenes that follow, B105–B110, are built on
+The designer's stack (the six scenes that follow, B118–B123, are built on
 it):
 
 | Layer | Scroll | Bake | Content |
@@ -80,10 +80,10 @@ anywhere — `ctx.filter` must not appear in the renderer.
 
 ## Out of scope
 
-- the six level scenes (B105–B110) — this bead lands the **system** they
+- the six level scenes (B118–B123) — this bead lands the **system** they
   are built on: the bake, the haze, the rim line, the prop mechanism and
   the front frame's fade;
-- the Warden (B111);
+- the Warden (B124);
 - the mobile's tilt (B103);
 - the playfield's own art, which is B69 and B89's business.
 

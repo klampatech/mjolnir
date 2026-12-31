@@ -1,7 +1,7 @@
-# B111 — the Warden
+# B124 — the Warden
 
 **Lane:** art · **Tier:** 2 · **Depends on:** B104
-**Scorecard:** `queue/scorecards/b111-the-warden-scorecard.md`
+**Scorecard:** `queue/scorecards/b124-the-warden-scorecard.md`
 **Filed by:** Evo, 2026-12-30, from the designer's level-scene handoff
 (`docs/design/2026-12-30-level-scenes.md` §3).
 
@@ -85,7 +85,7 @@ motifs** (`GOAL.md` §2) — the shape is a winged hex core, not a hammer.
 - **the Warden's rules** (B112 — the server decides the target, the first
   ground hit, the damage and the crater). This bead is the picture and the
   playback;
-- the six level scenes (B105–B110), whose frames the Warden sits in;
+- the six level scenes (B118–B123), whose frames the Warden sits in;
 - the layer system (B104);
 - the Warden's **damage** rules — the four open decisions are the
   designer's, and this bead invents no number.

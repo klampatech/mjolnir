@@ -33,8 +33,8 @@ const DEFERRED = {
   "shared/turn.js": "B20",
   "server/meta.js": "B22",
   "client/boot.js": "B23",
-  // B104 lays the scene system's home; the six scene modules (B105-B110)
-  // and the Warden (B111) land in it.
+  // B104 lays the scene system's home; the six scene modules (B118-B123)
+  // and the Warden (B124) land in it.
   "art/src/scenes": "B104",
 };
 

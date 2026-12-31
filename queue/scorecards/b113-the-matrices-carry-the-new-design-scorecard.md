@@ -2,7 +2,7 @@
 
 **Bead:** `queue/b113-the-matrices-carry-the-new-design.md`
 bead: B113
-**Lane:** infra · **Depends on:** B102, B103, B105, B111, B112
+**Lane:** infra · **Depends on:** B102, B103, B118, B124, B112
 
 Every row must be PASS, or FAIL with the reason. A ticked row is a claim to
 verify, not proof. A row that names a tool is checked WITH that tool.
@@ -29,7 +29,7 @@ well? I want to see it all in action when it's ready."*
 
 **Decisions taken:** this bead **measures** the new work and does not
 implement it — the tilt, the scenes and the Warden stay with B102, B103,
-B104–B110, B111 and B112. A matrix row that says *"the mobile stands
+B104–B123, B124 and B112. A matrix row that says *"the mobile stands
 tilted on the slope"* and was measured by a unit test is the kind of row
 this project has learned to distrust: the claim names a thing a player
 sees, so it is measured with a real browser, real pixels and a real shot

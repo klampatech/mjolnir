@@ -1,6 +1,6 @@
 # B113 — the matrices carry the new design
 
-**Lane:** infra · **Tier:** 2 · **Depends on:** B102, B103, B105, B111, B112
+**Lane:** infra · **Tier:** 2 · **Depends on:** B102, B103, B118, B124, B112
 **Scorecard:** `queue/scorecards/b113-the-matrices-carry-the-new-design-scorecard.md`
 **Filed by:** Evo, 2026-12-30, from Kyle in Discord `#mjolnir`: *"do we have
 all these new design updates in the definition of done notification as well?
@@ -89,10 +89,10 @@ with five ticked scorecards and called it *"nearly completely broken"*).
 ## Out of scope
 
 - the tilt itself, the scenes themselves and the Warden itself — B102,
-  B103, B104–B110, B111 and B112 own those. This bead only **measures**
+  B103, B104–B123, B124 and B112 own those. This bead only **measures**
   them.
 - the notification's own text — B114 owns that.
-- the look verdict per scene — the scene beads (B105–B110) own the
+- the look verdict per scene — the scene beads (B118–B123) own the
   screenshot and the verdict in `docs/playtest/screenshot-verdicts.md`.
 
 ## Note
