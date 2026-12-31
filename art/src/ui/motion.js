@@ -35,6 +35,17 @@ export const MOTION_TIMINGS = Object.freeze({
   gullFlap: 1.26,
   lanternSway: 4.83,
   dockMotes: 116.67,
+  // B119: the Moonlit jungle live layer, taken from the designer's recipe
+  // (20-level-scenes-reference.js L[1]): the periods of t*0.7, t*0.8,
+  // t*1.5 and the fireflies' t*0.4 / t*0.6 drift, and the 7 s blink cycle
+  // with its 5.5 s open window.
+  idolGlow: 8.98,
+  vineSway: 7.85,
+  eyeBlink: 7,
+  eyeBlinkOpen: 5.5,
+  fireflyPulse: 4.19,
+  fireflyDriftX: 15.71,
+  fireflyDriftY: 10.47,
 });
 
 /** The CSS custom property carrying each timing. */
@@ -60,6 +71,13 @@ export const MOTION_CSS_VARS = Object.freeze({
   gullFlap: "--mjolnir-motion-gull-flap",
   lanternSway: "--mjolnir-motion-lantern-sway",
   dockMotes: "--mjolnir-motion-dock-motes",
+  idolGlow: "--mjolnir-motion-idol-glow",
+  vineSway: "--mjolnir-motion-vine-sway",
+  eyeBlink: "--mjolnir-motion-eye-blink",
+  eyeBlinkOpen: "--mjolnir-motion-eye-blink-open",
+  fireflyPulse: "--mjolnir-motion-firefly-pulse",
+  fireflyDriftX: "--mjolnir-motion-firefly-drift-x",
+  fireflyDriftY: "--mjolnir-motion-firefly-drift-y",
 });
 
 export const REDUCED_MOTION_ATTRIBUTE = "data-reduce-motion";
