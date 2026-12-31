@@ -11,7 +11,10 @@ The browser playtest matrix (`tests/browser/playtest_matrix.py`) reports
 **eight FALSE propositions and three false gameplay verbs**. Every one of
 them was re-measured against the code on 2026-12-31 — and **seven of the
 eight are the HARNESS measuring the wrong thing, not the game being
-wrong.** The game is right; the instrument is wrong.
+wrong.** The game is right; the instrument is wrong. (A **ninth** harness
+fault was found while investigating the flake: an unguarded dereference
+that crashes the run rather than waiting — see "The eighth harness bug"
+below.)
 
 That distinction matters more than it sounds. A false row that names a
 real defect sends a lane to "fix" correct behaviour and break the game.
@@ -20,7 +23,7 @@ does not exist. **Both cost a day.** And the bar cannot fire with a FALSE
 row, so the whole chain (B113 → B114) is stuck behind rows that are
 false only because the probe reads the wrong field.
 
-### The seven harness bugs, each proven against a closed scorecard
+### The seven wrong-verdict harness bugs, each proven against a closed scorecard
 
 | Row | What the harness does | What the game does | The authority |
 |---|---|---|---|
@@ -43,6 +46,53 @@ false only because the probe reads the wrong field.
   and the row it writes (**P09**) is **TRUE**: *"after 25 s without firing
   the server sent 2 new messages, the turn stayed at 10"*. The verb
   contradicts the proposition it is derived from.
+
+### The eighth harness bug — an unguarded dereference that CRASHES the run
+
+This one is not a wrong verdict; it is a crash, and it is why the matrix
+is **flaky** rather than merely wrong.
+
+Playwright's `page.wait_for_function` **retries** a predicate that
+returns `false`, but a predicate that **throws** fails the whole call
+immediately. Every one of these predicates dereferences
+`window.__mjolnir.shell` (or `.flow`, or `.messages`) **with no null
+check**:
+
+```python
+"() => window.__mjolnir.shell.getState().players.length === 2"          # start_match
+"() => window.__mjolnir.shell.getState().players.every((p) => p.ready)" # start_match
+"() => window.__mjolnir.flow.getState().screen === 'battle' && ..."     # start_match
+"(n) => window.__mjolnir.shell.getState().shotResults.length > n"       # the shot waits
+```
+
+`window.__mjolnir` does not exist until `boot()` has finished. **B112
+made boot slower**: it added a *second* `await import(...)` to
+`client/boot.js` (`../art/src/ui/motion.js`), so there is now a wider
+window in which the page is loaded but the client is not booted. If a wait
+lands in that window, the predicate throws `TypeError: Cannot read
+properties of undefined (reading 'shell')` and the **whole matrix run
+dies** — at whatever phase it happened to be in.
+
+Proven directly (2026-12-31): against a page with no `window.__mjolnir`,
+the unguarded predicate raises `Error: Page.wait_for_function: TypeError:
+Cannot read properties of undefined (reading 'shell')` **at once**, while
+the guarded form (`!!(window.__mjolnir && window.__mjolnir.shell) && ...`)
+**times out and retries**, which is the correct behaviour.
+
+**6 of the 11** `wait_for_function` predicates in
+`tests/browser/playtest_matrix.py` are unguarded. The same pattern is in
+`tests/browser/b117_probe.py` (**12** occurrences), which is why that
+probe flakes too — and why it fails on **pristine `origin/main`** as well
+as on the branch, at *different* phases on different runs (the failure
+point moves: a `power track has no box` assertion, a 8 s
+`wait_for_function` timeout, and the turn-advance wait each appear in
+turn). A crash that lands in a different phase each time looks like a
+flaky test, and it is.
+
+**Every predicate that reads `window.__mjolnir` must null-check it
+first**, exactly as `wait_connected()` already does at
+`playtest_matrix.py:309`:
+`"() => window.__mjolnir && window.__mjolnir.shell && ..."`.
 
 ### P10 is NOT a harness bug — it is real
 
@@ -93,6 +143,18 @@ overlaps the turn timer. Do not "fix" P10 in the harness.
    row** — the harness may NOT be weakened to make P10 pass. The matrix is
    regenerated on a build that **includes B126's fix**, so the two beads
    land together and the report is code-current with the deployed build.
+9. **Every predicate null-checks `window.__mjolnir` before dereferencing
+   it.** All **11** `wait_for_function` predicates in
+   `tests/browser/playtest_matrix.py` — and the ones in
+   `tests/browser/b117_probe.py` — must read
+   `!!(window.__mjolnir && window.__mjolnir.shell)` before touching
+   `.shell`, `.flow` or `.messages`. A predicate that **throws** aborts
+   the whole run instead of retrying, so an unguarded one is a crash, not
+   a wait. The run must survive the boot window: the matrix has to
+   complete **repeatedly** (at least five consecutive green runs, and no
+   run may die with a `TypeError` about `shell`/`flow`/`messages`), and
+   `tests/b117-shooting-modes.test.mjs` (B117.6) must be green in
+   isolation **five times out of five**, not three out of five.
 
 ## The lane's own notes
 
