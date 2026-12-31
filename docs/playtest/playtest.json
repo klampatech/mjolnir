@@ -1,14 +1,10 @@
 {
-  "sha": "3095cc4f02b9886a66a836a445831b5f6a2a62a0",
+  "sha": "63eb86f41927930a787cc57a44a8830a00703ef2",
   "propositions": 32,
-  "true": 27,
-  "false": 3,
+  "true": 30,
+  "false": 0,
   "notEstablished": 2,
-  "falsePropositions": [
-    "no HUD text overlaps another HUD text",
-    "no panel prints the same label twice",
-    "the server accepts S1, S2 and SS shots and charges each shot type its own delay cost"
-  ],
+  "falsePropositions": [],
   "verbs": {
     "aim": true,
     "power": true,
