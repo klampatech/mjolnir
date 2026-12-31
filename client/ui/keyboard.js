@@ -196,8 +196,12 @@ export function createKeyDispatcher(options = {}) {
       if (!spec || !matchBinding(event, spec)) continue;
       const release = handlers[`${def.action}Release`];
       if (typeof release !== "function") continue;
+      // B116: a release handler that declines (returns false — e.g. the fire
+      // key's keyup outside battle, where Space still activates a focused
+      // button) leaves the event unclaimed and the browser default intact.
+      const outcome = release(event);
+      if (outcome === false) return null;
       if (typeof event.preventDefault === "function") event.preventDefault();
-      release(event);
       return def.action;
     }
     return null;

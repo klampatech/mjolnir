@@ -1,10 +1,11 @@
 // tests/b97-keyboard-plays-game.test.mjs — B97: the keyboard plays the game.
 //
-// The eight advertised bindings — aim left/right, power up/down, fire, chat,
-// help, pause — act from anywhere without clicking first, read from the
-// player's own settings (a rebind takes effect at once), never fire while
-// typing in a text field, ignore Ctrl/⌘/Alt, and come from the ONE binding
-// list that the Help screen lists and the Settings screen edits. The battle
+// The advertised bindings (B116: the original's in-match defaults — Space,
+// ↑/↓, ←/→, F1–F6, Esc — plus chat, help and pause) act from anywhere without
+// clicking first, read from the player's own settings (a rebind takes effect
+// at once), never fire while typing in a text field, ignore Ctrl/⌘/Alt, and
+// come from the ONE binding list that the Help screen lists and the Settings
+// screen edits. The battle
 // controls show their key hints, and Help is reachable by its own binding
 // from anywhere.
 //
@@ -46,12 +47,19 @@ const SERVE = join(REPO, "scripts", "serve.mjs");
 const PROBE = join(REPO, "tests", "browser", "b97_probe.py");
 const PROBE_SRC = join(REPO, "tests", "browser", "b97_probe.py");
 
+// B116: the original's in-match defaults (period documentation).
 const EXPECTED_DEFAULTS = [
-  ["aimLeft", "ArrowLeft"],
-  ["aimRight", "ArrowRight"],
-  ["powerUp", "ArrowUp"],
-  ["powerDown", "ArrowDown"],
-  ["fire", "Enter"],
+  ["fire", "Space"],
+  ["angleUp", "ArrowUp"],
+  ["angleDown", "ArrowDown"],
+  ["moveLeft", "ArrowLeft"],
+  ["moveRight", "ArrowRight"],
+  ["item1", "F1"],
+  ["item2", "F2"],
+  ["item3", "F3"],
+  ["item4", "F4"],
+  ["item5", "F5"],
+  ["item6", "F6"],
   ["chat", "T"],
   ["help", "H"],
   ["pause", "Escape"],
@@ -256,7 +264,7 @@ function runProbe(args, timeoutMs, env = process.env) {
 
 // ───────────────────────────── 1. the dispatcher ─────────────────────────────
 
-test("B97.1 all eight bindings dispatch from anywhere, without focus, and a rebind takes effect at once", () => {
+test("B97.1 all fourteen bindings dispatch from anywhere, without focus, and a rebind takes effect at once", () => {
   // Matching: defaults from CONTROL_DEFS, case-insensitive letters, named keys.
   for (const [action, key] of EXPECTED_DEFAULTS) {
     assert.equal(DEFAULT_SETTINGS.controls[action], key, `default for ${action}`);
@@ -286,16 +294,16 @@ test("B97.1 all eight bindings dispatch from anywhere, without focus, and a rebi
   }
   assert.deepEqual(calls, EXPECTED_DEFAULTS.map(([a]) => a));
 
-  // A rebind written to the same storage takes effect immediately: Enter no
-  // longer fires, F does.
+  // A rebind written to the same storage takes effect immediately: Space no
+  // longer fires, F does; ↑ no longer moves the angle, J does.
   const store = createSettingsStore(storage);
   store.setControl("fire", "F");
-  store.setControl("aimLeft", "J");
+  store.setControl("angleUp", "J");
   calls.length = 0;
-  assert.equal(dispatcher.handleKeyDown(keyEvent("Enter")), null, "old key is released");
+  assert.equal(dispatcher.handleKeyDown(keyEvent(" ")), null, "old key is released");
   assert.equal(dispatcher.handleKeyDown(keyEvent("f")), "fire", "rebound fire acts at once");
-  assert.equal(dispatcher.handleKeyDown(keyEvent("j")), "aimLeft", "rebound aimLeft acts at once");
-  assert.deepEqual(calls, ["fire", "aimLeft"]);
+  assert.equal(dispatcher.handleKeyDown(keyEvent("j")), "angleUp", "rebound angleUp acts at once");
+  assert.deepEqual(calls, ["fire", "angleUp"]);
   assert.deepEqual(
     dispatcher.getBindings().map((b) => [b.action, b.key]),
     bindingList(store.getSettings()).map((b) => [b.action, b.key]),
@@ -350,8 +358,9 @@ test("B97.3 a key pressed in a text input is a letter, not a command — a typed
     settings: DEFAULT_SETTINGS,
     handlers: { fire: () => fired.push("fire"), chat: () => fired.push("chat") },
   });
-  // Default fire is Enter; a typed Enter (or f) in a field is a letter/newline.
-  const typedInChat = keyEvent("Enter", { target: { tagName: "INPUT" } });
+  // Default fire is Space (B116); a typed Space (or f) in a field is a
+  // character, never a command.
+  const typedInChat = keyEvent(" ", { target: { tagName: "INPUT" } });
   assert.equal(dispatcher.handleKeyDown(typedInChat), null);
   assert.equal(typedInChat.defaultPrevented, false);
   const typedInName = keyEvent("f", {
@@ -361,7 +370,7 @@ test("B97.3 a key pressed in a text input is a letter, not a command — a typed
   assert.equal(dispatcher.handleKeyDown(keyEvent("t", { target: { tagName: "TEXTAREA" } })), null);
   assert.deepEqual(fired, [], "nothing fired from a text input");
   // With the event aimed at the page (not a field) the same keys act.
-  assert.equal(dispatcher.handleKeyDown(keyEvent("Enter")), "fire");
+  assert.equal(dispatcher.handleKeyDown(keyEvent(" ")), "fire");
   assert.deepEqual(fired, ["fire"]);
 
   // With fire rebound to F, a typed "f" inside a text box is still a letter.
@@ -391,21 +400,21 @@ test("B97.4 Ctrl/⌘/Alt combinations and already-claimed events are left alone"
     settings: DEFAULT_SETTINGS,
     handlers: {
       fire: () => fired.push("fire"),
-      aimLeft: () => fired.push("aimLeft"),
+      angleUp: () => fired.push("angleUp"),
       help: () => fired.push("help"),
       pause: () => fired.push("pause"),
     },
   });
   for (const mod of [{ ctrlKey: true }, { metaKey: true }, { altKey: true }]) {
-    for (const key of ["Enter", "ArrowLeft", "h", "Escape"]) {
+    for (const key of [" ", "ArrowUp", "h", "Escape"]) {
       const event = keyEvent(key, mod);
       assert.equal(dispatcher.handleKeyDown(event), null, `${key} with ${JSON.stringify(mod)} ignored`);
       assert.equal(event.defaultPrevented, false);
     }
   }
   // An event another handler already claimed (e.g. the focused aim widget's
-  // arrow key, or a focused button's Enter) is not dispatched twice.
-  const claimed = keyEvent("Enter", { defaultPrevented: true });
+  // arrow key, or a focused button's Enter/Space) is not dispatched twice.
+  const claimed = keyEvent(" ", { defaultPrevented: true });
   assert.equal(dispatcher.handleKeyDown(claimed), null);
   assert.deepEqual(fired, [], "no command fired for modified or claimed events");
 });
@@ -417,7 +426,7 @@ test("B97.5 one source of truth: Help, Settings and the dispatcher all read the 
   assert.deepEqual(
     CONTROL_DEFS.map((d) => d.action),
     actionOrder,
-    "CONTROL_DEFS is the eight advertised bindings",
+    "CONTROL_DEFS is the fourteen advertised bindings",
   );
   assert.deepEqual([...KEY_BINDING_ACTIONS], actionOrder, "Help's actions are the control list");
 
@@ -521,7 +530,7 @@ test("B97.6 the battle's controls show their key hints from the same binding lis
     ...DEFAULT_SETTINGS,
     controls: {
       ...DEFAULT_SETTINGS.controls,
-      aimLeft: "J",
+      angleUp: "J",
       fire: "F",
       help: "G",
       chat: "K",
@@ -538,11 +547,13 @@ test("B97.6 the battle's controls show their key hints from the same binding lis
   for (const [action, key] of EXPECTED_DEFAULTS) {
     assert.ok(Object.prototype.hasOwnProperty.call(byBinding, action), `hint for ${action}`);
   }
-  assert.equal(byBinding.aimLeft, "J");
-  assert.equal(byBinding.aimRight, "ArrowRight");
-  assert.equal(byBinding.powerUp, "ArrowUp");
-  assert.equal(byBinding.powerDown, "ArrowDown");
+  assert.equal(byBinding.angleUp, "J");
+  assert.equal(byBinding.angleDown, "ArrowDown");
+  assert.equal(byBinding.moveLeft, "ArrowLeft");
+  assert.equal(byBinding.moveRight, "ArrowRight");
   assert.equal(byBinding.fire, "F");
+  assert.equal(byBinding.item1, "F1");
+  assert.equal(byBinding.item6, "F6");
   assert.equal(byBinding.chat, "K");
   assert.equal(byBinding.help, "G");
   assert.equal(byBinding.pause, "Esc");
@@ -554,7 +565,7 @@ test("B97.6 the battle's controls show their key hints from the same binding lis
   const strip = allNodes(root).find((n) => attrOf(n, "data-role") === "battle-key-hints");
   assert.ok(strip, "the aim/power/fire hint strip exists");
   const stripText = textOf(strip);
-  assert.ok(stripText.includes("J"), "the hint strip shows the rebound aimLeft key");
+  assert.ok(stripText.includes("J"), "the hint strip shows the rebound angleUp key");
   assert.ok(stripText.includes("F"), "the hint strip shows the rebound fire key");
 });
 
@@ -588,7 +599,7 @@ test("B97.2 real browser: NO mouse events — Tab/Enter/Space walk title → rea
     // Help reachable by its own binding from the title; Escape goes back.
     assert.equal(report.help_from_title.flow.screen, "help");
     assert.equal(report.help_from_title.flow.overlay, null);
-    assert.equal(report.help_from_title.help.count, 8, "Help lists the eight bindings");
+    assert.equal(report.help_from_title.help.count, 14, "Help lists the fourteen bindings");
     assert.deepEqual(
       report.help_from_title.help.bindings.map((b) => ({ action: b.action, key: b.key })),
       defaultBindings,
@@ -606,11 +617,26 @@ test("B97.2 real browser: NO mouse events — Tab/Enter/Space walk title → rea
         input: r.input,
       })),
       defaultBindings.map(({ action, key }) => ({ action, key, input: key })),
-      "Settings renders the same eight bindings",
+      "Settings renders the same fourteen bindings",
     );
     assert.deepEqual(
       report.settings_from_title.controls.map((r) => r.label),
-      ["Aim left", "Aim right", "Power up", "Power down", "Fire", "Chat", "Help", "Pause"],
+      [
+        "Fire",
+        "Angle up",
+        "Angle down",
+        "Face / move left",
+        "Face / move right",
+        "Item slot 1",
+        "Item slot 2",
+        "Item slot 3",
+        "Item slot 4",
+        "Item slot 5",
+        "Item slot 6",
+        "Chat",
+        "Help",
+        "Option menu / pause",
+      ],
     );
     assert.equal(report.escape_from_settings.screen, "title");
 
@@ -627,7 +653,7 @@ test("B97.2 real browser: NO mouse events — Tab/Enter/Space walk title → rea
     assert.ok(report.ready_room_to_battle.tabs >= 1, "Ready reached by Tab");
     assert.equal(report.ready_room_to_battle.focus.text, "Ready");
 
-    // Battle controls show all eight key hints, visible inside the frame.
+    // Battle controls show all fourteen key hints, visible inside the frame.
     const hints = Object.fromEntries(
       report.battle_hints.kbd.map((h) => [h.binding, h.key]),
     );
@@ -639,19 +665,21 @@ test("B97.2 real browser: NO mouse events — Tab/Enter/Space walk title → rea
       "every battle key hint is visibly rendered",
     );
     assert.equal(report.battle_hints.stripInsideCanvas, true, "the hint strip is inside the canvas");
-    assert.match(report.battle_hints.stripText, /Aim/);
-    assert.match(report.battle_hints.stripText, /ArrowLeft/);
-    assert.match(report.battle_hints.stripText, /Enter/);
+    assert.match(report.battle_hints.stripText, /Angle/);
+    assert.match(report.battle_hints.stripText, /ArrowUp/);
+    assert.match(report.battle_hints.stripText, /Space/);
 
-    // Aim and power act from the page without clicking first.
+    // The angle is the up/down arrows, ±1° per press; ←/→ are not an aim
+    // nudge (B116) — they move/facing the mobile.
     const before = report.aim_before;
     assert.ok(Number.isInteger(before.angle) && Number.isInteger(before.power));
-    assert.equal(report.aim_after_right.angle, before.angle + 1, "ArrowRight aims right");
-    assert.equal(report.aim_after_left.angle, before.angle, "ArrowLeft aims left");
-    assert.equal(report.aim_after_up.power, before.power + 1, "ArrowUp powers up");
-    assert.equal(report.aim_after_down.power, before.power, "ArrowDown powers down");
+    assert.equal(report.angle_after_up.angle, before.angle + 1, "ArrowUp moves the angle up 1°");
+    assert.equal(report.angle_after_up.power, before.power, "↑ does not touch the power");
+    assert.equal(report.angle_after_down.angle, before.angle, "ArrowDown moves the angle back 1°");
+    assert.equal(report.angle_after_down.power, before.power, "↓ does not touch the power");
+    assert.equal(report.move.angle_after, before.angle, "←/→ do not nudge the angle");
 
-    // Enter fires the turn:shot intent with the aimed values; the server
+    // Space fires the turn:shot intent with the aimed values; the server
     // resolved it (turn advanced, shotResults grew, shot event matches).
     const fire = report.fire;
     assert.equal(fire.sent.length, 1, "one turn:shot intent sent");
@@ -674,7 +702,11 @@ test("B97.2 real browser: NO mouse events — Tab/Enter/Space walk title → rea
     // with Escape.
     assert.equal(report.chat_typing.focus.tag, "INPUT", "chat binding focuses the text box");
     assert.equal(report.chat_typing.focus.role, "textbox");
-    assert.equal(report.chat_typing.value, "fh", "the typed letters land in the chat box");
+    assert.equal(
+      report.chat_typing.value,
+      "fh ",
+      "the typed letters and Space land in the chat box (Space is not fire there)",
+    );
     assert.deepEqual(report.chat_typing.sent, [], "a typed f does not fire");
     assert.equal(report.chat_typing.flow.overlay, "chat");
     assert.deepEqual(report.chat_typing.turn_after, report.chat_typing.turn_before);
@@ -684,7 +716,7 @@ test("B97.2 real browser: NO mouse events — Tab/Enter/Space walk title → rea
     // Help by its own binding over the battle; Escape closes it (not pause).
     assert.equal(report.help_in_battle.flow.screen, "battle", "Help does not leave the battle");
     assert.equal(report.help_in_battle.flow.overlay, "help");
-    assert.equal(report.help_in_battle.help.count, 8);
+    assert.equal(report.help_in_battle.help.count, 14);
     assert.equal(report.help_closed_in_battle.overlay, null);
     assert.equal(report.help_closed_in_battle.screen, "battle");
 
@@ -694,8 +726,8 @@ test("B97.2 real browser: NO mouse events — Tab/Enter/Space walk title → rea
     assert.equal(report.pause_closed.overlay, null);
     assert.equal(report.pause_closed.screen, "battle");
 
-    // Rebind takes effect at once: J aims left, F fires; Help shows them.
-    assert.equal(report.rebind_aim.after, report.rebind_aim.before - 1, "rebound aimLeft (J) acts");
+    // Rebind takes effect at once: J raises the angle, F fires; Help shows them.
+    assert.equal(report.rebind_angle.after, report.rebind_angle.before + 1, "rebound angleUp (J) acts");
     assert.equal(report.rebind_fire.sent.length, 1, "rebound fire (F) sends the shot");
     assert.equal(report.rebind_fire.sent[0].angle, report.rebind_fire.aimed.angle);
     assert.equal(report.rebind_fire.sent[0].power, report.rebind_fire.aimed.power);
@@ -707,8 +739,8 @@ test("B97.2 real browser: NO mouse events — Tab/Enter/Space walk title → rea
     const reboundHelp = Object.fromEntries(
       report.help_after_rebind.bindings.map((b) => [b.action, b.key]),
     );
-    assert.equal(report.help_after_rebind.count, 8);
-    assert.equal(reboundHelp.aimLeft, "J", "Help lists the rebound aimLeft");
+    assert.equal(report.help_after_rebind.count, 14);
+    assert.equal(reboundHelp.angleUp, "J", "Help lists the rebound angleUp");
     assert.equal(reboundHelp.fire, "F", "Help lists the rebound fire");
     assert.equal(reboundHelp.pause, "Escape", "unrebound keys stay");
 

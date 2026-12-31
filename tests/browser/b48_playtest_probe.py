@@ -123,7 +123,7 @@ def charge_hold(page, power):
           }
         }"""
     )
-    page.keyboard.down("Enter")
+    page.keyboard.down("Space")
     page.evaluate("(ms) => window.__advance(ms)", power * 20)
     page.wait_for_function(
         "(p) => { const el = document.querySelector('[data-role=\"power-fill\"]');"
@@ -271,7 +271,7 @@ def run_scenario(browser, url, shot_dir):
             }"""
         )
         # B115: the release fires at the bar's value.
-        page1.keyboard.up("Enter")
+        page1.keyboard.up("Space")
 
         for page in (page1, page2):
             page.wait_for_function(

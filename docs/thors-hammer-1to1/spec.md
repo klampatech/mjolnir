@@ -198,6 +198,7 @@ labelled, and every number is `ours`.*
 | the power bar's section marks | 25 %, 50 % and 75 % | period | adaptation |
 | the power bar marks the last power | a slit at the previous shot's power, so the same shot can be repeated | period | adaptation |
 | the in-match keys | Space charges and shoots, ↑ and ↓ adjust the angle, ← and → face and move, F1–F6 use the six items, Esc opens the option menu | period | adaptation |
+| the screenshot key | F11 is left to the browser — a web page cannot own it; the game binds F1–F6 to the items only | ours | ours |
 | the angle's step | 1° per press | ours | ours |
 | the mouse's aim speed | a setting (`MouseSpeed` in the original) that changes how fast the angle follows the pointer | asm | fact |
 

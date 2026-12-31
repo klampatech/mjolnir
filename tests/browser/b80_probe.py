@@ -203,7 +203,7 @@ def charge_to(page, power):
           }
         }"""
     )
-    page.keyboard.down("Enter")
+    page.keyboard.down("Space")
     page.evaluate("(ms) => window.__advance(ms)", power * 20)
     page.wait_for_function(
         "(p) => { const el = document.querySelector('[data-role=\"power-fill\"]');"
@@ -249,7 +249,7 @@ def wait_shot_progress(pages, expected_count):
 def fire(page, all_pages):
     before = page.evaluate("() => window.__mjolnir.shell.getState().shotResults.length")
     # B115: the release fires at the bar's value.
-    page.keyboard.up("Enter")
+    page.keyboard.up("Space")
     wait_shot_progress(all_pages, before + 1)
     return read_state(page)["lastServerShot"]
 

@@ -11,16 +11,40 @@ import { LANGUAGES, LANGUAGE_CODES, normalizeLanguage } from "./i18n.js";
 
 export const SETTINGS_STORAGE_KEY = "mjolnir.settings.v1";
 
-/** The rebindable actions and their default key. */
+/**
+ * The rebindable actions and their default key.
+ *
+ * B116: the in-battle defaults are the original's (period documentation —
+ * reference/the-in-match-controls.md): Space charges and shoots, ↑/↓ move
+ * the angle, ←/→ face and move the mobile, F1–F6 use the six item slots,
+ * and Esc opens the option menu. Chat, help and pause stay ours. Every one
+ * is still a rebindable setting from this ONE list.
+ */
 export const CONTROL_DEFS = Object.freeze([
-  Object.freeze({ action: "aimLeft", defaultKey: "ArrowLeft" }),
-  Object.freeze({ action: "aimRight", defaultKey: "ArrowRight" }),
-  Object.freeze({ action: "powerUp", defaultKey: "ArrowUp" }),
-  Object.freeze({ action: "powerDown", defaultKey: "ArrowDown" }),
-  Object.freeze({ action: "fire", defaultKey: "Enter" }),
+  Object.freeze({ action: "fire", defaultKey: "Space" }),
+  Object.freeze({ action: "angleUp", defaultKey: "ArrowUp" }),
+  Object.freeze({ action: "angleDown", defaultKey: "ArrowDown" }),
+  Object.freeze({ action: "moveLeft", defaultKey: "ArrowLeft" }),
+  Object.freeze({ action: "moveRight", defaultKey: "ArrowRight" }),
+  Object.freeze({ action: "item1", defaultKey: "F1" }),
+  Object.freeze({ action: "item2", defaultKey: "F2" }),
+  Object.freeze({ action: "item3", defaultKey: "F3" }),
+  Object.freeze({ action: "item4", defaultKey: "F4" }),
+  Object.freeze({ action: "item5", defaultKey: "F5" }),
+  Object.freeze({ action: "item6", defaultKey: "F6" }),
   Object.freeze({ action: "chat", defaultKey: "T" }),
   Object.freeze({ action: "help", defaultKey: "H" }),
   Object.freeze({ action: "pause", defaultKey: "Escape" }),
+]);
+
+/** B116: the six item-slot actions (F1–F6 by default). */
+export const ITEM_ACTIONS = Object.freeze([
+  "item1",
+  "item2",
+  "item3",
+  "item4",
+  "item5",
+  "item6",
 ]);
 
 export const QUALITY_LEVELS = Object.freeze(["low", "medium", "high"]);
@@ -208,6 +232,7 @@ export default {
   SETTINGS_STORAGE_KEY,
   DEFAULT_SETTINGS,
   CONTROL_DEFS,
+  ITEM_ACTIONS,
   loadSettings,
   saveSettings,
   normalizeSettings,

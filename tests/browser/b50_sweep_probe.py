@@ -382,7 +382,7 @@ def charge_hold(page, power):
           }
         }"""
     )
-    page.keyboard.down("Enter")
+    page.keyboard.down("Space")
     page.evaluate("(ms) => window.__advance(ms)", power * 20)
     page.wait_for_function(
         "(p) => { const el = document.querySelector('[data-role=\"power-fill\"]');"
@@ -395,7 +395,7 @@ def charge_hold(page, power):
 
 def release_fire(page):
     """B115: release the held shot key — the shot fires at the bar's value."""
-    page.keyboard.up("Enter")
+    page.keyboard.up("Space")
 
 
 def charge_fire(page, power=60):

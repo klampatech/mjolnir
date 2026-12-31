@@ -511,11 +511,17 @@ test("B115.3 the charge ticks smoothly at 16 ms from 0 to the cap, and the relea
 test("B115.4 the keyboard dispatcher routes the fire key's keyup to fireRelease (keydown holds, keyup releases)", () => {
   const settings = {
     controls: {
-      aimLeft: "ArrowLeft",
-      aimRight: "ArrowRight",
-      powerUp: "ArrowUp",
-      powerDown: "ArrowDown",
       fire: "Enter",
+      angleUp: "ArrowUp",
+      angleDown: "ArrowDown",
+      moveLeft: "ArrowLeft",
+      moveRight: "ArrowRight",
+      item1: "F1",
+      item2: "F2",
+      item3: "F3",
+      item4: "F4",
+      item5: "F5",
+      item6: "F6",
       chat: "T",
       help: "H",
       pause: "Escape",
@@ -639,8 +645,8 @@ test("B115.6 no browser probe sets the power by clicking or dragging the power t
     const src = readFileSync(join(dir, name), "utf8");
     assert.match(
       src,
-      /keyboard\.down\(["']Enter["']\)|keyboard\.down\(["']f["']\)/,
-      `${name} charges with the shot key`,
+      /keyboard\.down\(["']Space["']\)|keyboard\.down\(["']f["']\)/,
+      `${name} charges with the shot key (B116 default: Space)`,
     );
     assert.match(src, /power-fill/, `${name} reads the bar it charged`);
   }

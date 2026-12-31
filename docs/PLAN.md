@@ -1015,6 +1015,24 @@ key (controlled clock to `power * 20 ms`), including the new
 frame-value release at a known power, slit, pointer Fire hold/release).
 Proved by `tests/b115-power-charges.test.mjs` (7/7) and the green gate.
 
+**B116 (the in-match keys are the original's) is closed** (2026-12-30): the
+in-battle defaults are now the original's — **Space** charges and shoots
+(B115's hold/release), **↑/↓** move the angle by 1° (ours; clamped by the
+mobile's clamp, true-angle band shown), **←/→** face the mobile and move it
+within the movement bar (server-owned `turn:move`; the direction also sets
+the server's facing and `turn:state` carries it so the rendered mobile and
+the launched shell agree), **F1–F6** use the six item slots through the
+existing `onItemSelect` path, and **Esc** opens the battle option menu/pause
+overlay (B117 builds the full option menu). Chat (T), help (H) and pause
+(Esc) stay ours. The two ours-only bindings (`aimLeft`/`aimRight`,
+`powerUp`/`powerDown`) are removed; the one rebindable `CONTROL_DEFS` list
+now has 14 actions read by Help, Settings and the dispatcher, and
+`KEY_BINDING_ACTIONS` is derived from it. F11 is left to the browser and
+labelled in Help and spec.md §4.1; a declined keyup (`fireRelease` outside
+battle) no longer preventDefaults Space on a focused button. Proved by
+`tests/b116-original-keys.test.mjs` (4/4) and the updated keyboard-only
+`tests/browser/b97_probe.py` / B97 tests; the green gate.
+
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.
 
