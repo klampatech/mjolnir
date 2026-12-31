@@ -18,7 +18,7 @@ verify, not proof. A row that names a tool is checked WITH that tool.
 | 7 | the selected mode is visible during the battle | PASS | B117.2: the aim widget renders `data-role="shooting-mode"` (`data-mode`, text `Slice` / `Sniper` / `Dragshot`) and carries `data-shooting-mode` on the root. B117.4: the HUD renders the same visible label (Sniper) at the left of the power bar and the aim root carries the mode + mouse speed. B117.6 real browser: the live battle shows Slice initially, Sniper after selecting it (with the visible grey mark), and Dragshot after selecting it. |
 | 8 | the three modes are mutually exclusive and a charge in progress is ended when the mode changes | PASS | The mode is one string in one settings record and the option menu's three buttons are mutually exclusive (`aria-pressed` only the selected one true — B117.5/B117.4); selecting a mode rewrites the record and re-renders. B117.3: `cancelHold()` clears the charge timer and never fires. B117.6 real browser: holding Space charges the Slice bar to 20 %, then opening the option menu (Esc) clears the active hold, selecting Sniper and closing leaves `holdStartMs === null`, the power unchanged after advancing the clock further, and zero shots sent from the cancelled charge; Space in Dragshot never starts a hold. |
 | 9 | the server is unaffected: it still receives an angle and a power | PASS | The server never sees the mode: B117.6's captured `turn:shot` intent has no `mode` field (the server receives only angle and power, and the shot event matches in all three modes); the mode, mouse speed and option values live only in the client's settings store. No server code changed in B117. |
-| 10 | the gate is green | PASS | `./scripts/gate.sh` GATE GREEN at the PR head: unit suite 0 fail (including `tests/b117-shooting-modes.test.mjs` 6/6), table invariants 36/36, spec layout and provenance, every bead has a scorecard, watchdog drift, the law, tracked-script syntax. |
+| 10 | the gate is green | PASS | `./scripts/gate.sh` GATE GREEN at the PR head: unit suite 688/688 pass (including `tests/b117-shooting-modes.test.mjs` 6/6), table invariants 36/36, spec layout and provenance, every bead has a scorecard, watchdog drift, the law, tracked-script syntax. |
 
 **Findings (2026-12-30):** the original kept the shooting mode in the client's settings — `ShootingMode`, one byte, in `HKEY_CURRENT_USER\Software\Softnyx\GunBound` — with `MouseSpeed` beside it, and the player changed it from the BATTLE's option menu (ESC). We have neither the setting nor the menu. The original's three modes are Slice, Sniper and Dragshot, in the era guides' own words.
 
@@ -34,6 +34,6 @@ verify, not proof. A row that names a tool is checked WITH that tool.
 - **The Options button sits at (24, 112)** below the HUD's moon panel (24,16,220×90), still the top-left of the battle screen; it carries `aria-keyshortcuts="Escape"`. The HUD's mode label sits at the left of the power bar (12, 124), the original's mode-toggle spot.
 - **Spec §4.1 gains two provenance rows:** our Sniper/Dragshot implementation (`ours`/`adaptation`) and the option menu's quit gate (`ours`/`adaptation`).
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** closed — criteria 1–10 PASS; gate green at the PR head; PR link and merge sha recorded after merge.
+**PR:** [#273](https://github.com/klampatech/mjolnir/pull/273)
+**Merge sha:** f694bc405fed4453c65caad478ca6ad4ff7a5010
+**Verdict:** closed — criteria 1–10 PASS; gate green at the PR head (688/688 tests); PR #273 merged.
