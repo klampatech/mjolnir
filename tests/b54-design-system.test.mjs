@@ -537,6 +537,15 @@ test("B54.9 every timing is a named constant, and Reduce motion (setting and med
     cageSwing: 8.98,
     emberRise: 13.82,
     underGlow: 3.14,
+    // B122: the Toxic swamp live loops.
+    lanternBob: 6.28,
+    lanternGlow: 3.14,
+    pipeDrip: 1.25,
+    fogDriftFar: 141.67,
+    fogDriftMid: 80.95,
+    fogDriftNear: 56.67,
+    bubbleRise: 4,
+    moteDrift: 20,
   };
   assert.deepEqual({ ...motion.MOTION_TIMINGS }, expected);
   for (const [name, seconds] of Object.entries(expected)) {

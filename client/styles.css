@@ -160,6 +160,15 @@
   --mjolnir-motion-cage-swing: 8.98s;
   --mjolnir-motion-ember-rise: 13.82s;
   --mjolnir-motion-under-glow: 3.14s;
+  /* B122: the Toxic swamp live loops. */
+  --mjolnir-motion-lantern-bob: 6.28s;
+  --mjolnir-motion-lantern-glow: 3.14s;
+  --mjolnir-motion-pipe-drip: 1.25s;
+  --mjolnir-motion-fog-drift-far: 141.67s;
+  --mjolnir-motion-fog-drift-mid: 80.95s;
+  --mjolnir-motion-fog-drift-near: 56.67s;
+  --mjolnir-motion-bubble-rise: 4s;
+  --mjolnir-motion-mote-drift: 20s;
 
   /* The cut-paper shapes — one polygon constant each (design §5.1/§5.2). */
   --mjolnir-panel-clip: polygon(0 6px, 30% 0, 72% 5px, 100% 0,

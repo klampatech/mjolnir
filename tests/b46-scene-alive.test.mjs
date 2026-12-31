@@ -413,7 +413,9 @@ test("B46.6 the scene palette did not drift: the fifteen scene tokens are unchan
   // veil, three aurora ribbons, glint and snow) on top of B119's seven.
   // B121: the Lava cavern scene adds three scene.* tokens (the pour, the
   // rising streaks and the cage / cave mouths) on top of B120's nine.
-  assert.equal(Object.keys(palette.scene).length, 21, "B58's two scene tokens plus B119's seven, B120's nine and B121's three");
+  // B122: the Toxic swamp scene adds two scene.* tokens (the acid stream
+  // and the fog bands) on top of B121's twelve.
+  assert.equal(Object.keys(palette.scene).length, 23, "B58's two scene tokens plus B119's seven, B120's nine, B121's three and B122's two");
   assert.equal(
     Object.keys(TOKENS).length,
     31 +

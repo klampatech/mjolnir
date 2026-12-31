@@ -65,3 +65,7 @@ docs/playtest/*
 # designer's mock-up are evidence.
 !docs/playtest/b121-lava-cavern.png
 !docs/playtest/b121-vs-mockup.png
+# B122: the Toxic swamp capture + its side-by-side with the
+# designer's mock-up are evidence.
+!docs/playtest/b122-toxic-swamp.png
+!docs/playtest/b122-vs-mockup.png
