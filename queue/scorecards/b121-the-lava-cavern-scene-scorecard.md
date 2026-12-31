@@ -53,6 +53,6 @@ with the mockup's smoothing visual only.
   560–720) sits below y=260 or away from x=400; the cage and the cave
   mouths sit away from x=400. B90's test file is untouched and green.
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** #278
+**Merge sha:** c2ea8b5
+**Verdict:** PASS
