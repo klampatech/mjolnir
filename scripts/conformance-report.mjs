@@ -139,6 +139,11 @@ import {
   wardenTrigger,
 } from "../shared/warden.js";
 import { buildWarden } from "../art/src/scenes/warden.js";
+import {
+  CONTROL_DEFS,
+  SHOOTING_MODES,
+  SHOOTING_MODE_LABELS,
+} from "../art/src/ui/preferences.js";
 import { THEME_BY_ID } from "../art/src/themes/index.js";
 import * as stageModule from "../shared/stage.js";
 import * as damageModule from "../shared/damage.js";
@@ -546,6 +551,42 @@ export function buildMatrix() {
       expected: `worldTilt ${expectedTilt.toFixed(6)} rad (from groundTiltRadians)`,
       observed: drawnTilt === null ? "no worldTilt on mobile-body" : `${drawnTilt.toFixed(6)} rad`,
       specKey: "drawn tilted by the same slope",
+    });
+  }
+
+  // ══════════════════════════════════════════════════════ 2c. shooting controls
+  {
+    const F = "Controls — the shooting controls (§4.1)";
+    const modes = [...SHOOTING_MODES];
+    const labels = modes.map((m) => SHOOTING_MODE_LABELS[m]);
+    (modes.join(",") === "slice,sniper,dragshot" &&
+      labels.join(",") === "Slice,Sniper,Dragshot" ? pass : fail)({
+      family: F,
+      subject: "the shooting modes are Slice, Sniper and Dragshot",
+      expected: "Slice, Sniper and Dragshot",
+      observed: labels.join(", "),
+      specKey: "the shooting modes",
+    });
+    const keyOf = (action) => (CONTROL_DEFS.find((d) => d.action === action) || {}).defaultKey;
+    const observedKeys = [
+      `fire=${keyOf("fire")}`, `angleUp=${keyOf("angleUp")}`, `angleDown=${keyOf("angleDown")}`,
+      `moveLeft=${keyOf("moveLeft")}`, `moveRight=${keyOf("moveRight")}`,
+      ...["item1", "item2", "item3", "item4", "item5", "item6"].map((a) => `${a}=${keyOf(a)}`),
+      `pause=${keyOf("pause")}`,
+    ];
+    const keysOk =
+      keyOf("fire") === "Space" &&
+      keyOf("angleUp") === "ArrowUp" && keyOf("angleDown") === "ArrowDown" &&
+      keyOf("moveLeft") === "ArrowLeft" && keyOf("moveRight") === "ArrowRight" &&
+      ["item1", "item2", "item3", "item4", "item5", "item6"]
+        .every((a, i) => keyOf(a) === `F${i + 1}`) &&
+      keyOf("pause") === "Escape";
+    (keysOk ? pass : fail)({
+      family: F,
+      subject: "the in-match keys are Space, arrows, F1–F6 and Esc",
+      expected: "Space charges and shoots, ↑/↓ angle, ←/→ face and move, F1–F6 items, Esc option menu",
+      observed: observedKeys.join(", "),
+      specKey: "the in-match keys",
     });
   }
 
