@@ -94,6 +94,8 @@ BEADS=(
   b115-the-power-charges-while-you-hold
   b116-the-in-match-keys-are-the-originals
   b117-the-shooting-mode-is-a-setting-you-change-mid-battle
+  b125-the-playtest-harness-measures-the-game-not-its-assumptions
+  b126-the-battle-huds-controls-do-not-print-on-top-of-the-turn-timer
 )
 
 # The bar was NOT met. Record the transition (0) only when we could

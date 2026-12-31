@@ -412,8 +412,10 @@ that does it.
 | B102 | the ground tilts the shot | logic | 2 | closed (merged) |
 | B103 | the mobile tilts with the ground | art | 2 | B99, B102 |
 | B104 | the scenes' baked layers and their depth | art | 2 | B99 |
+<<<<<<< HEAD
 | B112 | the Warden's rules | logic | 2 | closed (merged) |
-| B113 | the matrices carry the new design | infra | 2 | B102, B103, B118, B124, B112 |
+| B113 | the matrices carry the new design | infra | 2 | B102, B103, B118, B124, B112, B125, B126 |
+>>>>>>> 2d16781 (chore(playtest): file B125 (the harness) and B126 (the real HUD defect), and pin the pre-fix commit)
 | B114 | the bar notification names what to look at | infra | 2 | B113 |
 | B115 | the power charges while you hold, and the release fires | art | 2 | B77, B82 |
 | B116 | the in-match keys are the original's | art | 2 | B97, B115 |
@@ -425,6 +427,8 @@ that does it.
 | B122 | the toxic swamp scene | art | 2 | B104 |
 | B123 | the neon dusk scene | art | 2 | B104 |
 | B124 | the Warden | art | 2 | B104 |
+| B125 | the playtest harness measures the game, not its assumptions | infra | 2 | — |
+| B126 | the battle HUD's controls do not print on top of the turn timer | art | 2 | B116 |
 
 **B94–B97 are Kyle's 2026-12-29 bars** (GOAL.md §12a, *"the frame and the
 feel"*): the game is a full screen instead of a card floating in a page
