@@ -37,12 +37,13 @@ TANK = 1  # Sable — hp 730, shield 220 (950 effective)
 # (the server converts them with nativePower(percent, forceMaxFor(1) = 45)).
 # The turn order is 0, 1, 1, 0, 0, 1, 1, 0… because firing charges the
 # shooter's delay: slot 0's first shot is a short miss, slot 1 fires two
-# off-map passes, then slot 0's second shot (25°, 48%, retuned for B91's
-# muzzle launch) lands ~12 px from slot 1 — inside the 25 px radius. The
+# off-map passes, then slot 0's second shot (35°, 51%, retuned for B91's
+# muzzle launch and B102's ground tilt) lands ~4 px from slot 1 — inside
+# the 25 px radius. The
 # B47.7 harness starts slot 1 one measured hit (20 HP, no shield) from
 # death, so that hit ends the match.
 PLANS = {
-    0: [(15, 25), (25, 48)],
+    0: [(15, 25), (35, 51)],
     1: [(45, 60), (45, 60)],
 }
 

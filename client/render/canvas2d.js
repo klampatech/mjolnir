@@ -65,7 +65,7 @@ import {
 } from "./parallax.js";
 import { createLighting } from "./lighting.js";
 import { terrainRender } from "./terrain.js";
-import { worldAngleFor } from "../../shared/aim.js";
+import { groundTiltRadians, tiltedLaunch } from "../../shared/tilt.js";
 import {
   RIG,
   bobUnits,
@@ -524,12 +524,29 @@ export function buildFrame(state) {
           // launches the shot from (art/src/mobiles/rig.js muzzlePoint): the
           // art data's pivot + muzzleDistance along the aimed barrel,
           // mirrored and tilted. The flash plays there.
-          const muzzle = muzzlePoint(art, {
+          // B102: the client computes the ground tilt from the SAME heightmap
+          // and mobile anchor the server samples, and uses the shared tilted
+          // launch: the muzzle offset rotates by the tilt and the flash
+          // travels along the tilted world angle. On flat ground the tilt is
+          // 0 and this is exactly B91/B101.
+          const tiltRad = groundTiltRadians(terrain.heights, m.x);
+          const uprightMuzzle = muzzlePoint(art, {
             x: m.x,
             y: m.y,
             facing,
             angle: aimAngle,
           });
+          const launch =
+            aimAngle === null
+              ? null
+              : tiltedLaunch({
+                  anchor: { x: m.x, y: m.y },
+                  muzzle: uprightMuzzle,
+                  aim: aimAngle,
+                  facingRight: facing === "right",
+                  tiltRad,
+                });
+          const muzzle = launch ? launch.launch : uprightMuzzle;
           const sgn = mirrored ? -1 : 1;
           const kickOriginWorld = [
             base[0] + (mirrored ? mirrorWidth - RIG.kickOrigin[0] : RIG.kickOrigin[0]),
@@ -543,14 +560,12 @@ export function buildFrame(state) {
           const anchoredX = kickOriginWorld[0] + ox * Math.cos(tilt) - oy * Math.sin(tilt);
           const anchoredY = kickOriginWorld[1] + ox * Math.sin(tilt) + oy * Math.cos(tilt);
           const brad = (barrelAngle * Math.PI) / 180;
-          // B101: the flash travels along the SAME world direction the
-          // server launches the shot with — the shared aim-to-world mapping,
-          // not a second local-frame guess. At rest (no aim yet) it follows
-          // the drawn barrel.
+          // B101/B102: the flash travels along the SAME world direction the
+          // server launches the shot with — the shared aim-to-world mapping
+          // with the ground tilt, not a second local-frame guess. At rest
+          // (no aim yet) it follows the drawn barrel.
           const worldRad =
-            aimAngle === null
-              ? null
-              : (worldAngleFor(aimAngle, facing === "right") * Math.PI) / 180;
+            launch === null ? null : (launch.worldTheta * Math.PI) / 180;
           const dirX = worldRad === null ? Math.cos(brad) * sgn : Math.cos(worldRad);
           const dirY = worldRad === null ? Math.sin(brad) : -Math.sin(worldRad);
           const flashX = anchoredX + dirX * flash.travel;
@@ -564,6 +579,8 @@ export function buildFrame(state) {
             path: dotPath(flashX, flashY, art.barrel.width * 0.8),
             fill: resolve(art.accentToken),
             muzzle: { x: muzzle.x, y: muzzle.y },
+            worldAngle: launch === null ? null : launch.worldTheta,
+            tiltRad,
             flashCenter: { x: flashX, y: flashY },
             alpha: flash.alpha,
           });
@@ -576,6 +593,8 @@ export function buildFrame(state) {
             path: dotPath(flashX, flashY, art.barrel.width * 0.35),
             fill: resolve("ui.whiteMark"),
             muzzle: { x: muzzle.x, y: muzzle.y },
+            worldAngle: launch === null ? null : launch.worldTheta,
+            tiltRad,
             flashCenter: { x: flashX, y: flashY },
             alpha: flash.alpha,
           });

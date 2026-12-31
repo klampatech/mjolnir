@@ -253,8 +253,8 @@ test("a render call leaves the state deep-equal; render modules import no shared
   assert.equal(JSON.stringify(state), before, "buildFrame mutated the state");
   for (const f of RENDER_FILES) {
     const s = src(f);
-    // B101: the renderer reads the ONE shared aim-to-world mapping
-    // (worldAngleFor from shared/aim.js) so the drawn barrel and the
+    // B101/B102: the renderer reads the pure shared aim mapping and ground
+    // tilt (shared/aim.js, shared/tilt.js) so the drawn barrel/flash and the
     // server's launch cannot disagree; every other shared/ import stays
     // banned — a sim mutator could leak in.
     const sharedImports = [...s.matchAll(/from\s+["']([^"']*shared\/[^"']*)["']/g)].map(
@@ -263,8 +263,8 @@ test("a render call leaves the state deep-equal; render modules import no shared
     for (const spec of sharedImports) {
       assert.match(
         spec,
-        /shared\/aim\.js$/,
-        `${f} imports ${spec} from shared/ — only the pure shared/aim.js mapping is allowed`,
+        /shared\/(aim|tilt)\.js$/,
+        `${f} imports ${spec} from shared/ — only the pure shared/aim.js and shared/tilt.js functions are allowed`,
       );
     }
   }

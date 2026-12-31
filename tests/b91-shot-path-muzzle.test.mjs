@@ -32,6 +32,7 @@ import { buildFrame } from "../client/render/canvas2d.js";
 import { MOBILES } from "../art/src/mobiles/index.js";
 import { muzzlePoint } from "../art/src/mobiles/rig.js";
 import { getAimClamp } from "../shared/aim.js";
+import { groundTiltRadians, tiltedLaunch } from "../shared/tilt.js";
 import {
   createProjectile,
   forceMaxFor,
@@ -124,6 +125,9 @@ test("B91.1 the shot outcome carries the server's flight path: launch first, lan
   const game = startMatch(0); // Bastion
   const id = activeId(game);
   const beforeWind = { force: game.wind.force, angle: game.wind.angle };
+  const shooter = game.combatants.get(id);
+  const facingRight = shooter.side === "left";
+  const tiltRad = groundTiltRadians(game.terrain.heights, shooter.x);
   const angle = threeAimsFor(0)[1];
   const power = 60;
   const out = fire(game, id, 0, angle, power);
@@ -140,7 +144,7 @@ test("B91.1 the shot outcome carries the server's flight path: launch first, lan
   // path point is the position the integrator reaches at that tick.
   const projectile = createProjectile({
     typeId: 0,
-    theta: angle,
+    theta: shot.worldAngle,
     power: nativePower(power, forceMaxFor(0)),
     position: shot.launch,
     wind: beforeWind,
@@ -290,6 +294,7 @@ test("B91.5 the same inputs give the same flight (no clock, no randomness in sha
     "shared/protocol.js",
     "shared/ballistics.js",
     "shared/aim.js",
+    "shared/tilt.js",
     "shared/data.js",
     "shared/terrain.js",
     "shared/damage.js",
@@ -331,33 +336,48 @@ test("B91.6 the renderer's muzzle point and the server's launch point are the sa
       const game = startMatch(mobile.typeId);
       const id = activeId(game);
       const combatant = game.combatants.get(id);
+      const anchor = { x: combatant.x, y: combatant.y };
+      const heights = [...game.terrain.heights];
       const expectedFacing = combatant.side === "left" ? "right" : "left";
-      const expected = muzzlePoint(mobile, {
-        x: combatant.x,
-        y: combatant.y,
+      // B91/B102: the launch is the TILTED muzzle — the upright muzzle
+      // offset rotated by the ground tilt, and the world angle carries it.
+      const tiltRad = groundTiltRadians(heights, anchor.x);
+      const upright = muzzlePoint(mobile, {
+        x: anchor.x,
+        y: anchor.y,
         facing: expectedFacing,
         angle,
+      });
+      const expected = tiltedLaunch({
+        anchor,
+        muzzle: upright,
+        aim: angle,
+        facingRight: expectedFacing === "right",
+        tiltRad,
       });
       const out = fire(game, id, mobile.typeId, angle, 60);
       const shot = shotOf(out);
       assert.ok(shot, `typeId ${mobile.typeId} at ${angle}°: the server resolved a shot`);
-      assert.deepEqual(shot.launch, expected, `typeId ${mobile.typeId} at ${angle}°: server launches from the muzzle`);
+      assert.deepEqual(shot.launch, expected.launch, `typeId ${mobile.typeId} at ${angle}°: server launches from the tilted muzzle`);
+      assert.equal(shot.worldAngle, expected.worldTheta, `typeId ${mobile.typeId} at ${angle}°: server world angle carries the tilt`);
       assert.notDeepEqual(
         shot.launch,
-        { x: combatant.x, y: combatant.y },
+        anchor,
         `typeId ${mobile.typeId} at ${angle}°: launch is not the ground anchor`,
       );
 
-      // The renderer's flash anchors at the same muzzle point from the same
-      // art data (since 0 / time 0: no kick, bob or travel offset yet).
+      // The renderer's flash anchors at the same tilted muzzle point from
+      // the same heightmap and art data (since 0 / time 0: no kick, bob or
+      // travel offset yet).
       const frame = buildFrame(
         fixture({
+          terrain: { heights },
           mobiles: [
             {
               id: `m-${mobile.typeId}`,
               typeId: mobile.typeId,
-              x: combatant.x,
-              y: combatant.y,
+              x: anchor.x,
+              y: anchor.y,
               facing: expectedFacing,
               seatColor: "#FF4D4D",
             },
@@ -368,8 +388,9 @@ test("B91.6 the renderer's muzzle point and the server's launch point are the sa
       );
       const flash = findRole(frame, "mobile-flash");
       assert.ok(flash, `typeId ${mobile.typeId} at ${angle}°: the muzzle flash is drawn`);
-      assert.deepEqual(flash.muzzle, expected, `typeId ${mobile.typeId} at ${angle}°: the renderer's muzzle`);
-      assert.deepEqual(flash.flashCenter, expected, `typeId ${mobile.typeId} at ${angle}°: the shell leaves where the flash is`);
+      assert.deepEqual(flash.muzzle, expected.launch, `typeId ${mobile.typeId} at ${angle}°: the renderer's tilted muzzle`);
+      assert.equal(flash.worldAngle, expected.worldTheta, `typeId ${mobile.typeId} at ${angle}°: the renderer's tilt matches the server's`);
+      assert.deepEqual(flash.flashCenter, expected.launch, `typeId ${mobile.typeId} at ${angle}°: the shell leaves where the flash is`);
       assert.deepEqual(flash.muzzle, shot.launch, `typeId ${mobile.typeId} at ${angle}°: art and physics agree`);
       checked += 1;
     }

@@ -32,7 +32,7 @@ import {
   createTerrain,
 } from "../shared/terrain.js";
 import { DAMAGE_CONSTANTS } from "../shared/damage.js";
-import { worldAngleFor } from "../shared/aim.js";
+import { groundTiltRadians, worldThetaWithTilt, rotateOffset } from "../shared/tilt.js";
 import { BY_TYPE_ID } from "../art/src/mobiles/index.js";
 import { muzzlePoint } from "../art/src/mobiles/rig.js";
 
@@ -211,16 +211,21 @@ function eventsOf(messages) {
 function expectedLanding({ typeId, angle, nativeP, anchor, facing, wind = { force: 0, angle: 90 } }) {
   const terrain = createTerrain();
   const cell = terrain.cellSize;
-  // B91: the shot launches from the muzzle, not the ground anchor.
-  const launch = muzzlePoint(BY_TYPE_ID[typeId], {
+  // B91/B102: the shot launches from the TILTED muzzle — the offset is
+  // rotated by the ground tilt before the anchor is added; the world angle
+  // carries the tilt.
+  const tilt = groundTiltRadians(terrain.heights, anchor.x);
+  const muzzle = muzzlePoint(BY_TYPE_ID[typeId], {
     x: anchor.x,
     y: anchor.y,
     facing,
     angle,
   });
+  const off = rotateOffset(muzzle.x - anchor.x, muzzle.y - anchor.y, tilt);
+  const launch = { x: anchor.x + off.x, y: anchor.y + off.y };
   const projectile = createProjectile({
     typeId,
-    theta: worldAngleFor(angle, facing === "right"),
+    theta: worldThetaWithTilt(angle, facing === "right", tilt),
     power: nativeP,
     position: launch,
     wind: { force: wind.force, angle: wind.angle },
@@ -303,15 +308,16 @@ test("B62.1 the server converts the UI percent to native P before createProjecti
     "the miss deals no damage",
   );
 
-  // Slot 1 passes again; slot 0 then aims at (15°, 56%) — with B91's
-  // muzzle launch the shot lands in slot 1's blast radius (measured: radius
-  // 25) and drops the opponent's HP through shared/damage.
+  // Slot 1 passes again; slot 0 then aims at (35°, 50%) — with B91's
+  // muzzle launch and B102's ground tilt the shot lands in slot 1's blast
+  // radius (measured: 4.9 px from c2; radius 25) and drops the opponent's
+  // HP through shared/damage.
   fire(game, "c2", 5, 45, 60);
   assert.equal(game.activeSlot(), 0);
   const opponent = game.combatants.get("c2");
   const hpBefore = opponent.hp;
   const opponentBefore = { x: opponent.x, y: opponent.y };
-  const hit = fire(game, "c1", typeId, 15, 56);
+  const hit = fire(game, "c1", typeId, 35, 50);
   const hitShot = eventsOf(hit).find((e) => e.type === "shot");
   const damage = eventsOf(hit).find((e) => e.type === "damage");
   assert.ok(damage, "the hit shot reports blast damage");
@@ -391,12 +397,17 @@ test("B62.2 a real-browser test proves a hit on the opponent (HP drops) and a mi
       const opponent = hit[key].find((p) => p.slot === 1);
       assert.equal(opponent.hp, hitOpponent.hpAfter, `${key}: the client shows the dropped HP`);
     }
-    const placements = assignSpawnPositions(DEFAULT_MAP.id, 2, "ordered", 0).placements;
-    const target = placements[1];
-    const distance = Math.hypot(hit.landing.x - target.x, hit.landing.y - target.y);
+    // B102: the blast resolves at the opponent's PRE-FALL position — the
+    // damage loop runs before the fall loop, so the opponent's y here is
+    // its settled position from the pass shot (the step right before the
+    // hit), not the post-fall one. The landing must be inside the shared
+    // blast radius of that position.
+    const before = report.steps.filter((s) => s.kind === "pass").at(-1);
+    const c2Before = before.hp_page1.find((p) => p.slot === 1);
+    const distance = Math.hypot(hit.landing.x - c2Before.x, hit.landing.y - c2Before.y);
     assert.ok(
       distance <= DAMAGE_CONSTANTS.blast.radius,
-      `the hit landed ${distance.toFixed(1)} px from the opponent spawn ` +
+      `the hit landed ${distance.toFixed(1)} px from the opponent ` +
         `(blast radius ${DAMAGE_CONSTANTS.blast.radius} px)`,
     );
   } finally {
