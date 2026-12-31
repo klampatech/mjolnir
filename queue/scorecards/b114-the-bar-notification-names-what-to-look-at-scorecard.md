@@ -18,9 +18,9 @@ verify, not proof. A row that names a tool is checked WITH that tool.
 | 7 | the watcher's deployed copy is synced — `scripts/sync-watchdog.sh` — and the gate's watchdog-drift stage is green (the deployed copy is what cron runs) | PASS | After merging, `./scripts/sync-watchdog.sh` installs the new `mjolnir-bar-watch.sh` (and the other watchdogs) into `~/.hermes/scripts/`; the gate's watchdog-drift stage compares the deployed file with `origin/main`'s copy and reports `ok: every deployed watchdog matches main's copy` at the PR head. |
 | 8 | the gate is green | PASS | `./scripts/gate.sh` at the PR head: unit suite green (all tests including B78.1–B78.9), table invariants 36/36, spec layout/provenance/layout, every bead has a scorecard, watchdog drift, law and syntax all green. |
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** #297 (merged with a merge commit)
+**Merge sha:** `9910096babd079fb530eeecc0d1b12fc5ed1b276`
+**Verdict:** ☑ closed — all 8 criteria PASS. The notification derives `B68–B126` from BEADS, names the six scenes, ground tilt, Warden and shooting controls from the reports' own rows (checked fail-closed; P33–P45 and §4.1 control cells), keeps the live URL/build, is pinned by B78.6–B78.9, the deployed watchdog is synced, and the gate is green at the PR head.
 
 ## Decisions taken
 
