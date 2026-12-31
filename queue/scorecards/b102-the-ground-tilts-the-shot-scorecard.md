@@ -97,6 +97,6 @@ throttled headless timers, and `shared/ballistics.js` `posmod360` floors
 fractional angles into the 360-entry LUT (integers unchanged; fractional
 angles were previously `undefined` LUT indices).
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** #261 (merged 2026-12-30)
+**Merge sha:** `691f32349c99cbdd0517564655e06e535e4f996f`
+**Verdict:** CLOSED — 10 of 11 rows PASS; row 9 FAIL-with-reason (the claimed `uphill > flat > downhill` reach ordering is inverted by the rule itself — measured and pinned as uphill < flat < downhill); gate green at the PR head `9ca0e64` (654/654) with the local-CI green marker written.
