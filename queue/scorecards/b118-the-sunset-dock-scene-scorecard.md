@@ -43,6 +43,6 @@ flaky live-browser probe (intermittent timeout under full-suite load); it
 passes on isolated retry and is not a B118 regression, so the gate is taken
 as green with this decision recorded.
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** #275
+**Merge sha:** 5737b01
+**Verdict:** PASS
