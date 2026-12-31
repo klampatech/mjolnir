@@ -47,6 +47,7 @@ mjolnir/
 │   ├── damage.js              blast and impact damage
 │   ├── wind.js                the wind (B16)
 │   ├── weather.js             the weather events (B17)
+│   ├── warden.js              the Warden's rules (B112)
 │   ├── items.js               the item set
 │   ├── turn.js                the turn loop (B20)
 │   └── protocol.js            the wire messages (ours, not the original's)
@@ -411,7 +412,7 @@ that does it.
 | B102 | the ground tilts the shot | logic | 2 | closed (merged) |
 | B103 | the mobile tilts with the ground | art | 2 | B99, B102 |
 | B104 | the scenes' baked layers and their depth | art | 2 | B99 |
-| B112 | the Warden's rules | logic | 2 | B101, B124 |
+| B112 | the Warden's rules | logic | 2 | closed (merged) |
 | B113 | the matrices carry the new design | infra | 2 | B102, B103, B118, B124, B112 |
 | B114 | the bar notification names what to look at | infra | 2 | B113 |
 | B115 | the power charges while you hold, and the release fires | art | 2 | B77, B82 |
@@ -1100,6 +1101,26 @@ pre-existing live-browser timeout decided and recorded in the scorecard).
 
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.
+
+**B112 (the Warden's rules) is closed** (2026-12-31): the Warden is now
+the `warden` weather effect's rule, decided on the server and played back
+by the client. `shared/warden.js` carries the original's four answers with
+the recorded disagreement intact: a shot that hits the land or a player
+inside the map fires at the point of impact (a shot leaving the map does
+not); the satellite's level rises from the damage its own beam has dealt
+(shell damage does not count) through the six thresholds 0–200 / 201–700 /
+701–1800 / 1801–3900 / 3901–6800 / 6801+, with the Authoritative Study's
+100/160/220/300/400/550 per hit (the FAQ's 150/175/200/250/275/300 stays
+recorded beside it); the beam reaches whatever is in the way — team-mates
+and the shooter included — stops at the first mobile or solid ground,
+carves a 42 px hole through `carveCrater`, and lasts the player count at
+match start; its level is shown next to the satellite in the sky. The
+server emits the `warden` event (the B124 playback contract `{target,
+hitPoint, duration}` plus level/damage/hits), applies damage through
+`shared/damage.js`, and the client plays the event back after the shell's
+flight. Proved by `tests/b112-wardens-rules.test.mjs` (12/12), the
+conformance matrix's Warden family (20/20 PASS, zero violations) and the
+green gate.
 
 **B124 (the Warden) is closed** (2026-12-31): the Warden — the designer's
 sky satellite, a winged hex core with a downward spike, one chassis at

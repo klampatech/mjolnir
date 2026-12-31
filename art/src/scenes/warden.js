@@ -430,6 +430,7 @@ export function buildWarden({
   reduceMotion = false,
   event = null,
   elapsed = 0,
+  level = null,
 } = {}) {
   const ev = normaliseWardenEvent(event);
   const pose = wardenPose({ time, reduceMotion, event: ev, elapsed });
@@ -753,6 +754,28 @@ export function buildWarden({
       ...poseBase,
       live: true,
       motion: { loop: "wardenHalo", duration: MOTION_TIMINGS.wardenHalo },
+    });
+  }
+
+  // ── B112: the level shown next to the satellite in the sky (the
+  // original displayed it there). The client draws the server's level and
+  // computes nothing about it. ────────────────────────────────────────────
+  if (Number.isInteger(level) && level >= 1 && level <= 6) {
+    commands.push({
+      kind: "text",
+      sceneRole: "warden-level",
+      part: "level",
+      text: String(level),
+      x: fmt(pose.x + 130),
+      y: fmt(pose.y - 30),
+      fill: white,
+      font: "bold 20px sans-serif",
+      textAlign: "left",
+      textBaseline: "middle",
+      level,
+      live: true,
+      motion: poseMotion,
+      wardenPhase: pose.phase,
     });
   }
 
