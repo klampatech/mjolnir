@@ -100,4 +100,5 @@ angles were previously `undefined` LUT indices).
 
 **PR:** #261 (merged 2026-12-30)
 **Merge sha:** `691f32349c99cbdd0517564655e06e535e4f996f`
+**Scorecard fix:** PR #265 (merged 2026-12-30), merge sha `f88a4b1ce370d12bfa94df94afeaad13a0de2dc0`
 **Verdict:** ☑ failed — reason: row 9 FAIL with reason (the criterion's claimed `uphill > flat > downhill` reach ordering is inverted by the rule itself — measured and pinned as uphill < flat < downhill); 10 of 11 rows PASS (criterion 11 gate green at the PR head `9ca0e64`, 654/654, local-CI green marker written); merged. The terminal-failure marker is present so the watchdog's `scorecard-done.sh` retires the bead instead of re-dispatching it.
