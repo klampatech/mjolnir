@@ -261,3 +261,31 @@ No human visual judgment is claimed — this is the lane agent's examination
 of the live crop, with the geometry and pixel thresholds enforced in
 `tests/b99-mobiles-feet.test.mjs` (which runs the probe in the gate) and
 the renderer placement pinned by `tests/b87-spawn-slots.test.mjs` B87.3.
+
+## The Sunset dock scene — added by B118, 2026-12-30
+
+`docs/playtest/b118-sunset-dock.png` is the live Sunset dock level captured by
+`tests/browser/b118_probe.py` (headless Chromium at 1280 × 720, `?anim=1`, a
+real single-client match on Hollow, the default Sunset dock map) and
+`docs/playtest/b118-vs-mockup.png` places that capture beside the designer's
+own mock-up (`docs/design/mockups/20-level-scenes/level-1.png`). The agent
+examined the side-by-side with the Read tool.
+
+- b118-vs-mockup.png: YES (B118) — the live frame is the Sunset dock place,
+  not the shared stage art with a palette swap: the warm golden-hour sky and
+  the low sun disc sit behind three near-black harbour cranes, the piling
+  frame with its swinging cargo crate, three moored boats with masts, sails
+  and awnings over the quay wall, the overhead cables and left-side netting,
+  the right-edge mast with rungs, and two lanterns glowing on the cables; the
+  gulls cross the sky, the reflection dashes shimmer on the water, and the
+  game's real terrain, mobile and HUD stay the game's own (the mock-up's four
+  mobiles, smooth fake profile and HUD-less frame are not copied — the game's
+  rules and one live match frame stand). The HUD is legible over the scene.
+  The probe measured the baseline silhouette-against-sky contrast in the live
+  canvas: sky `[211,152,99]` (luma 0.372) against the crane silhouette
+  `[97,69,27]` (luma 0.069) = **3.55:1** — the dock is the readability
+  reference the other five scenes are compared against.
+- b118-sunset-dock.png: YES (B118) — the 1280 × 720 live capture alone, with
+  the live layer running (the probe confirmed the sun rays, reflection,
+  crate, gulls and lanterns all moved between two moments, at the named
+  timings 41.89 s / 3.14 s / 6.98 s / 42.86 s / 4.83 s).

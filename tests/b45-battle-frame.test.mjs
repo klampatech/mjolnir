@@ -303,7 +303,7 @@ function parseReport(stdout) {
 
 // ── unit-level composition assertions (the live checks are in the probe) ───
 
-test("B45.1 the scene uses the level theme's composition: parsed gradient sky, sun disc, hills, water, palm and ship as parallax layers, the terrain's own silhouette", () => {
+test("B45.1 the scene uses the level theme's composition: parsed gradient sky, sun disc, hills, water, cranes, boats and piling frame as parallax layers, the terrain's own silhouette", () => {
   const frame = buildFrame(fixture({ progress: 0 }));
   // B90: the battle scene is the level theme (the pack's first theme,
   // Sunset dock, for the default map): one vertical gradient with the
@@ -343,18 +343,21 @@ test("B45.1 the scene uses the level theme's composition: parsed gradient sky, s
   const hills = frame.passes[1].commands.find((c) => c.sceneRole === "hills");
   assert.ok(hills, "the hills silhouette is drawn");
   assert.equal(hills.fill, DEFAULT_THEME.hills);
-  // The stage's place: water, hills (layer 1), palm (layer 2), ship (layer 4).
+  // B118: the Sunset dock scene's place — water + cranes (layer 1),
+  // boats + piling frame (layer 2), front cables + lanterns (layer 4).
   const roleLayer = (role) => {
     for (const pass of frame.passes) {
       if (pass.commands.some((c) => c.sceneRole === role)) return pass.index;
     }
     return -1;
   };
-  assert.equal(roleLayer("water"), 1, "the water sits on the far layer");
+  assert.equal(roleLayer("dock-water"), 1, "the water sits on the far layer");
   assert.equal(roleLayer("hills"), 1, "the hills silhouette sits on the far layer");
-  assert.equal(roleLayer("palm"), 2, "the palm sits on the mid layer");
-  assert.equal(roleLayer("ship"), 4, "the ship sits on the near layer");
-  assert.ok(roleLayer("satellite") >= 0, "the satellite is drawn");
+  assert.equal(roleLayer("far-crane"), 1, "the harbour cranes sit on the far layer");
+  assert.equal(roleLayer("dock-boat"), 2, "the moored boats sit on the mid layer");
+  assert.equal(roleLayer("piling-frame"), 2, "the piling frame sits on the mid layer");
+  assert.equal(roleLayer("front-cable"), 4, "the front cables sit on the near layer");
+  assert.ok(roleLayer("lantern") >= 0, "the lanterns are drawn");
 
   // The terrain silhouette is the terrain's own heightmap, not a flat rect.
   const rolling = new Array(128).fill(40);

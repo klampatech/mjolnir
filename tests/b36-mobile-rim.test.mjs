@@ -369,7 +369,7 @@ async (states) => {
         warmBand: scan(190, 175, 410, 345, isWarmSoft),
         coolBand: scan(190, 175, 410, 345, isCool),
         terrainColor: px(240, 310),
-        bodyColor: px(350, 290),
+        bodyColor: px(300, 292),
       };
     } else {
       const warmRim = (c) => dist(c, [255, 204, 95]) < 20;

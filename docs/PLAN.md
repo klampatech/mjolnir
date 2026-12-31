@@ -1055,6 +1055,28 @@ reaches it; the `turn:shot` intent still carries only the angle and power.
 Proved by `tests/b117-shooting-modes.test.mjs` (6/6), the real-browser
 `tests/browser/b117_probe.py` and the green gate.
 
+**B118 (the sunset dock scene) is closed** (2026-12-31): the Sunset dock —
+the harbor at golden hour, one of the designer's six levels — is now a real
+scene (`art/src/scenes/sunset-dock.js`, selected by theme: Hollow and
+Hero's Shore): a far layer (low ridge and three harbour cranes — mast, jib
+and two guy cables), the middle static layer (quay wall, three moored boats
+with masts, sails and awnings, and a piling frame with a hanging cargo
+crate), a live layer on named `MOTION_TIMINGS` loops (seven turning sun
+rays, a shimmering band of 34 reflection dashes on the water, the swinging
+cargo crate and its cable, five crossing gulls and slow drifting motes —
+sunRays 41.89 s, dockReflection 3.14 s, crateSwing 6.98 s, gullsCross
+42.86 s, gullFlap 1.26 s, lanternSway 4.83 s, dockMotes 116.67 s), the
+front frame (overhead cables, right-edge mast with rungs, left netting) and
+two lanterns whose glow is a radial gradient fill. The renderer draws any
+scene carrying `buildFar` through `sceneWithArt` and carries no hex
+literal (B90's rule holds); the props (`piling-lamp` ×3, `mooring-post` ×3)
+sit on terrain columns and vanish when carved (B104); Reduce motion freezes
+every dock loop while the shot still flies and the front frame still fades.
+Proved by `tests/b118-sunset-dock-scene.test.mjs` (9/9) and the real-browser
+`tests/browser/b118_probe.py` (fail-closed) — silhouette-against-sky
+contrast 3.55:1 ≥ 2.5, the 1280×720 capture and side-by-side mockup
+committed — and the green gate.
+
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.
 

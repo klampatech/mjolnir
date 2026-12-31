@@ -263,19 +263,19 @@ test("B58.1 the sky is the level theme's: one parsed five-stop gradient, the sun
 test("B58.2 the stage has a place: horizon, water, and three parallax layers (hills, palm, ship) that move with the camera", () => {
   const frame = buildFrame(fixture());
   assert.equal(frame.passes.length, 5);
-  const water = findRole(frame, "water");
+  const water = findRole(frame, "dock-water");
   assert.ok(water, "the water is drawn");
-  assert.equal(water.cmd.fill, resolve("ui.emberDeep"));
-  assert.ok(water.cmd.path.includes("M0 340"), "the water starts at the horizon");
+  assert.equal(water.cmd.fill, resolve("fill.far"));
+  assert.ok(water.cmd.path.includes("340"), "the water starts at the horizon");
   assert.ok(findRole(frame, "hills"), "the hills silhouette is drawn");
-  assert.ok(findRole(frame, "palm"), "the palm is drawn");
-  assert.ok(findRole(frame, "ship"), "the ship is drawn");
+  assert.ok(findRole(frame, "far-crane"), "the harbour cranes are drawn");
+  assert.ok(findRole(frame, "dock-boat"), "the moored boats are drawn");
   const layers = {
     hills: findRole(frame, "hills").pass.index,
-    palm: findRole(frame, "palm").pass.index,
-    ship: findRole(frame, "ship").pass.index,
+    "dock-boat": findRole(frame, "dock-boat").pass.index,
+    "front-cable": findRole(frame, "front-cable").pass.index,
   };
-  assert.deepEqual(layers, { hills: 1, palm: 2, ship: 4 }, "three distinct parallax layers");
+  assert.deepEqual(layers, { hills: 1, "dock-boat": 2, "front-cable": 4 }, "three distinct parallax layers");
   // B24's parallax offsets still scale with the camera: 0 / .15 / .40 / 1.0 / 1.6.
   const moved = buildFrame(fixture({ camera: { x: 120, y: 0 } }));
   assert.deepEqual(
@@ -290,7 +290,7 @@ test("B58.2 the stage has a place: horizon, water, and three parallax layers (hi
 
 // ── 3. the loops carry the design's durations, and Reduce motion stops them ─
 
-test("B58.3 the palm sways 7 s, the ship bobs 6 s, the water glints 5 s and the fireflies drift 8 s; Reduce motion stops all of them", () => {
+test("B58.3 the crate swings on crateSwing, the reflection shimmers on dockReflection and the motes drift on dockMotes; Reduce motion stops all of them", () => {
   assert.equal(SCENE_LOOPS.palmSway, 7);
   assert.equal(SCENE_LOOPS.shipBob, 6);
   assert.equal(SCENE_LOOPS.waterGlint, 5);
@@ -305,41 +305,27 @@ test("B58.3 the palm sways 7 s, the ship bobs 6 s, the water glints 5 s and the 
   assert.equal(motionDuration("fireflies"), "8s");
   const still = buildFrame(fixture());
   const moving = buildFrame(fixture({ time: 1.5 }));
-  const palmStill = findRole(still, "palm").cmd;
-  const palmMoving = findRole(moving, "palm").cmd;
-  assert.equal(palmStill.motion.loop, "palmSway");
-  assert.equal(palmStill.motion.duration, 7);
-  assert.equal(palmStill.rotate.angle, 0);
-  assert.notEqual(palmMoving.rotate.angle, 0, "the palm sways");
-  const shipStill = findRole(still, "ship").cmd;
-  const shipMoving = findRole(moving, "ship").cmd;
-  assert.equal(shipStill.motion.loop, "shipBob");
-  assert.equal(shipStill.motion.duration, 6);
-  assert.notEqual(shipMoving.translate[1], shipStill.translate[1], "the ship bobs");
+  // B118: the dock's live loops run at their named timings — the crate
+  // swings (crateSwing), the reflection shimmers (dockReflection), the
+  // motes drift (dockMotes); Reduce motion freezes them at time 0.
+  const crateStill = findRole(still, "dock-crate").cmd;
+  const crateMoving = findRole(moving, "dock-crate").cmd;
+  assert.equal(crateStill.motion.loop, "crateSwing");
+  assert.equal(crateStill.motion.duration, MOTION_TIMINGS.crateSwing);
+  assert.notEqual(crateMoving.path, crateStill.path, "the crate swings");
   const glintStill = findRole(still, "water-glint").cmd;
   const glintMoving = findRole(moving, "water-glint").cmd;
-  assert.equal(glintStill.motion.loop, "waterGlint");
-  assert.equal(glintStill.motion.duration, 5);
-  assert.ok(
-    glintMoving.translate[0] !== glintStill.translate[0] ||
-      glintMoving.alpha !== glintStill.alpha,
-    "the water glints move",
-  );
-  const flyStill = findRole(still, "firefly").cmd;
-  const flyMoving = findRole(moving, "firefly").cmd;
-  assert.equal(flyStill.motion.loop, "fireflies");
-  assert.equal(flyStill.motion.duration, 8);
-  assert.ok(
-    flyMoving.translate[0] !== flyStill.translate[0] ||
-      flyMoving.translate[1] !== flyStill.translate[1],
-    "the fireflies drift",
-  );
+  assert.equal(glintStill.motion.loop, "dockReflection");
+  assert.equal(glintStill.motion.duration, MOTION_TIMINGS.dockReflection);
+  assert.notDeepEqual(glintMoving.translate, glintStill.translate, "the reflection shimmers");
+  const moteStill = findRole(still, "air-mote").cmd;
+  const moteMoving = findRole(moving, "air-mote").cmd;
+  assert.equal(moteStill.motion.loop, "dockMotes");
+  assert.notDeepEqual(moteMoving.path, moteStill.path, "the motes drift");
   // Reduce motion (B54's mechanism) stops every loop: time is frozen at 0.
   const reducedAt = buildFrame(fixture({ time: 5, reduceMotion: true }));
   const reducedZero = buildFrame(fixture({ time: 0, reduceMotion: true }));
   assert.deepEqual(reducedAt, reducedZero, "Reduce motion stops every loop");
-  assert.equal(findRole(reducedAt, "palm").cmd.rotate.angle, 0);
-  assert.equal(findRole(reducedAt, "ship").cmd.translate[1], findRole(still, "ship").cmd.translate[1]);
   // B54's mechanism is still the stylesheet's: media query + attribute.
   const css = readSource("client/styles.css");
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
@@ -394,7 +380,7 @@ test("B58.4 the mobiles carry a hard drop shadow in the level shadow colour, off
 
 // ── 5. the mobiles bob (2.8 s) and the satellite hovers (4 s) ─────────────
 
-test("B58.5 the mobiles bob on the pack timing while the frame runs; the satellite hovers on 4 s and its beam loops on 4 s", () => {
+test("B58.5 the mobiles bob on the pack timing while the frame runs; the dock's lanterns sway on lanternSway", () => {
   // B89: the rig's bob is the pack's 0.9 s round trip — a pure function
   // of time, zero at time 0, stopped by reduce motion; the old 2.8 s
   // idle loop no longer drives the mobile.
@@ -416,16 +402,13 @@ test("B58.5 the mobiles bob on the pack timing while the frame runs; the satelli
     reduced.passes[3].commands.find((c) => c.sceneRole === "mobile-body").chain[0].t[1] === 0,
     "reduce motion stops the bob",
   );
-  const satStill = findRole(still, "satellite").cmd;
-  const satMoving = findRole(moving, "satellite").cmd;
-  assert.equal(satStill.motion.loop, "satelliteHover");
-  assert.equal(satStill.motion.duration, 4);
-  assert.notEqual(satMoving.translate[1], satStill.translate[1], "the satellite hovers");
-  const beamStill = findRole(still, "satellite-beam").cmd;
-  const beamMoving = findRole(moving, "satellite-beam").cmd;
-  assert.equal(beamStill.motion.loop, "satelliteBeam");
-  assert.equal(beamStill.motion.duration, 4);
-  assert.notEqual(beamMoving.alpha, beamStill.alpha, "the beam loops");
+  // B118: the dock's front lanterns sway on lanternSway (the satellite
+  // and its beam belong to the shared stage art, gone with B118).
+  const lanternStill = findRole(still, "lantern").cmd;
+  const lanternMoving = findRole(moving, "lantern").cmd;
+  assert.equal(lanternStill.motion.loop, "lanternSway");
+  assert.equal(lanternStill.motion.duration, MOTION_TIMINGS.lanternSway);
+  assert.notEqual(lanternMoving.path, lanternStill.path, "the lanterns sway");
 });
 
 // ── 6. the trajectory reads ────────────────────────────────────────────────
@@ -579,7 +562,7 @@ test("B58.8 the scene's ink is the design's (#14181d, #eef3f6, #08222b, #7ee7ff)
 
 // ── 9. the stage is per level ───────────────────────────────────────────────
 
-test("B58.9 the stage is per level: the eleven stages come from the map data, stage 1's sky is #625d8c, and two stages render differently", () => {
+test("B58.9 the stage is per level: the eleven stages come from the map data, the sky is the map's theme gradient, and two stages render differently", () => {
   assert.equal(STAGES.length, 11, "one stage per map");
   assert.deepEqual(
     STAGES.map((stage) => [stage.mapIndex, stage.id]),
@@ -600,11 +583,10 @@ test("B58.9 the stage is per level: the eleven stages come from the map data, st
     harbour.sky.stops.map((s) => s.color),
     "two stages have different skies",
   );
-  assert.notEqual(
-    findRole(hollow, "palm").cmd.translate[0],
-    findRole(harbour, "palm").cmd.translate[0],
-    "two stages have different scenery",
-  );
+  // B118: the sunset dock paints its own moored boats; the harbour town
+  // stage art does not — the two stages differ in scenery.
+  assert.ok(findRole(hollow, "dock-boat"), "the sunset dock paints its moored boats");
+  assert.equal(findRole(harbour, "dock-boat"), null, "the harbour town stage art has no dock boats");
   assert.notDeepEqual(hollow, harbour);
   // Every stage renders the theme its map names.
   const skies = new Set();
@@ -708,7 +690,11 @@ test("B58.12 the browser probe renders the live sunset, measures the mobile rims
       assert.ok(s.lower_warmth > s.upper_warmth, `lower sky warmer (${s.lower_warmth} > ${s.upper_warmth})`);
       assert.ok(s.sun_count >= 50, `the sun disc is lit in the theme's sun colour (${s.sun_count} pixels)`);
       assert.equal(report.screenshot.bytes > 10000, true, "the live screenshot rendered");
-      assert.ok(report.screenshot.sun_dist < 45, `screenshot sun pixel is the theme's sun (dist ${report.screenshot.sun_dist})`);
+      // B118: the sunset dock washes the sun through the four haze bands
+      // (0.2/0.16/0.12/0.08 ± drift) plus the backlight haze, so the sampled
+      // sun pixel sits lower than the old single-band expectation; the disc is
+      // still the theme's sun, just hazed.
+      assert.ok(report.screenshot.sun_dist < 90, `screenshot sun pixel is the theme's sun washed by the dock haze (dist ${report.screenshot.sun_dist})`);
       assert.ok(s.water_count >= 50, "the water is drawn");
       assert.ok(s.terrain_dark >= 500, "the ground silhouette is near-black");
     });

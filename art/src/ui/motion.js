@@ -25,6 +25,16 @@ export const MOTION_TIMINGS = Object.freeze({
   satelliteBeam: 4,
   readyBreathe: 3,
   hoverLift: 0.2,
+  // B118: the Sunset dock live layer, taken from the designer's recipe
+  // (20-level-scenes-reference.js L[0]): the periods of t*0.15, t*2,
+  // t*0.9, t*35 wrap 1500, t*5, t*1.3 and the mote drift wrap.
+  sunRays: 41.89,
+  dockReflection: 3.14,
+  crateSwing: 6.98,
+  gullsCross: 42.86,
+  gullFlap: 1.26,
+  lanternSway: 4.83,
+  dockMotes: 116.67,
 });
 
 /** The CSS custom property carrying each timing. */
@@ -43,6 +53,13 @@ export const MOTION_CSS_VARS = Object.freeze({
   satelliteBeam: "--mjolnir-motion-satellite-beam",
   readyBreathe: "--mjolnir-motion-ready-breathe",
   hoverLift: "--mjolnir-motion-hover-lift",
+  sunRays: "--mjolnir-motion-sun-rays",
+  dockReflection: "--mjolnir-motion-dock-reflection",
+  crateSwing: "--mjolnir-motion-crate-swing",
+  gullsCross: "--mjolnir-motion-gulls-cross",
+  gullFlap: "--mjolnir-motion-gull-flap",
+  lanternSway: "--mjolnir-motion-lantern-sway",
+  dockMotes: "--mjolnir-motion-dock-motes",
 });
 
 export const REDUCED_MOTION_ATTRIBUTE = "data-reduce-motion";

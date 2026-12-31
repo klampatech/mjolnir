@@ -49,3 +49,7 @@ docs/playtest/*
 # B90: the six level-theme screenshots + their contact sheet are evidence.
 !docs/playtest/themes/
 !docs/playtest/themes/*.png
+# B118: the Sunset dock baseline capture + its side-by-side with the
+# designer's mock-up are evidence.
+!docs/playtest/b118-sunset-dock.png
+!docs/playtest/b118-vs-mockup.png

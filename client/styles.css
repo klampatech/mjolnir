@@ -134,6 +134,13 @@
   --mjolnir-motion-satellite-beam: 4s;
   --mjolnir-motion-ready-breathe: 3s;
   --mjolnir-motion-hover-lift: 0.2s;
+  --mjolnir-motion-sun-rays: 41.89s;
+  --mjolnir-motion-dock-reflection: 3.14s;
+  --mjolnir-motion-crate-swing: 6.98s;
+  --mjolnir-motion-gulls-cross: 42.86s;
+  --mjolnir-motion-gull-flap: 1.26s;
+  --mjolnir-motion-lantern-sway: 4.83s;
+  --mjolnir-motion-dock-motes: 116.67s;
 
   /* The cut-paper shapes — one polygon constant each (design §5.1/§5.2). */
   --mjolnir-panel-clip: polygon(0 6px, 30% 0, 72% 5px, 100% 0,
