@@ -78,6 +78,6 @@ with the mockup's smoothing visual only.
   runs. The game's amber haze bands wash the purple sky toward the game's
   warm tint (unchanged since B90); recorded in the verdicts.
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** #280
+**Merge sha:** 556ec344d425858437e176a5ce452692ebfea680
+**Verdict:** closed
