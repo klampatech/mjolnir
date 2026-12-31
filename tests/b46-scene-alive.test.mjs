@@ -409,7 +409,9 @@ test("B46.6 the scene palette did not drift: the fifteen scene tokens are unchan
   // B119: the Moonlit jungle scene adds seven scene.* tokens (the jungle
   // silhouette, the idol's moss, moss fleck, eye, the brush blink, the
   // firefly glow and core) on top of B58's two.
-  assert.equal(Object.keys(palette.scene).length, 9, "B58's two scene tokens plus B119's seven jungle tokens");
+  // B120: the Glacier scene adds nine scene.* tokens (ice, whale, spike,
+  // veil, three aurora ribbons, glint and snow) on top of B119's seven.
+  assert.equal(Object.keys(palette.scene).length, 18, "B58's two scene tokens plus B119's seven and B120's nine");
   assert.equal(
     Object.keys(TOKENS).length,
     31 +

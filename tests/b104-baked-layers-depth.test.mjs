@@ -435,12 +435,20 @@ test("B104.4 the backlight haze is the theme's sun colour, y 340â†’620, alpha 0â
   );
   assert.ok(background, "the background composite carries the backlight gradient");
   const bgEvents = background.canvas.events;
-  const palmFill = bgEvents.findIndex((e) => e.op === "fill" && e.path === PALM.path);
   const gradient = bgEvents.find(
     (e) => e.op === "createLinearGradient" && e.grad.y0 === 340 && e.grad.y1 === 620,
   );
   assert.ok(gradient, "the backlight gradient spans y 340..620");
-  assert.ok(palmFill >= 0, "the middle layer palm is in the background composite");
+  // B120: the glacier scene owns its middle layer (sceneWithArt), so the
+  // shared palm is not in the composite; the ordering claim (middle drawn
+  // before the haze, haze before the playfield) is pinned on the first
+  // middle fill preceding the haze gradient creation.
+  const firstFill = bgEvents.findIndex((e) => e.op === "fill");
+  const hazeCreate = bgEvents.findIndex(
+    (e) => e.op === "createLinearGradient" && e.grad.y0 === 340 && e.grad.y1 === 620,
+  );
+  assert.ok(firstFill >= 0, "the middle layer is drawn into the background composite");
+  assert.ok(firstFill < hazeCreate, "the middle layer is drawn before the backlight haze");
   const backlightFill = bgEvents.findIndex(
     (e) =>
       e.op === "fill" &&
@@ -448,7 +456,7 @@ test("B104.4 the backlight haze is the theme's sun colour, y 340â†’620, alpha 0â
       typeof e.path === "string" &&
       e.path === backlightHazeFor(THEME_BY_ID.glacier).path,
   );
-  assert.ok(backlightFill > palmFill, "backlight after the middle layer");
+  assert.ok(backlightFill > firstFill, "backlight after the middle layer");
   // The background composite (with the backlight haze) is blitted before
   // the playfield terrain body is drawn.
   const bgBlit = events.findIndex(

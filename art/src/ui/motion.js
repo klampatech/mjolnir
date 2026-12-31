@@ -46,6 +46,14 @@ export const MOTION_TIMINGS = Object.freeze({
   fireflyPulse: 4.19,
   fireflyDriftX: 15.71,
   fireflyDriftY: 10.47,
+  // B120: the Glacier live layer, taken from the designer's recipe
+  // (20-level-scenes-reference.js L[2]): the aurora's t*0.35 wave,
+  // the glint's 6 s (t % 6) sweep cycle, and the two snow falls'
+  // wrap periods (760 / vy for vy 35 and 80).
+  auroraRoll: 17.95,
+  glintSweep: 6,
+  snowFine: 21.71,
+  snowFast: 9.5,
 });
 
 /** The CSS custom property carrying each timing. */
@@ -78,6 +86,10 @@ export const MOTION_CSS_VARS = Object.freeze({
   fireflyPulse: "--mjolnir-motion-firefly-pulse",
   fireflyDriftX: "--mjolnir-motion-firefly-drift-x",
   fireflyDriftY: "--mjolnir-motion-firefly-drift-y",
+  auroraRoll: "--mjolnir-motion-aurora-roll",
+  glintSweep: "--mjolnir-motion-glint-sweep",
+  snowFine: "--mjolnir-motion-snow-fine",
+  snowFast: "--mjolnir-motion-snow-fast",
 });
 
 export const REDUCED_MOTION_ATTRIBUTE = "data-reduce-motion";

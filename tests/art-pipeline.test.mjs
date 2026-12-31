@@ -149,9 +149,11 @@ test("art/palette.json holds exactly the style-bible §3 colours", () => {
   // B119: the Moonlit jungle adds seven scene tokens (the jungle
   // silhouette, the idol's moss and its eye, the brush blink, and the
   // firefly glow and core) on top of B58's two.
-  assert.equal(sceneHexes.length, 9, "two scene render tokens (B58) plus B119's seven jungle tokens");
+  // B120: the Glacier scene adds nine scene.* tokens (ice, whale, spike,
+  // veil, three aurora ribbons, glint and snow) on top of B119's.
+  assert.equal(sceneHexes.length, 18, "B58's two scene tokens plus B119's seven and B120's nine");
   for (const hex of [...designHexes, ...uiHexes, ...sceneHexes]) allowed.add(hex);
-  assert.equal(found.length, 31 + 12 + 14 + 9, "the scene (incl. the 16 character tokens), design and ui colour tokens");
+  assert.equal(found.length, 31 + 12 + 14 + 18, "the scene (incl. the 16 character tokens), design and ui colour tokens");
   for (const hex of found) {
     assert.match(hex, /^#[0-9A-Fa-f]{6}$/, `hex ${hex} is #RRGGBB`);
     assert.ok(allowed.has(hex), `stray colour ${hex}`);
