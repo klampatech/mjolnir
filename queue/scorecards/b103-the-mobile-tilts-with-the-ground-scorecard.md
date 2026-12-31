@@ -55,6 +55,6 @@ visibly off the ground once the mobile rotates.
   `worldThetaWithTilt(aim, facingRight, tilt)` — the exact number the
   server launched with (tested by replaying the command's transform).
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** closed — criteria 1–8 PASS; gate green at the PR head; PR link and merge sha recorded after merge.
+**PR:** [#267](https://github.com/klampatech/mjolnir/pull/267)
+**Merge sha:** cfba93e9ec4392c4c72b9a3bb6d964c18c240353
+**Verdict:** closed — criteria 1–8 PASS; gate green at the PR head (671/671 tests); PR #267 merged.
