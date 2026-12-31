@@ -57,3 +57,7 @@ docs/playtest/*
 # designer's mock-up are evidence.
 !docs/playtest/b119-moonlit-jungle.png
 !docs/playtest/b119-vs-mockup.png
+# B120: the Glacier capture + its side-by-side with the
+# designer's mock-up are evidence.
+!docs/playtest/b120-glacier.png
+!docs/playtest/b120-vs-mockup.png

@@ -526,6 +526,11 @@ test("B54.9 every timing is a named constant, and Reduce motion (setting and med
     fireflyPulse: 4.19,
     fireflyDriftX: 15.71,
     fireflyDriftY: 10.47,
+    // B120: the Glacier live loops.
+    auroraRoll: 17.95,
+    glintSweep: 6,
+    snowFine: 21.71,
+    snowFast: 9.5,
   };
   assert.deepEqual({ ...motion.MOTION_TIMINGS }, expected);
   for (const [name, seconds] of Object.entries(expected)) {

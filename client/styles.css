@@ -149,6 +149,11 @@
   --mjolnir-motion-firefly-pulse: 4.19s;
   --mjolnir-motion-firefly-drift-x: 15.71s;
   --mjolnir-motion-firefly-drift-y: 10.47s;
+  /* B120: the Glacier live loops. */
+  --mjolnir-motion-aurora-roll: 17.95s;
+  --mjolnir-motion-glint-sweep: 6s;
+  --mjolnir-motion-snow-fine: 21.71s;
+  --mjolnir-motion-snow-fast: 9.5s;
 
   /* The cut-paper shapes — one polygon constant each (design §5.1/§5.2). */
   --mjolnir-panel-clip: polygon(0 6px, 30% 0, 72% 5px, 100% 0,

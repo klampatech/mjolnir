@@ -287,6 +287,42 @@
     "fireflyCore": {
       "hex": "#efffc0",
       "role": "firefly core (B119)"
+    },
+    "glacierIce": {
+      "hex": "#cfeaf8",
+      "role": "glacier ice shelf (B120)"
+    },
+    "glacierWhale": {
+      "hex": "#2f5578",
+      "role": "whale frozen in the glacier (B120)"
+    },
+    "glacierSpike": {
+      "hex": "#5c8cb4",
+      "role": "dark ice spike / mid ridge (B120)"
+    },
+    "glacierVeil": {
+      "hex": "#16324a",
+      "role": "darkened sky band behind mobiles (B120)"
+    },
+    "auroraGreen": {
+      "hex": "#2fe8a8",
+      "role": "aurora ribbon 1 (B120)"
+    },
+    "auroraBlue": {
+      "hex": "#5ac8ff",
+      "role": "aurora ribbon 2 (B120)"
+    },
+    "auroraViolet": {
+      "hex": "#a98bff",
+      "role": "aurora ribbon 3 (B120)"
+    },
+    "glacierGlint": {
+      "hex": "#ffffff",
+      "role": "glint over the whale (B120)"
+    },
+    "snow": {
+      "hex": "#ffffff",
+      "role": "snow at two depths (B120)"
     }
   }
 }

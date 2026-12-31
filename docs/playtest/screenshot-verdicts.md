@@ -325,3 +325,40 @@ examined the side-by-side with the Read tool.
   with the live layer running (idol glow pulse, vine sway, firefly pulse
   and the blinking pair; Reduce motion freezes all four and the shot still
   flies and the front frame still fades).
+
+## The Glacier scene — added by B120, 2026-12-31
+
+The designer's own mock-up for this level is
+`docs/design/mockups/20-level-scenes/level-3.png` (the ice shelf with the
+whale frozen inside the middle-distance glacier). `tests/browser/b120_probe.py`
+opens the served page at 1280 × 720 with `?anim=1`, starts a live match on
+the Serenity map (a Glacier map, picked through the stage picker before
+ready) and reads the rendered frame at two moments; `docs/playtest/b120-glacier.png`
+is the 1280 × 720 live capture and `docs/playtest/b120-vs-mockup.png` places
+that capture beside the designer's own mock-up. The agent examined the
+side-by-side with the Read tool.
+
+- b120-vs-mockup.png: YES (B120) — the live frame is the Glacier place, not
+  the shared stage art with a palette swap: the three aurora ribbons roll
+  across the top (green / blue / violet), the glint sweeps across the ice
+  over the whale, the snow falls at two depths (a fine fall and a fast,
+  large fall), the icicles hang from the top longest at the edges and the
+  ice walls close the bottom corners, and the whale (with its fin, eye and
+  mouth) sits frozen inside the pale ice shelf with the dark ice spikes
+  behind. The game's real terrain, mobile and HUD stay the game's own (the
+  mock-up's smooth fake profile and HUD-less frame are not copied — the
+  game's rules and one live match frame stand). The sky reads warm-khaki
+  under the game's own amber haze bands (the haze rule of style-bible §4,
+  unchanged since B90 — the mock-up draws no haze and the game's rule is not
+  this bead's to change); the drop shadow stays the theme's white. The
+  mobiles stand below the horizon line and the sky behind them is darkened
+  with the `scene.glacierVeil` band: the raw pale sky (`#a9d3ea`) reads at
+  2.22 : 1 against the `#ff3b3b` mobile — under the 2.5 : 1 floor — so the
+  veil darkens it to 3.74 : 1. The probe confirmed the aurora, the glint and
+  the snow all moved between two moments, at the named timings 17.95 s /
+  6 s / 21.71 s / 9.5 s, with the two snow depths at distinct particle
+  sizes (r 1.4 fine, r 3.2 fast).
+- b120-glacier.png: YES (B120) — the 1280 × 720 live capture alone, with the
+  live layer running (aurora roll, glint sweep, two-depth snow fall; Reduce
+  motion freezes all of them and the shot still flies and the front frame
+  still fades).

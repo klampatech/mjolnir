@@ -35,6 +35,12 @@ export const PROP_SHAPES = Object.freeze({
     path: "M-2 0 V-9 H2 V0 Z M-4 -10 H4 V-8 H-4 Z",
     fill: "fill.near",
   }),
+  // B120: the Glacier's surface props — ice shards standing on the
+  // surface (a thin tall triangle).
+  shard: Object.freeze({
+    path: "M-4 0 L0 -26 L4 0 Z",
+    fill: "fill.near",
+  }),
 });
 
 /** One terrain column is 10 px wide in the render grid. */
