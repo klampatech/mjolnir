@@ -246,7 +246,14 @@ export function advanceWeatherTurn(state, rng) {
     throw new TypeError("weather: rng must be passed in as a function");
   }
   const nextTurn = state.turnInRound + 1;
-  if (nextTurn >= WEATHER_RULES.roundLengthTurns) {
+  // B112: an effect may carry its own duration in `roundLengthTurns` (the
+  // Warden's effect lasts the player count at the start of the game,
+  // spec.md §8.5). Every other effect uses the default ROUND_LENGTH_TURNS.
+  const roundLength =
+    Number.isInteger(state.roundLengthTurns) && state.roundLengthTurns > 0
+      ? state.roundLengthTurns
+      : WEATHER_RULES.roundLengthTurns;
+  if (nextTurn >= roundLength) {
     const weights = weatherWeightsForMap(state.mapId);
     const forecast = [];
     for (let i = 1; i < WEATHER_RULES.forecastLength; i += 1) {

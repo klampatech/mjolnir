@@ -930,3 +930,24 @@ memory of how the last iteration got here.*
   `boot.js` passes `settings` to battle and help screens on every mount. Probe keyboard-only check: Tab loops to focus,
   never call page.mouse/locator.click; Playwright `wait_for_function(arg=...)` dict values that are None arrive as
   undefined in JS — test `!== null && !== undefined`. Chat binding needs the focus after `requestSync` (`.then(focusChatInput)`).
+
+- **B112: the Warden's rule lives in `shared/warden.js`; the client plays `{target, hitPoint, duration}` and nothing else.**
+  `shared/warden.js` holds the labelled ladder/thresholds (the Authoritative Study's 100/160/220/300/400/550; the FAQ's
+  alternate stays recorded), `wardenTrigger` (only an in-map hit), `findWardenHitPoint` (march from the design origin
+  640,135 to the impact point; stop at the first living mobile within 25 px or the first solid terrain cell),
+  `wardenBeamHitIds` (every living mobile in the corridor, friendlies and shooter included), and `planWardenStrike`
+  (target, hitPoint, damage, 42 px `carveCrater` radius = 4.2 cells, 0.45 s duration). The server applies the damage with
+  `shared/damage.js` `applyDamage`, records ONLY the Warden's applied damage on the match's `warden.damageDelivered`
+  (level from `wardenLevelFor`), resolves the beam before the terrain fall pass, emits a `warden` event (extra
+  level/nextLevel/damage/damageDelivered/stoppedBy/hits fields accepted by B124's `normaliseWardenEvent`) plus a
+  `crater {source:'warden'}` event, and rides `turn:state` player rows `warden: {active, level, damageDelivered,
+  playersAtStart, turnsRemaining}`. The Warden effect's duration is the player count at match start: `_applyWeatherEffect`
+  sets `this.weather = {...this.weather, roundLengthTurns: players}` and `advanceWeatherTurn` honours
+  `state.roundLengthTurns` when present (default stays 2, so B72's 2-player sequences are unchanged). The default weather
+  seed moved 17 → 2287 so ordinary matches don't roll the Warden in early turns (checked first 25 rounds on all maps);
+  tests that need the Warden pin `weatherSeed: 2` on Hollow. The renderer gained a `kind:'text'` draw branch (`fillText`);
+  `buildWarden({level})` emits `sceneRole:'warden-level'`, and `buildFrame` hides the Warden when
+  `state.wardenActive === false` unless an explicit playback event is present (keeps B124's probe/fixtures drawing it).
+  `client/boot.js` plays the server's Warden event after the shell's flight via `buildRenderState`'s `warden`
+  override. Test helper gotcha: `activePlayer` returns a room player with no x/y; read positions from
+  `game.combatants.get(id)` (tests now copy them in).

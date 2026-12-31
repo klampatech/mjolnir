@@ -10,8 +10,8 @@ spec does not state the rule, so no expected value is invented for it.
 
 ## Summary
 
-- cells: **1914**
-- PASS: **1876**
+- cells: **1934**
+- PASS: **1896**
 - VIOLATION: **0**
 - NOT ESTABLISHED: **38**
 
@@ -1477,6 +1477,33 @@ No violations.
 | the eight stage feature toggles are available to the simulation | spec.md §8.2 row 3 | 8 toggles, reachable from the simulation modules | shared/stage.js exposes 8 toggle(s): force, gust, electric, wind, return, heal, fog, version | PASS |
 | the Return stage toggle swaps two players' positions | spec.md §8.2 row 4 | toggle on: both endpoints swap; toggle off: no swap | on: two endpoints swap positions; off: no swap | PASS |
 | the stage Wind toggle controls the wind rule | spec.md §8.2 row 8 | wind on: enabled; wind off: calm (disabled) | wind on: true; wind off: false | PASS |
+
+## Warden — the satellite's rule
+
+20 cell(s) — 20 PASS, 0 VIOLATION, 0 NOT ESTABLISHED.
+
+| cell | spec row | expected | observed | verdict |
+|---|---|---|---|---|
+| Warden level 1 threshold | spec.md §8.5 row 6 | damage 0..200 -> level 1 | 0 -> level 1, 200 -> level 1 | PASS |
+| Warden level 1 damage per hit | spec.md §8.5 row 7 | 100+ (recorded disagreement: 150+) | 100 | PASS |
+| Warden level 2 threshold | spec.md §8.5 row 6 | damage 201..700 -> level 2 | 201 -> level 2, 700 -> level 2 | PASS |
+| Warden level 2 damage per hit | spec.md §8.5 row 7 | 160+ (recorded disagreement: 175+) | 160 | PASS |
+| Warden level 3 threshold | spec.md §8.5 row 6 | damage 701..1800 -> level 3 | 701 -> level 3, 1800 -> level 3 | PASS |
+| Warden level 3 damage per hit | spec.md §8.5 row 7 | 220+ (recorded disagreement: 200+) | 220 | PASS |
+| Warden level 4 threshold | spec.md §8.5 row 6 | damage 1801..3900 -> level 4 | 1801 -> level 4, 3900 -> level 4 | PASS |
+| Warden level 4 damage per hit | spec.md §8.5 row 7 | 300+ (recorded disagreement: 250+) | 300 | PASS |
+| Warden level 5 threshold | spec.md §8.5 row 6 | damage 3901..6800 -> level 5 | 3901 -> level 5, 6800 -> level 5 | PASS |
+| Warden level 5 damage per hit | spec.md §8.5 row 7 | 400+ (recorded disagreement: 275+) | 400 | PASS |
+| Warden level 6 threshold | spec.md §8.5 row 6 | damage 6801..beyond -> level 6 | 6801 -> level 6, beyond -> level 6 | PASS |
+| Warden level 6 damage per hit | spec.md §8.5 row 7 | 550+ (recorded disagreement: 300+) | 550 | PASS |
+| only the laser's own damage is recorded on the ladder | spec.md §8.5 row 8 | 200 recorded, level 1 (the shell's own damage does not count) | 200 recorded, level 1 | PASS |
+| the Warden fires only on an in-map hit | spec.md §8.5 row 4 | in-bounds hit: fires; out-of-bounds miss or inactive: no strike | hit: fires at (400,500); miss: none; inactive: none | PASS |
+| the beam hits every mobile in its path, including friendlies | spec.md §8.5 row 5 | both friendlies in the beam corridor are hit | hit ids: mate,shooter | PASS |
+| the beam's hole is carved by the game's own carve | spec.md §8.5 row 9 | carveCrater lowers the terrain at the hit point and keeps the heightmap | crater at col 40 radius 4.2 cells, 9 column(s) lowered | PASS |
+| the Warden hole's size is the design's 42 px | spec.md §8.5 row 10 | 42 px (ours, the designer's mock-up) | 42 px | PASS |
+| the Warden's effect lasts the player count at match start | spec.md §8.5 row 11 | 3 players -> 3 turns; 6 players -> 6 turns | 3 -> 3; 6 -> 6 | PASS |
+| the beam's visible duration is the design's 0.45 s | spec.md §8.5 row 12 | 0.45 s (ours, the designer's mock-up) | 0.45 s | PASS |
+| the Warden's level is shown next to the satellite | spec.md §8.5 row 13 | level 3 drawn as text beside the satellite | text "3" at (770,105) | PASS |
 
 ## Delay — the economy
 

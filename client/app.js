@@ -259,6 +259,10 @@ export function createShellState(overrides = {}) {
     // order; both are read from the server, never computed locally.
     serverResult: null,
     notices: [],
+    // B112: the Warden's match state (the server's player-row `warden`
+    // payload) and the latest server Warden event the client plays back.
+    wardenState: null,
+    wardenEvent: null,
     ...overrides,
   };
 }
@@ -304,6 +308,12 @@ export function applyServerMessage(state, message) {
       // verbatim (never a client-side roll).
       next.wind = message.wind ? clonePlain(message.wind) : { force: 0, angle: 0 };
       next.turnNotice = isTurnsRemainingNotice(message.turn, MATCH_TURN_LIMIT);
+      // B112: the Warden's match state rides on every player row (like the
+      // forecast); the shell keeps the server's value verbatim.
+      const wardenRow = players.find(
+        (player) => player && player.warden && typeof player.warden === "object",
+      )?.warden;
+      if (wardenRow) next.wardenState = clonePlain(wardenRow);
       break;
     }
     case "turn:order": {
@@ -428,6 +438,31 @@ export function applyServerMessage(state, message) {
           craters.push({ ...event });
         } else if (event.type === "shot") {
           shotResults.push({ ...event });
+        } else if (event.type === "warden") {
+          // B112: the server's Warden strike event — the client plays it
+          // back and computes nothing. The hits update the roster's HP/
+          // shield/dead like a blast hit; the next turn:state is authority.
+          next.wardenEvent = clonePlain(event);
+          if (Array.isArray(event.hits)) {
+            for (const hit of event.hits) {
+              const target = players.find(
+                (player) =>
+                  (hit?.id !== undefined && player?.id === hit.id) ||
+                  (hit?.slot !== undefined && player?.slot === hit.slot),
+              );
+              if (!target) continue;
+              if (typeof hit.hpAfter === "number") target.hp = hit.hpAfter;
+              if (typeof hit.shieldAfter === "number") target.shield = hit.shieldAfter;
+              if (typeof hit.dead === "boolean") target.alive = !hit.dead;
+              playersChanged = true;
+            }
+          }
+          if (Number.isInteger(event.nextLevel)) {
+            next.wardenState = {
+              ...(next.wardenState && typeof next.wardenState === "object" ? next.wardenState : {}),
+              level: event.nextLevel,
+            };
+          }
         }
       }
       next.terrain = terrain;
@@ -637,6 +672,35 @@ export function buildRenderState(state = {}, renderOverrides = {}) {
       ? Boolean(renderOverrides.wardenFiring)
       : state.wardenFiring === true ||
         (state.warden && typeof state.warden === "object" && state.warden.firing === true);
+  // B112: the Warden is the `warden` weather effect, present while active;
+  // the server's match state carries the active flag and the level shown
+  // next to the satellite. An undefined active flag keeps the art fixtures
+  // (no server state) drawing the satellite as B124 did.
+  const wardenState =
+    state.wardenState && typeof state.wardenState === "object" ? state.wardenState : null;
+  const wardenActiveOverride =
+    renderOverrides && typeof renderOverrides === "object"
+      ? renderOverrides.wardenActive
+      : undefined;
+  const wardenActive =
+    wardenActiveOverride !== undefined
+      ? Boolean(wardenActiveOverride)
+      : wardenState
+        ? wardenState.active === true
+        : undefined;
+  const wardenLevel =
+    renderOverrides && Number.isInteger(renderOverrides.wardenLevel)
+      ? renderOverrides.wardenLevel
+      : wardenState && Number.isInteger(wardenState.level)
+        ? wardenState.level
+        : null;
+  const wardenPlayback =
+    renderOverrides &&
+    typeof renderOverrides === "object" &&
+    renderOverrides.warden &&
+    typeof renderOverrides.warden === "object"
+      ? renderOverrides.warden
+      : null;
   return {
     camera: { x: 0, y: 0 },
     progress: Math.max(0, Math.min(1, (state.turn ?? 0) / MATCH_TURN_LIMIT)),
@@ -652,6 +716,9 @@ export function buildRenderState(state = {}, renderOverrides = {}) {
     trajectory,
     surfaceProps,
     wardenFiring,
+    wardenActive,
+    wardenLevel,
+    warden: wardenPlayback,
   };
 }
 

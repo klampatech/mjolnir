@@ -342,13 +342,35 @@ test("BEHAVIOUR: outside Tone's window the Mac mini is ours and the lane waits",
 
 test("BEHAVIOUR: the old watchdog would have waited forever (the bug, pinned)", () => {
   // The regression itself, pinned by RUNNING the pre-fix script. It is taken
-  // from git history (the commit before this fix), so it cannot rot and it
+  // from git history (the version before this fix), so it cannot rot and it
   // cannot be quietly "fixed" alongside the new code: the old script really
-  // did wait forever, and this asserts it.
-  const before = spawnSync("git", ["show", "origin/main~1:ops/watchdog/mjolnir-watchdog.sh"], {
-    encoding: "utf8",
-    cwd: REPO,
-  });
+  // did wait forever, and this asserts it. A merge commit moves origin/main~1
+  // past the fix, so search the script's history for the newest version that
+  // carries the tone-window helper WITHOUT the fix's eviction log.
+  const history = spawnSync(
+    "git",
+    ["rev-list", "origin/main", "--", "ops/watchdog/mjolnir-watchdog.sh"],
+    { encoding: "utf8", cwd: REPO },
+  );
+  const FIXED_LOG = "Tone's window is open — leaving it";
+  let before = { status: 1, stdout: "" };
+  if (history.status === 0) {
+    for (const rev of history.stdout.split("\n").filter(Boolean)) {
+      const out = spawnSync(
+        "git",
+        ["show", `${rev}:ops/watchdog/mjolnir-watchdog.sh`],
+        { encoding: "utf8", cwd: REPO },
+      );
+      if (
+        out.status === 0 &&
+        out.stdout.includes("in_tone_window()") &&
+        !out.stdout.includes(FIXED_LOG)
+      ) {
+        before = out;
+        break;
+      }
+    }
+  }
   if (before.status !== 0 || !before.stdout.includes("in_tone_window()")) {
     // The historical commit is not reachable here (a shallow clone, or a
     // rebase). Do not fail the suite for a missing archaeology - the

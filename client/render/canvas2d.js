@@ -279,7 +279,13 @@ export function buildFrame(state) {
     : Number.isFinite(state.wardenElapsed)
       ? state.wardenElapsed
       : 0;
-  const wardenStriking = isWardenStrikeActive(wardenEvent, wardenElapsed);
+  // B112: the Warden is the `warden` weather effect, present while active;
+  // an explicit active flag of false hides the satellite (the shell's
+  // server state sets it; art fixtures without server state keep the
+  // satellite as B124 drew it).
+  const wardenHidden = state.wardenActive === false && !wardenEvent;
+  const wardenStriking =
+    !wardenHidden && isWardenStrikeActive(wardenEvent, wardenElapsed);
   const wardenFiring = Boolean(
     state.wardenFiring === true ||
       (wardenInput && wardenInput.firing === true) ||
@@ -839,16 +845,19 @@ export function buildFrame(state) {
       // B124: the Warden — gameplay on the playfield (parallax 1), drawn
       // after the terrain so it never slides behind it. The client plays
       // the server's event back and invents nothing about the strike.
-      for (const cmd of buildWarden({
-        theme,
-        time: motionTime,
-        reduceMotion: Boolean(reduceMotion),
-        event: wardenEvent,
-        elapsed: wardenElapsed,
-      })) {
-        commands.push(
-          Object.freeze({ ...cmd, gameplay: true, layer: 3, solid: false }),
-        );
+      if (!wardenHidden) {
+        for (const cmd of buildWarden({
+          theme,
+          time: motionTime,
+          reduceMotion: Boolean(reduceMotion),
+          event: wardenEvent,
+          elapsed: wardenElapsed,
+          level: Number.isInteger(state.wardenLevel) ? state.wardenLevel : null,
+        })) {
+          commands.push(
+            Object.freeze({ ...cmd, gameplay: true, layer: 3, solid: false }),
+          );
+        }
       }
     } else if (layer.index === 1 && sceneWithArt) {
       // B118: the scene's own far layer — static, baked at 1/3 by B104.
@@ -1051,6 +1060,22 @@ const HALF_W = 640;
 const WORLD_H = 720;
 
 function drawCommand(ctx, cmd) {
+  // B112: a text command (the Warden's level next to the satellite) — the
+  // context draws the string; command-stream fixtures without fillText
+  // simply record nothing on a canvas.
+  if (cmd.kind === "text") {
+    ctx.save();
+    if (cmd.alpha !== undefined) ctx.globalAlpha = cmd.alpha;
+    if (typeof ctx.fillText === "function") {
+      ctx.fillStyle = cmd.fill;
+      if (typeof cmd.font === "string") ctx.font = cmd.font;
+      if (typeof cmd.textAlign === "string") ctx.textAlign = cmd.textAlign;
+      if (typeof cmd.textBaseline === "string") ctx.textBaseline = cmd.textBaseline;
+      ctx.fillText(String(cmd.text), cmd.x, cmd.y);
+    }
+    ctx.restore();
+    return;
+  }
   const path = typeof Path2D === "function" ? new Path2D(cmd.path) : cmd.path;
   // Every command runs in its own saved context so a one-off alpha, a
   // translation, a mirror or a clip can never leak into the next command.
