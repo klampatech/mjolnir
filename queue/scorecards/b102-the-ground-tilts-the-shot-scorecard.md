@@ -3,6 +3,7 @@
 **Bead:** `queue/b102-the-ground-tilts-the-shot.md`
 bead: B102
 **Lane:** logic · **Depends on:** B101
+**Status:** failed — 10 of 11 rows PASS; row 9 FAIL with reason (the rule inverts the claimed reach ordering); merged, terminal
 
 Every row must be PASS, or FAIL with the reason. A ticked row is a claim to
 verify, not proof. A row that names a tool is checked WITH that tool.
@@ -99,4 +100,4 @@ angles were previously `undefined` LUT indices).
 
 **PR:** #261 (merged 2026-12-30)
 **Merge sha:** `691f32349c99cbdd0517564655e06e535e4f996f`
-**Verdict:** CLOSED — 10 of 11 rows PASS; row 9 FAIL-with-reason (the claimed `uphill > flat > downhill` reach ordering is inverted by the rule itself — measured and pinned as uphill < flat < downhill); gate green at the PR head `9ca0e64` (654/654) with the local-CI green marker written.
+**Verdict:** ☑ failed — reason: row 9 FAIL with reason (the criterion's claimed `uphill > flat > downhill` reach ordering is inverted by the rule itself — measured and pinned as uphill < flat < downhill); 10 of 11 rows PASS (criterion 11 gate green at the PR head `9ca0e64`, 654/654, local-CI green marker written); merged. The terminal-failure marker is present so the watchdog's `scorecard-done.sh` retires the bead instead of re-dispatching it.
