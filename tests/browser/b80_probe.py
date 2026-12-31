@@ -186,15 +186,42 @@ def point(page, role, current, target, span):
     return read_aim(page)
 
 
+def charge_to(page, power):
+    """B115: the power charges while the shot key is held. The clock is
+    controlled (fake Date.now, installed once): hold the fire key, advance
+    `power` * 20 ms (CHARGE_RATE 50 %/s — a full charge in two seconds),
+    let the bar reach `power`. The hold stays engaged — fire() releases to
+    fire at the bar's value. (b80 holds continuously across its aims; the
+    charge restarts from 0 on the anchor, so wait for it to reach `power`
+    — the bar may carry on past it while the hold stays engaged.)"""
+    page.evaluate(
+        """() => {
+          if (!window.__advance) {
+            window.__t = Date.now();
+            Date.now = () => window.__t;
+            window.__advance = (ms) => { window.__t += ms; };
+          }
+        }"""
+    )
+    page.keyboard.down("Enter")
+    page.evaluate("(ms) => window.__advance(ms)", power * 20)
+    page.wait_for_function(
+        "(p) => { const el = document.querySelector('[data-role=\"power-fill\"]');"
+        " return !!el && Number(el.getAttribute('data-power')) >= p; }",
+        arg=power,
+        timeout=8000,
+    )
+
+
 def drive_aim(page, angle, power):
     cur = read_aim(page)
     if cur is None:
         raise AssertionError("aim widget is not mounted")
     if not (cur["min"] <= angle <= cur["max"]):
         raise AssertionError(f"target angle {angle} outside clamp {cur['min']}..{cur['max']}")
-    cur = point(page, "clamp-track", cur["angle"], angle, 180)
-    cur = point(page, "power-track", cur["power"], power, 100)
-    return cur
+    point(page, "clamp-track", cur["angle"], angle, 180)
+    charge_to(page, power)
+    return read_aim(page)
 
 
 def click_shot(page, shot):
@@ -221,16 +248,17 @@ def wait_shot_progress(pages, expected_count):
 
 def fire(page, all_pages):
     before = page.evaluate("() => window.__mjolnir.shell.getState().shotResults.length")
-    page.locator('[data-role="fire"]').click(timeout=8000)
+    # B115: the release fires at the bar's value.
+    page.keyboard.up("Enter")
     wait_shot_progress(all_pages, before + 1)
     return read_state(page)["lastServerShot"]
 
 
 def ensure_slot0_turn(page1, page2, all_pages):
     for _ in range(8):
-        active = page1.evaluate("() => window.__mjolnir.shell.getState().activeSlot")
-        if active == 0:
-            return active
+        st = page1.evaluate("() => { const s = window.__mjolnir.shell.getState(); return {turn: s.turn, active: s.activeSlot, order: s.order, delays: s.delays}; }")
+        if st["active"] == 0:
+            return st["active"]
         pass_page = page2
         drive_aim(pass_page, PASS_SHOT["angle"], PASS_SHOT["power"])
         fire(pass_page, all_pages)
@@ -297,6 +325,7 @@ def run_scenario(browser, url):
         page1.wait_for_timeout(150)
         all_pages = (page1, page2)
 
+
         steps = []
 
         # ── 1. S1: aim inside S1's false-angle region (12°), switch SS to
@@ -306,8 +335,8 @@ def run_scenario(browser, url):
         ensure_slot0_turn(page1, page2, all_pages)
         step = {"selected": "S1", "before": read_state(page1)}
         aimed = drive_aim(page1, 12, 50)
-        if aimed["angle"] != 12 or aimed["power"] != 50:
-            raise AssertionError(f"aimed {aimed}, wanted 12/50")
+        if aimed["angle"] != 12 or aimed["power"] < 50:
+            raise AssertionError(f"aimed {aimed}, wanted 12/>= 50")
         step["aimed_s1_out"] = read_state(page1)
         click_shot(page1, "SS")
         step["ss_widens_band"] = read_state(page1)
@@ -323,8 +352,8 @@ def run_scenario(browser, url):
         step["s2_clamps_angle"] = read_state(page1)
         click_shot(page1, "S1")
         aimed = drive_aim(page1, 12, 50)
-        if aimed["angle"] != 12 or aimed["power"] != 50:
-            raise AssertionError(f"aimed {aimed}, wanted 12/50")
+        if aimed["angle"] != 12 or aimed["power"] < 50:
+            raise AssertionError(f"aimed {aimed}, wanted 12/>= 50")
         step["fired_aim"] = read_state(page1)
         step["server_shot"] = fire(page1, all_pages)
         steps.append(step)
@@ -335,8 +364,8 @@ def run_scenario(browser, url):
         click_shot(page1, "S2")
         step["after_click"] = read_state(page1)
         aimed = drive_aim(page1, 12, 50)
-        if aimed["angle"] != 12 or aimed["power"] != 50:
-            raise AssertionError(f"aimed {aimed}, wanted 12/50")
+        if aimed["angle"] != 12 or aimed["power"] < 50:
+            raise AssertionError(f"aimed {aimed}, wanted 12/>= 50")
         step["fired_aim"] = read_state(page1)
         step["server_shot"] = fire(page1, all_pages)
         steps.append(step)
@@ -347,8 +376,8 @@ def run_scenario(browser, url):
         click_shot(page1, "SS")
         step["after_click"] = read_state(page1)
         aimed = drive_aim(page1, 12, 50)
-        if aimed["angle"] != 12 or aimed["power"] != 50:
-            raise AssertionError(f"aimed {aimed}, wanted 12/50")
+        if aimed["angle"] != 12 or aimed["power"] < 50:
+            raise AssertionError(f"aimed {aimed}, wanted 12/>= 50")
         step["fired_aim"] = read_state(page1)
         step["server_shot"] = fire(page1, all_pages)
         steps.append(step)

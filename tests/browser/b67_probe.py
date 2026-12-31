@@ -10,7 +10,8 @@ Chromium:
     rect is inside its own panel, whether any two rects overlap, and whether
     elementFromPoint at each rect's centre lands on that text's own element
     (nothing under another element);
-  - the power panel: Power heading, Items heading, segmented bar, scale
+  - the power panel: Power heading, Items heading, the original's bar
+    (section marks + last-power slit), scale
     labels in order and clear of each other, shot buttons, item buttons,
     Skip and Fire — legible, inside the panel, in the design's order;
   - the wind panel: Wind 5, Blowing east, the force bar and direction
@@ -154,7 +155,8 @@ MEASURE_JS = """
     rect: rect(el),
     inside: inside(rect(el), powerRect),
   }));
-  const powerSegments = hud.querySelectorAll('[data-role="power-segment"]').length;
+  const powerSections = hud.querySelectorAll('[data-role="power-section"]').length;
+  const powerSlit = hud.querySelector('[data-role="power-slit"]')?.getAttribute('data-power') || null;
 
   const windPanel = q('[data-panel="wind"]');
   const windRect = panelRects.wind;
@@ -211,7 +213,8 @@ MEASURE_JS = """
       scaleText: powerScaleText,
       shotButtons,
       itemButtons,
-      segments: powerSegments,
+      sections: powerSections,
+      powerSlit,
     },
     wind,
     chat,

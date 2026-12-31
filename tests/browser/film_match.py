@@ -185,12 +185,29 @@ def main():
         after = point(p1, "clamp-track", before, target_angle, 180)
         trace["aim_after_angle"] = after
         print(f"  aim: {before} -> after angle drag {after}")
-        after = point(p1, "power-track", after, target_power, 100)
+        # B115: the power charges while the shot key is held (CHARGE_RATE
+        # 50 %/s — 20 ms per percent); the release fires at the bar's value.
+        p1.evaluate(
+            """() => {
+              window.__t = Date.now();
+              Date.now = () => window.__t;
+              window.__advance = (ms) => { window.__t += ms; };
+            }"""
+        )
+        p1.keyboard.down("Enter")
+        p1.evaluate("(ms) => window.__advance(ms)", target_power * 20)
+        p1.wait_for_function(
+            "(p) => { const el = document.querySelector('[data-role=\"power-fill\"]');"
+            " return !!el && Number(el.getAttribute('data-power')) === p; }",
+            arg=target_power,
+            timeout=8000,
+        )
+        after = read_aim(p1)
         trace["aim_after_power"] = after
-        print(f"  aim: after power drag {after}")
+        print(f"  aim: after charge to {target_power}% {after}")
         shot(p1, outdir, "05-aim-set")
 
-        p1.locator(ROLE).first.click(timeout=8000)
+        p1.keyboard.up("Enter")
         print("  FIRED")
         time.sleep(0.6)
         shot(p1, outdir, "06-in-flight")

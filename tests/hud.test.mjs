@@ -297,9 +297,12 @@ test("the turn timer counts ticks and warns at exactly 400, never on its own", (
     JSON.stringify(allNodes(first).map((n) => [n.id, n.attributes])),
     JSON.stringify(allNodes(again).map((n) => [n.id, n.attributes])),
   );
-  for (const src of [hudSrc, aimSrc]) {
-    assert.ok(!/Date\.now|setTimeout|setInterval|Math\.random|performance\.now/.test(src));
-  }
+  // B115: the HUD itself still holds no clock — the charge loop is the
+  // aim widget's one sanctioned clock (CHARGE_RATE), pinned in
+  // tests/b115-power-charges.test.mjs. No random source anywhere.
+  assert.ok(!/Date\.now|setTimeout|setInterval|Math\.random|performance\.now/.test(hudSrc));
+  assert.ok(!/Math\.random/.test(aimSrc));
+  assert.ok(/CHARGE_RATE/.test(aimSrc));
 });
 
 // ---------------------------------------------------------------- 6. item bar

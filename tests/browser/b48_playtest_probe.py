@@ -108,6 +108,30 @@ def measure_frames(page, count):
     )
 
 
+
+def charge_hold(page, power):
+    """B115: the power charges while the shot key is held (CHARGE_RATE
+    50 %/s, 20 ms per percent). Hold Enter, advance the controlled clock to
+    `power` and wait for the bar to show it; the key STAYS HELD so the
+    caller can fire by releasing it."""
+    page.evaluate(
+        """() => {
+          if (!window.__advance) {
+            window.__t = Date.now();
+            Date.now = () => window.__t;
+            window.__advance = (ms) => { window.__t += ms; };
+          }
+        }"""
+    )
+    page.keyboard.down("Enter")
+    page.evaluate("(ms) => window.__advance(ms)", power * 20)
+    page.wait_for_function(
+        "(p) => { const el = document.querySelector('[data-role=\"power-fill\"]');"
+        " return !!el && Number(el.getAttribute('data-power')) === p; }",
+        arg=power,
+        timeout=8000,
+    )
+
 def run_scenario(browser, url, shot_dir):
     os.makedirs(shot_dir, exist_ok=True)
     events = {
@@ -206,13 +230,10 @@ def run_scenario(browser, url, shot_dir):
         page1.mouse.down()
         page1.mouse.up()
 
-        ptrack = page1.locator('[data-role="power-track"]').bounding_box()
-        px = ptrack["x"] + ptrack["width"] * (SHOT_POWER / 100.0)
-        py = ptrack["y"] + ptrack["height"] / 2.0
-        page1.mouse.move(ptrack["x"] + 2, py)
-        page1.mouse.move(px, py)
-        page1.mouse.down()
-        page1.mouse.up()
+        # B115: the power is charged while the shot key is held — hold it to
+        # SHOT_POWER; the release below (after the intent capture is armed)
+        # fires at the bar's value.
+        charge_hold(page1, SHOT_POWER)
 
         aim = page1.evaluate(
             """() => {
@@ -229,7 +250,7 @@ def run_scenario(browser, url, shot_dir):
             f"the pointer did not drive the angle: {aim['angle']} != {target_angle}"
         )
         assert aim["power"] == str(SHOT_POWER), (
-            f"the pointer did not drive the power: {aim['power']} != {SHOT_POWER}"
+            f"the charge did not reach the power: {aim['power']} != {SHOT_POWER}"
         )
 
         # ── FIRE: capture the intent and the client's state at send ───────
@@ -249,7 +270,8 @@ def run_scenario(browser, url, shot_dir):
               };
             }"""
         )
-        page1.locator('[data-role="fire"]').click()
+        # B115: the release fires at the bar's value.
+        page1.keyboard.up("Enter")
 
         for page in (page1, page2):
             page.wait_for_function(

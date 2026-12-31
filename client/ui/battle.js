@@ -42,6 +42,8 @@ export function createBattleScreen(options = {}) {
     onFire: options.onFire,
     onItemSelect: options.onItemSelect,
     onShotSelect: options.onShotSelect,
+    // B115: the Fire control is a hold — the press anchors the charge.
+    onHoldStart: options.onHoldStart,
   });
 
   return {

@@ -386,8 +386,27 @@ def main():
             arm_send_capture(page)
             reset_sent(page)
             turn_before = shell_turn(page)
+            # B115: hold the fire key; the bar charges from 0 at CHARGE_RATE
+            # (50 %/s — 20 ms per percent, controlled clock); the release
+            # fires at the bar's value.
+            page.evaluate(
+                """() => {
+                  if (!window.__advance) {
+                    window.__t = Date.now();
+                    Date.now = () => window.__t;
+                    window.__advance = (ms) => { window.__t += ms; };
+                  }
+                }"""
+            )
+            page.keyboard.down("Enter")
+            page.evaluate("() => window.__advance(1200)")
+            page.wait_for_function(
+                "() => { const el = document.querySelector('[data-role=\"power-fill\"]');"
+                " return !!el && Number(el.getAttribute('data-power')) === 60; }",
+                timeout=8000,
+            )
             aimed = aim_state(page)
-            page.keyboard.press("Enter")
+            page.keyboard.up("Enter")
             page.wait_for_function(
                 "() => { const s = window.__mjolnir.shell.getState();"
                 " const ms = window.__mjolnir.messages;"
@@ -526,8 +545,26 @@ def main():
                 "after": aim_state(page)["angle"],
             }
             turn_rebind = shell_turn(page)
+            # B115: hold the rebound fire key; charge (controlled clock to
+            # 60 %); release fires at the bar's value.
+            page.evaluate(
+                """() => {
+                  if (!window.__advance) {
+                    window.__t = Date.now();
+                    Date.now = () => window.__t;
+                    window.__advance = (ms) => { window.__t += ms; };
+                  }
+                }"""
+            )
+            page.keyboard.down("f")
+            page.evaluate("() => window.__advance(1200)")
+            page.wait_for_function(
+                "() => { const el = document.querySelector('[data-role=\"power-fill\"]');"
+                " return !!el && Number(el.getAttribute('data-power')) === 60; }",
+                timeout=8000,
+            )
             aimed_rebind = aim_state(page)
-            page.keyboard.press("f")
+            page.keyboard.up("f")
             page.wait_for_function(
                 f"() => window.__mjolnir.shell.getState().turn >= {turn_rebind['turn'] + 1}",
                 timeout=15000,

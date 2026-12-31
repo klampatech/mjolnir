@@ -65,8 +65,27 @@ def set_aim(page, angle, power):
     clamp_min = int(a.get("data-clamp-min", 0))
     clamp_max = int(a.get("data-clamp-max", 180))
     after_a = drag("clamp-track", angle, clamp_min, clamp_max)
-    after_p = drag("power-track", power, 0, 100)
-    return after_p or after_a
+    # B115: the power charges while the shot key is held (CHARGE_RATE
+    # 50 %/s — 20 ms per percent); the key stays held so the caller's
+    # release fires at the bar's value.
+    page.evaluate(
+        """() => {
+          if (!window.__advance) {
+            window.__t = Date.now();
+            Date.now = () => window.__t;
+            window.__advance = (ms) => { window.__t += ms; };
+          }
+        }"""
+    )
+    page.keyboard.down("Enter")
+    page.evaluate("(ms) => window.__advance(ms)", power * 20)
+    page.wait_for_function(
+        "(p) => { const el = document.querySelector('[data-role=\"power-fill\"]');"
+        " return !!el && Number(el.getAttribute('data-power')) === p; }",
+        arg=power,
+        timeout=8000,
+    )
+    return aim_attrs(page) or after_a
 
 
 def hud_text(page):
@@ -187,7 +206,8 @@ def main():
         p1.screenshot(path=os.path.join(outdir, "battle-aimed.png"))
 
         before = turn(p1)
-        p1.locator('[data-role="fire"]').first.click(timeout=8000)
+        # B115: release the held shot key to fire at the bar's value.
+        p1.keyboard.up("Enter")
         time.sleep(3.0)
         after = turn(p1)
         report["turn_before_fire"] = before

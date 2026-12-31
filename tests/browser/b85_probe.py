@@ -134,15 +134,46 @@ def point(page, role, current, target, span):
     return read_aim(page)
 
 
+def charge_to(page, power, release=False):
+    """B115: the power charges while the shot key is held (CHARGE_RATE
+    50 %/s — 20 ms per percent). Hold Enter, advance the controlled clock
+    to `power`, wait for the bar to show it, and return the aim while the
+    hold is engaged; `release` releases the key to fire at the bar's value."""
+    page.evaluate(
+        """() => {
+          if (!window.__advance) {
+            window.__t = Date.now();
+            Date.now = () => window.__t;
+            window.__advance = (ms) => { window.__t += ms; };
+          }
+        }"""
+    )
+    page.keyboard.down("Enter")
+    page.evaluate("(ms) => window.__advance(ms)", power * 20)
+    page.wait_for_function(
+        "(p) => { const el = document.querySelector('[data-role=\"power-fill\"]');"
+        " return !!el && Number(el.getAttribute('data-power')) === p; }",
+        arg=power,
+        timeout=8000,
+    )
+    aim = read_aim(page)
+    if release:
+        page.keyboard.up("Enter")
+    return aim
+
+
+def release_fire(page):
+    """B115: let the held shot key go — the release fires at the bar's value."""
+    page.keyboard.up("Enter")
+
 def drive_aim(page, angle, power):
     cur = read_aim(page)
     if cur is None:
         raise AssertionError("aim widget is not mounted")
     if not (cur["min"] <= angle <= cur["max"]):
         raise AssertionError(f"target angle {angle} outside clamp {cur['min']}..{cur['max']}")
-    cur = point(page, "clamp-track", cur["angle"], angle, 180)
-    cur = point(page, "power-track", cur["power"], power, 100)
-    return cur
+    point(page, "clamp-track", cur["angle"], angle, 180)
+    return charge_to(page, power, release=False)
 
 
 def click_shot(page, shot):
@@ -157,7 +188,8 @@ def click_shot(page, shot):
 
 
 def fire_and_wait(page, all_pages, expected_count):
-    page.locator('[data-role="fire"]').click(timeout=8000)
+    # B115: the release of the held shot key fires at the bar's value.
+    release_fire(page)
     for p in all_pages:
         p.wait_for_function(
             "n => (window.__mjolnir.shell.getState().shotResults || []).length >= n",

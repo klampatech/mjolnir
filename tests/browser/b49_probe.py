@@ -108,6 +108,33 @@ def snapshot(page):
     )
 
 
+
+def charge_fire(page, power=60):
+    """B115: the power charges while the shot key is held (CHARGE_RATE
+    50 %/s, 20 ms per percent). Hold Enter, advance the controlled clock to
+    `power`, wait for the bar to show it, then release — the shot fires at
+    the bar's value."""
+    page.evaluate(
+        """() => {
+          if (!window.__advance) {
+            window.__t = Date.now();
+            Date.now = () => window.__t;
+            window.__advance = (ms) => { window.__t += ms; };
+          }
+        }"""
+    )
+    page.keyboard.down("Enter")
+    page.evaluate("(ms) => window.__advance(ms)", power * 20)
+    try:
+        page.wait_for_function(
+            "(p) => { const el = document.querySelector('[data-role=\"power-fill\"]');"
+            " return !!el && Number(el.getAttribute('data-power')) === p; }",
+            arg=power,
+            timeout=8000,
+        )
+    finally:
+        page.keyboard.up("Enter")
+
 def run_scenario(browser, url):
     events = {
         "console_messages": [],
@@ -201,7 +228,7 @@ def run_scenario(browser, url):
                 "() => window.__mjolnir.shell.getState().activeSlot"
             )
             firing_page = pages[active_slot]
-            firing_page.locator('[data-role="fire"]').click()
+            charge_fire(firing_page, 60)
             for page in (page1, page2):
                 page.wait_for_function(
                     "() => { const s = window.__mjolnir.shell.getState();"
@@ -300,7 +327,7 @@ def run_scenario(browser, url):
             }"""
         )
         before_snapshot = snapshot(active_page)
-        active_page.locator('[data-role="fire"]').click()
+        charge_fire(active_page, 60)
         authority = active_page.evaluate("() => window.__authority")
         active_page.wait_for_function(
             f"() => window.__mjolnir.shell.getState().turn >= {SHOTS + 1}",
@@ -339,13 +366,13 @@ def run_scenario(browser, url):
         )
         # The match continues: page 1 (slot 0) fires, then the reloaded
         # page 2 takes its turn (slot 1, 0 cells) and fires.
-        page1.locator('[data-role="fire"]').click()
+        charge_fire(page1, 60)
         page2.wait_for_function(
             "() => window.__mjolnir.flow.getState().screen === 'battle' &&"
             " !!document.querySelector('[data-role=\"fire\"]')",
             timeout=15000,
         )
-        page2.locator('[data-role="fire"]').click()
+        charge_fire(page2, 60)
         for page in (page1, page2):
             page.wait_for_function(
                 f"() => window.__mjolnir.shell.getState().turn >= {turn_before_reload + 2}",
@@ -372,7 +399,7 @@ def run_scenario(browser, url):
         turn_before_departure = page1.evaluate(
             "() => window.__mjolnir.shell.getState().turn"
         )
-        page1.locator('[data-role="fire"]').click()
+        charge_fire(page1, 60)
         page1.wait_for_function(
             f"() => window.__mjolnir.shell.getState().turn >= {turn_before_departure + 1}"
             " && window.__mjolnir.shell.getState().craters.length >= 1",

@@ -434,8 +434,34 @@ def wait_new_shot(page, before, timeout=15000):
     )
 
 
-def click_fire(page):
-    page.locator('[data-role="fire"]').first.click(timeout=8000)
+def charge_hold(page, power):
+    """B115: the power charges while the shot key is held (CHARGE_RATE
+    50 %/s, 20 ms per percent). Hold Enter, advance the controlled clock to
+    `power`, wait for the bar to show it, and return the aim with the key
+    still held — release_fire() fires at the bar's value."""
+    page.evaluate(
+        """() => {
+          if (!window.__advance) {
+            window.__t = Date.now();
+            Date.now = () => window.__t;
+            window.__advance = (ms) => { window.__t += ms; };
+          }
+        }"""
+    )
+    page.keyboard.down("Enter")
+    page.evaluate("(ms) => window.__advance(ms)", power * 20)
+    page.wait_for_function(
+        "(p) => { const el = document.querySelector('[data-role=\"power-fill\"]');"
+        " return !!el && Number(el.getAttribute('data-power')) === p; }",
+        arg=power,
+        timeout=8000,
+    )
+    return read_aim(page)
+
+
+def release_fire(page):
+    """B115: release the held shot key — the shot fires at the bar's value."""
+    page.keyboard.up("Enter")
 
 
 def set_track(page, role, target, span):
@@ -488,18 +514,18 @@ def set_track(page, role, target, span):
 
 
 def drive_aim(page, angle, power):
-    """Drive the angle track and the power track with real pointer events."""
+    """Drive the angle track with the pointer and charge the power by
+    holding the shot key (B115); the key stays held for release_fire()."""
     aim = read_aim(page)
     if aim is None:
         raise AssertionError("the aim widget is not mounted")
     a = set_track(page, "clamp-track", angle, 180)
-    p = set_track(page, "power-track", power, 100)
-    final = read_aim(page)
+    final = charge_hold(page, power)
     return {
         "angle": final["angle"],
         "power": final["power"],
         "angleExact": a["exact"],
-        "powerExact": p["exact"],
+        "powerExact": final["power"] == power,
         "aim": final,
     }
 
@@ -809,7 +835,7 @@ def fire_and_record(pages, label, angle, power, expect_type=None, item=False, sh
         page.wait_for_timeout(150)
     aim_at_fire = read_aim(page)
 
-    click_fire(page)
+    release_fire(page)
     wait_new_shot(page, before, timeout=20000)
     page.wait_for_timeout(120)
 

@@ -202,6 +202,7 @@ export function createHud(state = {}, handlers = {}) {
     selfSlot = null,
     shotDelays = null,
     mobileAnchor = null,
+    holdStartMs = null,
     source = "state",
   } = state;
   const {
@@ -209,6 +210,7 @@ export function createHud(state = {}, handlers = {}) {
     onFire = null,
     onItemSelect = null,
     onShotSelect = null,
+    onHoldStart = null,
   } = handlers;
 
   const row = resolveMobile(mobile);
@@ -225,7 +227,17 @@ export function createHud(state = {}, handlers = {}) {
   // The component instances are created ONCE, at factory time, with the
   // state bound; render() only draws them. Re-rendering the same HUD
   // therefore reproduces the same id namespace — no duplicate ids.
-  const aim = createAimWidget({ mobile, shot, angle, power, itemId, onAimChange, onFire });
+  const aim = createAimWidget({
+    mobile,
+    shot,
+    angle,
+    power,
+    holdStartMs,
+    itemId,
+    onAimChange,
+    onFire,
+    onHoldStart,
+  });
   const windBar = createValueBar({ kind: "wind", value: signedWind });
   const hpBarComp = createValueBar({ kind: "hp", value: state.hp ?? row.hp, max: row.hp });
   const shieldBarComp = hasShield
@@ -293,6 +305,10 @@ export function createHud(state = {}, handlers = {}) {
     family: "hud",
     namespace: instance.namespace,
     rootId: instance.rootId,
+    // B115: the live aim widget (its charge loop and release), so the
+    // shell can drive the hold from the keyboard/pointer without
+    // re-reading the DOM.
+    aim,
     registry: HUD_ELEMENTS,
     render(doc) {
       const target = requireDocument(doc);

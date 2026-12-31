@@ -6,7 +6,8 @@
 // silhouette), the two mobiles are the art lane's silhouettes (near-black
 // bodies, seat-colour accents, key-light rims), the HUD is an instrument
 // (tank panel, wind dial, turn order, aim gauges), the aim gauges are
-// instruments (arc with the true-angle band, segmented power bar), the HUD
+// instruments (arc with the true-angle band, the original's power bar
+// with its section marks and last-power slit), the HUD
 // reads the server verbatim, the title and battle share title-art.js's one
 // composition, and the whole path has zero console errors.
 //
@@ -493,7 +494,7 @@ test("B45.3 the HUD is an instrument: tank panel, wind dial, turn order and aim 
   assert.equal(bars[0].attributes["data-player-slot"], "1");
   assert.equal(Number(bars[0].attributes["data-fraction"]).toFixed(3), (777 / 1000).toFixed(3));
 
-  // Aim gauges along the bottom: the arc instrument, the segmented power bar, Fire.
+  // Aim gauges along the bottom: the arc instrument, the original's power bar, Fire.
   // B57: the aim widget's elements live in the design's angle gauge
   // (286, 536) 160x166 and power panel (458, 536) 610x166.
   const aimWrap = findByAttr(root, "data-element", "aimWidget");
@@ -513,11 +514,12 @@ test("B45.3 the HUD is an instrument: tank panel, wind dial, turn order and aim 
   const band = findByAttr(aimWrap, "data-role", "arc-band");
   assert.equal(band.attributes["data-min"], String(getTrueAngleBand(5, "S1").min));
   assert.equal(band.attributes["data-max"], String(getTrueAngleBand(5, "S1").max));
-  assert.equal(findAllByAttr(aimWrap, "data-role", "power-segment").length, 10);
+  // B115: the original's bar — three section marks at 25/50/75.
+  assert.equal(findAllByAttr(aimWrap, "data-role", "power-section").length, 3);
   assert.ok(findByAttr(aimWrap, "data-role", "fire"));
 });
 
-test("B45.4 the aim gauges are instruments: an arc with the true band marked, a segmented power bar, and an in-band click visibly differs from an out-of-band one", () => {
+test("B45.4 the aim gauges are instruments: an arc with the true band marked, the original's power bar, and an in-band click visibly differs from an out-of-band one", () => {
   const widget = createAimWidget({ mobile: 5, shot: "S1", angle: 50, power: 60 });
   const doc = makeFakeDocument();
   const root = widget.render(doc);
@@ -538,11 +540,13 @@ test("B45.4 the aim gauges are instruments: an arc with the true band marked, a 
   assert.equal(findByAttr(root, "data-role", "arc-marker").attributes.x2, mx.toFixed(3));
   assert.equal(findByAttr(root, "data-role", "arc-marker").attributes.y2, my.toFixed(3));
 
-  // The power bar is segmented (ten cells) with the exact fill.
-  assert.equal(findAllByAttr(root, "data-role", "power-segment").length, 10);
-  const filledSegments = findAllByAttr(root, "data-role", "power-segment")
-    .filter((s) => s.attributes["data-filled"] === "true").length;
-  assert.equal(filledSegments, 6);
+  // B115: the original's bar — three section marks at 25/50/75 and the
+  // last-power slit; the fill is the exact power (60 here).
+  const sections = findAllByAttr(root, "data-role", "power-section");
+  assert.equal(sections.length, 3);
+  assert.deepEqual(sections.map((s) => s.attributes["data-mark"]), ["25", "50", "75"]);
+  assert.equal(findByAttr(root, "data-role", "power-slit").attributes["data-power"], "60");
+  assert.equal(findByAttr(root, "data-role", "power-fill").style.width, "60%");
 
   // Click inside the true band, then outside it in the clamp: the visible
   // surface changes — the marker colour, the arc marker, the state text.
@@ -791,7 +795,10 @@ test("B45.7 the browser probe runs against the real servers, plays a shot and ca
         ((active.hp ?? activeRow.hp) / activeRow.hp).toFixed(3),
         "the active player's bar is its server HP fraction",
       );
-      assert.equal(hud.powerSegments, 10, "the power bar is segmented");
+      // B115: the original's bar — three section marks at 25/50/75 and
+      // the last-power slit (here the initial power, 60).
+      assert.equal(hud.powerSections, 3, "the power bar carries the original's three section marks");
+      assert.equal(hud.powerSlit, "60", "the slit marks the last power");
       assert.ok(hud.panes.fire.text.length > 0, "the FIRE control is present");
     });
 
@@ -805,7 +812,9 @@ test("B45.7 the browser probe runs against the real servers, plays a shot and ca
       assert.equal(hud.arcBandMin, String(band.min));
       assert.equal(hud.arcBandMax, String(band.max));
       assert.ok(hud.arcBandStroke && hud.arcBandStroke.length > 0);
-      assert.equal(hud.powerSegments, 10);
+      // B115: the original's bar — three section marks, the last-power slit.
+      assert.equal(hud.powerSections, 3);
+      assert.equal(hud.powerSlit, "60");
       assert.equal(hud.powerFillWidth, "60%");
 
       const above = report.aim_inside;

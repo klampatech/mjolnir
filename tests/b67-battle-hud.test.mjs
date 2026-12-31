@@ -279,7 +279,10 @@ test("B67.1 real browser: no HUD text overlaps, every text is inside its panel, 
       report.texts.some((t) => t.panel === "power" && /^\d+$/.test(t.text)),
       "the power readout (just the number) is in the power panel",
     );
-    assert.equal(power.segments, 10, "the segmented bar has ten segments");
+    // B115: the original's bar — three section marks at 25/50/75 and the
+    // last-power slit (the initial power, 60).
+    assert.equal(power.sections, 3, "the bar carries the original's three section marks");
+    assert.equal(power.powerSlit, "60", "the slit marks the last power");
     assert.deepEqual(
       power.scaleLabels.map((s) => s.text),
       ["0", "100", "200", "300", "400"],
@@ -310,11 +313,11 @@ test("B67.1 real browser: no HUD text overlaps, every text is inside its panel, 
     );
     assert.ok(
       power.controls.powerLabel.rect.bottom <= power.controls.powerTrack.rect.y + 0.5,
-      "Power heading sits above the segmented bar",
+      "Power heading sits above the bar",
     );
     assert.ok(
       power.controls.powerTrack.rect.bottom <= power.controls.powerScale.rect.y + 0.5,
-      "the segmented bar sits above the scale",
+      "the bar sits above the scale",
     );
     assert.ok(
       power.controls.powerScale.rect.bottom <= power.controls.shotTypes.rect.y + 0.5,

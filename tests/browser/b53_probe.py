@@ -176,6 +176,33 @@ def snapshot(page):
     )
 
 
+
+def charge_fire(page, power=60):
+    """B115: the power charges while the shot key is held (CHARGE_RATE
+    50 %/s, 20 ms per percent). Hold Enter, advance the controlled clock to
+    `power`, wait for the bar to show it, then release — the shot fires at
+    the bar's value."""
+    page.evaluate(
+        """() => {
+          if (!window.__advance) {
+            window.__t = Date.now();
+            Date.now = () => window.__t;
+            window.__advance = (ms) => { window.__t += ms; };
+          }
+        }"""
+    )
+    page.keyboard.down("Enter")
+    page.evaluate("(ms) => window.__advance(ms)", power * 20)
+    try:
+        page.wait_for_function(
+            "(p) => { const el = document.querySelector('[data-role=\"power-fill\"]');"
+            " return !!el && Number(el.getAttribute('data-power')) === p; }",
+            arg=power,
+            timeout=8000,
+        )
+    finally:
+        page.keyboard.up("Enter")
+
 def run_scenario(browser):
     events = {
         "console_errors": [],
@@ -264,7 +291,7 @@ def run_scenario(browser):
 
         # A Fire intent after the loss is refused by the network layer without
         # an unhandled error (boot catches it and records the named error).
-        page1.locator('[data-role="fire"]').click(timeout=8000)
+        charge_fire(page1, 60)
         page1.wait_for_timeout(200)
         post_loss_fire = page1.evaluate(
             """() => ({

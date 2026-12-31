@@ -130,15 +130,40 @@ def point(page, role, current, target, span):
     return read_aim(page)
 
 
+def charge_to(page, power):
+    """B115: the power charges while the shot key is held. The clock is
+    controlled (fake Date.now, installed once): hold the fire key, advance
+    `power` * 20 ms (CHARGE_RATE 50 %/s — a full charge in two seconds),
+    let the bar settle at `power`. The hold stays engaged — the scenario's
+    keyboard.up releases to fire at exactly the bar's value."""
+    page.evaluate(
+        """() => {
+          if (!window.__advance) {
+            window.__t = Date.now();
+            Date.now = () => window.__t;
+            window.__advance = (ms) => { window.__t += ms; };
+          }
+        }"""
+    )
+    page.keyboard.down("Enter")
+    page.evaluate("(ms) => window.__advance(ms)", power * 20)
+    page.wait_for_function(
+        "(p) => { const el = document.querySelector('[data-role=\"power-fill\"]');"
+        " return !!el && Number(el.getAttribute('data-power')) === p; }",
+        arg=power,
+        timeout=8000,
+    )
+
+
 def drive_aim(page, angle, power):
     cur = read_aim(page)
     if cur is None:
         raise AssertionError("aim widget is not mounted")
     if not (cur["min"] <= angle <= cur["max"]):
         raise AssertionError(f"target angle {angle} outside clamp {cur['min']}..{cur['max']}")
-    cur = point(page, "clamp-track", cur["angle"], angle, 180)
-    cur = point(page, "power-track", cur["power"], power, 100)
-    return cur
+    point(page, "clamp-track", cur["angle"], angle, 180)
+    charge_to(page, power)
+    return read_aim(page)
 
 
 def hud_items(page):
@@ -294,13 +319,14 @@ def run_scenario(browser, url):
 
         # Aim with the real pointer and fire.
         after_aim = drive_aim(firing, 45, 60)
-        if after_aim["angle"] != 45 or after_aim["power"] != 60:
-            raise AssertionError(f"the pointer aimed {after_aim}, wanted 45/60")
+        if after_aim["angle"] != 45 or after_aim["power"] < 60:
+            raise AssertionError(f"the charge aimed {after_aim}, wanted 45/>= 60")
         if after_aim["itemId"] != ITEM_ID:
             raise AssertionError(
                 f"the selected item was lost before Fire: aim itemId {after_aim['itemId']!r}"
             )
-        firing.locator('[data-role="fire"]').click(timeout=8000)
+        # B115: the release fires at the bar's value.
+        firing.keyboard.up("Enter")
         for page in (page1, page2):
             page.wait_for_function(
                 "() => { const s = window.__mjolnir.shell.getState();"

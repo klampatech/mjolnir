@@ -110,6 +110,33 @@ def latest_state(page):
     )
 
 
+
+def charge_fire(page, power=60):
+    """B115: the power charges while the shot key is held (CHARGE_RATE
+    50 %/s, 20 ms per percent). Hold Enter, advance the controlled clock to
+    `power`, wait for the bar to show it, then release — the shot fires at
+    the bar's value."""
+    page.evaluate(
+        """() => {
+          if (!window.__advance) {
+            window.__t = Date.now();
+            Date.now = () => window.__t;
+            window.__advance = (ms) => { window.__t += ms; };
+          }
+        }"""
+    )
+    page.keyboard.down("Enter")
+    page.evaluate("(ms) => window.__advance(ms)", power * 20)
+    try:
+        page.wait_for_function(
+            "(p) => { const el = document.querySelector('[data-role=\"power-fill\"]');"
+            " return !!el && Number(el.getAttribute('data-power')) === p; }",
+            arg=power,
+            timeout=8000,
+        )
+    finally:
+        page.keyboard.up("Enter")
+
 def run_scenario(browser, url):
     events = {
         "console_messages": [],
@@ -188,7 +215,7 @@ def run_scenario(browser, url):
             firing_page = pages_by_slot.get(active_slot)
             if firing_page is None:
                 raise AssertionError(f"active slot {active_slot} has no page")
-            firing_page.locator('[data-role="fire"]').click()
+            charge_fire(firing_page, 60)
             for page in (page1, page2):
                 page.wait_for_function(
                     "() => { const s = window.__mjolnir.shell.getState();"
