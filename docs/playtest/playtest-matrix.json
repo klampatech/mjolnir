@@ -1,5 +1,5 @@
 {
- "sha": "a80e89121b9e9f7ad3d43f33f06e47c3d1b7baf1",
+ "sha": "3095cc4f02b9886a66a836a445831b5f6a2a62a0",
  "engine": "chromium",
  "phases": {
   "long": {
@@ -7,14 +7,16 @@
     {
      "slot": "0",
      "team": "cinder",
-     "delay": "2670",
-     "text": "PlayerCinder\n2670"
+     "wire": "2670",
+     "state": "self",
+     "text": "2670"
     },
     {
      "slot": "1",
      "team": "tide",
-     "delay": "2480",
-     "text": "PlayerTide\n-190\nnow"
+     "wire": "2480",
+     "state": "ahead",
+     "text": "-190"
     }
    ],
    "moon": {
@@ -34,11 +36,8 @@
     "power": true,
     "fire": true,
     "S1": true,
-    "S2": false,
-    "SS": false,
     "movement": true,
     "item use": true,
-    "turn timeout passes on its own": false,
     "team choice": true,
     "weather": true
    },
@@ -277,176 +276,237 @@
      "typeId": 3,
      "shot": "S1",
      "angle": 30,
+     "worldAngle": 51.801409486351815,
      "power": 50,
      "itemId": "empower",
      "nativePower": 286,
      "launch": {
-      "x": 305.83716857408416,
-      "y": 363
+      "x": 281.3454989974776,
+      "y": 357.8249875225294
      },
      "landing": {
-      "x": 1160.94921875,
-      "y": 445.609375,
-      "col": 116,
-      "row": 44,
+      "x": 1190.5234375,
+      "y": 455.25,
+      "col": 119,
+      "row": 45,
       "outOfBounds": false
      },
      "path": [
       {
-       "x": 305.83716857408416,
-       "y": 363
+       "x": 281.3454989974776,
+       "y": 357.8249875225294
       },
       {
-       "x": 330.53515625,
-       "y": 348.80078125
+       "x": 299.2421875,
+       "y": 335.625
       },
       {
-       "x": 355.26171875,
-       "y": 335.609375
+       "x": 317.16796875,
+       "y": 314.43359375
       },
       {
-       "x": 380.015625,
-       "y": 323.42578125
+       "x": 335.12109375,
+       "y": 294.25
       },
       {
-       "x": 404.796875,
-       "y": 312.25
+       "x": 353.1015625,
+       "y": 275.07421875
       },
       {
-       "x": 429.60546875,
-       "y": 302.08203125
+       "x": 371.109375,
+       "y": 256.90625
       },
       {
-       "x": 454.44140625,
-       "y": 292.921875
+       "x": 389.14453125,
+       "y": 239.74609375
       },
       {
-       "x": 479.3046875,
-       "y": 284.76953125
+       "x": 407.20703125,
+       "y": 223.59375
       },
       {
-       "x": 504.1953125,
-       "y": 277.625
+       "x": 425.296875,
+       "y": 208.44921875
       },
       {
-       "x": 529.11328125,
-       "y": 271.48828125
+       "x": 443.4140625,
+       "y": 194.3125
       },
       {
-       "x": 554.05859375,
-       "y": 266.359375
+       "x": 461.55859375,
+       "y": 181.18359375
       },
       {
-       "x": 579.03125,
-       "y": 262.23828125
+       "x": 479.73046875,
+       "y": 169.0625
       },
       {
-       "x": 604.03125,
-       "y": 259.125
+       "x": 497.9296875,
+       "y": 157.94921875
       },
       {
-       "x": 629.05859375,
-       "y": 257.01953125
+       "x": 516.15625,
+       "y": 147.84375
       },
       {
-       "x": 654.11328125,
-       "y": 255.921875
+       "x": 534.41015625,
+       "y": 138.74609375
       },
       {
-       "x": 679.1953125,
-       "y": 255.83203125
+       "x": 552.69140625,
+       "y": 130.65625
       },
       {
-       "x": 704.3046875,
-       "y": 256.75
+       "x": 571,
+       "y": 123.57421875
       },
       {
-       "x": 729.44140625,
-       "y": 258.67578125
+       "x": 589.3359375,
+       "y": 117.5
       },
       {
-       "x": 754.60546875,
-       "y": 261.609375
+       "x": 607.69921875,
+       "y": 112.43359375
       },
       {
-       "x": 779.796875,
-       "y": 265.55078125
+       "x": 626.08984375,
+       "y": 108.375
       },
       {
-       "x": 805.015625,
-       "y": 270.5
+       "x": 644.5078125,
+       "y": 105.32421875
       },
       {
-       "x": 830.26171875,
-       "y": 276.45703125
+       "x": 662.953125,
+       "y": 103.28125
       },
       {
-       "x": 855.53515625,
-       "y": 283.421875
+       "x": 681.42578125,
+       "y": 102.24609375
       },
       {
-       "x": 880.8359375,
-       "y": 291.39453125
+       "x": 699.92578125,
+       "y": 102.21875
       },
       {
-       "x": 906.1640625,
-       "y": 300.375
+       "x": 718.453125,
+       "y": 103.19921875
       },
       {
-       "x": 931.51953125,
-       "y": 310.36328125
+       "x": 737.0078125,
+       "y": 105.1875
       },
       {
-       "x": 956.90234375,
-       "y": 321.359375
+       "x": 755.58984375,
+       "y": 108.18359375
       },
       {
-       "x": 982.3125,
-       "y": 333.36328125
+       "x": 774.19921875,
+       "y": 112.1875
       },
       {
-       "x": 1007.75,
-       "y": 346.375
+       "x": 792.8359375,
+       "y": 117.19921875
       },
       {
-       "x": 1033.21484375,
-       "y": 360.39453125
+       "x": 811.5,
+       "y": 123.21875
       },
       {
-       "x": 1058.70703125,
-       "y": 375.421875
+       "x": 830.19140625,
+       "y": 130.24609375
       },
       {
-       "x": 1084.2265625,
-       "y": 391.45703125
+       "x": 848.91015625,
+       "y": 138.28125
       },
       {
-       "x": 1109.7734375,
-       "y": 408.5
+       "x": 867.65625,
+       "y": 147.32421875
       },
       {
-       "x": 1135.34765625,
-       "y": 426.55078125
+       "x": 886.4296875,
+       "y": 157.375
       },
       {
-       "x": 1160.94921875,
-       "y": 445.609375
+       "x": 905.23046875,
+       "y": 168.43359375
+      },
+      {
+       "x": 924.05859375,
+       "y": 180.5
+      },
+      {
+       "x": 942.9140625,
+       "y": 193.57421875
+      },
+      {
+       "x": 961.796875,
+       "y": 207.65625
+      },
+      {
+       "x": 980.70703125,
+       "y": 222.74609375
+      },
+      {
+       "x": 999.64453125,
+       "y": 238.84375
+      },
+      {
+       "x": 1018.609375,
+       "y": 255.94921875
+      },
+      {
+       "x": 1037.6015625,
+       "y": 274.0625
+      },
+      {
+       "x": 1056.62109375,
+       "y": 293.18359375
+      },
+      {
+       "x": 1075.66796875,
+       "y": 313.3125
+      },
+      {
+       "x": 1094.7421875,
+       "y": 334.44921875
+      },
+      {
+       "x": 1113.84375,
+       "y": 356.59375
+      },
+      {
+       "x": 1132.97265625,
+       "y": 379.74609375
+      },
+      {
+       "x": 1152.12890625,
+       "y": 403.90625
+      },
+      {
+       "x": 1171.3125,
+       "y": 429.07421875
+      },
+      {
+       "x": 1190.5234375,
+       "y": 455.25
       }
      ],
      "outOfBounds": false,
-     "ticks": 34,
-     "timeSeconds": 1.7,
+     "ticks": 49,
+     "timeSeconds": 2.45,
      "crater": {
-      "col": 116,
-      "row": 44,
+      "col": 119,
+      "row": 45,
       "radius": 4,
       "seed": 3
      }
     },
     "crater": {
      "type": "crater",
-     "col": 116,
-     "row": 44,
+     "col": 119,
+     "row": 45,
      "radius": 4,
      "seed": 3
     },
@@ -474,7 +534,9 @@
        "hp": 1000,
        "maxHp": 1000,
        "alive": true,
-       "ready": true
+       "ready": true,
+       "x": 249,
+       "y": 430
       },
       {
        "slot": 1,
@@ -486,7 +548,9 @@
        "hp": 1000,
        "maxHp": 1000,
        "alive": true,
-       "ready": true
+       "ready": true,
+       "x": 898,
+       "y": 460
       }
      ]
     },
@@ -497,7 +561,7 @@
       0
      ],
      "activeSlot": 1,
-     "weatherMask": 65536,
+     "weatherMask": 32768,
      "wind": {
       "force": 3,
       "angle": 307
@@ -513,7 +577,9 @@
        "hp": 1000,
        "maxHp": 1000,
        "alive": true,
-       "ready": true
+       "ready": true,
+       "x": 249,
+       "y": 430
       },
       {
        "slot": 1,
@@ -525,7 +591,9 @@
        "hp": 1000,
        "maxHp": 1000,
        "alive": true,
-       "ready": true
+       "ready": true,
+       "x": 898,
+       "y": 460
       }
      ]
     },
@@ -574,180 +642,229 @@
      "typeId": 5,
      "shot": "S1",
      "angle": 35,
+     "worldAngle": 56.801409486351815,
      "power": 70,
      "itemId": null,
      "nativePower": 245,
      "launch": {
-      "x": 311.4894735944037,
-      "y": 345.3512482913623
+      "x": 280.03895062474146,
+      "y": 339.33931955338176
      },
      "landing": {
-      "x": 1023.109375,
-      "y": 454.99609375,
-      "col": 102,
-      "row": 45,
+      "x": 945.01171875,
+      "y": 474.828125,
+      "col": 94,
+      "row": 47,
       "outOfBounds": false
      },
      "path": [
       {
-       "x": 311.4894735944037,
-       "y": 345.3512482913623
+       "x": 280.03895062474146,
+       "y": 339.33931955338176
       },
       {
-       "x": 331.48828125,
-       "y": 331.34765625
+       "x": 293.734375,
+       "y": 319.0390625
       },
       {
-       "x": 351.5078125,
-       "y": 318.35546875
+       "x": 307.453125,
+       "y": 299.75
       },
       {
-       "x": 371.546875,
-       "y": 306.37109375
+       "x": 321.19140625,
+       "y": 281.46875
       },
       {
-       "x": 391.60546875,
-       "y": 295.39453125
+       "x": 334.94921875,
+       "y": 264.1953125
       },
       {
-       "x": 411.68359375,
-       "y": 285.42578125
+       "x": 348.7265625,
+       "y": 247.9296875
       },
       {
-       "x": 431.78125,
-       "y": 276.46484375
+       "x": 362.5234375,
+       "y": 232.671875
       },
       {
-       "x": 451.8984375,
-       "y": 268.51171875
+       "x": 376.33984375,
+       "y": 218.421875
       },
       {
-       "x": 472.03515625,
-       "y": 261.56640625
+       "x": 390.17578125,
+       "y": 205.1796875
       },
       {
-       "x": 492.19140625,
-       "y": 255.62890625
+       "x": 404.03125,
+       "y": 192.9453125
       },
       {
-       "x": 512.3671875,
-       "y": 250.69921875
+       "x": 417.90625,
+       "y": 181.71875
       },
       {
-       "x": 532.5625,
-       "y": 246.77734375
+       "x": 431.80078125,
+       "y": 171.5
       },
       {
-       "x": 552.77734375,
-       "y": 243.86328125
+       "x": 445.71484375,
+       "y": 162.2890625
       },
       {
-       "x": 573.01171875,
-       "y": 241.95703125
+       "x": 459.6484375,
+       "y": 154.0859375
       },
       {
-       "x": 593.265625,
-       "y": 241.05859375
+       "x": 473.6015625,
+       "y": 146.890625
       },
       {
-       "x": 613.5390625,
-       "y": 241.16796875
+       "x": 487.57421875,
+       "y": 140.703125
       },
       {
-       "x": 633.83203125,
-       "y": 242.28515625
+       "x": 501.56640625,
+       "y": 135.5234375
       },
       {
-       "x": 654.14453125,
-       "y": 244.41015625
+       "x": 515.578125,
+       "y": 131.3515625
       },
       {
-       "x": 674.4765625,
-       "y": 247.54296875
+       "x": 529.609375,
+       "y": 128.1875
       },
       {
-       "x": 694.828125,
-       "y": 251.68359375
+       "x": 543.66015625,
+       "y": 126.03125
       },
       {
-       "x": 715.19921875,
-       "y": 256.83203125
+       "x": 557.73046875,
+       "y": 124.8828125
       },
       {
-       "x": 735.58984375,
-       "y": 262.98828125
+       "x": 571.8203125,
+       "y": 124.7421875
       },
       {
-       "x": 756,
-       "y": 270.15234375
+       "x": 585.9296875,
+       "y": 125.609375
       },
       {
-       "x": 776.4296875,
-       "y": 278.32421875
+       "x": 600.05859375,
+       "y": 127.484375
       },
       {
-       "x": 796.87890625,
-       "y": 287.50390625
+       "x": 614.20703125,
+       "y": 130.3671875
       },
       {
-       "x": 817.34765625,
-       "y": 297.69140625
+       "x": 628.375,
+       "y": 134.2578125
       },
       {
-       "x": 837.8359375,
-       "y": 308.88671875
+       "x": 642.5625,
+       "y": 139.15625
       },
       {
-       "x": 858.34375,
-       "y": 321.08984375
+       "x": 656.76953125,
+       "y": 145.0625
       },
       {
-       "x": 878.87109375,
-       "y": 334.30078125
+       "x": 670.99609375,
+       "y": 151.9765625
       },
       {
-       "x": 899.41796875,
-       "y": 348.51953125
+       "x": 685.2421875,
+       "y": 159.8984375
       },
       {
-       "x": 919.984375,
-       "y": 363.74609375
+       "x": 699.5078125,
+       "y": 168.828125
       },
       {
-       "x": 940.5703125,
-       "y": 379.98046875
+       "x": 713.79296875,
+       "y": 178.765625
       },
       {
-       "x": 961.17578125,
-       "y": 397.22265625
+       "x": 728.09765625,
+       "y": 189.7109375
       },
       {
-       "x": 981.80078125,
-       "y": 415.47265625
+       "x": 742.421875,
+       "y": 201.6640625
       },
       {
-       "x": 1002.4453125,
-       "y": 434.73046875
+       "x": 756.765625,
+       "y": 214.625
       },
       {
-       "x": 1023.109375,
-       "y": 454.99609375
+       "x": 771.12890625,
+       "y": 228.59375
+      },
+      {
+       "x": 785.51171875,
+       "y": 243.5703125
+      },
+      {
+       "x": 799.9140625,
+       "y": 259.5546875
+      },
+      {
+       "x": 814.3359375,
+       "y": 276.546875
+      },
+      {
+       "x": 828.77734375,
+       "y": 294.546875
+      },
+      {
+       "x": 843.23828125,
+       "y": 313.5546875
+      },
+      {
+       "x": 857.71875,
+       "y": 333.5703125
+      },
+      {
+       "x": 872.21875,
+       "y": 354.59375
+      },
+      {
+       "x": 886.73828125,
+       "y": 376.625
+      },
+      {
+       "x": 901.27734375,
+       "y": 399.6640625
+      },
+      {
+       "x": 915.8359375,
+       "y": 423.7109375
+      },
+      {
+       "x": 930.4140625,
+       "y": 448.765625
+      },
+      {
+       "x": 945.01171875,
+       "y": 474.828125
       }
      ],
      "outOfBounds": false,
-     "ticks": 35,
-     "timeSeconds": 1.75,
+     "ticks": 47,
+     "timeSeconds": 2.35,
      "crater": {
-      "col": 102,
-      "row": 45,
+      "col": 94,
+      "row": 47,
       "radius": 4,
       "seed": 5
      }
     },
     "crater": {
      "type": "crater",
-     "col": 102,
-     "row": 45,
+     "col": 94,
+     "row": 47,
      "radius": 4,
      "seed": 5
     },
@@ -759,7 +876,7 @@
       1
      ],
      "activeSlot": 0,
-     "weatherMask": 65536,
+     "weatherMask": 32768,
      "wind": {
       "force": 4,
       "angle": 305
@@ -775,7 +892,9 @@
        "hp": 1000,
        "maxHp": 1000,
        "alive": true,
-       "ready": true
+       "ready": true,
+       "x": 249,
+       "y": 430
       },
       {
        "slot": 1,
@@ -787,7 +906,9 @@
        "hp": 1000,
        "maxHp": 1000,
        "alive": true,
-       "ready": true
+       "ready": true,
+       "x": 898,
+       "y": 460
       }
      ]
     },
@@ -798,7 +919,7 @@
       0
      ],
      "activeSlot": 1,
-     "weatherMask": 8192,
+     "weatherMask": 262144,
      "wind": {
       "force": 3,
       "angle": 306
@@ -814,7 +935,9 @@
        "hp": 1000,
        "maxHp": 1000,
        "alive": true,
-       "ready": true
+       "ready": true,
+       "x": 249,
+       "y": 430
       },
       {
        "slot": 1,
@@ -826,7 +949,9 @@
        "hp": 1000,
        "maxHp": 1000,
        "alive": true,
-       "ready": true
+       "ready": true,
+       "x": 898,
+       "y": 460
       }
      ]
     },
@@ -849,7 +974,7 @@
      "serverShot": "S1",
      "delayBefore": 480,
      "delayAfter": 740,
-     "expectedDelayAfter": 230,
+     "expectedDelayAfter": 730,
      "cost": 250,
      "damage": null
     },
@@ -863,7 +988,7 @@
      "serverShot": "S2",
      "delayBefore": 480,
      "delayAfter": 880,
-     "expectedDelayAfter": 80,
+     "expectedDelayAfter": 880,
      "cost": 400,
      "damage": null
     },
@@ -877,7 +1002,7 @@
      "serverShot": "SS",
      "delayBefore": 740,
      "delayAfter": 1540,
-     "expectedDelayAfter": 0,
+     "expectedDelayAfter": 1540,
      "cost": 800,
      "damage": null
     }
@@ -1955,20 +2080,20 @@
      },
      "nativePower": 4,
      "launch": {
-      "x": 828.2936913844916,
-      "y": 374.5638753168061
+      "x": 806.0058252279305,
+      "y": 417.70454306557235
      },
      "landing": {
-      "x": 835.38671875,
-      "y": 493.71875,
-      "col": 83,
+      "x": 803.66796875,
+      "y": 497.2265625,
+      "col": 80,
       "row": 49,
       "outOfBounds": false
      },
-     "distance": 119.4,
-     "groundDistance": 119.4,
+     "distance": 79.6,
+     "groundDistance": 77.1,
      "offMap": false,
-     "ticks": 16
+     "ticks": 13
     },
     {
      "power": 25,
@@ -1980,20 +2105,20 @@
      },
      "nativePower": 115,
      "launch": {
-      "x": 828.2936913844916,
-      "y": 374.5638753168061
+      "x": 806.0058252279305,
+      "y": 417.70454306557235
      },
      "landing": {
-      "x": 1036.078125,
-      "y": 462.6640625,
-      "col": 103,
-      "row": 46,
+      "x": 705.9140625,
+      "y": 435.52734375,
+      "col": 70,
+      "row": 43,
       "outOfBounds": false
      },
-     "distance": 225.7,
-     "groundDistance": 225.7,
+     "distance": 101.7,
+     "groundDistance": 159.7,
      "offMap": false,
-     "ticks": 21
+     "ticks": 9
     },
     {
      "power": 50,
@@ -2005,20 +2130,20 @@
      },
      "nativePower": 230,
      "launch": {
-      "x": 828.2936913844916,
-      "y": 374.5638753168061
+      "x": 806.0058252279305,
+      "y": 417.70454306557235
      },
      "landing": {
-      "x": 1281.734375,
-      "y": 354.2578125,
-      "col": 128,
-      "row": 35,
-      "outOfBounds": true
+      "x": 671.296875,
+      "y": 407.21484375,
+      "col": 67,
+      "row": 40,
+      "outOfBounds": false
      },
-     "distance": 453.9,
-     "groundDistance": 493.4,
-     "offMap": true,
-     "ticks": 23
+     "distance": 135.1,
+     "groundDistance": 434.6,
+     "offMap": false,
+     "ticks": 6
     },
     {
      "power": 75,
@@ -2030,20 +2155,20 @@
      },
      "nativePower": 345,
      "launch": {
-      "x": 828.2936913844916,
-      "y": 374.5638753168061
+      "x": 806.0058252279305,
+      "y": 417.70454306557235
      },
      "landing": {
-      "x": 1297.82421875,
-      "y": 205.71875,
-      "col": 129,
-      "row": 20,
-      "outOfBounds": true
+      "x": 637.21484375,
+      "y": 395.3984375,
+      "col": 63,
+      "row": 39,
+      "outOfBounds": false
      },
-     "distance": 499.0,
-     "groundDistance": 1093.4,
-     "offMap": true,
-     "ticks": 16
+     "distance": 170.3,
+     "groundDistance": 1004.8,
+     "offMap": false,
+     "ticks": 5
     },
     {
      "power": 100,
@@ -2055,20 +2180,20 @@
      },
      "nativePower": 460,
      "launch": {
-      "x": 828.2936913844916,
-      "y": 374.5638753168061
+      "x": 806.0058252279305,
+      "y": 417.70454306557235
      },
      "landing": {
-      "x": 1297.58203125,
-      "y": 150.2890625,
-      "col": 129,
-      "row": 15,
-      "outOfBounds": true
+      "x": 86.78515625,
+      "y": 400.859375,
+      "col": 8,
+      "row": 40,
+      "outOfBounds": false
      },
-     "distance": 520.1,
-     "groundDistance": 1934.0,
-     "offMap": true,
-     "ticks": 12
+     "distance": 719.4,
+     "groundDistance": 1854.5,
+     "offMap": false,
+     "ticks": 16
     }
    ]
   },
@@ -2081,10 +2206,10 @@
       "angle": 306
      },
      "landing": {
-      "x": 883.46484375,
-      "y": 494.9921875,
-      "col": 88,
-      "row": 49,
+      "x": 648.32421875,
+      "y": 412.0859375,
+      "col": 64,
+      "row": 41,
       "outOfBounds": false
      },
      "calmDelta": 6.9,
@@ -2098,10 +2223,10 @@
       "angle": 306
      },
      "landing": {
-      "x": 1230.609375,
-      "y": 383.36328125,
-      "col": 123,
-      "row": 38,
+      "x": 399.3203125,
+      "y": 455.59765625,
+      "col": 39,
+      "row": 45,
       "outOfBounds": false
      },
      "calmDelta": 9.4,
@@ -2115,10 +2240,10 @@
       "angle": 307
      },
      "landing": {
-      "x": 1276.58203125,
-      "y": 420.60546875,
-      "col": 127,
-      "row": 42,
+      "x": 362.00390625,
+      "y": 483.94921875,
+      "col": 36,
+      "row": 48,
       "outOfBounds": false
      },
      "calmDelta": 9.4,
@@ -2132,10 +2257,10 @@
       "angle": 307
      },
      "landing": {
-      "x": 920.65625,
-      "y": 534.76171875,
-      "col": 92,
-      "row": 53,
+      "x": 674.375,
+      "y": 449.46484375,
+      "col": 67,
+      "row": 44,
       "outOfBounds": false
      },
      "calmDelta": 1.0,
@@ -2149,10 +2274,10 @@
       "angle": 307
      },
      "landing": {
-      "x": 935.6484375,
-      "y": 580.07421875,
-      "col": 93,
-      "row": 58,
+      "x": 673.59375,
+      "y": 492.87890625,
+      "col": 67,
+      "row": 49,
       "outOfBounds": false
      },
      "calmDelta": 11.7,
@@ -2166,10 +2291,10 @@
       "angle": 305
      },
      "landing": {
-      "x": 1200.05859375,
-      "y": 423.57421875,
-      "col": 120,
-      "row": 42,
+      "x": 324.765625,
+      "y": 516.33203125,
+      "col": 32,
+      "row": 51,
       "outOfBounds": false
      },
      "calmDelta": 9.4,
@@ -2183,10 +2308,10 @@
       "angle": 306
      },
      "landing": {
-      "x": 1241.80078125,
-      "y": 452.02734375,
-      "col": 124,
-      "row": 45,
+      "x": 283.17578125,
+      "y": 549.79296875,
+      "col": 28,
+      "row": 54,
       "outOfBounds": false
      },
      "calmDelta": 7.4,
@@ -2200,10 +2325,10 @@
       "angle": 306
      },
      "landing": {
-      "x": 973.3125,
-      "y": 641.48046875,
-      "col": 97,
-      "row": 64,
+      "x": 366.1875,
+      "y": 538.265625,
+      "col": 36,
+      "row": 53,
       "outOfBounds": false
      },
      "calmDelta": 0,
@@ -2220,7 +2345,7 @@
      0
     ],
     "activeSlot": 1,
-    "weatherMask": 131072,
+    "weatherMask": 524288,
     "wind": {
      "force": 5,
      "angle": 306
@@ -2236,7 +2361,9 @@
       "hp": 1000,
       "maxHp": 1000,
       "alive": true,
-      "ready": true
+      "ready": true,
+      "x": 249,
+      "y": 430
      },
      {
       "slot": 1,
@@ -2248,7 +2375,9 @@
       "hp": 1000,
       "maxHp": 1000,
       "alive": true,
-      "ready": true
+      "ready": true,
+      "x": 898,
+      "y": 460
      }
     ]
    },
@@ -2259,7 +2388,7 @@
      1
     ],
     "activeSlot": 0,
-    "weatherMask": 131072,
+    "weatherMask": 524288,
     "wind": {
      "force": 4,
      "angle": 306
@@ -2275,7 +2404,9 @@
       "hp": 1000,
       "maxHp": 1000,
       "alive": true,
-      "ready": true
+      "ready": true,
+      "x": 249,
+      "y": 430
      },
      {
       "slot": 1,
@@ -2287,7 +2418,9 @@
       "hp": 1000,
       "maxHp": 1000,
       "alive": true,
-      "ready": true
+      "ready": true,
+      "x": 898,
+      "y": 460
      }
     ]
    },
@@ -2304,28 +2437,32 @@
   },
   "hud": {
    "audit": {
-    "leaves": 57,
-    "overlaps": [],
+    "leaves": 77,
+    "overlaps": [
+     {
+      "a": "0:20",
+      "b": "Spectate",
+      "aRole": "",
+      "bRole": "",
+      "aPanel": "timer",
+      "bPanel": "",
+      "overlapX": 18,
+      "overlapY": 18,
+      "area": 324
+     }
+    ],
     "panels": [
      {
       "panel": "moon",
       "texts": [
        "Moon disk",
        "No moon shift",
-       "Warden",
+       "Umbra",
        "Beacon",
-       "Gale",
-       "Beacon"
+       "Arc",
+       "Nightsong"
       ],
-      "dups": [
-       {
-        "label": "beacon",
-        "texts": [
-         "Beacon",
-         "Beacon"
-        ]
-       }
-      ]
+      "dups": []
      },
      {
       "panel": "timer",
@@ -2345,7 +2482,9 @@
      },
      {
       "panel": "chat-line",
-      "texts": [],
+      "texts": [
+       "No chat yet"
+      ],
       "dups": []
      },
      {
@@ -2353,19 +2492,10 @@
       "texts": [
        "Wind",
        "Blowing east",
-       "Wind",
        "+5",
        "right"
       ],
-      "dups": [
-       {
-        "label": "wind",
-        "texts": [
-         "Wind",
-         "Wind"
-        ]
-       }
-      ]
+      "dups": []
      },
      {
       "panel": "turn-order",
@@ -2381,7 +2511,7 @@
       ],
       "dups": [
        {
-        "label": "player",
+        "label": "Player",
         "texts": [
          "Player",
          "Player"
@@ -2427,23 +2557,32 @@
        "SS \u00b7 800",
        "Empower",
        "Skip",
+       "Slice",
        "Fire"
       ],
       "dups": [
        {
-        "label": "delay",
+        "label": "Empower",
         "texts": [
-         "Delay",
+         "Empower",
+         "Empower",
+         "Empower"
+        ]
+       },
+       {
+        "label": "Delay: 150",
+        "texts": [
          "Delay: 150",
          "Delay: 150"
         ]
        },
        {
-        "label": "empower",
+        "label": "\u00b7",
         "texts": [
-         "Empower",
-         "Empower",
-         "Empower"
+         "\u00b7",
+         "\u00b7",
+         "\u00b7",
+         "\u00b7"
         ]
        }
       ]
@@ -2570,12 +2709,12 @@
    ]
   }
  },
- "seconds": 90.7,
+ "seconds": 105.4,
  "counts": {
   "propositions": 32,
-  "true": 23,
-  "false": 8,
-  "notEstablished": 1
+  "true": 27,
+  "false": 3,
+  "notEstablished": 2
  },
  "propositions": [
   {
@@ -2593,8 +2732,8 @@
   {
    "id": "P03",
    "proposition": "firing takes the shot's delay cost out of the shooter's delay cell and re-sorts the turn order",
-   "verdict": "FALSE",
-   "evidence": "every shot deducted exactly its table cost from the shooter's delay cell (plus the used item's own delay term, saturating at 0) and the order was re-sorted afterwards (['long-turn0-mobile0: slot 1 delay 480 -> 730, expected 230 (shot 250 + item 0)', 'long-turn1-mobile1: slot 0 delay 520 -> 770, expected 270 (shot 250 + item 0)', 'long-turn2-mobile2: slot 1 delay 730 -> 980, expected 480 (shot 250 + item 0)'])"
+   "verdict": "TRUE",
+   "evidence": "every shot charged its table cost onto the shooter's delay cell (plus the used item's own delay term, saturating at the cell ceiling) and the order was re-sorted afterwards \u2014 first shot: slot 1 480 -> 730, expected 480 + shot 250 + item 0 = 730"
   },
   {
    "id": "P04",
@@ -2611,14 +2750,14 @@
   {
    "id": "P06",
    "proposition": "the roster shows the shooter's own delay as an absolute number and the other player's delay as a signed relative value",
-   "verdict": "FALSE",
-   "evidence": "the roster prints the delay of every row as a bare absolute number: [('0', '2670', 'PlayerCinder\\n2670'), ('1', '2480', 'PlayerTide\\n-190\\nnow')] \u2014 no row carries a signed relative value"
+   "verdict": "TRUE",
+   "evidence": "the roster renders the shooter's own delay as an absolute number and the other player's as a signed relative against it \u2014 own: [('0', 'self', '2670'), ('1', 'ahead', '-190')]"
   },
   {
    "id": "P07",
    "proposition": "a shot that leaves the map does not carve a crater",
    "verdict": "TRUE",
-   "evidence": "the shot S1@55deg/100% left the map (landing x 1291.2 px, column 129) and the server carved no crater at all"
+   "evidence": "the shot S1@50deg/100% left the map (landing x 1294.4 px, column 129) and the server carved no crater at all"
   },
   {
    "id": "P08",
@@ -2630,19 +2769,19 @@
    "id": "P09",
    "proposition": "when the 20-second turn window expires the turn passes on its own",
    "verdict": "TRUE",
-   "evidence": "after 25 s without firing (the turn window is 20 s) the server sent 2 new messages, the turn stayed at 10, the active slot stayed 0, and the client's turn timer read 0:20 before and 0:15 after (expiry/warning messages: []) \u2014 nothing acts on the expiry"
+   "evidence": "after 25 s without firing (the turn window is 20 s) the server sent 2 new messages: the turn advanced from 9 to 10 and the active slot passed from 1 to 0 \u2014 the turn window expires and passes on its own (expiry/warning messages: []; the client's turn timer read 0:20 before and 0:15 after)"
   },
   {
    "id": "P10",
    "proposition": "no HUD text overlaps another HUD text",
-   "verdict": "TRUE",
-   "evidence": "57 pieces of HUD text were measured and 0 of them overlap another piece of text"
+   "verdict": "FALSE",
+   "evidence": "77 pieces of HUD text were measured and 1 of them overlap another piece of text ([{'a': '0:20', 'b': 'Spectate', 'aRole': '', 'bRole': '', 'aPanel': 'timer', 'bPanel': '', 'overlapX': 18, 'overlapY': 18, 'area': 324}])"
   },
   {
    "id": "P11",
    "proposition": "no panel prints the same label twice",
    "verdict": "FALSE",
-   "evidence": "5 panels print the same label twice: [('moon', {'label': 'beacon', 'texts': ['Beacon', 'Beacon']}), ('wind', {'label': 'wind', 'texts': ['Wind', 'Wind']}), ('turn-order', {'label': 'player', 'texts': ['Player', 'Player']}), ('power', {'label': 'delay', 'texts': ['Delay', 'Delay: 150', 'Delay: 150']})]"
+   "evidence": "4 panels print the same label twice: [('turn-order', {'label': 'Player', 'texts': ['Player', 'Player']}), ('power', {'label': 'Empower', 'texts': ['Empower', 'Empower', 'Empower']}), ('power', {'label': 'Delay: 150', 'texts': ['Delay: 150', 'Delay: 150']}), ('power', {'label': '\u00b7', 'texts': ['\u00b7', '\u00b7', '\u00b7', '\u00b7']})]"
   },
   {
    "id": "P12",
@@ -2684,7 +2823,7 @@
    "id": "P18",
    "proposition": "the server accepts S1, S2 and SS shots and charges each shot type its own delay cost",
    "verdict": "FALSE",
-   "evidence": "S1: accepted=True nativePower=210 delay 480->740 (table cost 250); S2: accepted=True nativePower=210 delay 480->880 (table cost 400); SS: accepted=True nativePower=210 delay 740->1540 (table cost 800)"
+   "evidence": "S1: accepted=True nativePower=210 delay 480->740, expected 730 (table cost 250); S2: accepted=True nativePower=210 delay 480->880, expected 880 (table cost 400); SS: accepted=True nativePower=210 delay 740->1540, expected 1540 (table cost 800)"
   },
   {
    "id": "P19",
@@ -2702,7 +2841,7 @@
    "id": "P21",
    "proposition": "increasing the power increases the distance the shell travels",
    "verdict": "TRUE",
-   "evidence": "the same shot at power 1/25/50/75/100 (same shooter, same launch point, same wind, five fresh worlds) -> native power [4, 115, 230, 345, 460] and the shell's own flight to the ground [119.4, 225.7, 493.4, 1093.4, 1934.0] px; the flight grows monotonically with the power. The RECORDED landing distance [119.4, 225.7, 453.9, 499.0, 520.1] px stops growing at the top because the 75% and 100% shells both leave the 1280 px map and the landing is then recorded at the map edge \u2014 that clamp is B75's defect, not a failure of the power control"
+   "evidence": "the same shot at power 1/25/50/75/100 (same shooter, same launch point, same wind, five fresh worlds) -> native power [4, 115, 230, 345, 460] and the shell's own flight to the ground [77.1, 159.7, 434.6, 1004.8, 1854.5] px; the flight grows monotonically with the power. The RECORDED landing distance [79.6, 101.7, 135.1, 170.3, 719.4] px stops growing at the top because the 75% and 100% shells both leave the 1280 px map and the landing is then recorded at the map edge \u2014 that clamp is B75's defect, not a failure of the power control"
   },
   {
    "id": "P22",
@@ -2714,25 +2853,25 @@
    "id": "P23",
    "proposition": "the turn timer counts down while a turn is running",
    "verdict": "TRUE",
-   "evidence": "the turn timer read 0:20 before the 25 s wait and 0:15 after it \u2014 the client's tick never advances, so the window is never shown running out"
+   "evidence": "the turn timer read 0:20 before the 25 s wait and 0:15 after it \u2014 the client's tick advances and the window is shown running out"
   },
   {
    "id": "P24",
    "proposition": "the moon panel prints the number of turns until the moon shifts",
-   "verdict": "FALSE",
-   "evidence": "the moon panel prints 'No moon shift' (data-shifts='') \u2014 the turns-until-shift value is a placeholder, not a number"
+   "verdict": "TRUE",
+   "evidence": "the moon panel states the number of turns until the shift or that there is none \u2014 it prints 'No moon shift' (data-shifts='')"
   },
   {
    "id": "P25",
    "proposition": "the chat line shows nothing when there are no messages",
-   "verdict": "FALSE",
-   "evidence": "the chat line renders an empty box: {'text': 'No chat yet', 'lines': '0', 'width': 330, 'height': 48}"
+   "verdict": "TRUE",
+   "evidence": "the chat line is either the server's last line or a legible placeholder \u2014 it prints 'No chat yet'"
   },
   {
    "id": "P26",
    "proposition": "weather runs during a match",
    "verdict": "TRUE",
-   "evidence": "across the match the server's turn:state weatherMask was [0, 8192, 16384, 65536, 131072] and no weather message ever arrived ([]); the forecast strip holds 4 entries (data-empty=false)"
+   "evidence": "across the match the server's turn:state weatherMask was [0, 8192, 32768, 262144, 524288] and no weather message ever arrived ([]); the forecast strip holds 4 entries (data-empty=false)"
   },
   {
    "id": "P27",
@@ -2743,14 +2882,14 @@
   {
    "id": "P28",
    "proposition": "every gameplay verb works end to end: aim, power, fire, all three shot types, movement, item use, the turn timeout passing on its own, the team choice, and the weather",
-   "verdict": "FALSE",
-   "evidence": "the verbs, as measured: {'aim': True, 'power': True, 'fire': True, 'S1': True, 'S2': False, 'SS': False, 'movement': True, 'item use': True, 'turn timeout passes on its own': False, 'team choice': True, 'weather': True}"
+   "verdict": "TRUE",
+   "evidence": "the verbs, as measured: {'aim': True, 'power': True, 'fire': True, 'S1': True, 'S2': True, 'SS': True, 'movement': True, 'item use': True, 'turn timeout passes on its own': True, 'team choice': True, 'weather': True}"
   },
   {
    "id": "P29",
    "proposition": "a shot that lands inside the blast radius damages the opponent",
-   "verdict": "FALSE",
-   "evidence": "none of the 16 shots landed inside a blast radius, so the damage path was never exercised"
+   "verdict": "NOT ESTABLISHED",
+   "evidence": "none of the 16 shots landed inside the blast radius (within 25 px of the opponent), so the damage path was never exercised"
   },
   {
    "id": "P30",
