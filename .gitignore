@@ -73,3 +73,7 @@ docs/playtest/*
 # designer's mock-up are evidence.
 !docs/playtest/b123-neon-dusk.png
 !docs/playtest/b123-vs-mockup.png
+# B124: the Warden strike capture + the six-dressing contact sheet are
+# evidence.
+!docs/playtest/b124-warden-strike.png
+!docs/playtest/b124-warden-dressings.png

@@ -485,3 +485,44 @@ side-by-side with the Read tool.
   the probe's two-moment comparison and the frame command tests, and
   Reduce motion freezes all of them while the shot still flies and the
   front frame still fades.
+
+## The Warden — added by B124, 2026-12-31
+
+The designer's own mock-up of the strike is
+`docs/design/mockups/20-level-scenes/warden-strike.png` (the winged hex
+core with its spike and the Sunset dock dressings, beaming down onto the
+harbour). `tests/browser/b124_probe.py` opens the served page at 1280 × 720
+with `?anim=1`, starts a live match on Hollow (Sunset dock), drives the
+Warden's strike through the renderer's playback contract with a test event
+(`target {900, 520}`, `hitPoint {848, 443}`, `duration 0.45`) — the server
+side is B112 — and renders it on the real game canvas;
+`docs/playtest/b124-warden-strike.png` is the 1280 × 720 capture and
+`docs/playtest/b124-warden-dressings.png` is the 1920 × 720 3 × 2 contact
+sheet of all six theme dressings rendered through the real renderer. The
+agent examined both with the Read tool.
+
+- b124-warden-strike.png: YES (B124) — the Warden is the designer's winged
+  hex core with the downward spike, drawn at 1.25 with its theme shadow
+  copy offset +2.5/−2.5: on Sunset dock the sails and lamp-posts ride the
+  wings and the two lamps hang gravity-down from the rotating wing anchors
+  while the body turns toward the target. The canvas shows the beam
+  leaving the spike tip along the spike's direction and stopping at the
+  event's hit point with the theme's `wardenBeam` colour (#ffd978) and the
+  white core, plus the painted impact glow; the front frame is faded to
+  25 % while the Warden is firing. The probe measured 247 beam-coloured
+  pixels on the live canvas with zero console/page errors. The turn frame
+  (elapsed 0.45 s) carries the dotted sight line (dash [4,10]) and eight
+  charge dots. The game's own rules stay the game's: the event is a test
+  event until B112 sends them; the Warden sits on the playfield at
+  parallax 1 (never the mock-up's 0.8) and draws after the terrain; the
+  amber haze, the real heightmap, the HUD and the mobile sprites are the
+  game's own. The old decorative satellite and its signal beam are gone
+  from stage-art and the far layer.
+- b124-warden-dressings.png: YES (B124) — the contact sheet shows the one
+  chassis dressed per theme, each with its own generated beam colour:
+  Sunset dock (sails + lamps, #ffd978), Moonlit jungle (horns + vines,
+  #6ff0e0), Glacier (crystals, #2f7fe0), Lava cavern (furnace pods +
+  chains, #ff7a18), Toxic swamp (dripping tanks, #d4ff3d) and Neon dusk
+  (antennae + the spinning halo, #ff4fd8). The probe confirmed each panel
+  carries its own dressing parts; the neon halo spins on its named timing
+  and the other themes carry none.

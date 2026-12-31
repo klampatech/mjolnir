@@ -14,6 +14,7 @@ export const theme = Object.freeze({
   sun: "#ffe27a",
   hills: "#6b2a26",
   shadow: "#ffd978",
+  wardenBeam: "#ffd978",
   shadowOffset: Object.freeze([2.5, -2.5]),
 });
 

@@ -4,12 +4,14 @@
 //
 // The design of record is docs/design/2026-12-29-ui-mockups.md §8.5 and §9;
 // the exact markup is docs/design/mockups/09-battle-hud.html: water, a palm
-// at the left, a ship at the right, a sun on the horizon, fireflies, and a
-// satellite hovering overhead. This module translates that scenery into
-// token-only vector data. B90: the sky, sun and hills come from the level
-// theme (art/src/themes/, generated from the pack) and the parallax layers
-// read the current map's theme — stage-art keeps the per-map place (sun
-// position, horizon, scenery shifts), never a hard-coded palette sky.
+// at the left, a ship at the right, a sun on the horizon and fireflies.
+// B124: the old decorative satellite (SATELLITE / SATELLITE_BEAM) is GONE
+// — the Warden in art/src/scenes/warden.js is the one sky object of its
+// kind (gameplay, parallax 1). This module translates the shared scenery
+// into token-only vector data. B90: the sky, sun and hills come from the
+// level theme (art/src/themes/, generated from the pack) and the parallax
+// layers read the current map's theme — stage-art keeps the per-map place
+// (sun position, horizon, scenery shifts), never a hard-coded palette sky.
 //
 // The scene is pure data: no clock, no random source, no animation
 // constants forked into it — the loop timings are the design's named
@@ -25,8 +27,11 @@ export const SCENE_LOOPS = Object.freeze({
   waterGlint: MOTION_TIMINGS.waterGlint, // 5 s — the water glints
   fireflies: MOTION_TIMINGS.fireflies, // 8 s — the fireflies drift
   mobileIdleBob: MOTION_TIMINGS.mobileIdleBob, // 2.8 s — the mobiles bob
-  satelliteHover: MOTION_TIMINGS.satelliteHover, // 4 s — the satellite hovers
-  satelliteBeam: MOTION_TIMINGS.satelliteBeam, // 4 s — the beam loop
+  // The legacy satellite timings remain named design values (the old
+  // decorative satellite is gone, B124); the Warden's own timings are the
+  // warden* entries in MOTION_TIMINGS.
+  satelliteHover: MOTION_TIMINGS.satelliteHover, // 4 s
+  satelliteBeam: MOTION_TIMINGS.satelliteBeam, // 4 s
   trajectoryFlow: MOTION_TIMINGS.aimArc, // 1.6 s — the trajectory dashes flow
 });
 
@@ -92,22 +97,6 @@ export const SHORE = Object.freeze({
   name: "shore",
   path: "M0 610Q260 570 470 640T900 600T1280 560V720H0Z",
   fill: "design.night",
-});
-
-/** The satellite silhouette (design mockup path, hovering top). */
-export const SATELLITE = Object.freeze({
-  name: "satellite",
-  path: "M250 120l40-22h50l40 22-45 20h-40zM305 140h20l-10 30zM200 112h60v14h-60zM370 112h60v14h-60z",
-  fill: "design.night",
-  offset: Object.freeze([600, 0]),
-});
-
-/** The satellite beam (design: "beam strike effect to be designed") —
- * a simple signal-coloured shaft whose opacity loops on the 4 s timing. */
-export const SATELLITE_BEAM = Object.freeze({
-  name: "satellite-beam",
-  path: "M895 150 L935 150 L925 310 L905 310 Z",
-  fill: "ui.battleSignal",
 });
 
 /** The fireflies (design mockup positions, drifted in the visible sky). */
@@ -185,8 +174,6 @@ export default {
   FAR_CLIFF,
   HILLS,
   SHORE,
-  SATELLITE,
-  SATELLITE_BEAM,
   FIREFLIES,
   STAGES,
   STAGE_BY_ID,

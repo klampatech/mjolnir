@@ -554,6 +554,15 @@ test("B54.9 every timing is a named constant, and Reduce motion (setting and med
     starFall: 4,
     starFallSpan: 0.7,
     neonMotes: 77.78,
+    // B124: the Warden's named timings.
+    wardenIdleDrift: 28.56,
+    wardenIdleHover: 4.49,
+    wardenIdleScan: 12.57,
+    wardenSway: 3.93,
+    wardenDrip: 1.25,
+    wardenHalo: 3.14,
+    wardenTurn: 0.9,
+    wardenBeam: 0.45,
   };
   assert.deepEqual({ ...motion.MOTION_TIMINGS }, expected);
   for (const [name, seconds] of Object.entries(expected)) {

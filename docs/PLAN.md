@@ -1101,6 +1101,25 @@ pre-existing live-browser timeout decided and recorded in the scorecard).
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.
 
+**B124 (the Warden) is closed** (2026-12-31): the Warden — the designer's
+sky satellite, a winged hex core with a downward spike, one chassis at
+1.25 dressed for all six themes (dock sails/lamps, jungle horns/vines,
+glacier crystals, lava furnace pods/chains, swamp dripping tanks, neon
+antennae/spinning halo) — is now `art/src/scenes/warden.js`, drawn on the
+playfield at parallax 1 (never behind the terrain) in the theme's generated
+`wardenBeam` colour. Its idle (y ≈ 135, x drifts 410 → 870, small scanning
+tilt) runs on named motion timings; its strike plays the server's event
+contract (`target`, `hitPoint`, `duration`) through a 0.9 s turn with a
+dotted sight line and charge, then a `duration` beam (design 0.45 s) whose
+spike follows the beam while hanging dressings stay gravity-down. The old
+decorative `SATELLITE` / `SATELLITE_BEAM` are gone from `stage-art.js` and
+the far layer; the front frame fades to 25 % while the Warden fires; Reduce
+motion freezes the idle and ambient loops while the strike still plays.
+Proved by `tests/b124-warden.test.mjs` (10/10) and the fail-closed
+headless-Chromium `tests/browser/b124_probe.py` with the committed strike
+capture and six-dressing contact sheet — and the green gate. B112 owns the
+server's Warden rules.
+
 **B123 (the neon dusk scene) is closed** (2026-12-31): the Neon dusk — the
 rooftops against a striped retro sun, one of the designer's six levels — is
 now a real scene (`art/src/scenes/neon-dusk.js`, selected by theme: Skyline

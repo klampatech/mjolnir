@@ -28,11 +28,11 @@
 // into the simulation (style-bible §8).
 //
 // Draw order (style-bible §4): sky (0.00×) → haze 0–1 → far (0.15×:
-// water, glints, far ridge, cliff, satellite) → haze 1–2 → mid (0.40×:
+// water, glints, far ridge, cliff) → haze 1–2 → mid (0.40×:
 // palm, fireflies) → haze 2–3 → PLAYFIELD (1.00×: terrain, mobiles,
-// projectiles, trajectory — the only layer with crisp edges) → haze 3–4 →
-// near foreground (1.60×: ship, shore; faded to 25 % while a projectile
-// is in flight, so layer 4 can never hide a mobile in flight).
+// projectiles, trajectory, the Warden — the only layer with crisp edges)
+// → haze 3–4 → near foreground (1.60×: ship, shore; faded to 25 % while a
+// projectile is in flight, so layer 4 can never hide a mobile in flight).
 //
 // The fight happens on layer 3: terrain, mobiles and projectiles are
 // drawn ONLY by the playfield pass; layers 0/1/2/4 draw no gameplay
@@ -51,11 +51,14 @@ import {
   FAR_CLIFF,
   HILLS,
   SHORE,
-  SATELLITE,
-  SATELLITE_BEAM,
   FIREFLIES,
   stageFor,
 } from "../../art/src/stage-art.js";
+import {
+  buildWarden,
+  isWardenStrikeActive,
+  normaliseWardenEvent,
+} from "../../art/src/scenes/warden.js";
 import {
   buildLayerStack,
   nearLayerAlpha,
@@ -105,9 +108,8 @@ const HAZE_RATE = 0.5;
  * sky still, far slow, mid faster, playfield still (the fight never
  * drifts), near fastest. Different rates = the layers crawl apart. */
 const CRAWL = Object.freeze([0, 0.5, 1.0, 0, 2.0]);
-/** The ship bob / satellite hover / palm sway amplitudes. */
+/** The ship bob / palm sway amplitudes. */
 const SHIP_BOB = 2.5;
-const SATELLITE_HOVER = 2.5;
 const PALM_SWAY_DEG = 1.1;
 const GLINT_DRIFT = 14;
 const FIREFLY_DRIFT_X = 9;
@@ -264,10 +266,24 @@ export function buildFrame(state) {
   const lighting = createLighting({ sun: state.sun, weather });
   const stack = buildLayerStack({ camera, palette: TOKENS, theme });
   // B104: the front frame fades to 25 % while a shot is high or near the
-  // sides, or the Warden is firing; otherwise it is fully opaque.
+  // sides, or the Warden is firing; otherwise it is fully opaque. B124: a
+  // Warden strike event is firing from the turn's start through the beam's
+  // end (the front-frame fade takes the Warden state as an input).
+  const wardenInput =
+    state.warden && typeof state.warden === "object" ? state.warden : null;
+  const wardenEvent = normaliseWardenEvent(
+    wardenInput && wardenInput.event ? wardenInput.event : state.wardenEvent ?? null,
+  );
+  const wardenElapsed = Number.isFinite(wardenInput?.elapsed)
+    ? wardenInput.elapsed
+    : Number.isFinite(state.wardenElapsed)
+      ? state.wardenElapsed
+      : 0;
+  const wardenStriking = isWardenStrikeActive(wardenEvent, wardenElapsed);
   const wardenFiring = Boolean(
     state.wardenFiring === true ||
-      (state.warden && typeof state.warden === "object" && state.warden.firing === true),
+      (wardenInput && wardenInput.firing === true) ||
+      wardenStriking,
   );
   const nearAlpha = nearLayerAlpha({ projectiles, wardenFiring });
   const backlightHaze = backlightHazeFor(theme);
@@ -291,9 +307,6 @@ export function buildFrame(state) {
   const palmAngle = ((PALM_SWAY_DEG * Math.PI) / 180) * Math.sin(twoPi(motionTime, SCENE_LOOPS.palmSway));
   const shipDy = SHIP_BOB * Math.sin(twoPi(motionTime, SCENE_LOOPS.shipBob));
   const glintDx = GLINT_DRIFT * Math.sin(twoPi(motionTime, SCENE_LOOPS.waterGlint));
-  const satelliteDy = SATELLITE_HOVER * Math.sin(twoPi(motionTime, SCENE_LOOPS.satelliteHover));
-  const beamAlpha =
-    0.6 + 0.3 * (0.5 - 0.5 * Math.cos(twoPi(motionTime, SCENE_LOOPS.satelliteBeam)));
   const trajectoryDashOffset =
     (-TRAJECTORY_DASH_SPAN * ((motionTime % SCENE_LOOPS.trajectoryFlow) / SCENE_LOOPS.trajectoryFlow)) || 0;
 
@@ -823,6 +836,20 @@ export function buildFrame(state) {
           angle: trajectory.angle,
         });
       }
+      // B124: the Warden — gameplay on the playfield (parallax 1), drawn
+      // after the terrain so it never slides behind it. The client plays
+      // the server's event back and invents nothing about the strike.
+      for (const cmd of buildWarden({
+        theme,
+        time: motionTime,
+        reduceMotion: Boolean(reduceMotion),
+        event: wardenEvent,
+        elapsed: wardenElapsed,
+      })) {
+        commands.push(
+          Object.freeze({ ...cmd, gameplay: true, layer: 3, solid: false }),
+        );
+      }
     } else if (layer.index === 1 && sceneWithArt) {
       // B118: the scene's own far layer — static, baked at 1/3 by B104.
       for (const cmd of sceneWithArt.buildFar({ theme })) {
@@ -831,8 +858,9 @@ export function buildFrame(state) {
         );
       }
     } else if (layer.index === 1) {
-      // Far layer: the sea, its glints, the far ridge and cliff, and the
-      // hovering satellite with its signal beam.
+      // Far layer: the sea, its glints, the far ridge and cliff. The old
+      // decorative satellite is gone (B124) — the Warden is gameplay on
+      // the playfield.
       commands.push({
         kind: "fill",
         gameplay: false,
@@ -872,29 +900,6 @@ export function buildFrame(state) {
         sceneRole: "far-cliff",
         path: FAR_CLIFF.path,
         fill: resolve(FAR_CLIFF.fill),
-      });
-      commands.push({
-        kind: "fill",
-        gameplay: false,
-        layer: 1,
-        sceneRole: "satellite-beam",
-        path: SATELLITE_BEAM.path,
-        fill: resolve(SATELLITE_BEAM.fill),
-        alpha: beamAlpha,
-        translate: [0, satelliteDy],
-        live: true,
-        motion: { loop: "satelliteBeam", duration: SCENE_LOOPS.satelliteBeam },
-      });
-      commands.push({
-        kind: "fill",
-        gameplay: false,
-        layer: 1,
-        sceneRole: "satellite",
-        path: SATELLITE.path,
-        fill: resolve(SATELLITE.fill),
-        translate: [SATELLITE.offset[0], SATELLITE.offset[1] + satelliteDy],
-        live: true,
-        motion: { loop: "satelliteHover", duration: SCENE_LOOPS.satelliteHover },
       });
     } else if (layer.index === 2 && sceneWithArt) {
       // B118: the scene's own middle layer — the static part is baked at

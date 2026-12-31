@@ -94,7 +94,7 @@ function buildTheme(entry) {
   const name = String(entry.level);
   const id = slugify(name);
   if (!id) throw new Error(`theme has no id: ${JSON.stringify(entry.level)}`);
-  for (const key of ["sun", "hills", "shadow"]) {
+  for (const key of ["sun", "hills", "shadow", "wardenBeam"]) {
     if (!HEX_RE.test(String(entry[key] ?? ""))) {
       throw new Error(`${id}: ${key} must be #RRGGBB (got ${JSON.stringify(entry[key])})`);
     }
@@ -112,6 +112,7 @@ function buildTheme(entry) {
     sun: String(entry.sun).toLowerCase(),
     hills: String(entry.hills).toLowerCase(),
     shadow: String(entry.shadow).toLowerCase(),
+    wardenBeam: String(entry.wardenBeam).toLowerCase(),
     shadowOffset,
   };
 }
@@ -137,6 +138,7 @@ function renderModule(theme) {
     `  sun: ${jsString(theme.sun)},`,
     `  hills: ${jsString(theme.hills)},`,
     `  shadow: ${jsString(theme.shadow)},`,
+    `  wardenBeam: ${jsString(theme.wardenBeam)},`,
     `  shadowOffset: Object.freeze([${theme.shadowOffset.join(", ")}]),`,
     "});",
     "",
