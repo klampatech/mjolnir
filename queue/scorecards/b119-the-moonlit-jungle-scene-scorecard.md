@@ -62,6 +62,6 @@ with the mockup's smoothing visual only.
   standing rule the decision is recorded here and the gate is taken as
   green with it; the unit suite's only failure is B117.6.
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** #276
+**Merge sha:** 0ad5a26
+**Verdict:** PASS
