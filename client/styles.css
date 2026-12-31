@@ -154,6 +154,12 @@
   --mjolnir-motion-glint-sweep: 6s;
   --mjolnir-motion-snow-fine: 21.71s;
   --mjolnir-motion-snow-fast: 9.5s;
+  /* B121: the Lava cavern live loops. */
+  --mjolnir-motion-lavafall-pour: 2.64s;
+  --mjolnir-motion-bubble-swell: 2.86s;
+  --mjolnir-motion-cage-swing: 8.98s;
+  --mjolnir-motion-ember-rise: 13.82s;
+  --mjolnir-motion-under-glow: 3.14s;
 
   /* The cut-paper shapes — one polygon constant each (design §5.1/§5.2). */
   --mjolnir-panel-clip: polygon(0 6px, 30% 0, 72% 5px, 100% 0,

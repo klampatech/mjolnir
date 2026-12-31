@@ -531,6 +531,12 @@ test("B54.9 every timing is a named constant, and Reduce motion (setting and med
     glintSweep: 6,
     snowFine: 21.71,
     snowFast: 9.5,
+    // B121: the Lava cavern live loops.
+    lavafallPour: 2.64,
+    bubbleSwell: 2.86,
+    cageSwing: 8.98,
+    emberRise: 13.82,
+    underGlow: 3.14,
   };
   assert.deepEqual({ ...motion.MOTION_TIMINGS }, expected);
   for (const [name, seconds] of Object.entries(expected)) {

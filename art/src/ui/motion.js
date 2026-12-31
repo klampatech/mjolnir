@@ -54,6 +54,16 @@ export const MOTION_TIMINGS = Object.freeze({
   glintSweep: 6,
   snowFine: 21.71,
   snowFast: 9.5,
+  // B121: the Lava cavern live layer, taken from the designer's recipe
+  // (20-level-scenes-reference.js L[3]): the lavafall streaks' t*140
+  // rise (wrap 370), the bubbles' t*0.35 swell (wrap 1), the cage's
+  // t*0.7 swing (2 pi / 0.7), the embers' t*55 rise (wrap 440) and the
+  // floor under-glow's t*2 breathe (2 pi / 2).
+  lavafallPour: 2.64,
+  bubbleSwell: 2.86,
+  cageSwing: 8.98,
+  emberRise: 13.82,
+  underGlow: 3.14,
 });
 
 /** The CSS custom property carrying each timing. */
@@ -90,6 +100,11 @@ export const MOTION_CSS_VARS = Object.freeze({
   glintSweep: "--mjolnir-motion-glint-sweep",
   snowFine: "--mjolnir-motion-snow-fine",
   snowFast: "--mjolnir-motion-snow-fast",
+  lavafallPour: "--mjolnir-motion-lavafall-pour",
+  bubbleSwell: "--mjolnir-motion-bubble-swell",
+  cageSwing: "--mjolnir-motion-cage-swing",
+  emberRise: "--mjolnir-motion-ember-rise",
+  underGlow: "--mjolnir-motion-under-glow",
 });
 
 export const REDUCED_MOTION_ATTRIBUTE = "data-reduce-motion";
