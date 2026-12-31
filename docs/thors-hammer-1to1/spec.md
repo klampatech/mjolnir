@@ -201,6 +201,8 @@ labelled, and every number is `ours`.*
 | the screenshot key | F11 is left to the browser — a web page cannot own it; the game binds F1–F6 to the items only | ours | ours |
 | the angle's step | 1° per press | ours | ours |
 | the mouse's aim speed | a setting (`MouseSpeed` in the original) that changes how fast the angle follows the pointer | asm | fact |
+| our Sniper and Dragshot | Sniper centres the shot on a grey slider mark while the power still charges; Dragshot draws the power with a press-drag-right (release fires; a full drag fires by itself at full power); the guides' Sniper defect and the drag wobble are not reproduced | ours | adaptation |
+| the option menu's quit gate | a quit unlocks after enough turns (3 — ours) and costs 100 gold per teammate (period) | ours | adaptation |
 
 ## 5. Ballistics
 

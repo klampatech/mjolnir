@@ -47,10 +47,31 @@ export const ITEM_ACTIONS = Object.freeze([
   "item6",
 ]);
 
+/**
+ * B117: the original's shooting modes (period documentation —
+ * reference/the-in-match-controls.md): Slice, Sniper and Dragshot. Slice
+ * is the default. The mode is a persisted client setting, changed from the
+ * battle's option menu; it never reaches the server.
+ */
+export const SHOOTING_MODES = Object.freeze(["slice", "sniper", "dragshot"]);
+export const DEFAULT_SHOOTING_MODE = "slice";
+export const SHOOTING_MODE_LABELS = Object.freeze({
+  slice: "Slice",
+  sniper: "Sniper",
+  dragshot: "Dragshot",
+});
+
+/** B117: the mouse's aim speed (the original's MouseSpeed), 1..10; 10 is
+ * the existing 1:1 pointer mapping, lower speeds follow the pointer slower. */
+export const MOUSE_SPEED_RANGE = Object.freeze({ min: 1, max: 10 });
+export const DEFAULT_MOUSE_SPEED = MOUSE_SPEED_RANGE.max;
+
 export const QUALITY_LEVELS = Object.freeze(["low", "medium", "high"]);
 
 export const DEFAULT_SETTINGS = deepFreeze({
   language: "en",
+  shootingMode: DEFAULT_SHOOTING_MODE,
+  mouseSpeed: DEFAULT_MOUSE_SPEED,
   sound: Object.freeze({
     muted: false,
     masterVolume: 80,
@@ -96,8 +117,17 @@ export function normalizeSettings(raw) {
   for (const def of CONTROL_DEFS) {
     outControls[def.action] = keyOr(controls[def.action], DEFAULT_SETTINGS.controls[def.action]);
   }
+  const shootingMode = SHOOTING_MODES.includes(src.shootingMode)
+    ? src.shootingMode
+    : DEFAULT_SHOOTING_MODE;
+  const rawSpeed = Number(src.mouseSpeed);
+  const mouseSpeed = Number.isFinite(rawSpeed)
+    ? Math.max(MOUSE_SPEED_RANGE.min, Math.min(MOUSE_SPEED_RANGE.max, Math.round(rawSpeed)))
+    : DEFAULT_MOUSE_SPEED;
   return {
     language: normalizeLanguage(src.language),
+    shootingMode,
+    mouseSpeed,
     sound: {
       muted: booleanOr(sound.muted, DEFAULT_SETTINGS.sound.muted),
       masterVolume: volumeOr(sound.masterVolume, DEFAULT_SETTINGS.sound.masterVolume),
@@ -194,6 +224,25 @@ export function createSettingsStore(storage) {
       current = saveSettings(target, { ...current, language: normalizeLanguage(code) });
       return current;
     },
+    setShootingMode(mode) {
+      current = saveSettings(target, {
+        ...current,
+        shootingMode: SHOOTING_MODES.includes(mode) ? mode : DEFAULT_SHOOTING_MODE,
+      });
+      return current;
+    },
+    setMouseSpeed(speed) {
+      current = saveSettings(target, {
+        ...current,
+        mouseSpeed: Number.isFinite(Number(speed))
+          ? Math.max(
+              MOUSE_SPEED_RANGE.min,
+              Math.min(MOUSE_SPEED_RANGE.max, Math.round(Number(speed))),
+            )
+          : DEFAULT_MOUSE_SPEED,
+      });
+      return current;
+    },
     setSound(key, value) {
       current = saveSettings(target, { ...current, sound: { ...current.sound, [key]: value } });
       return current;
@@ -233,6 +282,11 @@ export default {
   DEFAULT_SETTINGS,
   CONTROL_DEFS,
   ITEM_ACTIONS,
+  SHOOTING_MODES,
+  DEFAULT_SHOOTING_MODE,
+  SHOOTING_MODE_LABELS,
+  MOUSE_SPEED_RANGE,
+  DEFAULT_MOUSE_SPEED,
   loadSettings,
   saveSettings,
   normalizeSettings,

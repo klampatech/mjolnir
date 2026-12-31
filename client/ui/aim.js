@@ -24,6 +24,13 @@
 // shared/protocol.createMessage and hands it to the caller's onFire. The
 // widget never computes an outcome.
 //
+// B117: the shooting MODE is a client setting (Slice/Sniper/Dragshot).
+// Slice is B115's hold-to-charge; Sniper adds the grey slider mark that
+// centres the aim (the power still charges while held); Dragshot replaces
+// the charge with press-and-drag-right (release fires, a full drag fires by
+// itself). The mouse's aim speed scales how fast the angle follows the
+// pointer. The mode never reaches the server.
+//
 // B115: the power CHARGES while the shot control is held and the release
 // fires at the power the bar shows (spec.md §4.1). The charge rate is one
 // named constant, CHARGE_RATE (50 %/s — a full charge in two seconds), and
@@ -54,6 +61,13 @@ import { createMessage } from "../../shared/protocol.js";
 import { resolve } from "../../art/src/palette.js";
 import { motionDuration } from "../../art/src/ui/motion.js";
 import {
+  DEFAULT_MOUSE_SPEED,
+  DEFAULT_SHOOTING_MODE,
+  MOUSE_SPEED_RANGE,
+  SHOOTING_MODE_LABELS,
+  SHOOTING_MODES,
+} from "../../art/src/ui/preferences.js";
+import {
   createInstance,
   deepFreeze,
   makeElement,
@@ -81,6 +95,22 @@ export function chargePowerAfter(ms) {
     POWER_RANGE.min,
     Math.min(POWER_RANGE.max, Math.round((CHARGE_RATE * ms) / 1000)),
   );
+}
+
+/**
+ * B117: how far the aim moves toward the pointer's mapped angle on a
+ * pointer event for the given mouseSpeed (1..10). 10 is the existing 1:1
+ * mapping (the default, so every pointer test is unchanged); lower speeds
+ * follow the pointer more slowly (fraction speed/10 of the gap per event).
+ */
+export function pointerAngleWithSpeed(currentAngle, targetAngle, mouseSpeed) {
+  const raw = Number(mouseSpeed);
+  const speed = Number.isFinite(raw)
+    ? Math.max(MOUSE_SPEED_RANGE.min, Math.min(MOUSE_SPEED_RANGE.max, Math.round(raw)))
+    : DEFAULT_MOUSE_SPEED;
+  if (speed >= MOUSE_SPEED_RANGE.max) return targetAngle;
+  const alpha = speed / MOUSE_SPEED_RANGE.max;
+  return Math.round(currentAngle + (targetAngle - currentAngle) * alpha);
 }
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -182,6 +212,8 @@ export function createAimWidget(options = {}) {
     power = 60,
     holdStartMs = null,
     itemId = null,
+    shootingMode = DEFAULT_SHOOTING_MODE,
+    mouseSpeed = DEFAULT_MOUSE_SPEED,
     onAimChange = null,
     onFire = null,
     onHoldStart = null,
@@ -209,10 +241,18 @@ export function createAimWidget(options = {}) {
     );
   }
 
+  // B117: the shooting mode is one of the three; anything else is Slice.
+  const mode = SHOOTING_MODES.includes(shootingMode) ? shootingMode : DEFAULT_SHOOTING_MODE;
+  const rawSpeed = Number(mouseSpeed);
+  const speed = Number.isFinite(rawSpeed)
+    ? Math.max(MOUSE_SPEED_RANGE.min, Math.min(MOUSE_SPEED_RANGE.max, Math.round(rawSpeed)))
+    : DEFAULT_MOUSE_SPEED;
+
   // B115: while the hold anchor is finite, the power charges from 0 at
   // CHARGE_RATE; the widget's own 16 ms loop updates the bar and the
-  // readout (the display IS the value the release fires).
-  const charging = Number.isFinite(holdStartMs);
+  // readout (the display IS the value the release fires). B117: Slice and
+  // Sniper charge on hold; Dragshot draws the power with the mouse instead.
+  const charging = mode !== "dragshot" && Number.isFinite(holdStartMs);
   let currentAngle = angle;
   let currentPower = charging ? chargePowerAfter(Date.now() - holdStartMs) : power;
   // The slit marks the previous shot's power (the initial power until a
@@ -220,6 +260,10 @@ export function createAimWidget(options = {}) {
   let lastPower = power;
   let live = null;
   let chargeTimer = null;
+  // B117 Dragshot drag state.
+  let draggingPower = false;
+  let dragStartX = 0;
+  let dragWidth = 0;
 
   function stopCharge() {
     if (chargeTimer !== null) {
@@ -322,6 +366,15 @@ export function createAimWidget(options = {}) {
     setStyle(live.powerMarker, "left", `${p}%`);
     // B115: the section marks (25/50/75) and the last-power slit are
     // static — they do not move with the charge.
+    // B117: the Sniper grey slider mark sits on the current aim.
+    if (live.sniperMark) {
+      setAttrs(live.sniperMark, {
+        "data-role": "sniper-mark",
+        "data-angle": String(a),
+        "data-left": percent(a),
+      });
+      setStyle(live.sniperMark, "left", percent(a));
+    }
   }
 
   function setAim(nextAngle, nextPower = currentPower) {
@@ -354,6 +407,7 @@ export function createAimWidget(options = {}) {
    */
   function endHold() {
     stopCharge();
+    draggingPower = false;
     const message = fire();
     lastPower = currentPower;
     if (live) {
@@ -383,7 +437,13 @@ export function createAimWidget(options = {}) {
     const rect = rectFor(el, "angle");
     if (!rect) return;
     const clientX = event?.clientX ?? event?.pageX;
-    setAim(pointerToAngle(clientX, rect, clampBand), currentPower);
+    const target = pointerToAngle(clientX, rect, clampBand);
+    setAim(pointerAngleWithSpeed(currentAngle, target, speed), currentPower);
+  }
+
+  function cancelHold() {
+    stopCharge();
+    draggingPower = false;
   }
 
 
@@ -402,12 +462,15 @@ export function createAimWidget(options = {}) {
     inBand: !isFalseAngle(mobile, shot, angle),
     penalty: penaltyFor(mobile, shot, angle),
     rearFacing,
+    shootingMode: mode,
+    mouseSpeed: speed,
     getCurrent() {
       return { angle: currentAngle, power: currentPower };
     },
     setAim,
     fire,
     endHold,
+    cancelHold,
     render(doc) {
       const target = requireDocument(doc);
       const root = makeElement(target, "div", instance.rootId);
@@ -422,6 +485,8 @@ export function createAimWidget(options = {}) {
         "data-angle": String(currentAngle),
         "data-power": String(currentPower),
         "data-item-id": itemId === null || itemId === undefined ? "" : String(itemId),
+        "data-shooting-mode": mode,
+        "data-mouse-speed": String(speed),
         "data-in-band": String(!isFalseAngle(mobile, shot, currentAngle)),
         "data-penalty": penaltyFor(mobile, shot, currentAngle),
         "data-state": !isFalseAngle(mobile, shot, currentAngle) ? "in-band" : "out-of-band",
@@ -622,6 +687,34 @@ export function createAimWidget(options = {}) {
       track.addEventListener("pointermove", (e) => pointerAngle(e, track));
       track.addEventListener("pointerdown", (e) => pointerAngle(e, track));
       track.addEventListener("click", (e) => pointerAngle(e, track));
+
+      // B117: the Sniper mode's grey slider mark — dragged along the angle
+      // track to centre the shot; it never sets the power (the power still
+      // charges while the shot key is held).
+      const sniperMark = makeElement(target, "div", instance.id("sniper-mark"));
+      setAttrs(sniperMark, {
+        "data-role": "sniper-mark",
+        "data-angle": String(currentAngle),
+        "data-left": percent(currentAngle),
+        "data-visible": String(mode === "sniper"),
+        "aria-hidden": String(mode !== "sniper"),
+      });
+      setTokenStyle(sniperMark, "backgroundColor", "scene.weatheredLight");
+      setStyle(sniperMark, "position", "absolute");
+      setStyle(sniperMark, "left", percent(currentAngle));
+      setStyle(sniperMark, "top", "-2px");
+      setStyle(sniperMark, "width", "4px");
+      setStyle(sniperMark, "height", "18px");
+      setStyle(sniperMark, "cursor", "ew-resize");
+      setStyle(sniperMark, "display", mode === "sniper" ? "block" : "none");
+      const sniperPointer = (event) => {
+        if (event && typeof event.stopPropagation === "function") event.stopPropagation();
+        pointerAngle(event, track);
+      };
+      sniperMark.addEventListener("pointerdown", sniperPointer);
+      sniperMark.addEventListener("pointermove", sniperPointer);
+      sniperMark.addEventListener("click", sniperPointer);
+      track.appendChild(sniperMark);
       // B77: keyboard support — left/right arrows adjust the angle by 1 degree.
       track.addEventListener("keydown", (event) => {
         if (event.key === "ArrowLeft") {
@@ -742,6 +835,52 @@ export function createAimWidget(options = {}) {
           setAim(currentAngle, Math.max(POWER_RANGE.min, currentPower - 1));
         }
       });
+      // B117 Dragshot: press and drag right — the power follows the drag,
+      // releasing fires, and dragging all the way to 100 % fires by itself
+      // at full power. (Slice/Sniper keep the track a pure display.)
+      if (mode === "dragshot") {
+        const dragStart = (event) => {
+          const rect = rectFor(powerTrack, "power");
+          if (!rect || !(rect.width > 0)) return;
+          if (event && typeof event.preventDefault === "function") event.preventDefault();
+          draggingPower = true;
+          dragStartX = event?.clientX ?? event?.pageX ?? 0;
+          dragWidth = rect.width;
+          if (
+            event &&
+            event.pointerId !== undefined &&
+            typeof powerTrack.setPointerCapture === "function"
+          ) {
+            try {
+              powerTrack.setPointerCapture(event.pointerId);
+            } catch {
+              /* a pointer capture the browser refuses is not fatal */
+            }
+          }
+          setAim(currentAngle, POWER_RANGE.min);
+        };
+        const dragMove = (event) => {
+          if (!draggingPower) return;
+          const dx = (event?.clientX ?? event?.pageX ?? dragStartX) - dragStartX;
+          const next = Math.max(
+            POWER_RANGE.min,
+            Math.min(POWER_RANGE.max, Math.round((dx / dragWidth) * POWER_RANGE.max)),
+          );
+          setAim(currentAngle, next);
+          if (next >= POWER_RANGE.max) {
+            // full drag: fires by itself at full power.
+            endHold();
+          }
+        };
+        const dragEnd = () => {
+          if (!draggingPower) return;
+          endHold();
+        };
+        powerTrack.addEventListener("pointerdown", dragStart);
+        powerTrack.addEventListener("pointermove", dragMove);
+        powerTrack.addEventListener("pointerup", dragEnd);
+        powerTrack.addEventListener("pointercancel", dragEnd);
+      }
 
       const fireButton = makeElement(
         target,
@@ -779,11 +918,27 @@ export function createAimWidget(options = {}) {
       };
       fireButton.addEventListener("pointerdown", activateHold);
 
+      // B117: the selected shooting mode is visible during the battle.
+      const modeLabel = makeElement(
+        target,
+        "span",
+        instance.id("shooting-mode"),
+        SHOOTING_MODE_LABELS[mode] ?? mode,
+      );
+      setAttrs(modeLabel, {
+        "data-role": "shooting-mode",
+        "data-mode": mode,
+      });
+      setTokenStyle(modeLabel, "color", "ui.battlePaper");
+      setStyle(modeLabel, "fontSize", "10px");
+      setStyle(modeLabel, "lineHeight", "1");
+
       root.appendChild(readout);
       root.appendChild(bandState);
       root.appendChild(track);
       root.appendChild(powerReadout);
       root.appendChild(powerTrack);
+      root.appendChild(modeLabel);
       root.appendChild(fireButton);
 
       live = {
@@ -797,6 +952,7 @@ export function createAimWidget(options = {}) {
         powerFill,
         powerMarker,
         powerSlit,
+        sniperMark,
       };
       return root;
     },

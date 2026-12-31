@@ -59,21 +59,45 @@ export async function boot(options = {}) {
   // import so the shell keeps its boundary; read fresh whenever the
   // dispatcher, the battle hints or the Help screen need them.
   let loadSettingsFn = null;
+  let settingsStore = null;
+  let SHOOTING_MODES_FALLBACK = null;
   try {
     const prefsMod = await import("../art/src/ui/preferences.js");
     if (prefsMod && typeof prefsMod.loadSettings === "function") {
       loadSettingsFn = prefsMod.loadSettings;
     }
+    if (prefsMod && typeof prefsMod.createSettingsStore === "function") {
+      settingsStore = prefsMod.createSettingsStore();
+    }
+    SHOOTING_MODES_FALLBACK = prefsMod?.SHOOTING_MODES ?? null;
   } catch {
     loadSettingsFn = null;
+    settingsStore = null;
   }
   function currentSettings() {
     try {
+      // Read fresh from storage (a rebind or option change takes effect at
+      // once, including a write made directly to the settings key).
       if (loadSettingsFn) return loadSettingsFn();
+      if (settingsStore && typeof settingsStore.getSettings === "function") {
+        return settingsStore.getSettings();
+      }
     } catch {
       /* a storage that refuses reads falls back to defaults in the caller */
     }
     return null;
+  }
+  function currentShootingMode() {
+    const mode = currentSettings()?.shootingMode;
+    const allowed = Array.isArray(SHOOTING_MODES_FALLBACK)
+      ? SHOOTING_MODES_FALLBACK
+      : ["slice", "sniper", "dragshot"];
+    return allowed.includes(mode) ? mode : "slice";
+  }
+  function currentMouseSpeed() {
+    const raw = Number(currentSettings()?.mouseSpeed);
+    if (!Number.isFinite(raw)) return 10;
+    return Math.max(1, Math.min(10, Math.round(raw)));
   }
 
   // The stylesheet reads the SAME palette the components do: art/palette.json
@@ -363,10 +387,58 @@ export async function boot(options = {}) {
     onStore: () => navigate(() => flow.go("store")),
     onSettings: () => navigate(() => flow.go("settings")),
     onHelp: () => navigate(() => flow.go("help")),
-    onOpenHelp: () => navigate(() => flow.openOverlay("help")),
-    onOpenChat: () => navigate(() => flow.openOverlay("chat")),
-    onOpenSpectator: () => navigate(() => flow.openOverlay("spectator")),
-    onPause: () => navigate(() => flow.openOverlay("pause")),
+    onOpenHelp: () => {
+      cancelActiveHold();
+      return navigate(() => flow.openOverlay("help"));
+    },
+    onOpenChat: () => {
+      cancelActiveHold();
+      return navigate(() => flow.openOverlay("chat"));
+    },
+    onOpenSpectator: () => {
+      cancelActiveHold();
+      return navigate(() => flow.openOverlay("spectator"));
+    },
+    onPause: () => {
+      cancelActiveHold();
+      return navigate(() => flow.openOverlay("pause"));
+    },
+    // B117: the option menu's controls write the one settings store (the
+    // same one the Settings screen uses) and re-render at once; changing
+    // the shooting mode ends any charge in progress.
+    onOptionChange: (key, value) => {
+      if (!settingsStore) return false;
+      try {
+        if (key === "shootingMode") {
+          if (!["slice", "sniper", "dragshot"].includes(value)) return false;
+          settingsStore.setShootingMode(value);
+          cancelActiveHold();
+        } else if (key === "mouseSpeed") {
+          const n = Number(value);
+          if (!Number.isFinite(n)) return false;
+          settingsStore.setMouseSpeed(n);
+        } else if (key === "musicVolume") {
+          const n = Number(value);
+          if (!Number.isFinite(n)) return false;
+          settingsStore.setSound("masterVolume", Math.max(0, Math.min(100, Math.round(n))));
+        } else if (key === "effectsVolume") {
+          const n = Number(value);
+          if (!Number.isFinite(n)) return false;
+          settingsStore.setSound("effectsVolume", Math.max(0, Math.min(100, Math.round(n))));
+        } else if (key === "background") {
+          settingsStore.setVideo("parallax", Boolean(value));
+        } else {
+          return false;
+        }
+      } catch {
+        return false;
+      }
+      // Force the mounted option menu to re-render with the new setting.
+      mounted.overlay = null;
+      requestSync();
+      draw();
+      return true;
+    },
     onResume: () => navigate(() => flow.closeOverlay()),
     onDismiss: () => navigate(() => flow.closeOverlay()),
     onClose: () =>
@@ -672,6 +744,10 @@ export async function boot(options = {}) {
       power: localAim.power,
       // B115: the charge anchor — finite while the shot control is held.
       holdStartMs: localAim.holdStartMs,
+      // B117: the shooting mode and mouse aim speed are client settings;
+      // the HUD shows the mode and the aim widget implements it.
+      shootingMode: currentShootingMode(),
+      mouseSpeed: currentMouseSpeed(),
       tick: localTick,
       turn: s.turn ?? 0,
       delay: active?.delay ?? 0,
@@ -814,6 +890,8 @@ export async function boot(options = {}) {
    */
   function beginHold(source) {
     if (!keyboardBattleActive()) return false;
+    // B117: Dragshot draws the power with the mouse drag instead of a hold.
+    if (currentShootingMode() === "dragshot") return false;
     localAim.holdStartMs = Date.now();
     // B115: the hold's source decides which release fires it. A keyboard
     // hold ("key") releases on the key's keyup ONLY — a mouse click
@@ -831,12 +909,23 @@ export async function boot(options = {}) {
    */
   function releaseHold() {
     if (!keyboardBattleActive()) return false;
+    // No hold in progress (e.g. Space tapped in Dragshot, or a hold ended by
+    // the option menu) — a keyup/pointerup never fires on its own.
+    if (localAim.holdStartMs === null) return false;
     const widget = mountedBattleWidget();
     if (!widget) return false;
     localAim.holdStartMs = null;
     localAim.holdSource = null;
     const message = widget.endHold();
     if (message && Number.isInteger(message.power)) localAim.power = message.power;
+    return true;
+  }
+  /** B117: a hold in progress is ended (never fired) — mode change/overlay. */
+  function cancelActiveHold() {
+    const widget = mountedBattleWidget();
+    if (widget && typeof widget.cancelHold === "function") widget.cancelHold();
+    localAim.holdStartMs = null;
+    localAim.holdSource = null;
     return true;
   }
   function focusChatInput() {
@@ -885,6 +974,7 @@ export async function boot(options = {}) {
     }
     if (st.screen === "title") return false;
     if (st.screen === "battle") {
+      cancelActiveHold();
       navigate(() => flow.openOverlay("pause"));
       return true;
     }
@@ -917,6 +1007,8 @@ export async function boot(options = {}) {
     // Auto-repeat keydowns do not restart the charge.
     fire: (event) => {
       if (event && event.repeat) return undefined;
+      // B117: in Dragshot the shot is the mouse drag, not a held key.
+      if (currentShootingMode() === "dragshot") return true;
       return beginHold("key");
     },
     fireRelease: () => releaseHold(),
@@ -1003,8 +1095,16 @@ export async function boot(options = {}) {
             : [];
         if (notices.length > 0) serverExtras.notices = notices;
       }
+      if (id === "pause") {
+        // B117: the battle's option menu needs the current match state for
+        // the gated quit and the current settings for its controls.
+        serverExtras.matchTurn = Number.isInteger(shellState.turn) ? shellState.turn : 0;
+        serverExtras.teamSize = Array.isArray(shellState.players)
+          ? Math.max(1, shellState.players.length)
+          : 1;
+      }
       const screenSettings =
-        id === "battle" || id === "help" ? currentSettings() : null;
+        id === "battle" || id === "help" || id === "pause" ? currentSettings() : null;
       const screen = await instantiateScreen(id, {
         state,
         roomState: roomStateFor(shell.getState()),

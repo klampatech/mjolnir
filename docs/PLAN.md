@@ -1033,6 +1033,28 @@ battle) no longer preventDefaults Space on a focused button. Proved by
 `tests/b116-original-keys.test.mjs` (4/4) and the updated keyboard-only
 `tests/browser/b97_probe.py` / B97 tests; the green gate.
 
+**B117 (the shooting mode is a setting, and you change it mid-battle) is
+closed** (2026-12-30): the battle's pause overlay is now the original's
+**option menu** (`data-role="option-menu"`, `overlay === "pause"`), opened
+by Esc or the new top-left Options button (`data-role="open-options"` at
+24,112). It carries the shooting mode (Slice / Sniper / Dragshot, persisted
+in the settings store, default Slice), the mouse's aim speed (1..10,
+default 10 = the existing 1:1 pointer mapping), the music/effect volumes,
+the background toggle and a gated quit (`QUIT_RULES`: unlocks at turn 3 —
+ours — and costs 100 gold per teammate, shown and gated; no wallet ledger
+in the match protocol). The mode is visible in the battle
+(`data-role="shooting-mode"` + `data-shooting-mode` on the aim widget):
+**Slice** is B115's hold/charge/release; **Sniper** adds the grey
+(`scene.weatheredLight`) slider mark dragged along the clamp track to
+centre the aim while the power still charges; **Dragshot** draws the power
+with press-drag-right on the power track (release fires; a full drag fires
+by itself at 100 %; Space does not charge). Changing the mode (or opening
+the overlay) ends a charge in progress via `cancelHold`, and `releaseHold`
+requires an active hold anchor. The server is untouched — the mode never
+reaches it; the `turn:shot` intent still carries only the angle and power.
+Proved by `tests/b117-shooting-modes.test.mjs` (6/6), the real-browser
+`tests/browser/b117_probe.py` and the green gate.
+
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.
 
