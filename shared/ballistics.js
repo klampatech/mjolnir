@@ -72,7 +72,11 @@ export function fromFixed(value) {
 
 /** Doubled modulo helper for the 360-entry sine LUT. */
 function posmod360(angle) {
-  return ((angle % 360) + 360) % 360;
+  // B102: the LUT is integer-indexed; sinDeg takes ANY degree — the angle
+  // floors to its LUT cell, so the server's launch angle and the client's
+  // are the same number (one rounding, both ends). Integer angles unchanged.
+  const deg = Math.floor(angle);
+  return ((deg % 360) + 360) % 360;
 }
 
 /** The 360-entry sine LUT (degrees 0..359). */

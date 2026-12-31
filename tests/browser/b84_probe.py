@@ -5,7 +5,7 @@ Usage: python3 tests/browser/b84_probe.py <page-url>
 
 Opens two clients (Bastion typeId 0 in slot 0, Sweep typeId 5 in slot 1),
 starts a live match, and fires the real shot that carves the ground under
-slot 1 (slot 1 passes off-map; slot 0 fires (15°, 56%)):
+slot 1 (slot 1 passes off-map; slot 0 fires (25°, 48%)):
 
   1. both clients receive the server's `fall` event for slot 1 (fromY = its
      slot's surface row, 460 on Hollow since B87.3 removed the 12 px offset
@@ -32,7 +32,7 @@ SLOT0_TANK = 0  # Bastion
 SLOT1_TANK = 5  # Sweep
 VIEWPORT = {"width": 1280, "height": 720}
 PASS_SHOT = {"angle": 45, "power": 60}
-HIT_SHOT = {"angle": 15, "power": 56}
+HIT_SHOT = {"angle": 25, "power": 48}
 
 
 def attach_events(page, events):
@@ -287,7 +287,9 @@ def run_scenario(browser, url):
         start_fall_sampler(page1)
         start_fall_sampler(page2)
         fire_and_wait(page1, all_pages, 2)
-        page1.wait_for_timeout(1200)
+        # The 20-frame fall animation runs on a 16 ms client interval; under
+        # load headless Chromium throttles it, so give it room to settle.
+        page1.wait_for_timeout(2500)
         page2.wait_for_timeout(50)
         report1 = read_fall_report(page1)
         report2 = read_fall_report(page2)

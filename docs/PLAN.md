@@ -408,7 +408,7 @@ that does it.
 | B99 | the mobile's feet land on the surface | art | 2 | — |
 | B100 | the gravity-90 count: the spec says two, the table says three | logic | 2 | closed (merged) |
 | B101 | the shot leaves the way the barrel points | logic | 1 | — |
-| B102 | the ground tilts the shot | logic | 2 | B101 |
+| B102 | the ground tilts the shot | logic | 2 | closed (merged) |
 | B103 | the mobile tilts with the ground | art | 2 | B99, B102 |
 | B104 | the scenes' baked layers and their depth | art | 2 | B99 |
 | B112 | the Warden's rules | logic | 2 | B101, B124 |

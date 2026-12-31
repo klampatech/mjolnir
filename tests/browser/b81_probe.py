@@ -10,7 +10,7 @@ real hit:
   1. the opening roster's HP and delay are the server's turn:state values
      (both rows non-zero, 520/480, not a table default);
   2. slot 1 passes with a harmless off-map shot, then slot 0 fires a real
-     hit at (30°, 55%) — inside B83's measured 25 px blast radius — dealing
+     hit at (25°, 48%) — inside B83's measured 25 px blast radius — dealing
      the measured 20 damage to slot 1;
   3. after the hit, both clients' roster rows carry the server's exact HP in
      `data-hp`, a whole number in `data-hp-display`/the row's accessible
@@ -30,7 +30,7 @@ SLOT0_TANK = 0  # Bastion
 SLOT1_TANK = 5  # Sweep
 VIEWPORT = {"width": 1280, "height": 720}
 PASS_SHOT = {"angle": 45, "power": 60}
-HIT_SHOT = {"angle": 15, "power": 56}
+HIT_SHOT = {"angle": 25, "power": 48}
 
 
 def attach_events(page, events):
@@ -309,8 +309,8 @@ def run_scenario(browser, url):
         if active != 0:
             raise AssertionError(f"after the pass shot active slot was {active}, expected 0")
 
-        # Slot 0 fires a real hit at slot 1 (30°, 55% — inside the 25 px
-        # measured blast radius).
+        # Slot 0 fires a real hit at slot 1 (25°, 48% — inside the 25 px
+        # measured blast radius under B102's ground tilt).
         drive_aim(page1, HIT_SHOT["angle"], HIT_SHOT["power"])
         fire_and_wait(page1, all_pages, 2)
         events_payload = last_damage_events(page1)

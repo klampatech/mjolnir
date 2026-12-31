@@ -28,7 +28,7 @@ import {
   assignSpawnPositions,
   createTerrain,
 } from "../shared/terrain.js";
-import { worldAngleFor } from "../shared/aim.js";
+import { groundTiltRadians, tiltedLaunch } from "../shared/tilt.js";
 import { BY_TYPE_ID } from "../art/src/mobiles/index.js";
 import { muzzlePoint } from "../art/src/mobiles/rig.js";
 
@@ -117,19 +117,27 @@ function fire(game, clientId, typeId, angle, power, itemId = null) {
   );
 }
 
-function expectedLanding({ typeId, angle, nativeP, anchor, facing, wind }) {
-  const terrain = createTerrain();
+function expectedLanding({ typeId, angle, nativeP, anchor, facing, wind, terrain }) {
   const cell = terrain.cellSize;
-  // B91: the shot launches from the muzzle, not the ground anchor.
-  const launch = muzzlePoint(BY_TYPE_ID[typeId], {
+  // B91/B102: the shot launches from the TILTED muzzle — the offset is
+  // rotated by the ground tilt and the world angle carries the tilt.
+  const tiltRad = groundTiltRadians(terrain.heights, anchor.x);
+  const upright = muzzlePoint(BY_TYPE_ID[typeId], {
     x: anchor.x,
     y: anchor.y,
     facing,
     angle,
   });
+  const { launch, worldTheta } = tiltedLaunch({
+    anchor,
+    muzzle: upright,
+    aim: angle,
+    facingRight: facing === "right",
+    tiltRad,
+  });
   const projectile = createProjectile({
     typeId,
-    theta: worldAngleFor(angle, facing === "right"),
+    theta: worldTheta,
     power: nativeP,
     position: launch,
     wind: { force: wind.force, angle: wind.angle },
@@ -254,6 +262,7 @@ test("B64.2 using an item on a shot sends it in the intent and the server applie
     anchor: placements[1],
     facing: "left",
     wind,
+    terrain: createTerrain(),
   });
   const unboosted = expectedLanding({
     typeId: 5,
@@ -262,6 +271,7 @@ test("B64.2 using an item on a shot sends it in the intent and the server applie
     anchor: placements[1],
     facing: "left",
     wind,
+    terrain: createTerrain(),
   });
   assert.ok(
     Math.abs(shotEvent.landing.x - boosted.x) < 0.01 &&
@@ -479,6 +489,7 @@ test("B64.3 a real browser: the live HUD renders the item, the mounted item butt
       anchor: placements[1],
       facing: "left",
       wind: beforeState.wind,
+      terrain: createTerrain(),
     });
     const unboosted = expectedLanding({
       typeId: 5,
@@ -487,6 +498,7 @@ test("B64.3 a real browser: the live HUD renders the item, the mounted item butt
       anchor: placements[1],
       facing: "left",
       wind: beforeState.wind,
+      terrain: createTerrain(),
     });
     assert.ok(
       Math.abs(shot.landing.x - boosted.x) < 0.01 &&

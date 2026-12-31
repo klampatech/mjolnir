@@ -38,6 +38,7 @@ const {
   validateAim,
 } = aimModule;
 const worldAngleFor = aimModule.worldAngleFor;
+import { groundTiltRadians, worldThetaWithTilt, rotateOffset } from "../shared/tilt.js";
 
 /** The mapping as B101 states it, used to drive the runtime checks so this
  * probe fails on the shot's direction (criterion 6), not on an import. */
@@ -91,10 +92,18 @@ function threeAimsFor(typeId) {
 function shotsBothSides(typeId, angle, power = 60) {
   const game = startMatch(typeId);
   const beforeLeft = { force: game.wind.force, angle: game.wind.angle };
+  const c1 = game.combatants.get("c1");
+  const leftAnchor = { x: c1.x, y: c1.y };
+  const leftHeights = [...game.terrain.heights];
+  const tiltLeft = groundTiltRadians(leftHeights, leftAnchor.x);
   const leftOut = fire(game, "c1", typeId, angle, power);
   const leftShot = shotOf(leftOut);
   assert.ok(leftShot, `typeId ${typeId} angle ${angle}: left-side shot resolved`);
   const beforeRight = { force: game.wind.force, angle: game.wind.angle };
+  const c2 = game.combatants.get("c2");
+  const rightAnchor = { x: c2.x, y: c2.y };
+  const rightHeights = [...game.terrain.heights];
+  const tiltRight = groundTiltRadians(rightHeights, rightAnchor.x);
   const rightOut = fire(game, "c2", typeId, angle, power);
   const rightShot = shotOf(rightOut);
   assert.ok(rightShot, `typeId ${typeId} angle ${angle}: right-side shot resolved`);
@@ -107,6 +116,9 @@ function shotsBothSides(typeId, angle, power = 60) {
       facingRight: true,
       facing: "right",
       wind: beforeLeft,
+      tilt: tiltLeft,
+      anchor: leftAnchor,
+      heights: leftHeights,
     },
     right: {
       shot: rightShot,
@@ -115,6 +127,9 @@ function shotsBothSides(typeId, angle, power = 60) {
       facingRight: false,
       facing: "left",
       wind: beforeRight,
+      tilt: tiltRight,
+      anchor: rightAnchor,
+      heights: rightHeights,
     },
   };
 }
@@ -208,18 +223,26 @@ test("B101.1 shared/aim.js exports ONE worldAngleFor(aim, facingRight), and the 
   assert.equal(isFalseAngle(2, "S1", band.min), false);
   assert.equal(isFalseAngle(2, "S1", clamp2.min), true);
 
-  // The server and the renderer import the SAME shared function.
+  // The server and the renderer import the SAME shared function. B102
+  // composes the mapping with the ground tilt in shared/tilt.js, which
+  // itself reads worldAngleFor — one mapping, one place.
   const serverSrc = readFileSync(join(ROOT, "server/server.js"), "utf8");
   const renderSrc = readFileSync(join(ROOT, "client/render/canvas2d.js"), "utf8");
+  const tiltSrc = readFileSync(join(ROOT, "shared/tilt.js"), "utf8");
+  assert.match(
+    tiltSrc,
+    /import\s*\{[^}]*\bworldAngleFor\b[^}]*\}\s*from\s*"\.\/aim\.js"/,
+    "shared/tilt.js reads worldAngleFor from shared/aim.js",
+  );
   assert.match(
     serverSrc,
-    /import\s*\{[^}]*\bworldAngleFor\b[^}]*\}\s*from\s*"\.\.\/shared\/aim\.js"/,
-    "the server imports worldAngleFor from shared/aim.js",
+    /import\s*\{[^}]*\btiltedLaunch\b[^}]*\}\s*from\s*"\.\.\/shared\/tilt\.js"/,
+    "the server imports the shared tilted launch from shared/tilt.js",
   );
   assert.match(
     renderSrc,
-    /import\s*\{[^}]*\bworldAngleFor\b[^}]*\}\s*from\s*"\.\.\/\.\.\/shared\/aim\.js"/,
-    "the renderer imports worldAngleFor from the same shared module",
+    /import\s*\{[^}]*\btiltedLaunch\b[^}]*\}\s*from\s*"\.\.\/\.\.\/shared\/tilt\.js"/,
+    "the renderer imports the shared tilted launch from the same shared module",
   );
 });
 
@@ -234,7 +257,8 @@ test("B101.2 the server launches with the world angle and the shot event still c
       const { shot, facingRight, wind } = entry;
       assert.equal(shot.angle, angle, `typeId ${mobile.typeId} ${entry.side}: the wire event carries the aim`);
 
-      const expectedTheta = worldAngle(angle, facingRight);
+      // B102: the ground tilts the shot — the world angle carries the tilt.
+      const expectedTheta = worldThetaWithTilt(angle, facingRight, entry.tilt);
       const projectile = createProjectile({
         typeId: mobile.typeId,
         theta: expectedTheta,
@@ -256,43 +280,62 @@ test("B101.2 the server launches with the world angle and the shot event still c
         );
       }
       assert.equal(projectile.ticks, shot.ticks);
-      assert.equal(shot.worldAngle, undefined, "the protocol does not change: no worldAngle field on the event");
+      assert.equal(shot.worldAngle, expectedTheta, "the event reports the world angle it launched with — the aim plus the B102 tilt, one number");
     }
   }
 });
 
 // ── criterion 3: every mobile, three aims, both sides ───────────────────────
 
-test("B101.3 for all 16 mobiles x three aims (min/mid/max) x both sides, the launch x sign matches the facing", () => {
+test("B101.3 for all 16 mobiles x three aims (min/mid/max) x both sides, the launch follows the world angle (B101 mapping + B102 tilt)", () => {
   let checked = 0;
   for (const mobile of MOBILES) {
     for (const angle of threeAimsFor(mobile.typeId)) {
       const { left, right } = shotsBothSides(mobile.typeId, angle);
       for (const entry of [left, right]) {
         const { shot, facingRight } = entry;
+        // B101 mapped the aim to the world; B102 folds in the ground tilt.
+        const theta = worldThetaWithTilt(angle, facingRight, entry.tilt);
+        const expected = createProjectile({
+          typeId: mobile.typeId,
+          theta,
+          power: nativePower(60, forceMaxFor(mobile.typeId)),
+          position: shot.launch,
+          wind: entry.wind,
+        });
+        stepProjectile(expected);
+        assert.equal(
+          shot.path[1].x,
+          expected.position.x / 256,
+          `typeId ${mobile.typeId} ${entry.side} at ${angle}°: first step follows the mapped world angle`,
+        );
+        assert.equal(
+          shot.path[1].y,
+          expected.position.y / 256,
+          `typeId ${mobile.typeId} ${entry.side} at ${angle}°: first step follows the mapped world angle`,
+        );
         const { dx, dy } = firstStep(shot);
-        const facingSign = facingRight ? 1 : -1;
-        // The rear-facing band (130..170) points behind the mobile: its
-        // barrel — and so its shot — goes opposite the facing (criterion 4).
-        const expectedSign = isRearFacing(mobile.typeId) ? -facingSign : facingSign;
         if (angle === 90) {
-          // Straight up: no horizontal component in either direction.
-          assert.ok(
-            Math.abs(dx) <= 1 / 256,
-            `typeId ${mobile.typeId} ${entry.side} at 90°: launch is vertical (dx=${dx})`,
-          );
+          // On tilted ground the barrel at aim 90° leans with the ground,
+          // so the launch follows the TILTED world angle, not "vertical".
           assert.ok(dy < 0, `typeId ${mobile.typeId} ${entry.side} at 90°: launch rises`);
         } else {
-          assert.ok(
-            dx * expectedSign > 0,
-            `typeId ${mobile.typeId} ${entry.side} at ${angle}°: launch dx=${dx} goes the way the barrel (${expectedSign}) points`,
-          );
-          // The landing is on the side the shot travelled (the flight's own
-          // property, not a pinned coordinate).
-          assert.ok(
-            (shot.landing.x - shot.launch.x) * expectedSign > 0,
-            `typeId ${mobile.typeId} ${entry.side} at ${angle}°: the landing is on the barrel's side`,
-          );
+          // Horizontal direction is the mapped world angle's direction:
+          // the facing way for forward aims, opposite for the rear band,
+          // and a strongly tilted ground may lean an aim just past vertical
+          // (B102) — compare against the mapped angle's own x component.
+          const cos = Math.cos((theta * Math.PI) / 180);
+          if (Math.abs(cos) > 0.15) {
+            const sign = Math.sign(cos);
+            assert.ok(
+              dx * sign > 0,
+              `typeId ${mobile.typeId} ${entry.side} at ${angle}°: launch dx=${dx} follows the world angle ${theta.toFixed(1)}°`,
+            );
+            assert.ok(
+              (shot.landing.x - shot.launch.x) * sign > 0,
+              `typeId ${mobile.typeId} ${entry.side} at ${angle}°: the landing is on the world angle's side`,
+            );
+          }
         }
         checked += 1;
       }
@@ -342,12 +385,15 @@ test("B101.5 the first segment of the server's path points the same way as the d
     const angle = threeAimsFor(mobile.typeId)[1];
     const { left, right } = shotsBothSides(mobile.typeId, angle);
     for (const entry of [left, right]) {
-      const { shot, facing, facingRight } = entry;
+      const { shot, facing, facingRight, anchor, heights, tilt } = entry;
       // The drawn barrel comes from the renderer's own frame at the same
-      // aim and facing (the player's own frame, mirrored by facing).
-      const anchor = { x: shot.launch.x, y: shot.launch.y };
+      // aim and facing (the player's own frame, mirrored by facing), on the
+      // shot-time heightmap. B102: the flight is that barrel rotated by the
+      // ground tilt (B103 draws the rotated model; the launch already obeys
+      // the tilt).
       const frame = buildFrame(
         fixture({
+          terrain: { heights },
           mobiles: [
             {
               id: `m-${mobile.typeId}`,
@@ -365,14 +411,15 @@ test("B101.5 the first segment of the server's path points the same way as the d
       const barrel = findRole(frame, "mobile-barrel", `m-${mobile.typeId}`);
       assert.ok(barrel, `typeId ${mobile.typeId} ${entry.side}: the barrel is drawn`);
       const drawn = drawnBarrelDirection(barrel);
+      const tilted = rotateOffset(drawn.dx, drawn.dy, tilt);
       const flown = firstStep(shot);
-      const dLen = Math.hypot(drawn.dx, drawn.dy);
+      const dLen = Math.hypot(tilted.x, tilted.y);
       const fLen = Math.hypot(flown.dx, flown.dy);
       assert.ok(fLen > 0, `typeId ${mobile.typeId} ${entry.side}: the shell moved on its first tick`);
-      const dot = (drawn.dx * flown.dx + drawn.dy * flown.dy) / (dLen * fLen);
+      const dot = (tilted.x * flown.dx + tilted.y * flown.dy) / (dLen * fLen);
       assert.ok(
         dot > 0.99,
-        `typeId ${mobile.typeId} ${entry.side} facing ${facingRight ? "right" : "left"} at ${angle}°: barrel (${drawn.dx.toFixed(3)}, ${drawn.dy.toFixed(3)}) vs flight (${flown.dx.toFixed(3)}, ${flown.dy.toFixed(3)}) dot=${dot.toFixed(4)}`,
+        `typeId ${mobile.typeId} ${entry.side} facing ${facingRight ? "right" : "left"} at ${angle}°: tilted barrel (${tilted.x.toFixed(3)}, ${tilted.y.toFixed(3)}) vs flight (${flown.dx.toFixed(3)}, ${flown.dy.toFixed(3)}) dot=${dot.toFixed(4)}`,
       );
     }
   }

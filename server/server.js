@@ -33,7 +33,8 @@ import {
   validateDirection,
 } from "../shared/movement.js";
 import { defaultDbPath } from "./db.js";
-import { validateAim, worldAngleFor } from "../shared/aim.js";
+import { validateAim } from "../shared/aim.js";
+import { groundTiltRadians, tiltedLaunch } from "../shared/tilt.js";
 import {
   createProjectile,
   forceMaxFor,
@@ -1036,18 +1037,29 @@ export class GameServer {
     // only where the gun is; the rules of the shot are unchanged.
     const facingRight = anchorSide === "left";
     const facing = facingRight ? "right" : "left";
-    // B101: the aim is in the player's own frame (0 = straight ahead along
-    // the facing); the ballistics read the world frame (0 = +x/right). The
-    // shared mapping decides the world angle; the aim stays on the wire.
-    const worldAngle = worldAngleFor(message.angle, facingRight);
-    const muzzle = muzzlePoint(BY_TYPE_ID[message.typeId], {
+    // B101/B102: the aim is the player's own frame; the ballistics read the
+    // world frame. B102: the ground tilts the shot — the shared tilt samples
+    // the surface 25 units either side (interpolated, ±0.8 rad); the world
+    // angle is the B101 mapping minus the tilt in degrees (may leave
+    // 0..180; sinDeg takes any degree). The aim clamp/band/quantiser still
+    // read the AIM. The shell leaves the TILTED barrel: the muzzle offset is
+    // rotated by the tilt before the anchor is added. The aim stays on the wire.
+    const tiltRad = groundTiltRadians(this.terrain.heights, anchorX);
+    const uprightMuzzle = muzzlePoint(BY_TYPE_ID[message.typeId], {
       x: anchorX,
       y: anchorY,
       facing,
       angle: message.angle,
     });
-    const launchX = muzzle.x;
-    const launchY = muzzle.y;
+    const { launch, worldTheta: worldAngle } = tiltedLaunch({
+      anchor: { x: anchorX, y: anchorY },
+      muzzle: uprightMuzzle,
+      aim: message.angle,
+      facingRight,
+      tiltRad,
+    });
+    const launchX = launch.x;
+    const launchY = launch.y;
 
     // B64: resolve the selected item on this shot from the player's owned
     // inventory; its structured effect (shared/items.js) modifies the shot.
@@ -1141,6 +1153,7 @@ export class GameServer {
       typeId: message.typeId,
       shot: message.shot,
       angle: message.angle,
+      worldAngle,
       power: message.power,
       itemId: message.itemId ?? null,
       nativePower: power,
