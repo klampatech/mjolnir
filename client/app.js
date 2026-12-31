@@ -32,6 +32,8 @@ import {
   surfaceYAtColumn,
 } from "../shared/terrain.js";
 import { DEFAULT_THEME, themeFor } from "../art/src/themes/index.js";
+import { sceneFor } from "../art/src/scenes/index.js";
+import { placeProps } from "../art/src/scenes/props.js";
 
 // ------------------------------------------------------------------ B40: screens
 // The screen registry and the flow state machine. The modules themselves live
@@ -620,11 +622,24 @@ export function buildRenderState(state = {}, renderOverrides = {}) {
   // is superseded: each map NAMES its theme.)
   const map = MAP_BY_ID[stage] ?? DEFAULT_MAP;
   const theme = themeFor(map.theme) ?? DEFAULT_THEME;
+  // B104: the scene is resolved by its id (the map's theme id), and its
+  // surface props are anchored to the map's original column heights — a
+  // carved column drops its prop.
+  const scene = sceneFor(theme.id);
+  const surfaceProps = scene
+    ? placeProps(scene.props, map.heights ?? heights)
+    : Object.freeze([]);
+  const wardenFiring =
+    renderOverrides && typeof renderOverrides === "object" && renderOverrides.wardenFiring !== undefined
+      ? Boolean(renderOverrides.wardenFiring)
+      : state.wardenFiring === true ||
+        (state.warden && typeof state.warden === "object" && state.warden.firing === true);
   return {
     camera: { x: 0, y: 0 },
     progress: Math.max(0, Math.min(1, (state.turn ?? 0) / MATCH_TURN_LIMIT)),
     weather: state.weatherMask ?? 0,
     stage,
+    sceneId: scene ? scene.id : theme.id,
     terrain: { heights },
     aim: aimOverride,
     shotFx: shotFxOverride,
@@ -632,6 +647,8 @@ export function buildRenderState(state = {}, renderOverrides = {}) {
     mobiles,
     projectiles,
     trajectory,
+    surfaceProps,
+    wardenFiring,
   };
 }
 

@@ -1,0 +1,82 @@
+// art/src/scenes/props.js — surface props anchored to a terrain column (B104).
+//
+// A surface prop is decoration that sits ON the terrain: it carries the
+// column it belongs to and the height that column had when the prop was
+// placed. The renderer draws a prop only while the column's height is still
+// that same value — when a shot carves the ground under it, the column's
+// height changes and the prop is gone (REQ B104.6).
+//
+// Props are never solid. They are foreground decoration on the playfield,
+// not collision: the simulation's terrain grid knows nothing about them.
+
+/** The generic prop shapes B104's system ships; B118–B123's scenes may add
+ * their own recipes. Paths are in local coordinates (origin at the column's
+ * surface point, y up is negative) and fill with palette tokens only. */
+export const PROP_SHAPES = Object.freeze({
+  post: Object.freeze({
+    path: "M-1.5 0 V-12 H1.5 V0 Z M-4 -12 H4 V-9.5 H-4 Z",
+    fill: "fill.near",
+  }),
+  tuft: Object.freeze({
+    path: "M-5 0 L-3 -8 L-1 -2 L1 -9 L2 -2 L4 -7 L5 0 Z",
+    fill: "fill.near",
+  }),
+  rock: Object.freeze({
+    path: "M-5 0 Q-4 -6 0 -7 Q4 -6 5 0 Z",
+    fill: "fill.near",
+  }),
+});
+
+/** One terrain column is 10 px wide in the render grid. */
+export const PROP_CELL_PX = 10;
+
+/**
+ * Anchor prop recipes to the terrain's columns: each prop records the
+ * height (row) of its column at placement time. Deterministic and pure.
+ */
+export function placeProps(props, heights, cell = PROP_CELL_PX) {
+  const source = Array.isArray(props) ? props : [];
+  const list = [];
+  for (const prop of source) {
+    if (!prop || !Number.isInteger(prop.column)) continue;
+    if (!Array.isArray(heights) || !Number.isInteger(heights[prop.column])) continue;
+    if (prop.baseHeight !== undefined && prop.baseHeight !== heights[prop.column]) continue;
+    list.push(
+      Object.freeze({
+        id: String(prop.id ?? `${prop.shape ?? "prop"}-${prop.column}`),
+        column: prop.column,
+        shape: String(prop.shape ?? "tuft"),
+        baseHeight: heights[prop.column],
+        offsetX: Number.isFinite(prop.offsetX) ? prop.offsetX : cell / 2,
+        height: Number.isFinite(prop.height) ? prop.height : null,
+        solid: false,
+      }),
+    );
+  }
+  return Object.freeze(list);
+}
+
+/**
+ * The props that are STILL there: a prop whose column's height changed
+ * (carved by a crater) has vanished. Pure; never mutates the list.
+ */
+export function activeSurfaceProps(props, heights) {
+  if (!Array.isArray(props)) return Object.freeze([]);
+  return Object.freeze(
+    props.filter(
+      (prop) =>
+        prop &&
+        Number.isInteger(prop.column) &&
+        Array.isArray(heights) &&
+        Number.isInteger(prop.baseHeight) &&
+        heights[prop.column] === prop.baseHeight,
+    ),
+  );
+}
+
+export default {
+  PROP_SHAPES,
+  PROP_CELL_PX,
+  placeProps,
+  activeSurfaceProps,
+};
