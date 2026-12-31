@@ -10,8 +10,8 @@ spec does not state the rule, so no expected value is invented for it.
 
 ## Summary
 
-- cells: **1989**
-- PASS: **1951**
+- cells: **1991**
+- PASS: **1953**
 - VIOLATION: **0**
 - NOT ESTABLISHED: **38**
 
@@ -1074,6 +1074,15 @@ No violations.
 | Backdraft S2 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 130..170, band 130..170 | clamp 130..170, band 130..170 | PASS |
 | Backdraft SS legal aim and band ignore the ground | spec.md §5 row 14 | clamp 130..170, band 130..170 | clamp 130..170, band 130..170 | PASS |
 | the drawn mobile carries the same ground slope the shot uses | spec.md §5 row 13 | worldTilt 0.785398 rad (from groundTiltRadians) | 0.785398 rad | PASS |
+
+## Controls — the shooting controls (§4.1)
+
+2 cell(s) — 2 PASS, 0 VIOLATION, 0 NOT ESTABLISHED.
+
+| cell | spec row | expected | observed | verdict |
+|---|---|---|---|---|
+| the shooting modes are Slice, Sniper and Dragshot | spec.md §4.1 row 2 | Slice, Sniper and Dragshot | Slice, Sniper, Dragshot | PASS |
+| the in-match keys are Space, arrows, F1–F6 and Esc | spec.md §4.1 row 7 | Space charges and shoots, ↑/↓ angle, ←/→ face and move, F1–F6 items, Esc option menu | fire=Space, angleUp=ArrowUp, angleDown=ArrowDown, moveLeft=ArrowLeft, moveRight=ArrowRight, item1=F1, item2=F2, item3=F3, item4=F4, item5=F5, item6=F6, pause=Escape | PASS |
 
 ## Aiming — the 3-degree quantiser
 
