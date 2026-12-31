@@ -69,3 +69,7 @@ docs/playtest/*
 # designer's mock-up are evidence.
 !docs/playtest/b122-toxic-swamp.png
 !docs/playtest/b122-vs-mockup.png
+# B123: the Neon dusk capture + its side-by-side with the
+# designer's mock-up are evidence.
+!docs/playtest/b123-neon-dusk.png
+!docs/playtest/b123-vs-mockup.png
