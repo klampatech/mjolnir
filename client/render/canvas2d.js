@@ -433,6 +433,14 @@ export function buildFrame(state) {
         // with no standing offset.
         const base = [m.x - art.groundAnchor[0], m.y - art.groundAnchor[1]];
         const shadowAt = [base[0] + RIG.shadowOffset[0], base[1] + RIG.shadowOffset[1]];
+        // B103: the ground tilt, from the SAME shared function and the SAME
+        // heightmap the server launches with (B102). The whole rig rotates
+        // about the pack's ground anchor by this one number.
+        const tiltRad = groundTiltRadians(heights, m.x);
+        const worldTilt = Object.freeze({
+          angle: tiltRad,
+          origin: Object.freeze([art.groundAnchor[0], art.groundAnchor[1]]),
+        });
         const moving = m.moving === true && motionActive;
         const bob = motionActive ? bobUnits(motionTime) : 0;
         const fx = state.shotFx && state.shotFx.typeId === m.typeId ? state.shotFx : null;
@@ -465,6 +473,7 @@ export function buildFrame(state) {
               fill: shadow ? themeShadow : resolve(shape.fill),
               fillRule: shape.fillRule,
               at: shadow ? shadowAt : base,
+              worldTilt,
               chain,
               mirror: mirrored,
               mirrorWidth,
@@ -484,6 +493,7 @@ export function buildFrame(state) {
               dash: shape.dash,
               dashOffset: shadow ? 0 : moving && shape.dash ? treadOffset(motionTime) : 0,
               at: shadow ? shadowAt : base,
+              worldTilt,
               chain,
               mirror: mirrored,
               mirrorWidth,
@@ -568,7 +578,6 @@ export function buildFrame(state) {
           // launch: the muzzle offset rotates by the tilt and the flash
           // travels along the tilted world angle. On flat ground the tilt is
           // 0 and this is exactly B91/B101.
-          const tiltRad = groundTiltRadians(terrain.heights, m.x);
           const uprightMuzzle = muzzlePoint(art, {
             x: m.x,
             y: m.y,
@@ -654,6 +663,7 @@ export function buildFrame(state) {
             stroke: resolve(art.accentToken),
             width: RIG.seamHalo,
             at: base,
+            worldTilt,
             chain: [...upper, { clip: hullPath }],
             mirror: mirrored,
             mirrorWidth,
@@ -668,6 +678,7 @@ export function buildFrame(state) {
             stroke: resolve("fill.near"),
             width: RIG.seamStroke,
             at: base,
+            worldTilt,
             chain: [...upper, { clip: hullPath }],
             mirror: mirrored,
             mirrorWidth,
@@ -685,6 +696,7 @@ export function buildFrame(state) {
               stroke: resolve(shape.stroke),
               width: shape.strokeWidth,
               at: base,
+              worldTilt,
               chain: upper,
               mirror: mirrored,
               mirrorWidth,
@@ -701,6 +713,7 @@ export function buildFrame(state) {
             fill: resolve(shape.fill),
             fillRule: shape.fillRule,
             at: base,
+            worldTilt,
             chain: upper,
             mirror: mirrored,
             mirrorWidth,
@@ -988,6 +1001,17 @@ function drawCommand(ctx, cmd) {
   if (cmd.alpha !== undefined) ctx.globalAlpha = cmd.alpha;
   if (Array.isArray(cmd.at) && cmd.at.length === 2) {
     ctx.translate(cmd.at[0], cmd.at[1]);
+  }
+  // B103: the mobile's ground tilt rotates the whole rig in SCREEN space
+  // about the pack's ground anchor, outside the facing mirror (the anchor
+  // is on the mirror's invariant x = viewBox width / 2, so the tilt is
+  // never negated by facing). The drop shadow's `at` already carries the
+  // screen-space offset, so its offset stays up-and-right.
+  if (cmd.worldTilt && typeof cmd.worldTilt.angle === "number" && typeof ctx.rotate === "function") {
+    const origin = Array.isArray(cmd.worldTilt.origin) ? cmd.worldTilt.origin : [0, 0];
+    ctx.translate(origin[0], origin[1]);
+    ctx.rotate(cmd.worldTilt.angle);
+    ctx.translate(-origin[0], -origin[1]);
   }
   if (cmd.mirror && typeof cmd.mirrorWidth === "number" && typeof ctx.scale === "function") {
     ctx.translate(cmd.mirrorWidth, 0);

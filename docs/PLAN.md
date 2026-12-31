@@ -975,6 +975,23 @@ the media query) freezes ambient loops and camera drift while shots still
 play. Proved by `tests/b104-baked-layers-depth.test.mjs` (10/10) and the
 green gate.
 
+**B103 (the mobile tilts with the ground) is closed** (2026-12-30): the
+battle renderer rotates every mobile's whole rig — mobility, barrel, body,
+accents, seam and shadow — about the pack's ground anchor `(105,128)` by
+the shared B102 `groundTiltRadians(heights, x)` (the same heightmap and
+function the server launches with). `client/render/canvas2d.js` emits a
+`worldTilt` transform on each rig command, applied after `at` and before
+the facing mirror so the world tilt is never negated by facing (the anchor
+is the pack viewBox's mirror-invariant centre). The drop shadow's offset
+stays `+2.5,−2.5` in screen space (outer `at`) in the theme's shadow
+colour; the barrel's aim is in the player's frame and composes with the
+tilt so the drawn barrel's world angle equals the server's reported launch
+angle for both facings; the tilt is recomputed from the current heightmap
+and x after a walk, a crater and a fall; and the transformed ground anchor
+/ ground line stay on the surface row on a slope. Proved by
+`tests/b103-mobile-tilts-with-the-ground.test.mjs` (7/7) and the green
+gate; B36/B45.5/B46.4/B58.4/B69.4/B89 stay green and untweaked.
+
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.
 
