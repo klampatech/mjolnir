@@ -2,7 +2,7 @@
 
 **Bead:** `queue/b113-the-matrices-carry-the-new-design.md`
 bead: B113
-**Lane:** infra · **Depends on:** B102, B103, B118, B124, B112
+**Lane:** infra · **Depends on:** B102, B103, B118, B124, B112, B125, B126
 
 Every row must be PASS, or FAIL with the reason. A ticked row is a claim to
 verify, not proof. A row that names a tool is checked WITH that tool.

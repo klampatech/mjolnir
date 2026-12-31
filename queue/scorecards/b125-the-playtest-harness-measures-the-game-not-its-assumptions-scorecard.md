@@ -1,0 +1,19 @@
+# B125 scorecard — the playtest harness measures the game, not its assumptions
+
+**Bead:** `queue/b125-the-playtest-harness-measures-the-game-not-its-assumptions.md`
+bead: B125
+**Lane:** infra · **Depends on:** —
+
+Every row must be PASS, or FAIL with the reason. A ticked row is a claim to
+verify, not proof. A row that names a tool is checked WITH that tool.
+
+| # | Criterion | Status | Evidence |
+|---|---|---|---|
+| 1 | the harness's delay arithmetic matches the spec: P03 and P18 compute the shooter's delay after a shot as `before + cost + term`, and quote the observed and expected numbers | FAIL | the harness subtracts the cost (`expected = max(0, before.get(slot, 0) - cost - term)` and `expectedDelayAfter = max(0, delay_before - cost)`); the spec's row 134 is `Delay = base + seconds × perSecond + shotCost + itemTerm` and B79's scorecard row 1 is "firing ADDS the shot's cost" — so the harness asserts the inverse of the rule it is meant to check |
+| 2 | the roster's relative delay is read from the SIGNED value (the local row absolute, every other row signed), and the evidence quotes the actual strings | FAIL | P06 reads `data-delay` (the absolute cell) and reports "the roster prints the delay of every row as a bare absolute number", while the HUD renders the signed relative (`-190`) in `data-delay-state`; B74's scorecard rows 1 and 7 require own `520` unsigned and other `-40` signed |
+| 3 | the duplicate-label check matches B76's: it walks text nodes and skips unrendered elements, so a heading and a readout differing by a number are not duplicates | FAIL | P11 uses `querySelectorAll('*')` with a `norm()` that strips digits, so `Delay` and `Delay: 150` collapse to one key, and it counts the wind bar's `display:none` `Wind` span; `tests/browser/b76_probe.py` walks text nodes and skips hidden elements |
+| 4 | the moon panel and the chat line are measured as B76 measured them: P24 accepts "No moon shift", P25 accepts a legible placeholder, and both still fail on an em-dash, an empty box, or nothing | FAIL | P24 demands a number of turns and P25 demands nothing at all; B76's scorecard rows 3 and 4 bless "states plainly that there is none" and "a legible placeholder" |
+| 5 | an unexercised path is NOT ESTABLISHED, not FALSE (as P32 already does), and the counts stay consistent | FAIL | P29 reports FALSE with "none of the 16 shots landed inside a blast radius, so the damage path was never exercised" — a FAIL for an unexercised path, while P32 reports NOT ESTABLISHED for the same situation |
+| 6 | every required verb is DERIVED from the phase that measured it, and no verb is a literal in the source | FAIL | `"turn timeout passes on its own": False` is hard-coded at `tests/browser/playtest_matrix.py:1301` while `phase_timeout`'s P09 row is TRUE ("after 25 s without firing the server sent 2 new messages"); `S2` and `SS` are read from the long match's `SHOTS` while the shot-type sweep fires S2 and SS in a separate phase that never appends to it |
+| 7 | the harness does not weaken itself: each of the seven rows still FAILS when the game is actually broken | FAIL | not yet addressed — no negative-case proof accompanies any fix |
+| 8 | the matrix runs green: zero FALSE propositions, every required verb true, and the committed report is that run's output with its `sha` equal to the commit that carries it (measured on a build that includes B126's fix — P10 is B126's row and the harness may not be weakened to pass it) | FAIL | the committed report is stale (sha `a80e891`, an ancestor of the deployed `ba231d2`) and the fresh run against current code reports 9 FALSE propositions and three false verbs |

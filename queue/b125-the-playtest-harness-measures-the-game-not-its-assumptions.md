@@ -1,0 +1,102 @@
+# B125 — the playtest harness measures the game, not its assumptions
+
+**Lane:** infra · **Tier:** 2 · **Depends on:** —
+**Scorecard:** `queue/scorecards/b125-the-playtest-harness-measures-the-game-not-its-assumptions-scorecard.md`
+**Filed by:** Evo, 2026-12-31, from Kyle in Discord `#mjolnir`: *"Probably attack
+those 8 first then we can continue on the warden."*
+
+## The gap
+
+The browser playtest matrix (`tests/browser/playtest_matrix.py`) reports
+**eight FALSE propositions and three false gameplay verbs**. Every one of
+them was re-measured against the code on 2026-12-31 — and **seven of the
+eight are the HARNESS measuring the wrong thing, not the game being
+wrong.** The game is right; the instrument is wrong.
+
+That distinction matters more than it sounds. A false row that names a
+real defect sends a lane to "fix" correct behaviour and break the game.
+A false row that names a harness bug sends a lane to re-file a bug that
+does not exist. **Both cost a day.** And the bar cannot fire with a FALSE
+row, so the whole chain (B113 → B114) is stuck behind rows that are
+false only because the probe reads the wrong field.
+
+### The seven harness bugs, each proven against a closed scorecard
+
+| Row | What the harness does | What the game does | The authority |
+|---|---|---|---|
+| **P03** | expects `delay_after = delay_before − cost − term` | **adds** the shot cost | spec row 134: `Delay = base + seconds × perSecond + shotCost + itemTerm`; B79's scorecard row 1 (*"firing ADDS the shot's cost"*) |
+| **P18** | expects `delay_after = delay_before − cost` | **adds** the shot cost | same — and P18's own rows S2/SS **pass** on the accepted flag and fail only on the inverted arithmetic |
+| **P06** | reads `[data-role="roster-player"]`'s `data-delay` (the absolute cell) | renders the **signed relative** (`-190`) in `data-delay-state` / `delayText` | B74's scorecard row 1: *"your own delay is shown as an ABSOLUTE number and every other player's as a SIGNED RELATIVE value"*; row 7 asserts own `520` unsigned, other `-40` signed |
+| **P11** | gathers panel text with `querySelectorAll('*')` and a `norm()` that **strips digits**, so `Delay` and `Delay: 150` collapse to one key — and it counts `display:none` elements | the wind bar's second `Wind` span is `display:none` (B76 hid it) | B76's own probe (`tests/browser/b76_probe.py`) walks **text nodes** and skips hidden elements; B76's scorecard row 5 is the passing duplicate test |
+| **P24** | demands the moon panel print a number of turns | prints *"No moon shift"* | B76's scorecard row 3: *"shows the NUMBER of turns until the moon shifts, **or states plainly that there is none**"* |
+| **P25** | demands the chat line show nothing | shows the placeholder *"No chat yet"* | B76's scorecard row 4: *"the chat line is either the server's last line **or a legible placeholder**"* |
+| **P29** | reports **FALSE** when no shot landed in a blast radius | the path was never exercised | the harness's own idiom: P32 reports **NOT ESTABLISHED** for the same situation (*"no shot damaged a combatant"*). FAIL is for a broken thing, not an unexercised path |
+
+### The three false verbs
+
+- **`S2`** and **`SS`** are derived from `SHOTS` — the **long match's**
+  shots — but the shot-type sweep fires S2 and SS in a **separate phase**
+  that never appends to `SHOTS`. The server accepts both (the phase's own
+  S2 row proves it). The verbs read the wrong list.
+- **`turn timeout passes on its own`** is **hard-coded `False`** at
+  `playtest_matrix.py:1301` — while `phase_timeout` measures exactly that
+  and the row it writes (**P09**) is **TRUE**: *"after 25 s without firing
+  the server sent 2 new messages, the turn stayed at 10"*. The verb
+  contradicts the proposition it is derived from.
+
+### P10 is NOT a harness bug — it is real
+
+**P10 is a genuine HUD defect and belongs to the art lane as its own
+bead (B126).** The harness measured it correctly: the `Spectate` button
+overlaps the turn timer. Do not "fix" P10 in the harness.
+
+## What must be true
+
+1. **The harness's delay arithmetic matches the spec.** P03 and P18
+   compute the shooter's delay **after** a shot as `before + cost + term`
+   (the spec's row 134), and the evidence quotes the observed and the
+   expected numbers. The shot-type sweep's per-shot cost is compared
+   against the **table's** cost for that shot type.
+2. **The roster's relative delay is read from the SIGNED value.** P06
+   reads the **rendered** delay (`data-delay-state`, or the row's
+   `delayText`) — the local row absolute, every other row signed — and
+   its evidence quotes the actual strings, so a regression in the HUD
+   would still be caught.
+3. **The duplicate-label check matches B76's.** P11 walks **text nodes**
+   the way `tests/browser/b76_probe.py` does and **skips elements that
+   are not rendered** (`display:none`, zero-size). A heading and a
+   readout that differ by a number (`Delay` vs `Delay: 150`) are not
+   duplicates.
+4. **The moon panel and the chat line are measured as B76 measured
+   them.** P24 accepts *"No moon shift"* as the plain statement of "none"
+   (B76 row 3); P25 accepts a legible placeholder (B76 row 4). Both
+   still FAIL if the panel renders an em-dash, an empty box, or nothing.
+5. **An unexercised path is NOT ESTABLISHED, not FALSE.** P29 reports
+   NOT ESTABLISHED when no shot landed in a blast radius — exactly as
+   P32 does — and the harness's counts stay consistent
+   (`propositions = true + false + notEstablished`).
+6. **Every required verb is DERIVED from the phase that measured it.**
+   `S2` and `SS` come from the shot-type sweep's results, not the long
+   match's; `turn timeout passes on its own` comes from `phase_timeout`'s
+   P09 result. **No verb is a literal `False` in the source.**
+7. **The harness does not weaken itself.** Every fix above must keep
+   the row FAILING when the game is actually broken — a harness that
+   agrees with the game by construction proves nothing. For each of the
+   seven rows, the change is proved by **temporately breaking the game**
+   (or by the row's own negative case) and showing the row still reports
+   FALSE.
+8. **The matrix runs green.** `python3 tests/browser/playtest_matrix.py`
+   reports **zero FALSE propositions** and **every required verb true**,
+   and the committed `docs/playtest/playtest.json` and
+   `docs/playtest/playtest-matrix.md` are that run's output, with the
+   report's `sha` equal to the commit that carries it. **P10 is B126's
+   row** — the harness may NOT be weakened to make P10 pass. The matrix is
+   regenerated on a build that **includes B126's fix**, so the two beads
+   land together and the report is code-current with the deployed build.
+
+## The lane's own notes
+
+The harness is `tests/browser/playtest_matrix.py`. B112 (the Warden's
+rules) lands the **game** rule this harness measures; if B112 changes the
+Warden's delay behaviour, re-check rows P03 and P18 against the new
+rule rather than re-tuning the expectation.
