@@ -1098,6 +1098,65 @@ loop while the shot still flies and the front frame still fades. Proved by
 side-by-side with `level-2.png` committed — and the green gate (B117.6's
 pre-existing live-browser timeout decided and recorded in the scorecard).
 
+**B120 (the glacier scene) is closed** (2026-12-31): the Glacier — the
+ice shelf with the whale frozen inside the middle-distance glacier, one
+of the designer's six levels — is now a real scene
+(`art/src/scenes/glacier.js`, selected by theme: Serenity and Practice
+Slope): a far layer (pale ridge in `theme.hills`), the middle static layer
+(glacier wall with the whale frozen inside it, ice shelves, dark ice
+spikes and the darkened sky veil behind the mobiles), a live layer on
+named `MOTION_TIMINGS` loops (three aurora ribbons rolling, the glint
+sweeping the ice over the whale, snow at two depths — fine r 1.4 and
+fast r 3.2 — auroraRoll 17.95 s, glintSweep 6 s, snowFine 21.71 s,
+snowFast 9.5 s), and the front frame (icicles from the top, longest at
+the edges, ice walls closing the bottom corners). The white-shadow-on-
+pale-sky risk is handled: the sky behind the mobiles is darkened with the
+`scene.glacierVeil` band (3.74:1 against the 2.5:1 floor). B90's sky-
+sample line stays clear (icicle at x=400 skipped; aurora band below
+y=260) so B90's theme tests stay green untweaked. Proved by
+`tests/b120-glacier-scene.test.mjs` (9/9) and the real-browser
+`tests/browser/b120_probe.py` (fail-closed) — the 1280×720 capture and
+the side-by-side with `level-3.png` committed — and the green gate (B117.6's
+intermittent live-browser timeout decided and recorded in the scorecard).
+
+**B121 (the lava cavern scene) is closed** (2026-12-31): the Lava cavern —
+the ruined forge hall inside a volcano, lit from below, one of the
+designer's six levels — is now a real scene (`art/src/scenes/lava-cavern.js`,
+selected by theme: Wyrmspire and Warmtower): a far layer (ridge + two
+glowing lava columns), the middle static layer (stalactites from the
+ceiling, furnace structures, hanging cage), a live layer on named
+`MOTION_TIMINGS` loops (two lavafalls pour, bubbles swell and rise, the
+cage swings, embers rise, orange under-glow breathes at the floor —
+lavafallPour 2.64 s, bubbleSwell 2.86 s, cageSwing 8.98 s, emberRise
+13.82 s, underGlow 3.14 s), and the front frame (heavy stalactites across
+the top + boulders closing the bottom corners — the tightest of the six).
+The cavern ceiling is scenery only: a high-angle shot passes through it
+unobstructed. B90's sky-sample line stays clear so B90 stays green
+untweaked. Proved by `tests/b121-lava-cavern-scene.test.mjs` (9/9) and the
+real-browser `tests/browser/b121_probe.py` (fail-closed) — the 1280×720
+capture and the side-by-side with `level-4.png` committed — and the green
+gate (B117.6's intermittent live-browser timeout decided and recorded in
+the scorecard).
+
+**B122 (the toxic swamp scene) is closed** (2026-12-31): the Toxic
+swamp — drowned mangroves and a rusted outflow pipe, one of the
+designer's six levels — is now a real scene
+(`art/src/scenes/toxic-swamp.js`, selected by theme: Deeproot and
+Ironshaft): a far layer (ridge + drowned trunks), the middle static layer
+(drowned mangroves with their roots and a rusted outflow pipe on
+trestles), a live layer on named `MOTION_TIMINGS` loops (lantern pods bob
+and glow, the pipe drips, fog drifts in THREE bands at three depths and
+gas bubbles rise — lanternBob 6.28 s, lanternGlow 3.14 s, pipeDrip 1.25
+s, fogDriftFar/Mid/Near 141.67/80.95/56.67 s, bubbleRise 4 s, moteDrift
+20 s), and the front frame (twisted roots and reeds down both sides with
+the top centre open). The fog stays BEHIND the terrain (pass 2, never
+over the mobiles on pass 3). B90's sky-sample line stays clear so B90
+stays green untweaked. Proved by `tests/b122-toxic-swamp-scene.test.mjs`
+(9/9) and the real-browser `tests/browser/b122_probe.py` (fail-closed) —
+the 1280×720 capture and the side-by-side with `level-5.png` committed —
+and the green gate (B117.6's intermittent live-browser timeout decided
+and recorded in the scorecard).
+
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.
 

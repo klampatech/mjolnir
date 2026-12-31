@@ -69,6 +69,6 @@ with the mockup's smoothing visual only.
   terrain standing; the mockup's smooth fake profile is not copied.
   Recorded in the verdicts.
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** #279
+**Merge sha:** fc3faed
+**Verdict:** PASS
