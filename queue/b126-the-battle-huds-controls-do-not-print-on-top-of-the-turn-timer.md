@@ -57,11 +57,28 @@ an ancestor of the deployed build **with the code outside `docs/playtest`
 unchanged**, and B116 changed that code, so the report is rejected and the
 bar reports "not met".
 
-**The fix must regenerate the report against the current code.** A
-scorecard that cites `main`'s stale P10 row as proof of a fix is citing a
-measurement of a different build. The evidence is a **fresh** run of the
-playtest matrix whose report commit is the fix's own commit — that is
-what makes P10 TRUE for the right reason.
+**The fix must prove the fix, not cite the report.** A scorecard that
+cites `main`'s stale P10 row as proof of a fix is citing a measurement of
+a different build — and the committed matrix still reads **P10 FALSE**,
+because it was measured before this fix.
+
+**But this lane does not regenerate the matrix.** `tests/browser/
+playtest_matrix.py` and `docs/playtest/*` are the INFRA lane's files
+(B125, B113), and a lane may not touch another lane's files — so the
+regeneration belongs to **B113**, which already depends on this bead.
+The division is clean:
+
+- **this bead (art)** proves the layout fix with **its own probe** —
+  `tests/browser/b126_probe.py` measures the toolbar's box against the
+  timer readout's box in a real browser at 1280×720, and the overlap
+  list is empty;
+- **B113 (infra)** regenerates the committed matrix on a build that
+  includes this fix, and the report's P10 row turns TRUE then.
+
+⇒ **So this bead closes on its own probe, and the committed matrix
+follows.** Waiting here for a report this lane cannot write would be a
+deadlock: B113 is blocked on this bead, and this bead would be blocked on
+B113.
 
 ### The rule
 
