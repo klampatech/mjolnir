@@ -59,10 +59,20 @@ import {
 import {
   buildLayerStack,
   nearLayerAlpha,
+  backlightHazeFor,
+  GROUND_RIM,
   HAZE_BANDS,
   PLAYFIELD_INDEX,
   NEAR_INDEX,
 } from "./parallax.js";
+import {
+  LAYER_WIDTH,
+  LAYER_HEIGHT,
+  LAYER_LEFT_OFFSET,
+  getBakedLayer,
+} from "./bake.js";
+import { surfacePropCommands } from "./props.js";
+import { sceneFor } from "../../art/src/scenes/index.js";
 import { createLighting } from "./lighting.js";
 import { terrainRender } from "./terrain.js";
 import { groundTiltRadians, tiltedLaunch } from "../../shared/tilt.js";
@@ -231,7 +241,7 @@ function resolveTheme(state) {
  */
 export function buildFrame(state) {
   const {
-    camera,
+    camera = { x: 0, y: 0 },
     progress = 0,
     weather = 0,
     time = 0,
@@ -245,12 +255,22 @@ export function buildFrame(state) {
   const motionTime = motionActive ? time : 0;
   const stage = stageFor(state.stage ?? state.mapId);
   const theme = resolveTheme(state);
+  // B104: the renderer resolves the level scene by its id (the theme id is
+  // the scene id; a scene selector may be passed explicitly).
+  const scene = sceneFor(state.sceneId ?? theme.id) ?? sceneFor(theme.id);
   const lighting = createLighting({ sun: state.sun, weather });
   const stack = buildLayerStack({ camera, palette: TOKENS, theme });
-  const inFlight = projectiles.length > 0;
-  const nearAlpha = nearLayerAlpha({ projectileInFlight: inFlight });
+  // B104: the front frame fades to 25 % while a shot is high or near the
+  // sides, or the Warden is firing; otherwise it is fully opaque.
+  const wardenFiring = Boolean(
+    state.wardenFiring === true ||
+      (state.warden && typeof state.warden === "object" && state.warden.firing === true),
+  );
+  const nearAlpha = nearLayerAlpha({ projectiles, wardenFiring });
+  const backlightHaze = backlightHazeFor(theme);
   const t = terrainRender(terrain.heights, lighting);
   const horizonY = stage.horizonY;
+  const heights = terrain.heights;
 
   // B90: the level's sky is one vertical gradient built by parsing/reading
   // the theme's five { offset, color } stops from the pack (never a
@@ -347,6 +367,20 @@ export function buildFrame(state) {
           alpha: band.alpha,
         });
       }
+      // B104: the ground's rim line — the theme's shadow colour, 2 px,
+      // alpha 0.4, along the whole heightmap surface (so it follows a
+      // crater). Drawn under the key-light rim so the lit side still
+      // carries the light, and the unlit side carries the shadow line.
+      commands.push({
+        kind: "stroke",
+        gameplay: true,
+        layer: 3,
+        sceneRole: GROUND_RIM.sceneRole,
+        path: t.groundRim.path,
+        stroke: theme.shadow,
+        width: GROUND_RIM.width,
+        alpha: GROUND_RIM.alpha,
+      });
       commands.push({
         kind: "stroke",
         gameplay: true,
@@ -367,6 +401,11 @@ export function buildFrame(state) {
         width: t.bounce.width,
         alpha: t.bounce.alpha,
       });
+      // B104: surface props anchored to a terrain column; a prop whose
+      // column's height changed is gone. Decoration, never solid.
+      for (const propCmd of surfacePropCommands(state.surfaceProps ?? [], heights)) {
+        commands.push(propCmd);
+      }
       // B89: the pack's rig. Every mobile draws its generated part
       // hierarchy — mobility (static shapes, thighs, shins, rotors,
       // tread dash), barrel (aimed at the player's real aim), body
@@ -791,6 +830,7 @@ export function buildFrame(state) {
           width: 8,
           alpha: 0.75 + 0.25 * Math.sin(twoPi(motionTime, SCENE_LOOPS.waterGlint) + index * 0.5),
           translate: [glintDx, 0],
+          live: true,
           motion: { loop: "waterGlint", duration: SCENE_LOOPS.waterGlint },
         });
       });
@@ -819,6 +859,7 @@ export function buildFrame(state) {
         fill: resolve(SATELLITE_BEAM.fill),
         alpha: beamAlpha,
         translate: [0, satelliteDy],
+        live: true,
         motion: { loop: "satelliteBeam", duration: SCENE_LOOPS.satelliteBeam },
       });
       commands.push({
@@ -829,6 +870,7 @@ export function buildFrame(state) {
         path: SATELLITE.path,
         fill: resolve(SATELLITE.fill),
         translate: [SATELLITE.offset[0], SATELLITE.offset[1] + satelliteDy],
+        live: true,
         motion: { loop: "satelliteHover", duration: SCENE_LOOPS.satelliteHover },
       });
     } else if (layer.index === 2) {
@@ -842,6 +884,7 @@ export function buildFrame(state) {
         fill: resolve(PALM.fill),
         translate: [stage.palmShiftX, 0],
         rotate: { angle: palmAngle, origin: PALM.pivot },
+        live: true,
         motion: { loop: "palmSway", duration: SCENE_LOOPS.palmSway },
       });
       const count = Math.min(stage.fireflies, FIREFLIES.length);
@@ -862,6 +905,7 @@ export function buildFrame(state) {
           fill: resolve("design.rim"),
           alpha: flyAlpha,
           translate: [dx, dy],
+          live: true,
           motion: { loop: "fireflies", duration: SCENE_LOOPS.fireflies },
         });
       }
@@ -878,6 +922,7 @@ export function buildFrame(state) {
         fill: resolve(SHIP.fill),
         translate: [stage.shipShiftX, -100 + shipDy],
         alpha,
+        live: true,
         motion: { loop: "shipBob", duration: SCENE_LOOPS.shipBob },
       });
       commands.push({
@@ -890,10 +935,16 @@ export function buildFrame(state) {
         alpha,
       });
     }
+    const bake = layer.bake
+      ? Object.freeze({ ...layer.bake, themeId: theme.id })
+      : null;
     return Object.freeze({
       index: layer.index,
       scroll: layer.scroll,
       role: layer.role,
+      geometry: layer.geometry,
+      bake,
+      solid: false,
       offset: [layer.offset[0] + CRAWL[layer.index] * motionTime, layer.offset[1]],
       alpha,
       commands: Object.freeze(commands),
@@ -908,6 +959,11 @@ export function buildFrame(state) {
         opacity: band.opacity * (1 + HAZE_DRIFT * Math.sin(motionTime * HAZE_RATE)),
       }),
     ),
+    backlightHaze,
+    frontFrame: Object.freeze({ alpha: nearAlpha, wardenFiring }),
+    scene: scene ? scene.id : theme.id,
+    sceneName: scene ? scene.name : theme.name,
+    solid: false,
     stage: stage.id,
     stageIndex: stage.mapIndex,
     theme: theme.id,
@@ -1059,7 +1115,49 @@ function readReduceMotion() {
  * layer 4 runs at the fade alpha, and the four haze bands wash between
  * the layer pairs. Render never mutates `state` (B24 criterion 12).
  */
-export function init(canvas, { context, animate } = {}) {
+function defaultCreateCanvas(width, height) {
+  if (
+    typeof document !== "undefined" &&
+    document &&
+    typeof document.createElement === "function"
+  ) {
+    const offscreen = document.createElement("canvas");
+    offscreen.width = width;
+    offscreen.height = height;
+    return offscreen;
+  }
+  if (typeof OffscreenCanvas === "function") {
+    return new OffscreenCanvas(width, height);
+  }
+  return null;
+}
+
+/** B104: the backlight haze is a vertical gradient in the theme's sun
+ * colour, y 340 → 620, alpha 0 → 0.28 (Glacier 0.13). Its stops are
+ * eight-digit colour strings built from the theme colour (no filter, no
+ * literal colour in the renderer). */
+function drawBacklightHaze(ctx, haze) {
+  ctx.save();
+  if (typeof ctx.createLinearGradient === "function") {
+    const grad = ctx.createLinearGradient(0, haze.y0, 0, haze.y1);
+    for (const stop of haze.stops) {
+      const alpha = Math.max(0, Math.min(255, Math.round(stop.alpha * 255)))
+        .toString(16)
+        .padStart(2, "0");
+      grad.addColorStop(stop.offset, `${haze.color}${alpha}`);
+    }
+    ctx.fillStyle = grad;
+  } else {
+    ctx.fillStyle = haze.color;
+    if (typeof ctx.globalAlpha === "number") {
+      ctx.globalAlpha = haze.stops[haze.stops.length - 1].alpha;
+    }
+  }
+  ctx.fill(typeof Path2D === "function" ? new Path2D(haze.path) : haze.path);
+  ctx.restore();
+}
+
+export function init(canvas, { context, animate, createCanvas } = {}) {
   const ctx =
     context ??
     (canvas && typeof canvas.getContext === "function"
@@ -1078,6 +1176,104 @@ export function init(canvas, { context, animate } = {}) {
   const canAnimate = animate ?? /(?:^|[?&])anim=1(?:&|$)/.test(search);
   let lastState = null;
   let t0 = 0;
+  // B104: the reduced bakes are upscaled ONCE per theme into full-size
+  // 1760×720 layer caches (smoothing on for the soft depth-of-field
+  // look). Those full-size layers are then blitted 1:1 with smoothing
+  // off, which is the fast path in software canvases.
+  //
+  // At time 0 (the battle's still frame and reduce motion) the decorative
+  // stack is fixed for the theme and camera offsets, so it is composited
+  // once per theme/state into a background composite (layers 0..2 + their
+  // haze bands + the backlight haze) and a front-frame composite (layer
+  // 4, its alpha applied at blit time). Per frame that is one opaque 1:1
+  // blit plus the front frame's alpha blit. Animated scenes (time ≠ 0)
+  // take the per-layer path below with the same upscaled layer caches.
+  const staticCache = new Map();
+  const upscaledCache = new Map();
+
+  function paintPass(target, pass, makeCanvas, withAlpha = true) {
+    target.save();
+    target.translate(pass.offset[0], pass.offset[1]);
+    if (withAlpha) target.globalAlpha = pass.alpha;
+    let baked = null;
+    if (pass.bake && pass.bake.themeId) {
+      try {
+        baked = getBakedLayer({
+          themeId: pass.bake.themeId,
+          role: pass.bake.role,
+          divisor: pass.bake.divisor,
+          width: pass.bake.width,
+          height: pass.bake.height,
+          staticCommands: pass.commands.filter((cmd) => !cmd.live),
+          createCanvas: makeCanvas,
+          draw: drawCommand,
+        });
+      } catch {
+        baked = null;
+      }
+    }
+    if (baked && typeof target.drawImage === "function") {
+      let full = null;
+      const upKey = `${pass.bake.themeId}:${pass.bake.role}`;
+      if (upscaledCache.has(upKey)) {
+        full = upscaledCache.get(upKey);
+      } else {
+        let up = null;
+        try { up = makeCanvas(LAYER_WIDTH, LAYER_HEIGHT); } catch { up = null; }
+        if (up && typeof up.getContext === "function") {
+          up.width = LAYER_WIDTH; up.height = LAYER_HEIGHT;
+          let uctx = null;
+          try { uctx = up.getContext("2d"); } catch { uctx = null; }
+          if (uctx && typeof uctx.drawImage === "function") {
+            uctx.imageSmoothingEnabled = true;
+            uctx.drawImage(baked, 0, 0, LAYER_WIDTH, LAYER_HEIGHT);
+          } else up = null;
+        } else up = null;
+        upscaledCache.set(upKey, up);
+        full = up;
+      }
+      if (full) {
+        const prevSmooth = target.imageSmoothingEnabled;
+        target.imageSmoothingEnabled = false;
+        target.drawImage(full, -LAYER_LEFT_OFFSET, 0, LAYER_WIDTH, LAYER_HEIGHT);
+        target.imageSmoothingEnabled = prevSmooth;
+      } else {
+        target.drawImage(baked, -LAYER_LEFT_OFFSET, 0, LAYER_WIDTH, LAYER_HEIGHT);
+      }
+      for (const cmd of pass.commands) {
+        if (cmd.live) drawCommand(target, cmd);
+      }
+    } else {
+      for (const cmd of pass.commands) drawCommand(target, cmd);
+    }
+    target.restore();
+  }
+
+  function makeComposite(makeCanvas, width, height, opaque, paint) {
+    let comp;
+    try {
+      comp = makeCanvas(width, height);
+    } catch {
+      return null;
+    }
+    if (!comp || typeof comp.getContext !== "function") return null;
+    comp.width = width;
+    comp.height = height;
+    let cctx = null;
+    try {
+      cctx = opaque ? comp.getContext("2d", { alpha: false }) : comp.getContext("2d");
+    } catch {
+      cctx = null;
+    }
+    if (!cctx || typeof cctx.drawImage !== "function") return null;
+    if (typeof cctx.setTransform === "function") {
+      cctx.setTransform(width / 1280, 0, 0, height / 720, 0, 0);
+    }
+    if (typeof cctx.clearRect === "function") cctx.clearRect(0, 0, 1280, 720);
+    paint(cctx);
+    return comp;
+  }
+
   function render(state) {
     lastState = state;
     const reduceMotion =
@@ -1095,17 +1291,83 @@ export function init(canvas, { context, animate } = {}) {
       ctx.setTransform(backingWidth / 1280, 0, 0, backingHeight / 720, 0, 0);
     }
     ctx.clearRect(0, 0, 1280, 720);
+    const makeCanvas =
+      typeof createCanvas === "function"
+        ? createCanvas
+        : defaultCreateCanvas;
     const layers = frame.passes;
+
+    // B104: at time 0 (the battle still frame / reduce motion) the
+    // decorative stack is fixed for the theme and camera offsets, so bake
+    // it once into a background composite (layers 0..2 + their haze bands
+    // + the backlight haze) and a front-frame composite (layer 4, its
+    // alpha applied at blit time). Rebuilt only when the theme, stage,
+    // sky (match progress), camera offsets, haze or backing size change.
+    if (frame.time === 0 && typeof ctx.drawImage === "function" && layers.length >= 5) {
+      const key = [
+        frame.theme,
+        frame.stage,
+        frame.scene,
+        frame.sky.stops.map((stop) => `${stop.offset}:${stop.color}`).join(","),
+        frame.haze.map((band) => band.opacity.toFixed(4)).join(","),
+        layers.map((pass) => `${pass.offset[0].toFixed(2)},${pass.offset[1].toFixed(2)}`).join(";"),
+        backingWidth,
+        backingHeight,
+      ].join("|");
+      let entry = staticCache.get(key);
+      if (entry === undefined) {
+        const background = makeComposite(
+          makeCanvas,
+          backingWidth,
+          backingHeight,
+          true,
+          (target) => {
+            for (let i = 0; i < 3; i += 1) {
+              paintPass(target, layers[i], makeCanvas);
+              if (i < frame.haze.length) drawHaze(target, frame.haze[i]);
+            }
+            if (frame.backlightHaze) drawBacklightHaze(target, frame.backlightHaze);
+          },
+        );
+        const front = makeComposite(
+          makeCanvas,
+          backingWidth,
+          backingHeight,
+          false,
+          (target) => paintPass(target, layers[4], makeCanvas, false),
+        );
+        entry = background ? { background, front } : null;
+        staticCache.set(key, entry);
+      }
+      if (entry) {
+        ctx.drawImage(entry.background, 0, 0, 1280, 720);
+        paintPass(ctx, layers[3], makeCanvas);
+        const playfieldPassIndex = layers[3].index;
+        if (playfieldPassIndex < frame.haze.length) {
+          drawHaze(ctx, frame.haze[playfieldPassIndex]);
+        }
+        if (entry.front) {
+          ctx.save();
+          ctx.globalAlpha = layers[4].alpha;
+          ctx.drawImage(entry.front, 0, 0, 1280, 720);
+          ctx.restore();
+        } else {
+          paintPass(ctx, layers[4], makeCanvas);
+        }
+        ctx.restore();
+        return frame;
+      }
+    }
+
     for (let i = 0; i < layers.length; i += 1) {
       const pass = layers[i];
-      ctx.save();
-      ctx.translate(pass.offset[0], pass.offset[1]);
-      ctx.globalAlpha = pass.alpha;
-      for (const cmd of pass.commands) drawCommand(ctx, cmd);
-      ctx.restore();
+      paintPass(ctx, pass, makeCanvas);
       // Haze sits between every pair of layers (stronger toward the
       // back); the last layer has no outgoing band.
       if (i < frame.haze.length) drawHaze(ctx, frame.haze[i]);
+      // B104: the backlight haze sits between the middle layer (2) and the
+      // playfield (3), behind the terrain.
+      if (i === 2 && frame.backlightHaze) drawBacklightHaze(ctx, frame.backlightHaze);
     }
     ctx.restore();
     return frame;

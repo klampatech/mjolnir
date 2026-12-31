@@ -948,6 +948,33 @@ the drop shadow sits behind (362/434 px). `docs/playtest/b99-feet.png`
 (810×555 3× crop around Bastion) is committed and its verdict recorded in
 `screenshot-verdicts.md`. No human visual judgment is claimed. Gate green.
 
+**B104 (the scenes' baked layers and their depth) is closed** (2026-12-30):
+the scene system B118–B124 are built on has landed. `art/src/scenes/` now
+holds the six level scene descriptors (`sunset-dock`, `moonlit-jungle`,
+`glacier`, `lava-cavern`, `toxic-swamp`, `neon-dusk`), the Warden slot and
+the prop recipe/anchoring helper; `sceneFor(id)` resolves a scene by its id
+and `client/render/canvas2d.js` carries the resolved scene in the frame.
+Depth of field is a **bake**, not a filter: `client/render/bake.js` draws
+the far and front layers at 1/3 (587×240) and the middle static part at
+1/2 (880×360), caches them per theme id, and `init()` upscales each once
+per theme into a 1760×720 layer cache (240 px left offset) and blits it
+1:1; at time 0 the static stack is composited into background and
+front-frame 1280×720 caches so the per-frame cost is one opaque blit + the
+playfield + one alpha blit (16.7 ms in headless Chromium; animated frames
+use the layer caches). No `ctx.filter`/blur appears in the renderer. The backlight
+haze is a gradient in the theme's **sun** colour, y 340→620, alpha 0→0.28
+(Glacier 0.13), drawn between the middle layer and the playfield; the
+ground's rim line is a 2 px alpha-0.4 stroke in the theme's **shadow**
+colour along the heightmap surface (drawn under the key-light lit rim so
+B36/B69 stay intact) and follows a crater; surface props are anchored to a
+terrain column with that column's height and drop when a crater changes
+it, and no scenery is solid. The front frame fades to 25 % while a shot is
+above mid-height (y < 360), near the sides (x < 180 or x > 1100), or the
+Warden is firing, otherwise stays opaque; Reduce motion (the setting and
+the media query) freezes ambient loops and camera drift while shots still
+play. Proved by `tests/b104-baked-layers-depth.test.mjs` (10/10) and the
+green gate.
+
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.
 

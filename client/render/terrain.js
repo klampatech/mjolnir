@@ -168,5 +168,9 @@ export function terrainRender(heights, lighting) {
       width: 2,
     }),
     bounce: Object.freeze({ path: surface, alpha: TOP_BOUNCE_ALPHA, width: 2 }),
+    // B104: the ground's rim line — the theme's shadow colour along the
+    // whole surface (not side-clipped), drawn from the same heightmap
+    // polyline so it follows a carved crater with the terrain.
+    groundRim: Object.freeze({ path: surface, width: 2, alpha: 0.4 }),
   });
 }
