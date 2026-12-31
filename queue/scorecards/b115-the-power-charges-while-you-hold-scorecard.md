@@ -30,3 +30,7 @@ verify, not proof. A row that names a tool is checked WITH that tool.
 - **Server clamp is the existing `nativePower`.** The charged percent travels in `turn:shot`; `nativePower` clamps to native P 1..10·forceMax (150 % → 350, −25 % → 1) and the server resolves the shot. The client already clamps its own bar to 0..100 %, so the server clamp only defends forged/out-of-range intents.
 - **Every browser probe charges with the shot key on a controlled clock.** A fake `Date.now`/`__advance(ms)` pins `power * 20 ms` so the bar shows the exact target power and the release fires it; probes read the aim before releasing (reading after release races the next turn's HUD remount).
 - **No visual render judgment is claimed here.** The live browser probe measures DOM attributes, computed styles, rect ratios, canvas-independent HUD state and the server's shot events; it does not assert pixels of the new bar.
+
+**PR:** [#269](https://github.com/klampatech/mjolnir/pull/269)
+**Merge sha:** be80894214f6e036d19f54daa7e0c448bb4b0ab0
+**Verdict:** closed — criteria 1–9 PASS; gate green at the PR head (678/678 tests); PR #269 merged.
