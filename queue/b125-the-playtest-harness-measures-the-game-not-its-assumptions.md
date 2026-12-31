@@ -94,6 +94,30 @@ first**, exactly as `wait_connected()` already does at
 `playtest_matrix.py:309`:
 `"() => window.__mjolnir && window.__mjolnir.shell && ..."`.
 
+### The two rows B125's own merge left FALSE
+
+B125 landed with the report at **27 TRUE / 3 FALSE / 2 NOT ESTABLISHED**
+(`3095cc4`). One of the three is B126's (P10). The other two are the
+harness's, and they are criteria 10 and 11 above:
+
+-_star_ **P11** still reports *"4 panels print the same label twice"*, and
+  what it names is `('turn-order', 'Player' ×2)`, `('power', 'Empower' ×3)`
+  and `('power', 'Delay: 150')` — two players' nameplates, an item's name
+  shown in two panels, and a label beside its own value. None of those is
+  a label printed twice. The row is measuring the wrong thing, and the
+  norm-collapse it was meant to fix is already gone.
+
+-_star_ **P18** still reports `S1: accepted=True … delay 480->740,
+  expected 730` while S2 and SS both match exactly. The +10 is the
+  turn's own elapsed second, which the spec's row 134 includes and the
+  harness's expectation does not.
+
+⇒ **Both are the instrument, not the game.** And until they are fixed the
+bar cannot fire, because the bar needs **zero FALSE propositions** — so
+they are not cosmetic. They are the last two of the eight, and they are
+the ones that survive B125's merge because each looked like a *row* rather
+than a *verdict*.
+
 ### P10 is NOT a harness bug — it is real
 
 **P10 is a genuine HUD defect and belongs to the art lane as its own
@@ -144,17 +168,49 @@ overlaps the turn timer. Do not "fix" P10 in the harness.
    regenerated on a build that **includes B126's fix**, so the two beads
    land together and the report is code-current with the deployed build.
 9. **Every predicate null-checks `window.__mjolnir` before dereferencing
-   it.** All **11** `wait_for_function` predicates in
+   it, and every read WAITS for its condition instead of reading once.**
+   All **11** `wait_for_function` predicates in
    `tests/browser/playtest_matrix.py` — and the ones in
    `tests/browser/b117_probe.py` — must read
    `!!(window.__mjolnir && window.__mjolnir.shell)` before touching
    `.shell`, `.flow` or `.messages`. A predicate that **throws** aborts
    the whole run instead of retrying, so an unguarded one is a crash, not
-   a wait. The run must survive the boot window: the matrix has to
-   complete **repeatedly** (at least five consecutive green runs, and no
-   run may die with a `TypeError` about `shell`/`flow`/`messages`), and
-   `tests/b117-shooting-modes.test.mjs` (B117.6) must be green in
-   isolation **five times out of five**, not three out of five.
+   a wait. And a box read that reads **once** and asserts is a race: the
+   element can be absent for a frame and the assertion fires against
+   nothing. The known flake's own shape is a read that read once —
+   `b117_probe.py:466` reads the power track's box and asserts it is
+   there — so the fix is to **wait for the element to have a box**, not
+   to read and hope. The run must survive the boot window AND the paint
+   window: the matrix has to complete **repeatedly** (at least five
+   consecutive green runs, and no run may die with a `TypeError` about
+   `shell`/`flow`/`messages`), and `tests/b117-shooting-modes.test.mjs`
+   (B117.6) must be green in isolation **five times out of five**, not
+   three out of five.
+10. **P11 counts a LABEL against a LABEL, not against data.** The row
+   asks whether *a panel prints the same label twice* — a heading and a
+   readout that collide, so the player cannot tell which is the title and
+   which is the value. It must NOT count: two players' nameplates both
+   reading `Player` (per-player **data**), an item's name repeated in
+   the item bar and the power panel (the **same** value shown in two
+   places), or a label and its own value (`Delay` and `Delay: 150`) as a
+   duplicate. The check compares a panel's **label** against the
+   **readouts** in that panel, and two nameplates are two rows of data,
+   not one label printed twice. It must still FAIL on a genuine
+   collision — `Power` heading against a `Power` readout in the same
+   panel — and the negative case is proven by breaking the game.
+11. **P18's expected delay includes the turn's own elapsed seconds.** The
+   spec's row 134 is `Delay = base + seconds × perSecond + shotCost +
+   itemTerm`, and the shot is fired **some time into the turn**, so
+   `seconds` is generally **not zero**. The harness computes
+   `before + cost` and compares it against a delay that also carries the
+   timer term — so the row fails by exactly `seconds × perSecond`
+   (measured: `delay 480 -> 740, expected 730`, the +10 being one
+   second at `perSecond` 10). The expectation must be computed from the
+   **observed** turn's elapsed seconds (read from the turn's own
+   `turn:state`), not from an assumed zero — and the comparison must
+   tolerate the turn ticking **during** the shot. A row that passes only
+   when the harness happens to fire in the first second of a turn is a
+   row that fails at random.
 
 ## The lane's own notes
 
