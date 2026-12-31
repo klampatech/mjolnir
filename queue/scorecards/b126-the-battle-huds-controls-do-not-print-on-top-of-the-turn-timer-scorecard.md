@@ -17,5 +17,6 @@ verify, not proof. A row that names a tool is checked WITH that tool.
 | 6 | a test proves it in a real browser by measuring the boxes of the timer readout and each toolbar button | PASS | `tests/browser/b126_probe.py` (real Chromium, fail-closed — a launch failure exits non-zero with no JSON) measures the timer readout and each toolbar button's box and asserts they do not intersect; green on this commit (exit 0). |
 | 7 | the evidence for row 1 is a measurement of the **FIXED** build — this lane's own probe — and NOT `main`'s committed matrix, which is a measurement of the **pre-fix** build and still reads P10 FALSE; the bead may not be closed on the strength of a report that says the defect is still there | PASS | evidence is `tests/browser/b126_probe.py` run against this fixed commit: real Chromium 1280×720, timer `0:20` at x 1112, toolbar at y 112–137, `buttonsOverTimer: []`, `controlsOverTimerPanel: false`. `docs/playtest/*` and `tests/browser/playtest_matrix.py` are the infra lane's files and are untouched by this PR; the committed matrix stays the pre-fix measurement (P10 FALSE) until B113 regenerates it on a build that includes this fix. |
 
-**Merge sha:** —
-**Verdict:** —
+**PR:** #291
+**Merge sha:** 474db038f363b337ce359f5060b4056318484ef0
+**Verdict:** closed
