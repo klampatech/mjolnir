@@ -362,3 +362,41 @@ side-by-side with the Read tool.
   live layer running (aurora roll, glint sweep, two-depth snow fall; Reduce
   motion freezes all of them and the shot still flies and the front frame
   still fades).
+
+## The Lava cavern scene — added by B121, 2026-12-31
+
+The designer's own mock-up for this level is
+`docs/design/mockups/20-level-scenes/level-4.png` (the ruined forge hall
+inside the volcano, lit from below). `tests/browser/b121_probe.py` opens
+the served page at 1280 × 720 with `?anim=1`, starts a live match on the
+Wyrmspire map (a Lava cavern map, picked through the stage picker before
+ready) and reads the rendered frame at two moments;
+`docs/playtest/b121-lava-cavern.png` is the 1280 × 720 live capture and
+`docs/playtest/b121-vs-mockup.png` places that capture beside the
+designer's own mock-up. The agent examined the side-by-side with the Read
+tool.
+
+- b121-vs-mockup.png: YES (B121) — the live frame is the Lava cavern place,
+  not the shared stage art with a palette swap: the two lavafalls pour from
+  the dark cave mouths with their rising bright streaks and the glow at the
+  mouth and the pool, the bubbles swell and rise in the floor band, the
+  hanging cage swings from the ceiling, the embers rise and the orange
+  under-glow breathes at the floor, and the heavy stalactites close the top
+  corners while the boulders close the bottom corners — the tightest, most
+  enclosed frame of the six. The game's real terrain, mobile and HUD stay
+  the game's own (the mock-up's smooth fake profile and HUD-less frame are
+  not copied — the game's rules and one live match frame stand). The sky
+  reads warm-khaki under the game's own amber haze bands (the haze rule of
+  style-bible §4, unchanged since B90 — the mock-up draws no haze and the
+  game's rule is not this bead's to change); the drop shadow stays the
+  theme's orange. The mobile's silhouette against the sky behind it reads
+  at 3.96 : 1 against the dark maroon band (the bright orange horizon stop
+  sits below the ground line) — above the 2.5 : 1 floor, so no darkening
+  veil is needed. The probe confirmed the lavafall streaks, the bubbles and
+  the cage all moved between two moments, at the named timings 2.64 s /
+  2.86 s / 8.98 s, with the embers' 13.82 s rise and the under-glow's
+  3.14 s breathe.
+- b121-lava-cavern.png: YES (B121) — the 1280 × 720 live capture alone, with
+  the live layer running (lavafall pour, bubble swell, cage swing, ember
+  rise, under-glow breathe; Reduce motion freezes all of them and the shot
+  still flies and the front frame still fades).

@@ -323,6 +323,18 @@
     "snow": {
       "hex": "#ffffff",
       "role": "snow at two depths (B120)"
+    },
+    "lavaPour": {
+      "hex": "#ff7a18",
+      "role": "lavafall body and far lava columns (B121)"
+    },
+    "lavaStreak": {
+      "hex": "#ffd04a",
+      "role": "bright streaks rising in the lavafalls (B121)"
+    },
+    "lavaCage": {
+      "hex": "#1b0710",
+      "role": "hanging cage and cave mouths (B121)"
     }
   }
 }

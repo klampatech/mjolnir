@@ -61,3 +61,7 @@ docs/playtest/*
 # designer's mock-up are evidence.
 !docs/playtest/b120-glacier.png
 !docs/playtest/b120-vs-mockup.png
+# B121: the Lava cavern capture + its side-by-side with the
+# designer's mock-up are evidence.
+!docs/playtest/b121-lava-cavern.png
+!docs/playtest/b121-vs-mockup.png
