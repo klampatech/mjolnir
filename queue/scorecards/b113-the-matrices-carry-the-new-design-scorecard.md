@@ -19,9 +19,9 @@ verify, not proof. A row that names a tool is checked WITH that tool.
 | 8 | a row the probe did not record is a FAIL, never a skip | PASS | `b50_sweep_probe.py` records a missing/failed/undecided design row as `FAIL` (phase crash fails all 13 rows with the reason; any non-TRUE verdict becomes FAIL with its evidence), and `scripts/playtest.sh`'s matrix writer turns a missing engine row into `FAIL ("the probe did not record this row")` and exits non-zero on any red row. `playtest_matrix.py`'s Recorder fails closed: every proposition starts NOT ESTABLISHED and an unexercised branch is never a PASS. |
 | 9 | the gate is green | PASS | `./scripts/gate.sh` at the PR head: unit suite green (all tests including B50.1–B50.8), table invariants 36/36, spec layout + provenance + layout, every bead has a scorecard, watchdog drift, law and syntax green. |
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** #295 (merged with a merge commit)
+**Merge sha:** `7756a93307a2c935025bb04e1c54e9ccb79290c6`
+**Verdict:** ☑ closed — all 9 criteria PASS. Conformance carries 55 ground-tilt cells and the 20-cell Warden family (1989 cells, 0 violations); the browser playtest matrix carries P33–P45 (tilt, Warden, six distinct scenes, shooting controls) with 45 propositions — 43 TRUE / 0 FALSE / 2 NOT ESTABLISHED and every verb TRUE; B50 sweep rows 33–45 and both pinned counts moved 32→45 with a per-row assertion, verified in Chromium, WebKit and Firefox; gate green at the PR head.
 
 ## Decisions taken
 
