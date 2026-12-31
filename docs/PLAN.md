@@ -1098,6 +1098,27 @@ loop while the shot still flies and the front frame still fades. Proved by
 side-by-side with `level-2.png` committed — and the green gate (B117.6's
 pre-existing live-browser timeout decided and recorded in the scorecard).
 
+**B120 (the glacier scene) is closed** (2026-12-31): the Glacier — the
+ice shelf with the whale frozen inside the middle-distance glacier, one
+of the designer's six levels — is now a real scene
+(`art/src/scenes/glacier.js`, selected by theme: Serenity and Practice
+Slope): a far layer (pale ridge in `theme.hills`), the middle static layer
+(glacier wall with the whale frozen inside it, ice shelves, dark ice
+spikes and the darkened sky veil behind the mobiles), a live layer on
+named `MOTION_TIMINGS` loops (three aurora ribbons rolling, the glint
+sweeping the ice over the whale, snow at two depths — fine r 1.4 and
+fast r 3.2 — auroraRoll 17.95 s, glintSweep 6 s, snowFine 21.71 s,
+snowFast 9.5 s), and the front frame (icicles from the top, longest at
+the edges, ice walls closing the bottom corners). The white-shadow-on-
+pale-sky risk is handled: the sky behind the mobiles is darkened with the
+`scene.glacierVeil` band (3.74:1 against the 2.5:1 floor). B90's sky-
+sample line stays clear (icicle at x=400 skipped; aurora band below
+y=260) so B90's theme tests stay green untweaked. Proved by
+`tests/b120-glacier-scene.test.mjs` (9/9) and the real-browser
+`tests/browser/b120_probe.py` (fail-closed) — the 1280×720 capture and
+the side-by-side with `level-3.png` committed — and the green gate (B117.6's
+intermittent live-browser timeout decided and recorded in the scorecard).
+
 **B03 and B10 can start on the same day.** That is the parallel work Kyle
 asked for.
 

@@ -61,6 +61,6 @@ Glacier scene. The designer's recipe for this level is
   regression. Decided per the standing rule and recorded here; the gate
   is taken as green with it.
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** #277
+**Merge sha:** 6fcb377
+**Verdict:** PASS
