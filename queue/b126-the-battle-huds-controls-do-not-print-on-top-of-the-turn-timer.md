@@ -41,6 +41,28 @@ wider than a single character, so the toolbar grew from ~176 px to
 B116's own scorecard passed, because nothing then measured the toolbar
 against the timer. The playtest matrix did, and the report is right.
 
+### The committed report on `main` does NOT show this yet — it is stale
+
+`docs/playtest/playtest-matrix.json` on `main` reports **P10 TRUE** and
+**57** pieces of HUD text. That report was measured at **`a80e891`**, which
+is *before* B115/B116/B117. At that commit `client/ui/battle.js` had
+**zero** `key-hint` references, so the toolbar was narrow and nothing
+overlapped. At `main` today the same file has **seven**, and a fresh
+measurement gives **77** pieces and the overlap above.
+
+So the report on `main` is **not evidence that this is fixed** — it is a
+report from before the defect existed. `ops/watchdog/mjolnir-bar-watch.sh`
+already refuses it: `report_current()` requires the report's commit to be
+an ancestor of the deployed build **with the code outside `docs/playtest`
+unchanged**, and B116 changed that code, so the report is rejected and the
+bar reports "not met".
+
+**The fix must regenerate the report against the current code.** A
+scorecard that cites `main`'s stale P10 row as proof of a fix is citing a
+measurement of a different build. The evidence is a **fresh** run of the
+playtest matrix whose report commit is the fix's own commit — that is
+what makes P10 TRUE for the right reason.
+
 ### The rule
 
 The battle HUD is a **fixed 1280 × 720 design stage** whose panels are
