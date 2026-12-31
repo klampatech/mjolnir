@@ -92,13 +92,20 @@ MACMINI_WAIT_SEC=600
 # Tone's window: the Mac mini's GPU belongs to Tone's fork bot from 08:00
 # to 12:00 CST, WEEKDAYS ONLY. Inside it the box is not ours and contention
 # is expected; outside it the same symptoms are a fault.
-TONE_WINDOW_START=8
-TONE_WINDOW_END=12
+#
+# The window and the grace live in macmini-window.sh so they can be TESTED —
+# the watchdog is one long script that decides and then acts, and a decision
+# that cannot be exercised drifts. See that file for the override knobs.
+TONE_WINDOW_HELPER="$WATCHDOG_DIR/macmini-window.sh"
 ROUTE_FILE="$STATE_DIR/route"
 # When this lane started waiting for the Mac mini to hand over. Absent = not
 # waiting. A lane that waits must eventually park, or it would hold the
 # local-model lease forever on a box that is never coming back.
 WAIT_FILE="$STATE_DIR/waiting_for_macmini_since"
+# When this lane first wanted to change routes while the agent was mid-turn.
+# The wait is bounded by the grace, so this file is what makes the bound
+# countable across watchdog ticks.
+SWITCH_WAIT_FILE="$STATE_DIR/route_switch_since"
 QUOTA_FLOOR=5          # percent of the window left below which we do NOT start a turn
 
 # --- the local model is a SINGLE-SESSION resource ---------------------------
@@ -437,12 +444,36 @@ rotate_agent() {
 # honest and a turn that cannot finish is not.
 
 # Tone's window. WEEKDAYS ONLY - the window is Mon-Fri, not daily.
+# The rule and its grace live in macmini-window.sh (testable, no side
+# effects). MJOLNIR_TONE_WINDOW=1/0 overrides the clock for the tests.
 in_tone_window() {
-  local h dow
-  h=$(TZ=America/Chicago date +%H); h=$((10#$h))
-  dow=$(TZ=America/Chicago date +%u)     # 1=Mon .. 7=Sun
-  [ "$dow" -ge 6 ] && return 1           # WEEKDAYS ONLY
-  [ "$h" -ge "$TONE_WINDOW_START" ] && [ "$h" -lt "$TONE_WINDOW_END" ]
+  local out
+  # FAIL CLOSED. If the helper cannot be consulted - it is missing, it is
+  # unreadable, it printed something that is not 0 or 1 - we must NOT
+  # conclude "the window is open". That conclusion is the one that lets a
+  # lane talk to Tone's GPU, so an unknown window is treated as a CLOSED
+  # window: the Mac mini stays off limits until the helper answers again.
+  # The helper ships beside the watchdog and is deployed by the same
+  # script, so "unknown" means a broken deployment - and a broken
+  # deployment must cost us the fallback, not the other guy's GPU.
+  out=$("$TONE_WINDOW_HELPER" tone 2>/dev/null) || out=""
+  case "$out" in
+    0) return 1 ;;
+    1) return 0 ;;
+    *)
+      log "decision: the Tone-window helper did not answer (got '${out:-nothing}') — treating the window as CLOSED (the Mac mini stays off limits)"
+      return 0
+      ;;
+  esac
+}
+
+# How long a lane may keep talking to the Mac mini AFTER the watchdog has
+# decided the lane must leave it. SHORT inside Tone's window - the box is
+# his GPU then, and a turn in flight is worth abandoning rather than one
+# more second of contention against his bot. LONG outside it - the box is
+# ours and the turn is our own work.
+macmini_grace() {
+  "$TONE_WINDOW_HELPER" grace 2>/dev/null || echo 1800
 }
 
 # The model id the lane may NAME comes from the ENGINE's own registry, and
@@ -568,6 +599,28 @@ JSON
 
 CUR_ROUTE="$(current_route)"
 NEW_ROUTE="$CUR_ROUTE"
+
+# --- Tone's window: the Mac mini is NOT ours 08:00-12:00 on weekdays -----
+# It belongs to Tone's fork bot, so inside that window it is not available
+# to us - and that must hold for a lane that is ALREADY on it, not only for
+# one trying to enter it.
+#
+# THE HOLE THIS CLOSES. `macmini_can_serve` refused to let a lane ENTER the
+# Mac mini inside the window, but the `CUR_ROUTE = macmini` branch said
+# "stay" with no window check at all. On 2026-12-31 the art lane went onto
+# the Mac mini at 00:37; the window opened at 08:00 with the lane still on
+# it, and the watchdog deferred the switch on every tick because the agent
+# was mid-turn - 51 requests into Tone's GPU before anyone noticed.
+#
+# The eviction is decided HERE, before the quota case, so it holds on every
+# path - including the fail-closed one where the quota is unreadable.
+TONE_EVICT=0
+if [ "$CUR_ROUTE" = "macmini" ] && in_tone_window; then
+  TONE_EVICT=1
+  NEW_ROUTE=pool-a
+  log "decision: the lane is on the Mac mini and Tone's window is open — leaving it"
+fi
+
 quota_rc=0; quota_ok || quota_rc=$?
 case "$quota_rc" in
   # The pool is the loop's OWN proxy on :8792 - bucket A only. The route is
@@ -578,6 +631,11 @@ case "$quota_rc" in
   # to :8789 forever.
   0) NEW_ROUTE=pool-a ;;
   1)
+    if [ "$TONE_EVICT" = "1" ]; then
+      # Both doors shut: the pool is exhausted AND the Mac mini is Tone's.
+      # There is no model for us. The route still moves - so the agent stops
+      # talking to Tone's GPU - and the lane parks honestly on the next tick.
+      log "decision: no model — the pool is exhausted and the Mac mini is inside Tone's window"
     # The pool is exhausted. The local model is the only option left, and it
     # serves ONE session at a time - so the lease comes FIRST and the probe
     # comes second. A probe against a busy model just times out (25 s) and
@@ -585,12 +643,12 @@ case "$quota_rc" in
     # different hat: on 2026-12-29, between 12:56 and 14:03, all three
     # lanes fell back to the local model at once and the probes timed out
     # against each other. WAITING FOR THE LEASE IS THE HONEST ANSWER.
-    if ! lease_for_local_model; then
+    elif ! lease_for_local_model; then
       log "held: the local model is busy with the $(lock_owner | cut -d' ' -f1) lane — waiting for it"
       exit 0
-    fi
-    if [ "$CUR_ROUTE" = "macmini" ]; then
-      # Already on the local model. The route is established and the agent
+    elif [ "$CUR_ROUTE" = "macmini" ]; then
+      # Already on the local model, and the box is OURS (the eviction above
+      # took the window case away). The route is established and the agent
       # may be mid-session against it, so DO NOT PROBE: a probe issued while
       # our own turn is in flight queues behind it, times out, and the lane
       # would park itself as "no model" - the contention wearing its own
@@ -630,9 +688,16 @@ case "$quota_rc" in
       exit 0
     fi ;;
   2)
-    log "decision: quota UNREADABLE — not prompting (fail closed)"
-    esc "quota-unreadable" "the pool quota behind the mjolnir $LANE lane could not be read — the lane is parked"
-    exit 0 ;;
+    # The quota is unreadable: fail closed and park. BUT if the lane is on
+    # the Mac mini inside Tone's window, parking alone would leave it
+    # talking to Tone's GPU - so the route still moves off the box first.
+    if [ "$TONE_EVICT" = "1" ]; then
+      log "decision: quota UNREADABLE — leaving the Mac mini (Tone's window) and parking"
+    else
+      log "decision: quota UNREADABLE — not prompting (fail closed)"
+      esc "quota-unreadable" "the pool quota behind the mjolnir $LANE lane could not be read — the lane is parked"
+      exit 0
+    fi ;;
 esac
 
 # The pool has no such limit - give the lease back if this lane had it.
@@ -648,8 +713,29 @@ if [ "$NEW_ROUTE" != "$CUR_ROUTE" ]; then
   if [ "$STATUS" = "working" ]; then
     # A turn in flight is allowed to finish. The endpoint cannot change under
     # a live client, so the switch happens at the next rotation point.
-    log "decision: the model route should be $NEW_ROUTE, but the agent is mid-turn — waiting"
-    exit 0
+    #
+    # BUT the wait must be BOUNDED. On 2026-12-31 the art lane sat on the
+    # Mac mini from 00:37; at 08:01 Tone's window opened and the watchdog
+    # correctly wanted the lane off it, but the agent was mid-turn, so the
+    # switch was deferred every tick for 54 minutes - 51 requests into
+    # Tone's GPU while the lane kept saying "waiting". "Waiting" is only
+    # honest if it ends: after the grace expires the lane is rotated off
+    # the box, because a turn in flight is worth abandoning rather than
+    # one more second of contention against someone else's GPU.
+    wait_since=$(cat "$SWITCH_WAIT_FILE" 2>/dev/null || echo 0)
+    case "$wait_since" in (*[!0-9]*|"") wait_since=0 ;; esac
+    t_now=$(now)
+    if [ "$wait_since" -eq 0 ]; then
+      wait_since=$t_now
+      [ "$DRYRUN" = "1" ] || printf '%s' "$t_now" >"$SWITCH_WAIT_FILE" 2>/dev/null || true
+    fi
+    waited=$(( t_now - wait_since ))
+    grace=$(macmini_grace)
+    if [ "$waited" -lt "$grace" ]; then
+      log "decision: the model route should be $NEW_ROUTE, but the agent is mid-turn — waiting ${waited}s of ${grace}s"
+      exit 0
+    fi
+    log "decision: the model route should be $NEW_ROUTE and the agent has been mid-turn for ${waited}s (grace ${grace}s) — rotating it off now"
   fi
   log "decision: switching the model route $CUR_ROUTE -> $NEW_ROUTE"
   # A DRY RUN MUST TOUCH NOTHING - including the settings file. Writing it
@@ -665,9 +751,14 @@ if [ "$NEW_ROUTE" != "$CUR_ROUTE" ]; then
     exit 0
   fi
   printf '%s' "$NEW_ROUTE" >"$ROUTE_FILE"
+  [ "$DRYRUN" = "1" ] || rm -f "$SWITCH_WAIT_FILE" 2>/dev/null || true
   rotate_agent "model route $CUR_ROUTE -> $NEW_ROUTE"
   exit 0
 fi
+
+# The route is settled - there is nothing pending, so the next wait starts
+# from zero rather than inheriting this one's clock.
+[ "$DRYRUN" = "1" ] || rm -f "$SWITCH_WAIT_FILE" 2>/dev/null || true
 
 # --- pick the next bead ------------------------------------------------------
 # A bead is done when its scorecard is terminal on main or on its own branch.
