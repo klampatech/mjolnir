@@ -502,7 +502,8 @@ def results_dom(page):
 
 def wait_screen(page, screen, timeout=20000):
     page.wait_for_function(
-        "(screen) => window.__mjolnir && window.__mjolnir.flow.getState().screen === screen",
+        "(screen) => window.__mjolnir && window.__mjolnir.flow &&"
+        " window.__mjolnir.flow.getState().screen === screen",
         arg=screen,
         timeout=timeout,
     )
@@ -525,6 +526,7 @@ def wait_controls(page, mine):
 def wait_active(page, slot):
     page.wait_for_function(
         """(slot) => {
+          if (!window.__mjolnir || !window.__mjolnir.shell || !window.__mjolnir.flow) return false;
           const s = window.__mjolnir.shell.getState();
           const w = document.querySelector('[data-family="aimWidget"]');
           return s.activeSlot === slot &&
@@ -539,41 +541,82 @@ def page_for_slot(slot, page1, page2, slot_of):
     return page1 if slot_of[0] == slot else page2
 
 
-def set_track(page, target):
-    """Drag the REAL pointer on the clamp track until it reads `target`."""
-    page.wait_for_function(
-        """() => {
-          const el = document.querySelector('[data-role="clamp-track"]');
-          if (!el) return false;
-          const r = el.getBoundingClientRect();
-          return r.width > 0 && r.height > 0;
-        }""",
-        timeout=10000,
-    )
-    box = page.locator('[data-role="clamp-track"]').first.bounding_box()
-    check(box and box["width"] > 0, "clamp-track has no bounding box")
-    y = box["y"] + box["height"] / 2.0
+TRACK_SELECTOR = '[data-role="clamp-track"]'
 
-    def attempt(x):
-        page.mouse.move(x, y)
-        page.mouse.down()
-        page.mouse.up()
-        page.wait_for_timeout(25)
-        aim = read_aim(page)
-        return aim["angle"] if aim else None
 
-    x = box["x"] + box["width"] * (target / 180.0)
-    value = attempt(x)
-    best = (abs(value - target), value) if value is not None else (999, None)
-    if value == target:
-        return {"value": value, "exact": True}
-    for delta in (-0.5, -0.25, 0.25, 0.5, -1.0, 1.0, -2.0, 2.0):
-        value = attempt(x + delta)
-        if value is not None and abs(value - target) < best[0]:
-            best = (abs(value - target), value)
+def wait_box(page, selector, timeout=10000):
+    """Resolve the element and measure its box in ONE round trip.
+
+    The predicate proves the element exists and is laid out and returns the
+    box it measured on that same element; reading the returned JS handle
+    cannot query a different element. `wait_for_function` retries on null, so
+    an element that is mid-rebuild (the turn swap) is waited for rather than
+    measured before it has a box.
+    """
+    try:
+        handle = page.wait_for_function(
+            """(sel) => {
+              const el = document.querySelector(sel);
+              if (!el) return null;
+              const r = el.getBoundingClientRect();
+              if (!(r.width > 0 && r.height > 0)) return null;
+              return { x: r.x, y: r.y, width: r.width, height: r.height };
+            }""",
+            arg=selector,
+            timeout=timeout,
+        )
+    except Exception as exc:  # noqa: BLE001
+        raise StepError(f"{selector} has no bounding box: {exc}")
+    box = handle.json_value()
+    check(box and box["width"] > 0 and box["height"] > 0,
+          f"{selector} has no bounding box")
+    return box
+
+
+def set_track(page, target, selector=TRACK_SELECTOR):
+    """Drag the REAL pointer on the clamp track until it reads `target`.
+
+    The element's box is resolved atomically (wait_box); if the widget is
+    replaced mid-drag and the aim reader comes back empty, the whole drag is
+    retried against the fresh element. Every call site uses this guard.
+    """
+    last_value = None
+    for _ in range(3):
+        box = wait_box(page, selector)
+        y = box["y"] + box["height"] / 2.0
+
+        def attempt(x):
+            page.mouse.move(x, y)
+            page.mouse.down()
+            page.mouse.up()
+            page.wait_for_timeout(25)
+            aim = read_aim(page)
+            return aim["angle"] if aim else None
+
+        x = box["x"] + box["width"] * (target / 180.0)
+        value = attempt(x)
+        if value is None:
+            page.wait_for_timeout(20)
+            continue
+        best = (abs(value - target), value)
         if value == target:
             return {"value": value, "exact": True}
-    return {"value": best[1], "exact": False}
+        rebuilt = False
+        for delta in (-0.5, -0.25, 0.25, 0.5, -1.0, 1.0, -2.0, 2.0):
+            value = attempt(x + delta)
+            if value is None:
+                rebuilt = True
+                break
+            last_value = value
+            if abs(value - target) < best[0]:
+                best = (abs(value - target), value)
+            if value == target:
+                return {"value": value, "exact": True}
+        if rebuilt:
+            page.wait_for_timeout(20)
+            continue
+        return {"value": best[1], "exact": False}
+    raise StepError(f"{selector} aim was not readable after drag (last={last_value!r})")
 
 
 def plan_shot(page, type_id, shot, target_x, item_bonus=0.0):
@@ -821,7 +864,8 @@ def run_once(playwright, run_index, shared_events):
         def join_room():
             for page in (page1, page2):
                 page.wait_for_function(
-                    "() => window.__mjolnir.shell.getState().players.length === 2",
+                    "() => window.__mjolnir && window.__mjolnir.shell &&"
+                    " window.__mjolnir.shell.getState().players.length === 2",
                     timeout=20000,
                 )
                 page.locator('[data-menu-item="play"]').first.click(timeout=8000)
@@ -858,10 +902,15 @@ def run_once(playwright, run_index, shared_events):
                 picks.append({"slot": slot, "typeId": type_id, "byClick": clicked})
             for page in (page1, page2):
                 page.wait_for_function(
-                    """() => {
+                    """({ slot0, slot1 }) => {
+                      if (!window.__mjolnir || !window.__mjolnir.shell) return false;
                       const ps = window.__mjolnir.shell.getState().players || [];
-                      return ps.length === 2 && ps.every((p) => Number.isInteger(p.typeId));
+                      if (ps.length !== 2) return false;
+                      const bySlot = {};
+                      for (const p of ps) bySlot[p.slot] = p.typeId;
+                      return bySlot[0] === slot0 && bySlot[1] === slot1;
                     }""",
+                    arg={"slot0": SLOT0_TANK, "slot1": SLOT1_TANK},
                     timeout=20000,
                 )
             s1 = state(page1)
@@ -881,9 +930,14 @@ def run_once(playwright, run_index, shared_events):
                 page.locator('[data-feature="ready"] button').first.click(timeout=8000)
             for page in (page1, page2):
                 page.wait_for_function(
-                    "() => window.__mjolnir.flow.getState().screen === 'battle' &&"
-                    " !!document.querySelector('[data-role=\"fire\"]') &&"
-                    " !!document.querySelector('[data-family=\"aimWidget\"]');",
+                    """() => {
+                      if (!window.__mjolnir || !window.__mjolnir.flow || !window.__mjolnir.shell) return false;
+                      const s = window.__mjolnir.shell.getState();
+                      return window.__mjolnir.flow.getState().screen === 'battle' &&
+                        Array.isArray(s.turnOrder) && s.turnOrder.length === 2 &&
+                        !!document.querySelector('[data-role="fire"]') &&
+                        !!document.querySelector('[data-family="aimWidget"]');
+                    }""",
                     timeout=25000,
                 )
             s1 = state(page1)
@@ -967,6 +1021,7 @@ def run_once(playwright, run_index, shared_events):
             for page in (page1, page2):
                 page.wait_for_function(
                     """({ beforeTurn, beforeShots }) => {
+                      if (!window.__mjolnir || !window.__mjolnir.shell) return false;
                       const s = window.__mjolnir.shell.getState();
                       return s.turn > beforeTurn && (s.shotResults || []).length > beforeShots;
                     }""",
@@ -1022,6 +1077,7 @@ def run_once(playwright, run_index, shared_events):
             aim0 = read_aim(page)
             check(aim0 is not None, f"{label}: the aim widget is not mounted")
             dragged = set_track(page, plan["angle"])
+            check(dragged["value"] is not None, f"{label}: the clamp-track drag returned nothing")
             aim_after_drag = read_aim(page)
             check(aim_after_drag is not None, f"{label}: aim widget vanished after drag")
             check(aim_after_drag["angle"] != aim0["angle"] or plan["angle"] == aim0["angle"],
@@ -1224,11 +1280,8 @@ def run_once(playwright, run_index, shared_events):
             hi = before_off["widgetClampMax"]
             before_angle = before_off["widgetAngle"]
             target = hi if before_angle != hi else lo
-            try:
-                aimed = set_track(inactive_page, target)
-                check(aimed is not None, "off-turn drag returned nothing")
-            except Exception:  # noqa: BLE001
-                pass
+            aimed = set_track(inactive_page, target)
+            check(aimed["value"] is not None, "off-turn drag returned nothing")
             inactive_page.wait_for_timeout(120)
             for key in ("ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"):
                 inactive_page.keyboard.press(key)
@@ -1241,9 +1294,7 @@ def run_once(playwright, run_index, shared_events):
             inactive_page.keyboard.up("Space")
             inactive_page.wait_for_timeout(120)
             # Real click on the disabled Fire button.
-            fire_button = inactive_page.locator('[data-role="fire"]').first
-            box = fire_button.bounding_box()
-            check(box and box["width"] > 0, "off-turn: Fire button has no bounding box")
+            box = wait_box(inactive_page, '[data-role="fire"]')
             inactive_page.mouse.move(box["x"] + box["width"] / 2.0, box["y"] + box["height"] / 2.0)
             inactive_page.mouse.down()
             inactive_page.wait_for_timeout(100)
@@ -1297,10 +1348,8 @@ def run_once(playwright, run_index, shared_events):
             check(swapped_before["fireDisabled"] is True, "roles did not swap: old active Fire enabled")
             check(swapped_before["turnOwnerText"] == "Not your turn",
                   f"old active turn owner reads {swapped_before['turnOwnerText']!r}")
-            try:
-                set_track(old_page, swapped_before["widgetClampMin"])
-            except Exception:  # noqa: B001
-                pass
+            aimed_swapped = set_track(old_page, swapped_before["widgetClampMin"])
+            check(aimed_swapped["value"] is not None, "roles did not swap: off-turn drag returned nothing")
             old_page.keyboard.down("Space")
             old_page.wait_for_timeout(150)
             old_page.evaluate("() => window.__advance(660)")
