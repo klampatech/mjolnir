@@ -40,7 +40,7 @@ case "$LANE" in
   logic|art|infra) ;;
   *) echo "usage: MJOLNIR_LANE=logic|art|infra $0" >&2; exit 64 ;;
 esac
-REPO="/home/kyle/Development/mjolnir-lane-$LANE"   # the LANE's worktree, not the operator's
+REPO="${MJOLNIR_LANE_REPO:-/home/kyle/Development/mjolnir-lane-$LANE}"   # the LANE's worktree, not the operator's
 STATE_DIR="$HOME/.hermes/state/mjolnir-$LANE"
 LOG="$STATE_DIR/watchdog.log"
 WATCHDOG_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"   # where scorecard-done.sh lives
