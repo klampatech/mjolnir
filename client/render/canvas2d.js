@@ -464,6 +464,16 @@ export function buildFrame(state) {
           origin: Object.freeze([art.groundAnchor[0], art.groundAnchor[1]]),
         });
         const moving = m.moving === true && motionActive;
+        // B132: the walk/tread/wheel phase advances with the distance the
+        // mobile has travelled (not the wall clock); the previous
+        // time-based cycle remains the fallback for fixtures without a
+        // walkDistance. Reduce motion (motionActive false) freezes it.
+        const walkDistance = Number.isFinite(m.walkDistance) ? Math.abs(m.walkDistance) : null;
+        const walkTime = moving
+          ? walkDistance !== null
+            ? (walkDistance / RIG.walkStride) * RIG.walkCycle
+            : motionTime
+          : 0;
         const bob = motionActive ? bobUnits(motionTime) : 0;
         const fx = state.shotFx && state.shotFx.typeId === m.typeId ? state.shotFx : null;
         const since = fx ? fx.since : null;
@@ -513,7 +523,7 @@ export function buildFrame(state) {
               stroke: shadow ? themeShadow : resolve(shape.stroke),
               width: shape.strokeWidth,
               dash: shape.dash,
-              dashOffset: shadow ? 0 : moving && shape.dash ? treadOffset(motionTime) : 0,
+              dashOffset: shadow ? 0 : moving && shape.dash ? treadOffset(walkTime) : 0,
               at: shadow ? shadowAt : base,
               worldTilt,
               chain,
@@ -535,7 +545,7 @@ export function buildFrame(state) {
             }
             const num = Number(node.part.slice(-1));
             if (node.part.startsWith("rotor")) {
-              const spin = moving ? rotorAngle(motionTime) : 0;
+              const spin = moving ? rotorAngle(walkTime) : 0;
               const partChain = [...chain, { t: node.pivot }, { r: [spin, null] }];
               for (const child of node.nodes) emit(child, partChain, "mobile-part", shadow);
               continue;
@@ -543,11 +553,11 @@ export function buildFrame(state) {
             // The leg: thigh-N swings at the hip on the 1.2 s cycle; its
             // nested shin-N bends at the knee on the same phase.
             const leg = num % 2;
-            const swing = moving ? thighAngle(motionTime, leg) : 0;
+            const swing = moving ? thighAngle(walkTime, leg) : 0;
             const hipChain = [...chain, { t: node.pivot }, { r: [swing, null] }];
             for (const child of node.nodes) {
               if (child.part && child.part.startsWith("shin")) {
-                const bend = moving ? shinAngle(motionTime, leg, art.id) : 0;
+                const bend = moving ? shinAngle(walkTime, leg, art.id) : 0;
                 walkMobility([child], [...hipChain, { t: child.pivot }, { r: [bend, null] }], shadow);
               } else {
                 emit(child, hipChain, "mobile-part", shadow);

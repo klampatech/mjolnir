@@ -1016,3 +1016,15 @@ memory of how the last iteration got here.*
   to be a palette token or root-declared), and update `tests/browser/b58_probe.py` to read scene pixels through the cover
   mapping (design coords -> backing pixels) and sample the sun interior at horizon-70 instead of the hill-silhouette edge
   (the old sample failed B58.12's sun-pixel tolerance at 1360x820 after the cover mapping shifted the design point).
+
+- **B132: the mobile walks while it moves — `moving` and the walk phase come from actual x displacement, not a hand-set flag.**
+  `client/app.js` `applyServerMessage` records `previousPositions` before each message; `buildRenderState` derives `moving`
+  (`|x - previousX| > 0`) and `walkDistance` from the frame's displacement (server x or playback override vs previous frame /
+  previous server position); the old `override.moving` read is gone. `client/boot.js` plays the server's move step (20 px) as a
+  distance-timed tween (`MOVE_WALK_SPEED 40 px/s`; x-only trigger so falls don't walk, y follows terrain; a done entry passes
+  only `previousX` so later fall overrides still apply), handing `x`/`previousX`/cumulative `walkDistance` to `buildRenderState`.
+  `art/src/mobiles/rig.js` adds `walkStride: 40`; `client/render/canvas2d.js` drives thigh/shin/rotor/tread `walkTime =
+  walkDistance / 40 * 1.2` when moving and 0 when still (Reduce motion keeps `motionActive` false -> frozen). Tests:
+  `tests/b132-mobile-walk-animation.test.mjs` B132.1/2/4/5 (displacement-derived moving, short vs long stride, phase independent
+  of clock, all 16 silhouettes animate, Reduce motion freezes) and `tests/browser/b132_probe.py` B132.3 (real ArrowRight move in
+  live Chromium: two leg/tread/wheel crops while moving differ in 2,413/7,500 pixels; two settled crops differ 0; zero errors).
