@@ -2,9 +2,9 @@
 
 **Bead:** `queue/b139-the-camera-pans-with-the-mouse.md`
 bead: B139
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** #329
+**Merge sha:** 84e70c11b3434d590eb639ac7b6adcaaac2c7f8c
+**Verdict:** closed — merged with the gate green at 2f4dd0a (local-CI marker written 2027-01-01T10:19:28-06:00); merge commit 84e70c1
 
 | # | Criterion | Status | Evidence |
 |---|---|---|---|
