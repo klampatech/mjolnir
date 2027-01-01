@@ -429,7 +429,7 @@ that does it.
 | B126 | the battle HUD's controls do not print on top of the turn timer | art | 2 | closed (merged) |
 | B127 | the bar's currency rule tolerates the bead bookkeeping | infra | 1 | closed (merged) |
 | B128 | the B117 probe reads the power track across a re-render | art | 2 | open |
-| B129 | the client knows which player it is, and the controls are live only on your turn | logic | 2 | open |
+| B129 | the client knows which player it is, and the controls are live only on your turn | logic | 2 | closed (merged) |
 | B130 | the in-game menu covers the game screen — no HUD behind the settings | art | 2 | open |
 | B131 | the in-game screen fills the window — no gradient padding, and it scales | art | 2 | open |
 | B132 | the mobile animates while it moves — legs, treads and wheels | art | 2 | open |
@@ -1176,6 +1176,22 @@ motion freezes every loop while the shot still flies and the front frame
 still fades. Proved by `tests/b123-neon-dusk-scene.test.mjs` (9/9) and the
 real-browser `tests/browser/b123_probe.py` (fail-closed) — the 1280×720
 capture and side-by-side mockup committed — and the green gate.
+
+**B129 (the client knows which player it is) is closed** (2026-12-31): the
+server now addresses each client's copy of `turn:state` with `you` — the
+player id its `room:join` assigned — and the client reads its identity from
+that field instead of the old join-order/slot guess. The aim widget and the
+Fire button are live only while the server's active slot is the client's own
+player slot: off-turn the aim is inert to pointer, arrow keys and drag, Fire
+is `disabled` and plainly marked "Not your turn", and the aim widget carries
+a visible "Your turn"/"Not your turn" marker; the turn-order roster marks the
+local player's row `data-self="true"` with a visible "you" tag. Proved by
+`tests/b129-local-player.test.mjs` (6/6, including the fail-closed real
+two-browser `tests/browser/b129_probe.py`: two contexts in one match, the
+non-active client's controls are inert, the active client aims and fires and
+the server resolves 45°/33 %, then the roles swap on the next turn) and the
+green gate. B137 (infra, depends on B129) carries the full-match two-browser
+proof end to end.
 
 ---
 

@@ -214,6 +214,9 @@ export function createAimWidget(options = {}) {
     itemId = null,
     shootingMode = DEFAULT_SHOOTING_MODE,
     mouseSpeed = DEFAULT_MOUSE_SPEED,
+    // B129: true only while the server's active slot is this client's own
+    // player. A non-owner can neither move the aim nor fire.
+    isMyTurn = true,
     onAimChange = null,
     onFire = null,
     onHoldStart = null,
@@ -243,6 +246,7 @@ export function createAimWidget(options = {}) {
 
   // B117: the shooting mode is one of the three; anything else is Slice.
   const mode = SHOOTING_MODES.includes(shootingMode) ? shootingMode : DEFAULT_SHOOTING_MODE;
+  const myTurn = Boolean(isMyTurn);
   const rawSpeed = Number(mouseSpeed);
   const speed = Number.isFinite(rawSpeed)
     ? Math.max(MOUSE_SPEED_RANGE.min, Math.min(MOUSE_SPEED_RANGE.max, Math.round(rawSpeed)))
@@ -378,6 +382,10 @@ export function createAimWidget(options = {}) {
   }
 
   function setAim(nextAngle, nextPower = currentPower) {
+    // B129: the aim belongs to the player whose turn it is. Any other
+    // client's pointer, key or drag is inert until the server's turn
+    // reaches it.
+    if (!myTurn) return { angle: currentAngle, power: currentPower };
     const a = clamp(Math.round(nextAngle), clampBand.min, clampBand.max);
     const p = clamp(Math.round(nextPower), POWER_RANGE.min, POWER_RANGE.max);
     if (a === currentAngle && p === currentPower) return { angle: a, power: p };
@@ -389,6 +397,7 @@ export function createAimWidget(options = {}) {
   }
 
   function fire() {
+    if (!myTurn) return null;
     const message = createShotIntent({
       mobile,
       shot,
@@ -408,6 +417,7 @@ export function createAimWidget(options = {}) {
   function endHold() {
     stopCharge();
     draggingPower = false;
+    if (!myTurn) return null;
     const message = fire();
     lastPower = currentPower;
     if (live) {
@@ -434,6 +444,7 @@ export function createAimWidget(options = {}) {
   }
 
   function pointerAngle(event, el) {
+    if (!myTurn) return;
     const rect = rectFor(el, "angle");
     if (!rect) return;
     const clientX = event?.clientX ?? event?.pageX;
@@ -464,6 +475,7 @@ export function createAimWidget(options = {}) {
     rearFacing,
     shootingMode: mode,
     mouseSpeed: speed,
+    isMyTurn: myTurn,
     getCurrent() {
       return { angle: currentAngle, power: currentPower };
     },
@@ -490,10 +502,15 @@ export function createAimWidget(options = {}) {
         "data-in-band": String(!isFalseAngle(mobile, shot, currentAngle)),
         "data-penalty": penaltyFor(mobile, shot, currentAngle),
         "data-state": !isFalseAngle(mobile, shot, currentAngle) ? "in-band" : "out-of-band",
+        // B129: whether this widget belongs to the client whose turn it is.
+        "data-is-my-turn": String(myTurn),
+        "data-enabled": String(myTurn),
         // B77: the aim widget does not report itself as degenerate.
         "data-rear-facing": String(rearFacing),
         role: "group",
-        "aria-label": `aim ${currentAngle} degrees, power ${currentPower}`,
+        "aria-label": myTurn
+          ? `aim ${currentAngle} degrees, power ${currentPower}`
+          : `not your turn — aim ${currentAngle} degrees, power ${currentPower}`,
       });
 
       // The readout: integer degrees AND the clamp range (B77).
@@ -529,8 +546,9 @@ export function createAimWidget(options = {}) {
       setStyle(track, "position", "relative");
       setStyle(track, "width", `${ARC_GEOMETRY.width}px`);
       setStyle(track, "height", `${ARC_GEOMETRY.height}px`);
-      setStyle(track, "cursor", "pointer");
+      setStyle(track, "cursor", myTurn ? "pointer" : "not-allowed");
       setStyle(track, "touchAction", "none");
+      if (!myTurn) setStyle(track, "opacity", "0.55");
 
       const arcSvg = svgElement(target, "svg");
       setAttrs(arcSvg, {
@@ -840,6 +858,7 @@ export function createAimWidget(options = {}) {
       // at full power. (Slice/Sniper keep the track a pure display.)
       if (mode === "dragshot") {
         const dragStart = (event) => {
+          if (!myTurn) return;
           const rect = rectFor(powerTrack, "power");
           if (!rect || !(rect.width > 0)) return;
           if (event && typeof event.preventDefault === "function") event.preventDefault();
@@ -892,7 +911,15 @@ export function createAimWidget(options = {}) {
         type: "button",
         tabindex: "0",
         "data-role": "fire",
-        "aria-label": "Fire",
+        // B129: the Fire button is live on your turn and disabled with a
+        // plain "not your turn" mark on any other player's turn.
+        "data-enabled": String(myTurn),
+        "data-is-my-turn": String(myTurn),
+        "data-state": myTurn ? "ready" : "not-your-turn",
+        "aria-disabled": String(!myTurn),
+        "aria-label": myTurn ? "Fire" : "Fire (not your turn)",
+        disabled: myTurn ? undefined : "",
+        title: myTurn ? undefined : "Not your turn",
       });
       setTokenStyle(fireButton, "backgroundColor", tokens.track);
       setTokenStyle(fireButton, "borderColor", tokens.clamp);
@@ -900,7 +927,8 @@ export function createAimWidget(options = {}) {
       setStyle(fireButton, "borderStyle", "solid");
       setStyle(fireButton, "borderWidth", "1px");
       setStyle(fireButton, "padding", "6px 16px");
-      setStyle(fireButton, "cursor", "pointer");
+      setStyle(fireButton, "cursor", myTurn ? "pointer" : "not-allowed");
+      if (!myTurn) setStyle(fireButton, "opacity", "0.55");
       // B115: the Fire control is a HOLD control — press it and the
       // power charges, release it and the shot fires at the bar's value.
       // The press hands the anchor to the caller (onHoldStart); the
@@ -908,6 +936,7 @@ export function createAimWidget(options = {}) {
       // dispatcher carries the fire key, so no per-button key handler.
       const activateHold = (event) => {
         if (event && typeof event.preventDefault === "function") event.preventDefault();
+        if (!myTurn) return null;
         try {
           if (typeof onHoldStart === "function") onHoldStart();
         } catch (err) {
@@ -933,6 +962,26 @@ export function createAimWidget(options = {}) {
       setStyle(modeLabel, "fontSize", "10px");
       setStyle(modeLabel, "lineHeight", "1");
 
+      // B129: the visible turn-ownership mark. "Your turn" when this client
+      // owns the active slot; "Not your turn" otherwise, so the controls are
+      // plainly marked as not yours (not merely silently inert).
+      const turnOwner = makeElement(
+        target,
+        "span",
+        instance.id("turn-owner"),
+        myTurn ? "Your turn" : "Not your turn",
+      );
+      setAttrs(turnOwner, {
+        "data-role": "turn-owner",
+        "data-owner": myTurn ? "self" : "other",
+        "data-is-my-turn": String(myTurn),
+        "aria-live": "polite",
+      });
+      setTokenStyle(turnOwner, "color", myTurn ? tokens.inBand : tokens.outside);
+      setStyle(turnOwner, "fontSize", "10px");
+      setStyle(turnOwner, "fontWeight", "700");
+      setStyle(turnOwner, "lineHeight", "1");
+
       root.appendChild(readout);
       root.appendChild(bandState);
       root.appendChild(track);
@@ -940,6 +989,7 @@ export function createAimWidget(options = {}) {
       root.appendChild(powerTrack);
       root.appendChild(modeLabel);
       root.appendChild(fireButton);
+      root.appendChild(turnOwner);
 
       live = {
         root,

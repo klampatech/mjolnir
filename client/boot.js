@@ -148,24 +148,41 @@ export async function boot(options = {}) {
   // was never on the page.
   const flow = createScreenFlow();
 
-  // B73: which player in the server's turn:state is US. The server never
-  // echoes a client id, but the state caused by our own join lists us last;
-  // a unique display name also identifies us. The ready room uses this to
-  // mark our own team as selected, and the team balance uses it to choose
-  // exactly one client to emit the room:team intent.
-  let ownSlot = null;
+  // B129: which player in the server's turn:state is US. The server addresses
+  // each client's copy of the room state with `you` — the player id assigned
+  // at room:join — so the client reads its identity from that field and never
+  // guesses from a slot index or join order. The ready room uses this to mark
+  // our own team as selected, the team balance uses it to choose exactly one
+  // client to emit the room:team intent, and the battle controls are live
+  // only when the server's active slot is this player's own slot.
   let lastBalanceKey = null;
   const TEAM_ORDER = ["cinder", "tide"];
 
+  function selfPlayerId() {
+    const id = shell.getState().selfPlayerId;
+    return typeof id === "string" && id.length > 0 ? id : null;
+  }
+
+  function selfPlayerOf(players) {
+    const id = selfPlayerId();
+    if (!id || !Array.isArray(players)) return null;
+    return players.find((player) => player && player.id === id) ?? null;
+  }
+
+  function selfSlotOf(players) {
+    const me = selfPlayerOf(players);
+    return me && Number.isInteger(me.slot) ? me.slot : null;
+  }
+
+  function isMyTurnNow() {
+    const s = shell.getState();
+    const players = Array.isArray(s.players) ? s.players : [];
+    const slot = selfSlotOf(players);
+    return slot !== null && Number.isInteger(s.activeSlot) && slot === s.activeSlot;
+  }
+
   function localSlotOf(players) {
-    if (!Array.isArray(players) || players.length === 0) return 0;
-    const matches = [];
-    players.forEach((player, index) => {
-      if (player?.displayName === displayName) matches.push(index);
-    });
-    if (matches.length === 1) return matches[0];
-    if (ownSlot !== null && ownSlot < players.length) return ownSlot;
-    return matches.length > 0 ? matches[0] : 0;
+    return selfSlotOf(players);
   }
 
   // B73: two players cannot end up on the same team by accident. The
@@ -827,9 +844,11 @@ export async function boot(options = {}) {
       activeSlot: activeSlot ?? null,
       // B74: the local player's slot — the player list renders this
       // player's own delay absolute and every other player's a signed
-      // relative value against it. `ownSlot` is tracked from the first
-      // turn:state after our join; `localSlotOf` is the fallback.
-      selfSlot: Number.isInteger(ownSlot) ? ownSlot : localSlotOf(players),
+      // relative value against it. B129: the identity comes from the server's
+      // `you` field on turn:state, never from a slot index.
+      selfSlot: selfSlotOf(players),
+      // B129: the aim widget and Fire are live only on our own turn.
+      isMyTurn: isMyTurnNow(),
       hp: active?.hp,
       shield: active?.shield,
       source: "server",
@@ -838,6 +857,7 @@ export async function boot(options = {}) {
 
   const battleHandlers = {
     onAimChange: ({ angle, power }) => {
+      if (!isMyTurnNow()) return;
       localAim.angle = angle;
       localAim.power = power;
     },
@@ -845,6 +865,8 @@ export async function boot(options = {}) {
     // anchors the charge; the release fires at the bar's value.
     onHoldStart: () => beginHold("pointer"),
     onFire: (message) => {
+      // B129: a stale widget from another player's turn cannot send a shot.
+      if (!isMyTurnNow()) return null;
       try {
         if (net && typeof net.sendIntent === "function") net.sendIntent(message);
       } catch (err) {
@@ -897,6 +919,8 @@ export async function boot(options = {}) {
   }
   function adjustAimFromKeyboard(kind, delta) {
     if (!keyboardBattleActive()) return false;
+    // B129: only the client whose turn it is may move its aim.
+    if (!isMyTurnNow()) return false;
     const state = battleState();
     if (kind !== "angle") return false;
     let clamp;
@@ -919,6 +943,8 @@ export async function boot(options = {}) {
    */
   function moveFromKeyboard(direction) {
     if (!keyboardBattleActive()) return false;
+    // B129: only the client whose turn it is may move its mobile.
+    if (!isMyTurnNow()) return false;
     try {
       const message = createMessage("turn:move", { direction });
       if (net && typeof net.sendIntent === "function") net.sendIntent(message);
@@ -955,6 +981,8 @@ export async function boot(options = {}) {
    */
   function beginHold(source) {
     if (!keyboardBattleActive()) return false;
+    // B129: the Fire control is live only on the local player's own turn.
+    if (!isMyTurnNow()) return false;
     // B117: Dragshot draws the power with the mouse drag instead of a hold.
     if (currentShootingMode() === "dragshot") return false;
     localAim.holdStartMs = Date.now();
@@ -974,6 +1002,11 @@ export async function boot(options = {}) {
    */
   function releaseHold() {
     if (!keyboardBattleActive()) return false;
+    // B129: an out-of-turn release never fires.
+    if (!isMyTurnNow()) {
+      cancelActiveHold();
+      return false;
+    }
     // No hold in progress (e.g. Space tapped in Dragshot, or a hold ended by
     // the option menu) — a keyup/pointerup never fires on its own.
     if (localAim.holdStartMs === null) return false;
@@ -1459,16 +1492,6 @@ export async function boot(options = {}) {
             lastTimerTurnKey = timerKey;
             localTick = 0;
             startLocalTickTimer();
-          }
-          if (
-            ownSlot === null &&
-            Array.isArray(message.players) &&
-            message.players.length > 0
-          ) {
-            const last = message.players[message.players.length - 1];
-            ownSlot = Number.isInteger(last?.slot)
-              ? last.slot
-              : message.players.length - 1;
           }
           roomKnown = true;
           if (!matchStarted && net && typeof net.sendIntent === "function") {
