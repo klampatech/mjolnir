@@ -10,6 +10,6 @@ bead: B130
 | 3 | the three settings panels (Sound / Display / Controls) and the *Back* and *Save changes* buttons sit **within the menu's own bounds** and overlap neither the HUD nor each other | PASS | Measured in the same probe against the settings root box (0, 0, 1280×720): Sound (24, 96, 400×510), Display (440, 96, 400×510), Controls (856, 96, 400×510), Back (24, 630, 260×60), Save changes (856, 630, 400×60) — all `withinRoot: true`, `panelOverlaps: []`; the HUD is hidden so nothing overlaps it. |
 | 4 | a browser probe asserts it: with the settings open over a live match, **no HUD element is visible** — every HUD panel is hidden or fully covered — and the menu's own panels have no pairwise overlap | PASS | `tests/browser/b130_probe.py` (real headless Chromium 1280×720, fail-closed — launch failure exits non-zero with no JSON) opens a live battle, opens the top-left Options pause menu, then Settings, and measures computed background opacity, `#battle-overlay` display/hidden state, every HUD element's rendered box + `elementFromPoint` coverage, the five settings panel/button boxes, root containment and pairwise intersections. `tests/b130-in-game-menu.test.mjs` B130.1 asserts the report and passes on this build; on pre-fix `main` (`efd0ddc`) the same probe fails (`expected: 'none', actual: 'block'`). |
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** #309
+**Merge sha:** da2ca4efde27299b8b15e315c2443a7175682eb4
+**Verdict:** closed
