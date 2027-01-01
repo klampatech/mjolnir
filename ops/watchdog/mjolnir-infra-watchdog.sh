@@ -10,9 +10,10 @@
 set -uo pipefail
 export MJOLNIR_LANE="infra"
 
-# CANARY (2027-01-01): this lane is the CANARY for the house policy's
-# pairing - it takes its harness and model from
-# ~/.hermes/harness-pairings.yaml (an autonomous lane is Pi on
-# DeepSeek-Flash) with no pin, while the art and logic lanes are pinned to
-# Claude Code until the canary has carried a bead end to end.
+# The lane takes its harness and model from the HOUSE POLICY
+# (~/.hermes/harness-pairings.yaml): an autonomous lane is Pi on
+# DeepSeek-Flash. Nothing is pinned here, so a change to the defaults moves
+# every lane with no code change. MJOLNIR_HARNESS
+# (<harness>:<model>:<effort>) pins a WHOLE pairing for a canary or a
+# rollback.
 exec "$(dirname "${BASH_SOURCE[0]}")/mjolnir-watchdog.sh" "$@"
