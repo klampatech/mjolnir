@@ -291,9 +291,22 @@ def run_scenario(browser):
 
         # A Fire intent after the loss is refused by the network layer without
         # an unhandled error (boot catches it and records the named error).
-        charge_fire(page1, 60)
+        # B129: Fire is live only on the active player's page — drive the
+        # active client (slot 1, page2), dismissing its notice first so the
+        # battle keyboard is active there.
+        active_slot = page1.evaluate(
+            "() => window.__mjolnir.shell.getState().activeSlot"
+        )
+        fire_page = page2 if active_slot == 1 else page1
+        if fire_page is page2:
+            page2.locator('[data-overlay="notice"] [data-action="dismiss"]').click(timeout=8000)
+            page2.wait_for_function(
+                "() => document.querySelector('[data-overlay=\"notice\"]') === null",
+                timeout=8000,
+            )
+        charge_fire(fire_page, 60)
         page1.wait_for_timeout(200)
-        post_loss_fire = page1.evaluate(
+        post_loss_fire = fire_page.evaluate(
             """() => ({
               intentError: window.__mjolnirIntentError || null,
               screen: window.__mjolnir.flow.getState().screen,
