@@ -993,3 +993,11 @@ memory of how the last iteration got here.*
   rendered box (`visibleHud: []`), and the five settings panels/buttons are inside the 1280×720 root with
   `panelOverlaps: []`. Test `tests/b130-in-game-menu.test.mjs` (B130.1) passes on the fix and fails on pre-fix
   `efd0ddc` (`expected: 'none', actual: 'block'`).
+
+- **B117: the turn-timer HUD re-render must not swap the aim widget mid-drag — defer the tick while a pointer is down.**
+  `client/boot.js`'s one-second `startLocalTickTimer` calls `requestSync()`, which remounts the battle screen (and a fresh aim widget with
+  `draggingPower = false`). A Dragshot press held across a tick lost the drag: the first pointermove set power (10), the remount swapped the
+  DOM, the remaining moves hit the new widget with no drag state, and the probe's `data-power >= 40 && <= 60` predicate timed out. The fix
+  tracks `pointerHeld` from window pointerdown/up/cancel (capture) and defers the tick's re-render while a pointer is down, flushing it on
+  release. `tests/browser/b117_probe.py` now holds the partial Dragshot press across one tick (1100 ms) before dragging, so B117.6
+  deterministically fails without the fix and passes 5/5 with it (no assertion weakened).
