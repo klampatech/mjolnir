@@ -46,9 +46,83 @@ LOG="$STATE_DIR/watchdog.log"
 WATCHDOG_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"   # where scorecard-done.sh lives
 WS_LABEL="mjolnir-$LANE"
 AGENT_NAME="mjolnir-$LANE"
-AGENT_KIND="claude"
 DM_TARGET="discord:klampa0247"
 DRYRUN="${WW_DRYRUN:-0}"   # 1 = decide and log, but touch nothing
+
+mkdir -p "$STATE_DIR"
+log() { printf '%s [%s] %s\n' "$(date -Is)" "$(basename "$0" .sh)" "$*" >>"$LOG"; }
+now() { date +%s; }
+
+# --- the harness and the model come from the SHARED DEFAULTS -----------------
+# The house policy is ~/.hermes/harness-pairings.yaml: which harness serves
+# which class of work, and on which model. THIS lane is an autonomous lane --
+# a loop that takes a bead off a queue, implements it, and takes the next one,
+# one fresh context each -- and the policy pairs that class with PI on
+# DeepSeek-Flash.
+#
+# It USED to be hardcoded to Claude Code on DeepSeek-Flash, which is
+# off-policy on BOTH halves: Claude Code's pairing is MiniMax-M3.1-Flash (it
+# is kept for architecture and review), and DeepSeek-Flash's pairing is Pi.
+# So the lane was paying Claude Code's machinery to run the cheapest model --
+# and it drifted away from the defaults every time the defaults changed.
+#
+# The pairing is RESOLVED, not copied: change the policy file and the lane
+# follows it. MJOLNIR_HARNESS pins a whole pairing as harness:model:effort
+# (the canary, and the rollback); without it the policy decides.
+HARNESS_TASK="${MJOLNIR_HARNESS_TASK:-autonomous-lane}"
+PAIRINGS_FILE="${HARNESS_PAIRINGS:-$HOME/.hermes/harness-pairings.yaml}"
+resolve_pairing() {
+  python3 - "$PAIRINGS_FILE" "$HARNESS_TASK" <<'PY'
+import re, sys
+path, want = sys.argv[1], sys.argv[2]
+# The policy's own pairing for this class. The fallback is the SAME pairing,
+# so a missing or unreadable policy file cannot strand the lane.
+DEFAULT = ("pi", "DeepSeek-Flash", "minimax", "high")
+try:
+    text = open(path).read()
+    block = text.split("pairings:", 1)[1].split("\nlanes:", 1)[0]
+except Exception:
+    print(" ".join(DEFAULT)); raise SystemExit(0)
+entries, cur = [], None
+for line in block.split("\n"):
+    m = re.match(r"\s*-\s*task:\s*(\S+)", line)
+    if m:
+        cur = {"task": m.group(1)}; entries.append(cur); continue
+    if cur is None:
+        continue
+    m = re.match(r"\s*(harness|model|provider|effort):\s*(\S+)", line)
+    if m:
+        cur[m.group(1)] = m.group(2)
+e = next((x for x in entries if x["task"] == want), None)
+if not e:
+    print(" ".join(DEFAULT)); raise SystemExit(0)
+print(e.get("harness", DEFAULT[0]), e.get("model", DEFAULT[1]),
+      e.get("provider", DEFAULT[2]), e.get("effort", DEFAULT[3]))
+PY
+}
+read -r PAIR_HARNESS PAIR_MODEL PAIR_PROVIDER PAIR_EFFORT <<<"$(resolve_pairing)"
+if [ -n "${MJOLNIR_HARNESS:-}" ]; then
+  # An explicit pin wins, and it is a WHOLE pairing: a harness with the wrong
+  # model is the exact drift this block exists to stop, so the pin carries
+  # the model too.
+  IFS=':' read -r p_h p_m p_e <<<"$MJOLNIR_HARNESS"
+  PAIR_HARNESS="${p_h:-$PAIR_HARNESS}"
+  PAIR_MODEL="${p_m:-$PAIR_MODEL}"
+  PAIR_EFFORT="${p_e:-$PAIR_EFFORT}"
+fi
+AGENT_KIND="$PAIR_HARNESS"
+case "$AGENT_KIND" in
+  pi|claude) ;;
+  *)
+    # A harness this watchdog cannot read the output of would look like a
+    # silent lane. Fall back to the pairing we know how to drive, loudly.
+    log "decision: the resolved harness '$AGENT_KIND' is not one this watchdog can drive — falling back to pi"
+    AGENT_KIND="pi"; PAIR_HARNESS="pi"
+    ;;
+esac
+# The Pi harness gets its OWN per-lane config directory, so the three lanes
+# never share a provider config, a model, or a session file.
+PI_AGENT_DIR="$STATE_DIR/agent"
 
 SETTLE_SEC=45          # the session file must be quiet this long before a re-prompt
 STALL_SEC=1500        # status=working but no growth for 25 min => wedged
@@ -127,8 +201,6 @@ LOCK_TTL=600           # seconds before a silent holder's lease is broken
 
 mkdir -p "$STATE_DIR"
 
-log() { printf '%s [%s] %s\n' "$(date -Is)" "$(basename "$0" .sh)" "$*" >>"$LOG"; }
-now() { date +%s; }
 esc() {
   local key="$1"; local cd="$STATE_DIR/escalate_$key"
   # A DRY RUN MUST TOUCH NOTHING. The flag means "decide and log", and it
@@ -226,7 +298,41 @@ resolve_session_file() {
   [ -n "$f" ] && { echo "$f"; return 0; }
   return 1
 }
-SESS_FILE=$(resolve_session_file "${SESSION:-}") || SESS_FILE=""
+# Pi reports NO session id to herdr (only Claude Code does), so the file is
+# found by the lane's OWN agent dir and by the cwd the session recorded. The
+# agent dir is per-lane, so a session in another worktree is another lane's
+# business and is never read here.
+resolve_pi_session_file() {
+  local f
+  f=$(python3 - "$PI_AGENT_DIR/sessions" "$REPO" <<'PY'
+import glob, json, os, sys
+root, want = sys.argv[1], sys.argv[2]
+best = None
+for p in glob.glob(os.path.join(root, "*", "*.jsonl")):
+    try:
+        with open(p, errors="replace") as fh:
+            first = fh.readline()
+        d = json.loads(first)
+    except Exception:
+        continue
+    if d.get("type") != "session" or d.get("cwd") != want:
+        continue
+    try:
+        m = os.path.getmtime(p)
+    except OSError:
+        continue
+    if best is None or m > best[0]:
+        best = (m, p)
+print(best[1] if best else "")
+PY
+)
+  [ -n "$f" ] && { echo "$f"; return 0; }
+  return 1
+}
+case "$AGENT_KIND" in
+  pi) SESS_FILE=$(resolve_pi_session_file) || SESS_FILE="" ;;
+  *) SESS_FILE=$(resolve_session_file "${SESSION:-}") || SESS_FILE="" ;;
+esac
 SESS_SIZE=0; SESS_MTIME=0
 if [ -n "$SESS_FILE" ]; then
   SESS_SIZE=$(stat -c %s "$SESS_FILE" 2>/dev/null || echo 0)
@@ -248,24 +354,46 @@ if [ -n "$SESS_FILE" ] && [ -f "$SESS_FILE" ]; then
 import json, sys
 path = sys.argv[1]
 stop, text, ptok = "", 0, 0
+TRUNCATED = ("max_tokens", "length")
 try:
     with open(path, errors="replace") as fh:
         for line in fh:
             try: d = json.loads(line)
             except Exception: continue
-            if d.get("type") != "assistant": continue
-            m = d.get("message") or {}
-            u = m.get("usage") or {}
-            # Claude Code writes a SYNTHETIC end-of-turn row (model
-            # <synthetic>) after the last real call. Looking at that row hides
-            # the truncated call underneath it, which is exactly the one that
-            # matters. Only consider rows from a real model.
-            if (m.get("model") or "") == "<synthetic>": continue
-            if not u: continue
-            stop = m.get("stop_reason") or stop
-            text = sum(len(b.get("text", "")) for b in (m.get("content") or [])
-                       if isinstance(b, dict) and b.get("type") == "text")
-            ptok = (u.get("input_tokens") or 0) + (u.get("cache_read_input_tokens") or 0)
+            # Claude Code: one row per assistant message.
+            if d.get("type") == "assistant":
+                m = d.get("message") or {}
+                u = m.get("usage") or {}
+                # Claude Code writes a SYNTHETIC end-of-turn row (model
+                # <synthetic>) after the last real call. Looking at that row
+                # hides the truncated call underneath it, which is exactly the
+                # one that matters. Only consider rows from a real model.
+                if (m.get("model") or "") == "<synthetic>": continue
+                if not u: continue
+                stop = m.get("stop_reason") or stop
+                text = sum(len(b.get("text", "")) for b in (m.get("content") or [])
+                           if isinstance(b, dict) and b.get("type") == "text")
+                ptok = (u.get("input_tokens") or 0) + (u.get("cache_read_input_tokens") or 0)
+                continue
+            # Pi: one row per message, the assistant's inside "message".
+            if d.get("type") == "message":
+                m = d.get("message") or {}
+                if m.get("role") != "assistant": continue
+                u = m.get("usage") or {}
+                if not u: continue
+                # Pi NORMALISES the provider's stop reason ("stop") and keeps
+                # the raw one ("end_turn") beside it. A truncated turn is
+                # "max_tokens" in the raw field, and normalising it here keeps
+                # the truncation gate the same for both harnesses.
+                raw = m.get("rawStopReason") or ""
+                norm = m.get("stopReason") or ""
+                if raw in TRUNCATED or norm in TRUNCATED:
+                    stop = "max_tokens"
+                else:
+                    stop = norm or raw or stop
+                text = sum(len(b.get("text", "")) for b in (m.get("content") or [])
+                           if isinstance(b, dict) and b.get("type") == "text")
+                ptok = (u.get("input") or 0) + (u.get("cacheRead") or 0)
 except Exception:
     pass
 print(stop or "none", text, ptok)
@@ -401,6 +529,57 @@ lock_take() {
   return 1
 }
 
+# --- the harness's own process, so a rotation can kill EXACTLY that one ------
+# The match is on the FIRST argv token, never on a substring of the whole
+# command line: "pi" is inside "pipe", inside "pid" and inside half the paths
+# on this box, and a rotation that kills the wrong process is worse than no
+# rotation at all. Both harnesses set argv[0] to their own name.
+find_agent_pid() {
+  python3 - "$REPO" "$AGENT_KIND" <<'PY'
+import glob, os, sys
+repo, kind = sys.argv[1], sys.argv[2]
+want = "pi" if kind == "pi" else "claude"
+for d in sorted(glob.glob('/proc/[0-9]*'), key=lambda p: int(p.split('/')[-1])):
+    try:
+        if os.readlink(d + '/cwd') != repo:
+            continue
+        raw = open(d + '/cmdline', 'rb').read().split(b'\0')
+        argv = [a.decode('utf-8', 'replace') for a in raw if a]
+        if not argv:
+            continue
+        if os.path.basename(argv[0]) == want:
+            print(d.split('/')[-1])
+            break
+    except Exception:
+        continue
+PY
+}
+
+# Start the lane's agent in the pane. The HARNESS decides the arguments:
+# Claude Code takes --permission-mode bypassPermissions; Pi takes its
+# per-lane agent dir, the model spec, and --approve -- Pi asks once per
+# directory whether to trust the project's files, and a lane that waits for
+# that answer waits forever.
+start_agent() {
+  local spec
+  case "$AGENT_KIND" in
+    pi)
+      # The per-lane agent dir must hold the CURRENT route's provider config
+      # BEFORE Pi starts: Pi reads it at startup, and a Pi with no provider
+      # config starts perfectly well and then fails on every request.
+      write_route_settings "$(current_route)" || return 1
+      spec=$(pi_model_spec "$(current_route)") || return 1
+      herdr agent start "$AGENT_NAME" --kind pi --pane "$PANE" --timeout 60000 \
+        -- --approve --agent-dir "$PI_AGENT_DIR" --model "$spec" >/dev/null 2>&1
+      ;;
+    *)
+      export CLAUDE_CODE_MAX_OUTPUT_TOKENS="$MAX_OUTPUT_TOKENS"
+      herdr agent start "$AGENT_NAME" --kind "$AGENT_KIND" --pane "$PANE" --timeout 60000 \
+        -- --permission-mode bypassPermissions >/dev/null 2>&1
+      ;;
+  esac
+}
+
 # --- rotate the session -------------------------------------------------------
 # A FRESH context per bead. The lane's context grows to half a million tokens
 # over a few beads, and MiniMax-M3's thinking grows with it — the turn then
@@ -409,16 +588,11 @@ lock_take() {
 rotate_agent() {
   local reason="$1" pid
   log "action=rotating the lane's session (${reason})"
-  pid=$(for d in /proc/[0-9]*; do
-           [ "$(readlink "$d/cwd" 2>/dev/null)" = "$REPO" ] || continue
-           tr '\0' ' ' <"$d/cmdline" 2>/dev/null | grep -q claude && echo "${d#/proc/}"
-         done | head -1)
+  pid=$(find_agent_pid)
   [ -n "$pid" ] && { kill "$pid" 2>/dev/null; sleep 4; }
-  export CLAUDE_CODE_MAX_OUTPUT_TOKENS="$MAX_OUTPUT_TOKENS"
   for attempt in 1 2 3; do
-    if herdr agent start "$AGENT_NAME" --kind "$AGENT_KIND" --pane "$PANE" --timeout 60000 \
-         -- --permission-mode bypassPermissions >/dev/null 2>&1; then
-      log "rotated: a fresh agent session in $PANE (attempt $attempt, max_output_tokens=$MAX_OUTPUT_TOKENS)"
+    if start_agent; then
+      log "rotated: a fresh $AGENT_KIND session in $PANE (attempt $attempt)"
       return 0
     fi
     sleep 6
@@ -547,9 +721,96 @@ current_route() { [ -f "$ROUTE_FILE" ] && cat "$ROUTE_FILE" || echo pool; }
 # lane's model selection: Claude Code reads PROJECT settings with a higher
 # precedence than the user's, and the user's env block overrides the shell
 # environment - so this file, and only this file, moves the lane's model.
+write_claude_settings() {
+  local base_url="$1" model="$2" max_out="$3"
+  mkdir -p "$REPO/.claude"
+  cat >"$REPO/.claude/settings.local.json" <<JSON
+{
+  "env": {
+    "ANTHROPIC_BASE_URL": "$base_url",
+    "ANTHROPIC_AUTH_TOKEN": "unused",
+    "ANTHROPIC_MODEL": "$model",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "$model",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "$model",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "$model",
+    "ANTHROPIC_SMALL_FAST_MODEL": "$model",
+    "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "$max_out"
+  }
+}
+JSON
+  chmod 600 "$REPO/.claude/settings.local.json"
+}
+
+# Write the lane's PI config for a route. Pi has no project settings file, so
+# the config is a DIRECTORY -- and it is PER LANE ($STATE_DIR/agent), because
+# three lanes sharing one agent dir would share one provider config, one
+# model and one session file, and the lanes would fight over the session.
+#
+# The model is the pairing's model (from the policy) for a pool route, and the
+# Mac mini's RESIDENT id for the macmini route -- never a name typed in by
+# hand, because a name that is not resident makes the engine JIT-load a
+# second copy of a 27 GB model onto a 40 GiB box.
+write_pi_agent_config() {
+  local provider="$1" base_url="$2" model="$3" max_out="$4"
+  [ -n "$model" ] || return 1
+  mkdir -p "$PI_AGENT_DIR"
+  cat >"$PI_AGENT_DIR/models.json" <<JSON
+{
+  "providers": {
+    "$provider": {
+      "baseUrl": "$base_url",
+      "apiKey": "unused",
+      "models": [
+        {
+          "id": "$model",
+          "name": "$model",
+          "api": "anthropic-messages",
+          "reasoning": true,
+          "input": ["text"],
+          "contextWindow": 1048576,
+          "maxTokens": $max_out
+        }
+      ]
+    }
+  }
+}
+JSON
+  cat >"$PI_AGENT_DIR/auth.json" <<JSON
+{
+  "$provider": { "type": "api_key", "key": "unused" }
+}
+JSON
+  cat >"$PI_AGENT_DIR/settings.json" <<JSON
+{
+  "defaultProvider": "$provider",
+  "defaultModel": "$model",
+  "enabledModels": ["$provider/$model"],
+  "defaultThinkingLevel": "$PAIR_EFFORT",
+  "modelThinkingLevels": { "$provider/$model": "$PAIR_EFFORT" },
+  "quietStartup": true
+}
+JSON
+  chmod 600 "$PI_AGENT_DIR"/*.json
+}
+
+# The model spec Pi is STARTED with: provider/model:thinking. The provider
+# and the model come from the route, the thinking level from the pairing.
+pi_model_spec() {
+  local route="$1" provider model
+  case "$route" in
+    pool|pool-a) provider="$PAIR_PROVIDER"; model="$PAIR_MODEL" ;;
+    macmini) provider="macmini"; model="$(macmini_model_id)" ;;
+    *) return 1 ;;
+  esac
+  [ -n "$model" ] || return 1
+  printf '%s/%s:%s' "$provider" "$model" "$PAIR_EFFORT"
+}
+
+# Write the lane's HARNESS CONFIG for a route. The config file IS the lane's
+# model selection, and it is harness-shaped: Claude Code takes a project
+# settings file, Pi takes a per-lane agent directory.
 write_route_settings() {
   local route="$1" id
-  mkdir -p "$REPO/.claude"
   case "$route" in
     pool|pool-a)
       # `pool-a` is the loop's own proxy on :8792 - a pool with BUCKET A
@@ -559,41 +820,20 @@ write_route_settings() {
       # as a pool route.
       local base_url="http://127.0.0.1:8792"
       [ "$route" = "pool" ] && base_url="http://127.0.0.1:8789"
-      cat >"$REPO/.claude/settings.local.json" <<JSON
-{
-  "env": {
-    "ANTHROPIC_BASE_URL": "$base_url",
-    "ANTHROPIC_AUTH_TOKEN": "unused",
-    "ANTHROPIC_MODEL": "DeepSeek-Flash",
-    "ANTHROPIC_DEFAULT_OPUS_MODEL": "DeepSeek-Flash",
-    "ANTHROPIC_DEFAULT_SONNET_MODEL": "DeepSeek-Flash",
-    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "DeepSeek-Flash",
-    "ANTHROPIC_SMALL_FAST_MODEL": "DeepSeek-Flash",
-    "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "32768"
-  }
-}
-JSON
+      case "$AGENT_KIND" in
+        pi) write_pi_agent_config "$PAIR_PROVIDER" "$base_url" "$PAIR_MODEL" 32768 ;;
+        *) write_claude_settings "$base_url" "$PAIR_MODEL" 32768 ;;
+      esac
       ;;
     macmini)
       id=$(macmini_model_id); [ -n "$id" ] || return 1
-      cat >"$REPO/.claude/settings.local.json" <<JSON
-{
-  "env": {
-    "ANTHROPIC_BASE_URL": "$MACMINI_LMSTUDIO",
-    "ANTHROPIC_AUTH_TOKEN": "unused",
-    "ANTHROPIC_MODEL": "$id",
-    "ANTHROPIC_DEFAULT_OPUS_MODEL": "$id",
-    "ANTHROPIC_DEFAULT_SONNET_MODEL": "$id",
-    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "$id",
-    "ANTHROPIC_SMALL_FAST_MODEL": "$id",
-    "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "131072"
-  }
-}
-JSON
+      case "$AGENT_KIND" in
+        pi) write_pi_agent_config "macmini" "$MACMINI_LMSTUDIO" "$id" 131072 ;;
+        *) write_claude_settings "$MACMINI_LMSTUDIO" "$id" 131072 ;;
+      esac
       ;;
     *) return 1 ;;
   esac
-  chmod 600 "$REPO/.claude/settings.local.json"
   return 0
 }
 
@@ -945,7 +1185,7 @@ if [ -z "$NEXT_BRIEF" ]; then
 fi
 rm -f "$STATE_DIR/reported_queue_empty"
 
-log "decision: status=${STATUS:-none} age=${AGE}s busy=${BUSY} next=$(basename "$NEXT_BRIEF") pane=$PANE"
+log "decision: status=${STATUS:-none} age=${AGE}s busy=${BUSY} next=$(basename "$NEXT_BRIEF") pane=$PANE harness=$AGENT_KIND model=$PAIR_MODEL effort=$PAIR_EFFORT route=$CUR_ROUTE"
 
 # --- act ---------------------------------------------------------------------
 case "$STATUS" in
@@ -966,16 +1206,14 @@ case "$STATUS" in
     ;;
 
   unknown|"")
-    # No live agent in the pane. Start one (claude reads CLAUDE.md, which is the
-    # agent contract) and let the next tick prompt it.
+    # No live agent in the pane. Start one and let the next tick prompt it.
     log "action: no live agent in $PANE — starting one"
     if [ "$DRYRUN" = "1" ]; then
       log "dryrun: would start the agent in $PANE"; exit 0
     fi
-    export CLAUDE_CODE_MAX_OUTPUT_TOKENS="$MAX_OUTPUT_TOKENS"
     for attempt in 1 2 3; do
-      if herdr agent start "$AGENT_NAME" --kind "$AGENT_KIND" --pane "$PANE" --timeout 60000 -- --permission-mode bypassPermissions >/dev/null 2>&1; then
-        log "started the agent in $PANE (attempt $attempt)"
+      if start_agent; then
+        log "started the $AGENT_KIND agent in $PANE (attempt $attempt)"
         break
       fi
       sleep 6
@@ -1030,11 +1268,22 @@ if [ "$PROMPT_TOKENS" -gt "$PREFILL_CEILING" ]; then
   exit 0
 fi
 
+# The harness gets one extra line in the prompt, because its SYSTEM prompt
+# is not Claude Code's. Pi's system prompt is four tools and a sentence, so
+# the lane's contract - do the WHOLE bead in this turn, do not stop to ask -
+# has to be stated in the user's prompt, where it outranks the harness's own
+# guidance. (This is the same lever as the codex lazy-stop fix: the system
+# prompt is a knob, and the user prompt is the one that works.)
+HARNESS_PROMPT_TAIL=""
+case "$AGENT_KIND" in
+  pi) HARNESS_PROMPT_TAIL=" Use your bash tool for git and your edit tool for files. Do the WHOLE bead in this turn - branch, edit, gate, commit, open the PR, merge it, record the sha, sync the watchdog, take the next bead - and do not stop to ask or to summarise. If a step fails, fix it and carry on; only a decision you cannot make is worth a sentence in the scorecard." ;;
+esac
+
 PROMPT="Next bead ($LANE lane): $NEXT_BRIEF
 
 Read that brief ONCE - it may not be on disk in your worktree yet, because your branch is older than main; read it with 'git show origin/main:$NEXT_BRIEF' if 'cat $NEXT_BRIEF' fails. Start your branch from main, not from your current HEAD: 'git fetch -q origin && git checkout -b $NEXT_BRANCH origin/main' - a branch that starts from an old HEAD carries an old queue and the next bead never arrives. Then read queue/STANDING-RULES.md once, then read the '## Codebase Patterns' section of $REPO/progress.txt. Then do exactly that bead — one bead, one branch (feat/<bead-id>-<slug>), one PR, and the scorecard $NEXT_SC updated in the same commit as the code. The gate is ./scripts/gate.sh and it must be green. You own the $LANE lane only: do not touch another lane's files.
 
-You have MERGE AUTHORITY for this repo (Kyle's delegation, 2026-12-28). When the gate is green at your PR's head sha, merge your OWN PR — and only your own — with a merge commit, record the merge sha in the scorecard, run ./scripts/sync-watchdog.sh so the deployed watchdog matches main (the cron runs the deployed copy, and the gate's watchdog-drift stage compares it with main's), and start the NEXT bead yourself. Do not stop and wait for a prompt. Never merge anyone else's PR, never merge with admin, never force-push, never approve your own PR to clear a review gate, and never ask a question: if an acceptance criterion cannot be met, decide it, write the reason into the scorecard, and carry on. If your context was compacted and you no longer have the brief, read $NEXT_BRIEF ONCE before starting."
+You have MERGE AUTHORITY for this repo (Kyle's delegation, 2026-12-28). When the gate is green at your PR's head sha, merge your OWN PR — and only your own — with a merge commit, record the merge sha in the scorecard, run ./scripts/sync-watchdog.sh so the deployed watchdog matches main (the cron runs the deployed copy, and the gate's watchdog-drift stage compares it with main's), and start the NEXT bead yourself. Do not stop and wait for a prompt. Never merge anyone else's PR, never merge with admin, never force-push, never approve your own PR to clear a review gate, and never ask a question: if an acceptance criterion cannot be met, decide it, write the reason into the scorecard, and carry on. If your context was compacted and you no longer have the brief, read $NEXT_BRIEF ONCE before starting.$HARNESS_PROMPT_TAIL"
 
 if [ "$DRYRUN" = "1" ]; then
   log "dryrun: would prompt $PANE with the pointer to $(basename "$NEXT_BRIEF")"; exit 0
