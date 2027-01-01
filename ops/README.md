@@ -143,17 +143,48 @@ The model id is the **bare `DeepSeek-Flash`** — every versioned spelling
 (`deepseek-v4.1-flash-1214`, `DeepSeek-Flash-4.1-1214`, …) returns HTTP 400
 `unknown model`. `GET /v1/models` is the authority.
 
-The lane's Claude Code gets its model from the pane's environment, set at
-workspace creation:
+### The harness and the model are RESOLVED, not configured here
 
-```
-ANTHROPIC_MODEL=DeepSeek-Flash
-ANTHROPIC_DEFAULT_OPUS_MODEL=DeepSeek-Flash
-ANTHROPIC_DEFAULT_SONNET_MODEL=DeepSeek-Flash
-ANTHROPIC_DEFAULT_HAIKU_MODEL=DeepSeek-Flash
-ANTHROPIC_SMALL_FAST_MODEL=DeepSeek-Flash
-CLAUDE_CODE_MAX_OUTPUT_TOKENS=32768
-```
+The lane's **harness** and **model** come from the **house policy**,
+`~/.hermes/harness-pairings.yaml` — one file that answers "which harness
+serves which class of work, and on which model". The lane is an
+**autonomous lane**: a loop that takes a bead off a queue, implements it,
+and takes the next one, one fresh context each. The policy pairs that class
+with **Pi on DeepSeek-Flash**.
+
+It used to be hardcoded to Claude Code on DeepSeek-Flash, which is
+off-policy on **both** halves: Claude Code's pairing is MiniMax-M3.1-Flash
+(it is kept for architecture and review), and DeepSeek-Flash's pairing is
+Pi. So the lane was paying Claude Code's machinery to run the cheapest
+model — and it drifted away from the defaults every time the defaults
+changed, silently.
+
+The policy file is read by the watchdog itself (`HARNESS_PAIRINGS`, default
+`~/.hermes/harness-pairings.yaml`), so a change to the defaults moves the
+lanes with no code change. Two overrides exist, for the canary and the
+rollback:
+
+- `MJOLNIR_HARNESS_TASK=<class>` — resolve a different class
+  (`research`, `bulk-output`, `autonomous-lane`, `deep-coding`, …).
+- `MJOLNIR_HARNESS=<harness>:<model>:<effort>` — pin the whole pairing.
+
+### Where the lane's model is WRITTEN
+
+The config is harness-shaped, and it is written **per lane**:
+
+- **Claude Code** — `$REPO/.claude/settings.local.json`. Project settings
+  win over the user's `~/.claude/settings.json`, and the user's env block
+  overrides the shell environment — so this file, and only this file, moves
+  the lane's model.
+- **Pi** — `$STATE_DIR/agent/` — a per-lane agent directory holding
+  `models.json`, `auth.json` and `settings.json`. Pi has no project
+  settings file, and the directory is PER LANE: three lanes sharing one
+  would share one provider config, one model and one session file.
+
+Pi reports **no session id** to herdr (Claude Code does), so the watchdog
+finds the lane's session file in that agent directory by the cwd the
+session recorded. A watchdog that only knew Claude Code's shape would read
+no output at all — which looks exactly like a lane that never speaks.
 
 The global `~/.claude/settings.json` still says `MiniMax-M3`, because that
 file is **shared**: changing it would move every Claude Code session on the
@@ -177,7 +208,10 @@ interval resets. Watch it live, not in the file.
 
 1. Edit it **here**, in `ops/watchdog/`.
 2. `bash -n ops/watchdog/mjolnir-watchdog.sh` — it must parse.
-3. The deployed copy is a symlink; there is nothing to copy.
+3. The deployed copy is a **real file** (`~/.hermes/scripts/`), not a
+   symlink — the cron runner refuses a path that escapes the scripts
+   directory. Push it out with `bash scripts/sync-watchdog.sh`, **after** the
+   merge lands: the deployed copy tracks `origin/main`.
 4. `MJOLNIR_LANE=logic WW_DRYRUN=1 ~/.hermes/scripts/mjolnir-watchdog.sh`
    — and **check that it sent nothing**.
 
