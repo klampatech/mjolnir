@@ -540,33 +540,27 @@ test("B97.6 the battle's controls show their key hints from the same binding lis
   const screen = createBattleScreen({ state, settings: rebound });
   const root = screen.render(makeFakeDocument());
 
+  // B136: the printed key-hint strip is gone — the bindings are
+  // discoverable from the controls' aria-keyshortcuts and tooltips.
+  const strip = allNodes(root).find((n) => attrOf(n, "data-role") === "battle-key-hints");
+  assert.equal(strip, undefined, "the printed hint strip is gone");
   const hints = allNodes(root)
     .filter((n) => attrOf(n, "data-role") === "key-hint")
     .map((n) => ({ binding: attrOf(n, "data-binding"), key: String(n.textContent || "") }));
-  const byBinding = Object.fromEntries(hints.map((h) => [h.binding, h.key]));
-  for (const [action, key] of EXPECTED_DEFAULTS) {
-    assert.ok(Object.prototype.hasOwnProperty.call(byBinding, action), `hint for ${action}`);
-  }
-  assert.equal(byBinding.angleUp, "J");
-  assert.equal(byBinding.angleDown, "ArrowDown");
-  assert.equal(byBinding.moveLeft, "ArrowLeft");
-  assert.equal(byBinding.moveRight, "ArrowRight");
-  assert.equal(byBinding.fire, "F");
-  assert.equal(byBinding.item1, "F1");
-  assert.equal(byBinding.item6, "F6");
-  assert.equal(byBinding.chat, "K");
-  assert.equal(byBinding.help, "G");
-  assert.equal(byBinding.pause, "Esc");
-
-  // The controls row's buttons carry aria-keyshortcuts and their hint.
-  const controls = allNodes(root).find((n) => attrOf(n, "data-action") === "help");
-  assert.ok(controls, "the help control exists");
-  assert.equal(attrOf(controls, "aria-keyshortcuts"), "G");
-  const strip = allNodes(root).find((n) => attrOf(n, "data-role") === "battle-key-hints");
-  assert.ok(strip, "the aim/power/fire hint strip exists");
-  const stripText = textOf(strip);
-  assert.ok(stripText.includes("J"), "the hint strip shows the rebound angleUp key");
-  assert.ok(stripText.includes("F"), "the hint strip shows the rebound fire key");
+  assert.equal(hints.length, 0, "no printed keycaps");
+  const byAction = Object.fromEntries(
+    allNodes(root)
+      .filter((n) => attrOf(n, "data-action"))
+      .map((n) => [attrOf(n, "data-action"), attrOf(n, "aria-keyshortcuts")]),
+  );
+  assert.equal(byAction.help, "G");
+  assert.equal(byAction.pause, "Esc");
+  assert.equal(byAction.chat, "K");
+  // The aim track and Fire carry their bindings in their accessible
+  // names / tooltips (the keyboard dispatcher is unchanged).
+  const track = allNodes(root).find((n) => attrOf(n, "data-role") === "clamp-track");
+  assert.ok(track, "the aim track exists");
+  assert.match(attrOf(track, "aria-label") || "", /arrow keys/i);
 });
 
 // ───────────────────────────── 4. the real browser: keyboard only ─────────────────────────────
@@ -653,21 +647,16 @@ test("B97.2 real browser: NO mouse events — Tab/Enter/Space walk title → rea
     assert.ok(report.ready_room_to_battle.tabs >= 1, "Ready reached by Tab");
     assert.equal(report.ready_room_to_battle.focus.text, "Ready");
 
-    // Battle controls show all fourteen key hints, visible inside the frame.
-    const hints = Object.fromEntries(
-      report.battle_hints.kbd.map((h) => [h.binding, h.key]),
-    );
-    for (const [action, key] of EXPECTED_DEFAULTS) {
-      assert.equal(hints[action], key, `battle hint for ${action} is ${key}`);
-    }
-    assert.ok(
-      report.battle_hints.kbd.every((h) => h.visible),
-      "every battle key hint is visibly rendered",
-    );
-    assert.equal(report.battle_hints.stripInsideCanvas, true, "the hint strip is inside the canvas");
-    assert.match(report.battle_hints.stripText, /Angle/);
-    assert.match(report.battle_hints.stripText, /ArrowUp/);
-    assert.match(report.battle_hints.stripText, /Space/);
+    // B136: the printed key-hint strip is gone — the bindings are
+    // discoverable from the controls' aria-keyshortcuts / accessible
+    // names; no keycaps are printed across the play area.
+    assert.equal(report.battle_hints.kbd.length, 0, "no printed keycaps");
+    assert.equal(report.battle_hints.stripText, null, "the hint strip is gone");
+    assert.equal(report.battle_hints.controls.help, "H");
+    assert.equal(report.battle_hints.controls.pause, "Escape");
+    assert.equal(report.battle_hints.controls.chat, "T");
+    assert.match(report.battle_hints.fireLabel || "", /Space/);
+    assert.match(report.battle_hints.trackLabel || "", /arrow keys/i);
 
     // The angle is the up/down arrows, ±1° per press; ←/→ are not an aim
     // nudge (B116) — they move/facing the mobile.

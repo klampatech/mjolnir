@@ -591,19 +591,15 @@ test("B116.4 real browser (keyboard only, no mouse events): ↑/↓ angle, ←/�
       EXPECTED_LABELS,
     );
 
-    // Battle hints show the same bindings and stay inside the canvas.
-    const hints = Object.fromEntries(
-      report.battle_hints.kbd.map((h) => [h.binding, h.key]),
-    );
-    for (const [action, key] of EXPECTED_DEFAULTS) {
-      assert.equal(hints[action], key, `battle hint for ${action} is ${key}`);
-    }
-    assert.ok(report.battle_hints.kbd.every((h) => h.visible), "every hint is visible");
-    assert.equal(report.battle_hints.stripInsideCanvas, true);
-    assert.match(report.battle_hints.stripText, /Angle/);
-    assert.match(report.battle_hints.stripText, /Move/);
-    assert.match(report.battle_hints.stripText, /Items/);
-    assert.match(report.battle_hints.stripText, /Space/);
+    // B136: the printed hint strip is gone — the bindings ride in the
+    // controls' aria-keyshortcuts / accessible names.
+    assert.equal(report.battle_hints.kbd.length, 0, "no printed keycaps");
+    assert.equal(report.battle_hints.stripText, null, "the hint strip is gone");
+    assert.equal(report.battle_hints.controls.help, "H");
+    assert.equal(report.battle_hints.controls.pause, "Escape");
+    assert.equal(report.battle_hints.controls.chat, "T");
+    assert.match(report.battle_hints.fireLabel || "", /Space/);
+    assert.match(report.battle_hints.trackLabel || "", /arrow keys/i);
 
     // 3. ↑/↓ move the angle 1°, clamped by the mobile; band stays shown.
     const before = report.aim_before;

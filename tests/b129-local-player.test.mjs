@@ -343,7 +343,8 @@ test("B129.5 the HUD disables the aim and Fire off-turn, enables them on-turn, a
   assert.equal(onFire.attributes.disabled, undefined, "Fire is enabled on my turn");
   assert.equal(onFire.attributes["data-enabled"], "true");
   assert.equal(onFire.attributes["data-state"], "ready");
-  assert.equal(onFire.attributes["aria-label"], "Fire");
+  // B136: the accessible name carries the binding.
+  assert.equal(onFire.attributes["aria-label"], "Fire (Space)");
   const onOwner = findByAttr(onRoot, "data-role", "turn-owner");
   assert.equal(onOwner.textContent, "Your turn");
   assert.equal(onOwner.attributes["data-owner"], "self");

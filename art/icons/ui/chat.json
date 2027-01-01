@@ -1,0 +1,20 @@
+{
+  "header": "B136 UI icon drawn for the art lane from the palette tokens only; not derived from any external image or asset.",
+  "id": "chat",
+  "source": "original",
+  "name": "bubble",
+  "viewBox": [
+    0,
+    0,
+    24,
+    24
+  ],
+  "slotPx": 24,
+  "shapes": [
+    {
+      "tag": "bubble",
+      "path": "M4 5 L20 5 L20 15 L12 15 L8 19 L8 15 L4 15 Z",
+      "fill": "accent.neutral"
+    }
+  ]
+}

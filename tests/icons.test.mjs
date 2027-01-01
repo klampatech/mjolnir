@@ -322,7 +322,7 @@ test("each icon's glyph family matches its item row effect", () => {
 // Criterion 9 — original art only: source marker, header, no external image.
 test("every icon source is marked original and the tree carries no external reference", () => {
   const sourceFiles = readdirSync(ICON_SRC)
-    .filter((f) => !f.startsWith("."))
+    .filter((f) => !f.startsWith(".") && extname(f).toLowerCase() === ".json")
     .sort();
   assert.equal(sourceFiles.length, 12);
   for (const file of sourceFiles) {

@@ -376,31 +376,33 @@ def main():
             page.wait_for_timeout(300)
             report["ready_room_to_battle"] = {"tabs": ready_tabs, "focus": ready_focus}
 
-            # ── Battle key hints ────────────────────────────────────────────
+            # ── Battle controls (B136: icons; bindings ride in the
+            # aria-keyshortcuts / accessible names, not printed keycaps) ──
             report["battle_hints"] = page.evaluate(
                 """() => {
                   const kbd = [...document.querySelectorAll('[data-role="key-hint"]')].map((el) => ({
                     binding: el.getAttribute('data-binding'),
                     key: (el.textContent || '').trim(),
-                    visible: (() => {
-                      const r = el.getBoundingClientRect();
-                      return r.width > 0 && r.height > 0;
-                    })(),
                   }));
                   const strip = document.querySelector('[data-role="battle-key-hints"]');
-                  const canvas = document.getElementById('game-canvas');
-                  const cr = canvas ? canvas.getBoundingClientRect() : null;
-                  const sr = strip ? strip.getBoundingClientRect() : null;
+                  const controls = {};
+                  for (const el of document.querySelectorAll('[data-action]')) {
+                    controls[el.getAttribute('data-action')] =
+                      el.getAttribute('aria-keyshortcuts') ?? null;
+                  }
+                  const fire = document.querySelector('[data-role="fire"]');
+                  const track = document.querySelector('[data-role="clamp-track"]');
                   return {
                     kbd,
                     stripText: strip ? strip.textContent.trim() : null,
-                    stripInsideCanvas: !!(cr && sr &&
-                      sr.x >= cr.x - 1 && sr.y >= cr.y - 1 &&
-                      sr.right <= cr.right + 1 && sr.bottom <= cr.bottom + 1),
-                    stripRect: sr ? { x: sr.x, y: sr.y, w: sr.width, h: sr.height } : null,
+                    controls,
+                    fireLabel: fire ? fire.getAttribute('aria-label') : null,
+                    trackLabel: track ? track.getAttribute('aria-label') : null,
                   };
                 }"""
             )
+            page.wait_for_timeout(300)
+            report["ready_room_to_battle"] = {"tabs": ready_tabs, "focus": ready_focus}
 
             # Make sure focus is not in a text field and no button is focused:
             # the bindings must work with nothing focused in particular.
