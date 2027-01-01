@@ -243,6 +243,9 @@ export function createShellState(overrides = {}) {
     turn: 0,
     turnCounter: 0,
     activeSlot: null,
+    // B129: the server's own answer to "which player am I" — the `you`
+    // field of the addressed turn:state (the id assigned at room:join).
+    selfPlayerId: null,
     weatherMask: 0,
     wind: { force: 0, angle: 0 },
     // B86: the server's stage choice (mapId + feature toggles); the stage
@@ -255,6 +258,9 @@ export function createShellState(overrides = {}) {
     terrain: null,
     craters: [],
     shotResults: [],
+    // B132: each player's position in the PREVIOUS server state, so the
+    // mobile's `moving` flag and walk phase come from actual displacement.
+    previousPositions: {},
     // B40: the server's result payload and the server notices in arrival
     // order; both are read from the server, never computed locally.
     serverResult: null,
@@ -278,7 +284,16 @@ function clonePlain(value) {
  * not present in a room state message is not rendered.
  */
 export function applyServerMessage(state, message) {
-  const next = { ...state, serverState: clonePlain(message) };
+  // B132: remember where every mobile was BEFORE this server message; the
+  // render state compares the new x against it to derive movement.
+  const previousPositions = {};
+  for (const player of Array.isArray(state.players) ? state.players : []) {
+    const key = player?.id ?? String(player?.slot);
+    if (Number.isFinite(player?.x) && Number.isFinite(player?.y)) {
+      previousPositions[key] = { x: player.x, y: player.y };
+    }
+  }
+  const next = { ...state, serverState: clonePlain(message), previousPositions };
   switch (message.type) {
     case "turn:state": {
       const players = Array.isArray(message.players)
@@ -301,6 +316,12 @@ export function applyServerMessage(state, message) {
       next.turnCounter = message.turn;
       next.activeSlot = message.activeSlot;
       next.weatherMask = message.weatherMask;
+      // B129: the server addresses each client's copy of turn:state with its
+      // own player id. Keep the last server-issued id when a state frame
+      // omits it (the shared stateMessage carries no recipient).
+      if (typeof message.you === "string" && message.you.length > 0) {
+        next.selfPlayerId = message.you;
+      }
       if (typeof message.mapId === "string" && MAP_BY_ID[message.mapId]) {
         next.mapId = message.mapId;
       }
@@ -564,6 +585,7 @@ export function buildRenderState(state = {}, renderOverrides = {}) {
     .map(({ player, index }) => {
       const placement = placements[index % placements.length];
       const override = overrideFor(player, index);
+      const id = player.id ?? String(player.slot);
       const serverX = Number.isFinite(player.x) ? player.x : placement.x;
       const col = Math.max(
         0,
@@ -575,12 +597,31 @@ export function buildRenderState(state = {}, renderOverrides = {}) {
           : Number.isFinite(player.y)
             ? player.y
             : surfaceYAtColumn(heights, col);
+      // B132: the mobile's frame position (a move playback override when the
+      // client is walking it between two server states, otherwise the server
+      // x) and its ACTUAL displacement from the previous position — there is
+      // no hand-set `moving` flag. A frame whose x did not change is still.
+      const x = override && Number.isFinite(override.x) ? override.x : serverX;
+      const previous = state.previousPositions?.[id];
+      const previousX =
+        override && Number.isFinite(override.previousX)
+          ? override.previousX
+          : previous && Number.isFinite(previous.x)
+            ? previous.x
+            : x;
+      const displacement = x - previousX;
+      const moving = Math.abs(displacement) > 1e-6;
+      const walkDistance =
+        override && Number.isFinite(override.walkDistance)
+          ? Math.abs(override.walkDistance)
+          : Math.abs(displacement);
       return {
-        id: player.id ?? String(player.slot),
+        id,
         typeId: Number.isInteger(player.typeId) ? player.typeId : player.slot ?? 0,
-        x: serverX,
+        x,
         y: serverY,
-        moving: Boolean(override && override.moving === true),
+        moving,
+        walkDistance,
         // B116: the server's facing when it sends one (a move turns the
         // mobile); the spawn side is the fallback for a state without it.
         facing:

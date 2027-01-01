@@ -464,6 +464,16 @@ export function buildFrame(state) {
           origin: Object.freeze([art.groundAnchor[0], art.groundAnchor[1]]),
         });
         const moving = m.moving === true && motionActive;
+        // B132: the walk/tread/wheel phase advances with the distance the
+        // mobile has travelled (not the wall clock); the previous
+        // time-based cycle remains the fallback for fixtures without a
+        // walkDistance. Reduce motion (motionActive false) freezes it.
+        const walkDistance = Number.isFinite(m.walkDistance) ? Math.abs(m.walkDistance) : null;
+        const walkTime = moving
+          ? walkDistance !== null
+            ? (walkDistance / RIG.walkStride) * RIG.walkCycle
+            : motionTime
+          : 0;
         const bob = motionActive ? bobUnits(motionTime) : 0;
         const fx = state.shotFx && state.shotFx.typeId === m.typeId ? state.shotFx : null;
         const since = fx ? fx.since : null;
@@ -513,7 +523,7 @@ export function buildFrame(state) {
               stroke: shadow ? themeShadow : resolve(shape.stroke),
               width: shape.strokeWidth,
               dash: shape.dash,
-              dashOffset: shadow ? 0 : moving && shape.dash ? treadOffset(motionTime) : 0,
+              dashOffset: shadow ? 0 : moving && shape.dash ? treadOffset(walkTime) : 0,
               at: shadow ? shadowAt : base,
               worldTilt,
               chain,
@@ -535,7 +545,7 @@ export function buildFrame(state) {
             }
             const num = Number(node.part.slice(-1));
             if (node.part.startsWith("rotor")) {
-              const spin = moving ? rotorAngle(motionTime) : 0;
+              const spin = moving ? rotorAngle(walkTime) : 0;
               const partChain = [...chain, { t: node.pivot }, { r: [spin, null] }];
               for (const child of node.nodes) emit(child, partChain, "mobile-part", shadow);
               continue;
@@ -543,11 +553,11 @@ export function buildFrame(state) {
             // The leg: thigh-N swings at the hip on the 1.2 s cycle; its
             // nested shin-N bends at the knee on the same phase.
             const leg = num % 2;
-            const swing = moving ? thighAngle(motionTime, leg) : 0;
+            const swing = moving ? thighAngle(walkTime, leg) : 0;
             const hipChain = [...chain, { t: node.pivot }, { r: [swing, null] }];
             for (const child of node.nodes) {
               if (child.part && child.part.startsWith("shin")) {
-                const bend = moving ? shinAngle(motionTime, leg, art.id) : 0;
+                const bend = moving ? shinAngle(walkTime, leg, art.id) : 0;
                 walkMobility([child], [...hipChain, { t: child.pivot }, { r: [bend, null] }], shadow);
               } else {
                 emit(child, hipChain, "mobile-part", shadow);
@@ -1388,17 +1398,26 @@ export function init(canvas, { context, animate, createCanvas } = {}) {
     const frame = buildFrame({ ...state, reduceMotion });
     lastFrame = frame;
     // B94: the backing store is cssWidth × devicePixelRatio, so it can be
-    // larger (or smaller) than the 1280 × 720 design space. Draw the design
-    // coordinates through a scale transform that fills the whole store.
+    // larger (or smaller) than the 1280 × 720 design space. B131: the design
+    // space maps to COVER the frame uniformly — no letterbox and no stretch;
+    // a non-16:9 in-game viewport crops the scene at the frame's edges.
     const backingWidth =
       canvas && Number.isFinite(canvas.width) && canvas.width > 0 ? canvas.width : 1280;
     const backingHeight =
       canvas && Number.isFinite(canvas.height) && canvas.height > 0 ? canvas.height : 720;
+    const coverScale = Math.max(backingWidth / 1280, backingHeight / 720);
+    const coverOffsetX = (backingWidth - 1280 * coverScale) / 2;
+    const coverOffsetY = (backingHeight - 720 * coverScale) / 2;
     ctx.save();
     if (typeof ctx.setTransform === "function") {
-      ctx.setTransform(backingWidth / 1280, 0, 0, backingHeight / 720, 0, 0);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      if (typeof ctx.clearRect === "function") {
+        ctx.clearRect(0, 0, backingWidth, backingHeight);
+      }
+      ctx.setTransform(coverScale, 0, 0, coverScale, coverOffsetX, coverOffsetY);
+    } else {
+      ctx.clearRect(0, 0, 1280, 720);
     }
-    ctx.clearRect(0, 0, 1280, 720);
     const makeCanvas =
       typeof createCanvas === "function"
         ? createCanvas

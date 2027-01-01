@@ -50,6 +50,7 @@ Usage:
                                               [--report-only]
 """
 
+import colorsys
 import json
 import math
 import os
@@ -145,6 +146,16 @@ PROPOSITIONS = [
     ("P43", "Slice charges while the shot key is held and fires on the release"),
     ("P44", "Sniper centres on the grey slider mark and still charges"),
     ("P45", "Dragshot follows the drag and fires on the release"),
+    ("P46", "a real two-browser match plays the whole flow: two clients in one room, each drives its own mobile, both players aim and fire a charged shot, a turn times out on its own, an item is used, the weather and moon panel are read, and the match reaches a result"),
+    ("P47", "the mobile's walk animation runs while it moves: the rendered leg, tread and wheel pixels differ between two moments while it is in motion and are identical once it has stopped"),
+    ("P48", "the in-game pause and settings menus cover the game screen: opaque over the battle, every HUD element hidden, and the settings panels sit inside the menu without overlap"),
+    ("P49", "the in-game screen fills the window at 1024×768, 1280×720, 1440×900, 1550×1150 and 1920×1080: the battle fills the viewport, the HUD frame scales with every outer panel inside, no HUD text overlaps, and the canvas backing store follows the frame"),
+    ("P50", "the angle readout is coloured by the true-angle band: accent.heal inside the band, accent.danger outside it, legible in both states"),
+    ("P51", "the character-select background is tinted with the picked mobile's own accent: all 16 distinct at strength 0.75, re-tinting when the pick changes, and a rendered backdrop pixel carries the accent hue"),
+    ("P52", "the six level scenes' parallax / animated backgrounds move: the rendered background pixels and the live layers differ between two moments in every scene"),
+    ("P53", "the six level scenes' particles and lighting are the mockup's: the particles move between two moments, the backlight haze carries the theme's sun with the mockup's falloff, the ground rim is the theme's shadow at 2 px / 0.4, and Reduce motion freezes them"),
+    ("P54", "the in-game HUD controls are drawn icons with accessible names and tooltips, the printed key-hint block is gone, and the power gauge carries the design's cut-paper shadow, named motion and own-range scale marks"),
+    ("P55", "each client knows which player it is: the server-assigned id from the join state, the roster's visible you tag, and off-turn controls inert while the active client's controls are live"),
 ]
 
 TRUE, FALSE, UNKNOWN = "TRUE", "FALSE", "NOT ESTABLISHED"
@@ -1966,21 +1977,34 @@ def phase_hud_audit(browser, world):
             """() => {
               const screen = document.querySelector('[data-screen="battle"]');
               const scope = screen || document.body;
+              // B138: measure the RENDERED TEXT rects (Range.getClientRects on
+              // each text node), not the block-level element boxes — a block
+              // readout's box spans its panel even when its glyphs do not
+              // (B131's probe uses the same repo rule).
               const leaves = [];
               scope.querySelectorAll('*').forEach((el) => {
                 const text = (el.textContent || '').trim();
                 if (!text) return;
                 const hasTextChild = [...el.children].some((c) => (c.textContent || '').trim());
                 if (hasTextChild) return;
-                const r = el.getBoundingClientRect();
-                if (r.width <= 0 || r.height <= 0) return;
                 const panel = el.closest('[data-panel]');
-                leaves.push({
-                  text: text.slice(0, 60),
-                  role: el.getAttribute('data-role') || '',
-                  panel: panel ? panel.getAttribute('data-panel') : '',
-                  x: r.x, y: r.y, w: r.width, h: r.height,
-                });
+                const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+                let node;
+                while ((node = walker.nextNode())) {
+                  const raw = String(node.textContent || '').trim();
+                  if (!raw) continue;
+                  const range = document.createRange();
+                  range.selectNodeContents(node);
+                  for (const rr of range.getClientRects()) {
+                    if (rr.width <= 0 || rr.height <= 0) continue;
+                    leaves.push({
+                      text: raw.slice(0, 60),
+                      role: el.getAttribute('data-role') || '',
+                      panel: panel ? panel.getAttribute('data-panel') : '',
+                      x: rr.x, y: rr.y, w: rr.width, h: rr.height,
+                    });
+                  }
+                }
               });
               const overlaps = [];
               for (let i = 0; i < leaves.length; i += 1) {
@@ -2734,7 +2758,691 @@ def phase_design(browser, world):
             pass
 
 
+# ── phase 8b: the new bars in action (B129–B136) ────────────────────────────
+
+
+def _probe_errors_clear(report, keys=("console_errors", "page_errors",
+                                      "bad_responses", "failed_requests",
+                                      "unhandled_rejections")):
+    errs = report.get("errors")
+    if isinstance(errs, list):
+        return len(errs) == 0
+    if not isinstance(errs, dict):
+        return False
+    return not any(errs.get(k) for k in keys)
+
+
+def _json_from_stdout(text):
+    text = (text or "").strip()
+    try:
+        return json.loads(text)
+    except Exception:
+        pass
+    lines = [ln for ln in text.splitlines() if ln.strip()]
+    if not lines:
+        raise ValueError("the probe printed no JSON")
+    return json.loads(lines[-1])
+
+
+def _run_probe_main(probe_name, world, attempts=3, timeout=180):
+    """Run a probe whose main() takes the page URL (b133, b134, b136)."""
+    path = os.path.join(ROOT, "tests", "browser", probe_name)
+    last = None
+    for _ in range(attempts):
+        proc_srv, url = _temp_game_server(world)
+        try:
+            proc = subprocess.run(
+                [sys.executable, path, url],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                timeout=timeout,
+            )
+            if proc.returncode != 0:
+                tail = (proc.stderr or proc.stdout or "").strip()[-600:]
+                raise RuntimeError(f"{probe_name} exited {proc.returncode}: {tail}")
+            return _json_from_stdout(proc.stdout)
+        except Exception as err:  # noqa: BLE001
+            last = err
+            time.sleep(0.5)
+        finally:
+            _stop_proc(proc_srv)
+    raise last
+
+
+def _run_standalone_probe(probe_name, attempts=2, timeout=180):
+    """Run a probe that starts its own world and takes no URL (b129)."""
+    path = os.path.join(ROOT, "tests", "browser", probe_name)
+    last = None
+    for _ in range(attempts):
+        try:
+            proc = subprocess.run(
+                [sys.executable, path],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                timeout=timeout,
+            )
+            if proc.returncode != 0:
+                tail = (proc.stderr or proc.stdout or "").strip()[-600:]
+                raise RuntimeError(f"{probe_name} exited {proc.returncode}: {tail}")
+            return _json_from_stdout(proc.stdout)
+        except Exception as err:  # noqa: BLE001
+            last = err
+            time.sleep(0.5)
+    raise last
+
+
+def _run_b135_probe(browser, world, attempts=2):
+    """Run the six scenes and the Reduce-motion check of b135_probe.py on a
+    private fresh game server (the probe's run_scene/run_reduce_motion)."""
+    mod = _load_probe("b135_probe.py")
+    last = None
+    for _ in range(attempts):
+        proc_srv, url = _temp_game_server(world, anim=True)
+        events = {"console_errors": [], "page_errors": []}
+        try:
+            scenes = [
+                mod.run_scene(browser, url, scene, events) for scene in mod.SCENES
+            ]
+            reduced = mod.run_reduce_motion(browser, url, events)
+            return {
+                "ok": True,
+                "engine": ENGINE,
+                "scenes": scenes,
+                "reduceMotion": reduced,
+                "errors": events,
+            }
+        except Exception as err:  # noqa: BLE001
+            last = err
+            time.sleep(0.5)
+        finally:
+            _stop_proc(proc_srv)
+    raise last
+
+
+def _hue_deg(rgb):
+    r, g, b = (float(v) for v in rgb[:3])
+    return colorsys.rgb_to_hsv(r, g, b)[0] * 360.0
+
+
+def phase_interface(browser, world):
+    print("\n== phase 8b: the new bars in action (B129–B136) ==")
+    data = {}
+
+    # ── P47 — the walk animation (B132), by pixels ─────────────────────────
+    try:
+        r132 = _run_probe_with_retry("b132_probe.py", browser, world)
+        data["b132"] = r132
+        before = r132.get("before") or {}
+        moving = r132.get("moving") or {}
+        still = r132.get("still") or {}
+        ma = (moving.get("a") or {}).get("mobile") or {}
+        mb = (moving.get("b") or {}).get("mobile") or {}
+        sa = (still.get("a") or {}).get("mobile") or {}
+        mdiff = moving.get("diff") or {}
+        sdiff = still.get("diff") or {}
+        before_x = (before.get("mobile") or {}).get("x")
+        ok = (
+            _probe_errors_clear(r132)
+            and (before.get("mobile") or {}).get("moving") is False
+            and moving.get("bothMoving") is True
+            and moving.get("walkDistanceGrew") is True
+            and (mdiff.get("diff_pixels") or 0) > 5
+            and ma.get("x") is not None and mb.get("x") is not None
+            and ma["x"] < mb["x"]
+            and still.get("bothStill") is True
+            and sdiff.get("diff_pixels") == 0
+            and sa.get("x") is not None and before_x is not None
+            and abs(sa["x"] - before_x) >= 20
+        )
+        REC.establish(
+            "P47",
+            ok,
+            f"a real move (tests/browser/b132_probe.py, real Chromium, ArrowRight in a "
+            f"live battle): the mobile walked x {before_x} -> {sa.get('x')}; two rendered "
+            f"leg/tread/wheel crops taken while moving (x {ma.get('x')} -> {mb.get('x')}, "
+            f"walkDistance {ma.get('walkDistance')} -> {mb.get('walkDistance')}) differ in "
+            f"{mdiff.get('diff_bytes')} bytes / {mdiff.get('diff_pixels')} of {mdiff.get('pixels')} "
+            f"pixels; once the move settled the two crops are identical "
+            f"({sdiff.get('diff_pixels')} differing pixels); zero console/page errors",
+        )
+    except Exception as err:  # noqa: BLE001
+        REC.establish("P47", False, f"the walk-animation probe failed: {err}")
+
+    # ── P48 — the in-game menu covers the game screen (B130) ──────────────
+    try:
+        r130 = _run_probe_with_retry("b130_probe.py", browser, world)
+        data["b130"] = r130
+        init = r130.get("initial") or {}
+        snaps = {}
+        ok = (
+            _probe_errors_clear(r130)
+            and init.get("hudRootVisible") is True
+            and init.get("battleOverlayDisplay") != "none"
+        )
+        for name in ("pause", "settings"):
+            snap = r130.get(name) or {}
+            snaps[name] = snap
+            ok = ok and (
+                snap.get("rootBox") is not None
+                and snap.get("rootBackgroundAlpha") == 1
+                and snap.get("battleOverlayDisplay") == "none"
+                and snap.get("battleOverlayDataHudHidden") == "true"
+                and snap.get("hudRootVisible") is False
+                and (snap.get("visibleHud") or []) == []
+                and (snap.get("uncoveredHud") or []) == []
+            )
+        st = r130.get("settings") or {}
+        ok = ok and (
+            st.get("allPanelsWithinRoot") is True
+            and len(st.get("panels") or []) == 5
+            and (st.get("panelOverlaps") or []) == []
+        )
+        REC.establish(
+            "P48",
+            ok,
+            f"the pause and settings menus over a live battle (tests/browser/b130_probe.py, "
+            f"real Chromium): the HUD was visible before (hudRootVisible={init.get('hudRootVisible')}); "
+            f"with pause open the menu root background alpha is {(snaps['pause'] or {}).get('rootBackgroundAlpha')} "
+            f"and visible HUD elements {(snaps['pause'] or {}).get('visibleHud')}; with settings open "
+            f"alpha {(snaps['settings'] or {}).get('rootBackgroundAlpha')}, battle-overlay display "
+            f"{(snaps['settings'] or {}).get('battleOverlayDisplay')}, visible HUD "
+            f"{(snaps['settings'] or {}).get('visibleHud')}; the five settings panels/buttons sit "
+            f"inside the menu with {(st.get('panelOverlaps') or [])} overlaps; zero console/page errors",
+        )
+    except Exception as err:  # noqa: B001, BLE001
+        REC.establish("P48", False, f"the in-game-menu probe failed: {err}")
+
+    # ── P49 — the in-game screen fills the window (B131) ──────────────────
+    try:
+        r131 = _run_probe_with_retry("b131_probe.py", browser, world)
+        data["b131"] = r131
+        sizes = [(1024, 768), (1280, 720), (1440, 900), (1550, 1150), (1920, 1080)]
+        ok = _probe_errors_clear(r131)
+        summary = []
+
+        def near(a, b, tol=1.5):
+            return a is not None and abs(a - b) <= tol
+
+        def rect_near(r, w, h, tol=1.5):
+            return (
+                r is not None
+                and near(r.get("x"), 0, tol)
+                and near(r.get("y"), 0, tol)
+                and near(r.get("w"), w, tol)
+                and near(r.get("h"), h, tol)
+            )
+
+        for w, h in sizes:
+            key = f"{w}x{h}"
+            b = (r131.get("battle") or {}).get(key) or {}
+            fit_scale = min(w / 1280.0, h / 720.0)
+            fit_w, fit_h = 1280 * fit_scale, 720 * fit_scale
+            fx, fy = (w - fit_w) / 2.0, (h - fit_h) / 2.0
+            frame = {"x": fx, "y": fy, "w": fit_w, "h": fit_h}
+            panels = b.get("panels") or {}
+            panels_ok = all(name in panels for name in ("moon", "timer", "power"))
+            for name in ("moon", "timer", "power"):
+                p = panels.get(name) or {}
+                panels_ok = panels_ok and all(
+                    p.get(k) is not None for k in ("x", "y", "right", "bottom")
+                )
+                if panels_ok:
+                    panels_ok = (
+                        p["x"] >= -0.5
+                        and p["y"] >= -0.5
+                        and p["right"] <= w + 0.5
+                        and p["bottom"] <= h + 0.5
+                        and p["x"] >= frame["x"] - 0.5
+                        and p["y"] >= frame["y"] - 0.5
+                        and p["right"] <= frame["x"] + frame["w"] + 0.5
+                        and p["bottom"] <= frame["y"] + frame["h"] + 0.5
+                    )
+            corners_ok = all(
+                not c.get("inMenuBackdrop") and c.get("family") != "menuBackground"
+                for c in (b.get("corners") or [])
+            ) and len(b.get("corners") or []) == 4
+            samples = b.get("canvasSamples") or []
+            backing = b.get("canvasBacking") or {}
+            canvas = b.get("canvas") or {}
+            dpr = b.get("dpr")
+            samples_ok = (
+                len(samples) == 5
+                and all(px[3] == 255 for px in samples)
+                and len({tuple(px[:3]) for px in samples}) >= 2
+            )
+            battle_ok = (
+                b.get("stageDataBattle") == "true"
+                and rect_near(b.get("stage"), w, h, 1.0)
+                and rect_near(canvas, w, h, 1.0)
+                and b.get("backdropVisibility") == "hidden"
+                and corners_ok
+                and b.get("scroll") == {"width": w, "height": h}
+                and canvas.get("w") is not None
+                and canvas.get("h") is not None
+                and backing.get("width") == round(canvas["w"] * dpr)
+                and backing.get("height") == round(canvas["h"] * dpr)
+                and samples_ok
+                and (b.get("textCount") or 0) >= 30
+                and (b.get("textOutside") or []) == []
+                and (b.get("overlaps") or []) == []
+                and near((b.get("battleRoot") or {}).get("x"), fx, 2.5)
+                and near((b.get("battleRoot") or {}).get("y"), fy, 2.5)
+                and near((b.get("battleRoot") or {}).get("w"), fit_w, 2.5)
+                and near((b.get("battleRoot") or {}).get("h"), fit_h, 2.5)
+                and panels_ok
+            )
+            s = (r131.get("settings") or {}).get(key) or {}
+            si = s.get("initial") or {}
+            sr = s.get("afterReduceMotion") or {}
+            sp = s.get("afterAnimatedBackgrounds") or {}
+            settings_ok = (
+                (si.get("reduceMotion") or {}).get("checked") is False
+                and (si.get("parallax") or {}).get("checked") is True
+                and si.get("gradientAnimation") != "none"
+                and sr.get("htmlReduce") == "true"
+                and (sr.get("reduceMotion") or {}).get("value") == "true"
+                and (sr.get("stored") or {}).get("reduceMotion") is True
+                and sr.get("gradientAnimation") == "none"
+                and (sp.get("parallax") or {}).get("value") == "false"
+                and (sp.get("stored") or {}).get("parallax") is False
+            )
+            ok = ok and battle_ok and settings_ok
+            summary.append(
+                f"{key}: stage/canvas fill viewport, backdrop hidden, HUD frame "
+                f"{(b.get('battleRoot') or {}).get('w', 0):.0f}x{(b.get('battleRoot') or {}).get('h', 0):.0f} "
+                f"with {b.get('textCount')} text rects / {(b.get('overlaps') or [])} overlaps, "
+                f"backing {backing.get('width')}x{backing.get('height')}, settings ok={settings_ok}"
+            )
+        REC.establish(
+            "P49",
+            ok,
+            "the in-game screen fills the window in real Chromium (tests/browser/b131_probe.py): "
+            + "; ".join(summary)
+            + "; zero console/page errors",
+        )
+    except Exception as err:  # noqa: BLE001
+        REC.establish("P49", False, f"the full-window probe failed: {err}")
+
+    # ── P50 — the angle readout's band colour (B133) ──────────────────────
+    try:
+        r133 = _run_probe_main("b133_probe.py", world)
+        data["b133"] = r133
+        tokens = r133.get("tokens") or {}
+        out_band = r133.get("out_band") or {}
+        in_band = r133.get("in_band") or {}
+        out_band_2 = r133.get("out_band_2") or {}
+        ok = (
+            r133.get("ok") is True
+            and _probe_errors_clear(r133)
+            and out_band.get("state") == "out-of-band"
+            and out_band.get("color") == tokens.get("dangerRgb")
+            and out_band.get("text") == "10° (25-40)"
+            and in_band.get("state") == "in-band"
+            and in_band.get("color") == tokens.get("healRgb")
+            and in_band.get("text") == "30° (25-40)"
+            and out_band_2.get("state") == "out-of-band"
+            and out_band_2.get("color") == tokens.get("dangerRgb")
+            and out_band_2.get("text") == "50° (25-40)"
+            and (r133.get("contrast_heal") or 0) >= 4.5
+            and (r133.get("contrast_danger") or 0) >= 4.5
+        )
+        REC.establish(
+            "P50",
+            ok,
+            f"the angle readout in real Chromium (tests/browser/b133_probe.py, typeId 0, "
+            f"true band 25-40 inside the 10-55 clamp): at 10° the readout is "
+            f"{out_band.get('color')} (accent.danger) with {out_band.get('text')!r} and "
+            f"data-state {out_band.get('state')!r}; at 30° it is {in_band.get('color')} "
+            f"(accent.heal) with {in_band.get('text')!r} and state {in_band.get('state')!r}; "
+            f"at 50° back to {out_band_2.get('color')} ({out_band_2.get('state')}); measured "
+            f"contrast against the HUD panel: accent.heal {r133.get('contrast_heal')} and "
+            f"accent.danger {r133.get('contrast_danger')} (both >= 4.5); zero page errors",
+        )
+    except Exception as err:  # noqa: BLE001
+        REC.establish("P50", False, f"the angle-readout probe failed: {err}")
+
+    # ── P51 — the character-select tint (B134) ────────────────────────────
+    try:
+        r134 = _run_probe_main("b134_probe.py", world)
+        data["b134"] = r134
+        tints = r134.get("tints") or {}
+        retint = r134.get("re_tint") or {}
+        pixel = r134.get("pixel_rgb") or []
+        accent = r134.get("accent_rgb") or []
+        if isinstance(accent, str):
+            accent = [
+                float(n) / 255.0
+                for n in accent.replace("rgb(", "").replace(")", "").split(",")
+            ]
+        hue_shift = None
+        distance = None
+        if len(pixel) == 3 and len(accent) == 3:
+            hue_shift = abs(_hue_deg(pixel) - _hue_deg(accent))
+            if hue_shift > 180:
+                hue_shift = 360 - hue_shift
+            distance = math.sqrt(sum((a - b) ** 2 for a, b in zip(pixel, accent)))
+        first_key = next(iter(tints), None)
+        last_key = list(tints)[-1] if tints else None
+        ok = (
+            r134.get("ok") is True
+            and _probe_errors_clear(r134)
+            and r134.get("strength") == "0.75"
+            and len(tints) == 16
+            and len(set(tints.values())) == 16
+            and first_key is not None
+            and retint.get("tintToken") == tints.get(first_key)
+            and retint.get("tintToken") != tints.get(last_key)
+            and hue_shift is not None
+            and hue_shift <= 30
+            and distance is not None
+            and distance < 0.35
+        )
+        REC.establish(
+            "P51",
+            ok,
+            f"the character select in real Chromium (tests/browser/b134_probe.py): all 16 "
+            f"mobiles tint the background with their own accent at strength {r134.get('strength')} "
+            f"({len(tints)} tints, {len(set(tints.values()))} distinct); picking mobile 0 again "
+            f"re-tinted to {retint.get('tintToken')} (and differed from mobile 15); a rendered "
+            f"backdrop pixel {pixel} carries the accent {accent} at hue shift "
+            f"{hue_shift if hue_shift is None else round(hue_shift, 1)}° and colour distance "
+            f"{distance if distance is None else round(distance, 3)}; zero page errors",
+        )
+    except Exception as err:  # noqa: BLE001
+        REC.establish("P51", False, f"the character-select-tint probe failed: {err}")
+
+    # ── P52/P53 — the six level scenes: parallax, particles, lighting (B135)
+    try:
+        r135 = _run_b135_probe(browser, world)
+        data["b135"] = r135
+        mod135 = _load_probe("b135_probe.py")
+        specs = {s["scene"]: s for s in mod135.SCENES}
+        scenes = r135.get("scenes") or []
+        by_scene = {s.get("scene"): s for s in scenes}
+        no_err = _probe_errors_clear(r135)
+        # P52 — the parallax / animated backgrounds move in every scene.
+        p52_ok = (
+            no_err
+            and len(scenes) == 6
+            and set(by_scene) == set(specs)
+            and all(
+                (by_scene[s].get("pixelDiff") or 0) >= 1
+                and bool(by_scene[s].get("liveRoles"))
+                for s in specs
+            )
+        )
+        p52_parts = [
+            f"{specs[s].get('name')}: live roles {by_scene[s].get('liveRoles')}, "
+            f"pixelDiff {by_scene[s].get('pixelDiff')}"
+            for s in specs
+            if s in by_scene
+        ]
+        REC.establish(
+            "P52",
+            p52_ok,
+            "the six level scenes' parallax / animated backgrounds in real Chromium "
+            "(tests/browser/b135_probe.py, two moments ~900 ms apart on each scene's own map): "
+            + "; ".join(p52_parts)
+            + "; zero console/page errors",
+        )
+        # P53 — particles and lighting are the mockup's; Reduce motion freezes.
+        p53_ok = no_err and len(scenes) == 6 and set(by_scene) == set(specs)
+        p53_parts = []
+        for s in specs:
+            spec = specs[s]
+            got = by_scene.get(s) or {}
+            moved = set(got.get("particlesMoved") or [])
+            particles_ok = set(spec["particles"]).issubset(moved)
+            haze = got.get("haze") or {}
+            rim = got.get("rim") or {}
+            lighting_ok = (
+                haze.get("color") == got.get("sun")
+                and haze.get("maxAlpha") == spec["hazeAlpha"]
+                and haze.get("y0") == 340
+                and haze.get("y1") == 620
+                and rim.get("width") == 2
+                and rim.get("alpha") == 0.4
+            )
+            p53_ok = p53_ok and particles_ok and lighting_ok
+            p53_parts.append(
+                f"{spec['name']}: particles {sorted(moved)} moved={particles_ok}, "
+                f"haze {haze.get('color')} alpha {haze.get('maxAlpha')} over y "
+                f"{haze.get('y0')}->{haze.get('y1')}, rim {rim.get('width')}px/"
+                f"{rim.get('alpha')} ({got.get('sun')} sun)"
+            )
+        reduced = r135.get("reduceMotion") or {}
+        reduce_ok = (
+            reduced.get("frozen") is True
+            and reduced.get("pixelDiff") == 0
+            and (reduced.get("distinctColours") or 0) >= 8
+        )
+        p53_ok = p53_ok and reduce_ok
+        REC.establish(
+            "P53",
+            p53_ok,
+            "the six level scenes' particles and lighting in real Chromium "
+            "(tests/browser/b135_probe.py; mockup numbers cited from "
+            "docs/design/2026-12-30-level-scenes.md §1): "
+            + "; ".join(p53_parts)
+            + f"; Reduce motion froze the scene (pixelDiff {reduced.get('pixelDiff')}, "
+            f"{reduced.get('distinctColours')} distinct colours, legible); zero console/page errors",
+        )
+    except Exception as err:  # noqa: BLE001
+        REC.establish("P52", False, f"the level-scene probe failed: {err}")
+        REC.establish("P53", False, f"the level-scene probe failed: {err}")
+
+    # ── P54 — the in-game UI icons and the power gauge (B136) ─────────────
+    try:
+        r136 = _run_probe_main("b136_probe.py", world)
+        data["b136"] = r136
+        sizes = r136.get("sizes") or []
+        base = sizes[1] if len(sizes) >= 2 else {}
+        buttons = base.get("iconButtons") or []
+        actions = {b.get("action") for b in buttons}
+        gauge = base.get("gauge") or {}
+        ok = (
+            r136.get("ok") is True
+            and _probe_errors_clear(r136)
+            and len(sizes) == 5
+            and {"help", "pause", "chat", "spectate", "options", "skip", "fire"} <= actions
+            and len(buttons) >= 7
+            and all(
+                b.get("hasSvg") is True
+                and bool(b.get("label"))
+                and bool(b.get("title"))
+                and b.get("text") == ""
+                for b in buttons
+            )
+            and base.get("keyHintCount") == 0
+            and all(
+                (s.get("controls") or {}).get("left", -1) >= 0
+                and (s.get("controls") or {}).get("top", -1) >= 0
+                and (s.get("controls") or {}).get("right", 1e9) <= (s.get("viewport") or {}).get("w", 0)
+                for s in sizes
+            )
+            and (base.get("controls") or {}).get("width", 1e9) < 370
+            and bool(gauge.get("shadow"))
+            and "width" in (gauge.get("fillTransition") or "")
+            and gauge.get("scaleLabels") == ["0", "25", "50", "75", "100"]
+        )
+        REC.establish(
+            "P54",
+            ok,
+            f"the in-game HUD in real Chromium (tests/browser/b136_probe.py, five viewport "
+            f"sizes): {len(buttons)} controls carry a drawn SVG glyph, an accessible name and "
+            f"a tooltip with printed text {[b.get('text') for b in buttons]} (actions "
+            f"{sorted(actions)}), the printed key-hint block is gone (keycap count "
+            f"{base.get('keyHintCount')}); the toolbar measures "
+            f"{(base.get('controls') or {}).get('width')} px and stays inside the frame at all "
+            f"5 sizes; the power gauge carries its shadow copy ({bool(gauge.get('shadow'))}), "
+            f"fill motion {gauge.get('fillTransition')!r} and scale marks "
+            f"{gauge.get('scaleLabels')}; zero page errors",
+        )
+    except Exception as err:  # noqa: BLE001
+        REC.establish("P54", False, f"the HUD-icons probe failed: {err}")
+
+    # ── P55 — each client knows which player it is (B129) ─────────────────
+    try:
+        r129 = _run_standalone_probe("b129_probe.py")
+        data["b129"] = r129
+        id1 = (r129.get("identity") or {}).get("page1") or {}
+        id2 = (r129.get("identity") or {}).get("page2") or {}
+        off = r129.get("phases", {}).get("not_my_turn") or {}
+        off_before = off.get("before") or {}
+        off_during = off.get("during_hold") or {}
+        off_after = off.get("after") or {}
+        on = r129.get("phases", {}).get("my_turn") or {}
+        on_before = on.get("before") or {}
+        on_during = on.get("during_hold") or {}
+        on_after = on.get("after_fire") or {}
+        swap = r129.get("phases", {}).get("swapped") or {}
+        fired = [m for m in (on_after.get("sent") or []) if m.get("type") == "turn:shot"]
+
+        def id_ok(ident):
+            tags = ident.get("selfTags") or []
+            return (
+                isinstance(ident.get("selfPlayerId"), str)
+                and len(ident.get("selfPlayerId") or "") > 0
+                and ident.get("lastStateYou") == ident.get("selfPlayerId")
+                and ident.get("selfRows") == [str(ident.get("selfSlot"))]
+                and len(tags) == 1
+                and tags[0].get("text") == "you"
+                and tags[0].get("slot") == str(ident.get("selfSlot"))
+            )
+
+        ok = (
+            r129.get("ok") is True
+            and _probe_errors_clear(r129)
+            and id_ok(id1)
+            and id_ok(id2)
+            and id1.get("selfPlayerId") != id2.get("selfPlayerId")
+            and id1.get("selfSlot") != id2.get("selfSlot")
+            and off_before.get("widgetMyTurn") == "false"
+            and off_before.get("fireDisabled") is True
+            and off_during.get("fireDisabled") is True
+            and off_after.get("widgetAngle") == off_before.get("widgetAngle")
+            and off_during.get("fillPower") == off_before.get("fillPower")
+            and (off_after.get("sent") or []) == []
+            and off_after.get("turn") == off_before.get("turn")
+            and off_after.get("shotResults") == off_before.get("shotResults")
+            and on_before.get("widgetMyTurn") == "true"
+            and on_before.get("fireDisabled") is False
+            and on_during.get("fillPower") == 33
+            and len(fired) == 1
+            and fired[0].get("power") == 33
+            and on_after.get("turn") == on_before.get("turn", 0) + 1
+            and on_after.get("shotResults") == on_before.get("shotResults", 0) + 1
+            and (swap.get("old_active_before") or {}).get("widgetMyTurn") == "false"
+            and (swap.get("old_active_after") or {}).get("widgetAngle")
+            == (swap.get("old_active_before") or {}).get("widgetAngle")
+            and [
+                m for m in ((swap.get("old_active_after") or {}).get("sent") or [])
+                if m.get("type") == "turn:shot"
+            ] == []
+            and (swap.get("new_active_now") or {}).get("widgetMyTurn") == "true"
+            and (swap.get("new_active_now") or {}).get("fireDisabled") is False
+        )
+        REC.establish(
+            "P55",
+            ok,
+            f"a real two-browser session (tests/browser/b129_probe.py, two independent "
+            f"Chromium contexts in one room): each client knows its own server-assigned id "
+            f"from the join state ({id1.get('selfPlayerId')!r} slot {id1.get('selfSlot')} and "
+            f"{id2.get('selfPlayerId')!r} slot {id2.get('selfSlot')}, distinct) and marks "
+            f"exactly its own roster row with a visible 'you' tag; the off-turn client's real "
+            f"pointer drag, arrow keys, Space hold and Fire click were inert (0 intents, aim "
+            f"{off_before.get('widgetAngle')} unchanged, bar {off_during.get('fillPower')} "
+            f"unchanged, Fire disabled, turn unchanged); the active client's drag+hold charged "
+            f"to {on_during.get('fillPower')}% and fired (server turn +1, shot resolved); after "
+            f"the turn passed the roles swapped (old active inert, other live and ready); zero "
+            f"console/page errors",
+        )
+    except Exception as err:  # noqa: BLE001
+        REC.establish("P55", False, f"the two-browser turn-ownership probe failed: {err}")
+
+    return data
+
+
 # ── the report ──────────────────────────────────────────────────────────────
+
+
+def phase_two_browser():
+    """B137 — a real two-browser match proves the whole flow.
+
+    Runs the two-client probe (tests/browser/b137_probe.py) as a subprocess:
+    two independent Chromium contexts into one room, different mobiles, both
+    ready, the whole match played with real input, the server's frames read,
+    and a result. A failed probe is a FALSE proposition with the failing step
+    as its evidence — never a skip.
+    """
+    print("\n== phase 9: a real two-browser match proves the whole flow (B137) ==")
+    probe = os.path.join(ROOT, "tests", "browser", "b137_probe.py")
+    if not os.path.exists(probe):
+        REC.establish("P46", False, "tests/browser/b137_probe.py is missing")
+        return {"ok": False, "error": "probe missing"}
+    try:
+        proc = subprocess.run(
+            [sys.executable, probe, "--runs", "1"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            timeout=240,
+        )
+    except Exception as err:  # noqa: BLE001
+        REC.establish("P46", False, f"the two-browser probe could not run: {err}")
+        return {"ok": False, "error": str(err)}
+    if proc.returncode != 0:
+        tail = (proc.stderr or proc.stdout or "").strip()[-600:]
+        REC.establish("P46", False, f"the two-browser probe failed (exit {proc.returncode}): {tail}")
+        return {"ok": False, "returncode": proc.returncode, "stderr": tail}
+    try:
+        report = json.loads(proc.stdout)
+    except Exception as err:  # noqa: BLE001
+        REC.establish("P46", False, f"the two-browser probe printed no JSON: {err}")
+        return {"ok": False, "error": str(err)}
+    run = (report.get("runs") or [{}])[0]
+    frames = run.get("frames") or {}
+    saw = frames.get("saw") or {}
+    result = (run.get("result") or {}).get("serverResult") or {}
+    timeout = run.get("timeout") or {}
+    weather = run.get("weatherAndMoon") or {}
+    ok = (
+        bool(report.get("ok"))
+        and bool(run.get("ok"))
+        and len(run.get("shots") or []) >= 2
+        and all(saw.get(k) for k in ("damage", "crater", "fall", "item", "timeout", "result"))
+        and bool(weather.get("agree"))
+        and bool((run.get("result") or {}).get("agree"))
+        and (run.get("offTurnInert") or {}).get("inert") is True
+    )
+    evidence = (
+        f"a real two-browser match (tests/browser/b137_probe.py, two independent Chromium "
+        f"contexts in one room, fail closed): both clients joined room {run.get('room', {}).get('roomId')!r}, "
+        f"picked different mobiles (typeIds {[(p['slot'], p['typeId']) for p in run.get('picks', [])]}), "
+        f"readied and started the match; played the whole flow in {len(run.get('shots') or [])} shots — "
+        f"both players aimed with the pointer and fired a Space charge/release, an item was used "
+        f"(Empower on shot 1), the off-turn client was inert to real input and the roles swapped, "
+        f"a turn timed out on its own after {timeout.get('elapsedSeconds')} s (turn {timeout.get('beforeTurn')} -> "
+        f"{timeout.get('afterTurn')}, zero intents, zero shots), the moon panel read "
+        f"{(weather.get('moon') or {}).get('text')!r} and the forecast strip matched the server's "
+        f"{weather.get('serverForecast')} (weatherMask {weather.get('weatherMask')}); the match reached a "
+        f"result — winner {result.get('winner')!r}, scores {result.get('scores')}, gold {result.get('goldEarned')}, "
+        f"rule {result.get('rule')!r} — and both clients' results screens carry it; both clients agreed on "
+        f"all {frames.get('shotsCompared')} server shot frames (landing, path, damage hits, crater-carved "
+        f"terrain, falls, result) with the terrain matching the server's crater frames through the shared "
+        f"carveCrater; zero console/page errors"
+    )
+    REC.establish("P46", ok, evidence)
+    return {
+        "ok": ok,
+        "shots": len(run.get("shots") or []),
+        "winner": result.get("winner"),
+        "elapsedSeconds": timeout.get("elapsedSeconds"),
+        "frames": frames,
+        "weather": weather,
+    }
 
 
 def git_sha():
@@ -2986,6 +3694,36 @@ NOTES_BY_PROP = {
            "order the other does not, and the HUDs drift apart.",
     "P31": "The wind never changes. The gauge reads the same thing all match, so "
            "the player has nothing to plan around.",
+    "P46": "Two players cannot play a whole match against each other. One of "
+           "them ends up driving the other's mobile, or the match never reaches "
+           "a result through both players' turns, the charge, an item, a timeout "
+           "and the weather.",
+    "P47": "A moving mobile teleports from one server position to the next. The "
+           "legs, treads and wheels do not move while it walks, so the player "
+           "sees it skip forward or backward instead of striding.",
+    "P48": "The in-game menu is a transparent sheet over the battle. The HUD "
+           "bleeds through the pause and settings screens and the player reads "
+           "two layers of text at once.",
+    "P49": "The battle is a letterboxed box with gradient padding around it, or "
+           "it is clipped at smaller windows. The HUD's outer panels fall off "
+           "the screen or overlap each other.",
+    "P50": "The angle readout is the same colour whether the shot is in the "
+           "optimal band or outside it, so the player cannot see when a shot "
+           "will take the false-angle penalty.",
+    "P51": "The character select barely changes colour when the player picks a "
+           "mobile, and two mobiles wash to the same tint instead of carrying "
+           "their own accent.",
+    "P52": "The level scenes are static paintings. Their parallax layers and "
+           "animated backgrounds do not move between two moments.",
+    "P53": "The levels have no moving particles or the wrong lighting: the "
+           "backlight haze and ground rim do not carry the level's own colours "
+           "and falloff, and Reduce motion does not freeze them.",
+    "P54": "The in-game controls are words printed across the play area, the "
+           "key hints clutter the frame, and the power gauge is a flat bar "
+           "instead of the design's cut-paper instrument.",
+    "P55": "A client cannot tell which player it is driving. Both tabs' controls "
+           "are live or both are dead, the roster shows no you marker, and the "
+           "player ends up trying to control both mobiles.",
 }
 
 
@@ -3067,6 +3805,8 @@ def main():
                 data["phases"]["timeout"] = phase_timeout(browser, world)
                 data["phases"]["hud"] = phase_hud_audit(browser, world)
                 data["phases"]["design"] = phase_design(browser, world)
+                data["phases"]["interface"] = phase_interface(browser, world)
+                data["phases"]["twoBrowser"] = phase_two_browser()
                 # P28 — the verb aggregate, decided from the final verb map
                 # once every phase that measures a verb has run (S2/SS from
                 # the shot-type sweep, the timeout verb from P09).

@@ -100,6 +100,6 @@ level is match state and is displayed in the sky, as the original did.
   the newest script carrying `in_tone_window()` without the fix's eviction
   log — same pinned behaviour, no reference to a moving commit.
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** #285 (merged 2026-12-31)
+**Merge sha:** `c69d33d4e480c81864601cdb26ca93da281931dd`
+**Verdict:** CLOSED — all twelve rows PASS; `./scripts/gate.sh` green at the PR head `3675bf7` (local-CI green marker written; unit suite 773 tests, 36/36 table invariants, spec provenance/layout, law and syntax all ok); the Warden's rule is the original's (period/adaptation, ours for the 42 px hole and 0.45 s beam), the recorded per-hit disagreement stays recorded, the server decides and the client plays the event back, and the conformance matrix reports zero violations with the new 20-cell Warden family.

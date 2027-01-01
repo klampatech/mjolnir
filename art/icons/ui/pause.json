@@ -1,0 +1,25 @@
+{
+  "header": "B136 UI icon drawn for the art lane from the palette tokens only; not derived from any external image or asset.",
+  "id": "pause",
+  "source": "original",
+  "name": "pause",
+  "viewBox": [
+    0,
+    0,
+    24,
+    24
+  ],
+  "slotPx": 24,
+  "shapes": [
+    {
+      "tag": "bar-a",
+      "path": "M8 6 L10.5 6 L10.5 18 L8 18 Z",
+      "fill": "accent.neutral"
+    },
+    {
+      "tag": "bar-b",
+      "path": "M13.5 6 L16 6 L16 18 L13.5 18 Z",
+      "fill": "accent.neutral"
+    }
+  ]
+}

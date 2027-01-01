@@ -42,6 +42,8 @@ import { weatherEffect } from "../../shared/weather.js";
 import { BY_TYPE_ID } from "../../art/src/mobiles/index.js";
 import { renderMobileRig } from "../../art/src/mobiles/rig.js";
 import { resolve } from "../../art/src/palette.js";
+import { UI_ICON_BY_ID } from "../../art/src/ui-icons/index.js";
+import { renderIcon } from "./icon.js";
 import { createValueBar, VALUE_BAR_PRESETS } from "../../art/src/ui/valueBar.js";
 import { createItemSlot } from "../../art/src/ui/itemSlot.js";
 import {
@@ -209,6 +211,8 @@ export function createHud(state = {}, handlers = {}) {
     holdStartMs = null,
     shootingMode = DEFAULT_SHOOTING_MODE,
     mouseSpeed = DEFAULT_MOUSE_SPEED,
+    // B129: whether the server's active slot is the local player's own.
+    isMyTurn = true,
     source = "state",
   } = state;
   const {
@@ -242,6 +246,7 @@ export function createHud(state = {}, handlers = {}) {
     itemId,
     shootingMode,
     mouseSpeed,
+    isMyTurn,
     onAimChange,
     onFire,
     onHoldStart,
@@ -327,6 +332,9 @@ export function createHud(state = {}, handlers = {}) {
         "data-turn": String(turn),
         "data-tick": String(tick),
         "data-active-slot": activeSlot === null || activeSlot === undefined ? "" : String(activeSlot),
+        // B129: whose turn it is, and whether the local player owns it.
+        "data-self-slot": Number.isInteger(selfSlot) ? String(selfSlot) : "",
+        "data-is-my-turn": String(isMyTurn),
       });
       // The HUD is an overlay inside the battle stage: panels take pointer
       // input, the gaps between them do not.
@@ -1149,19 +1157,21 @@ export function createHud(state = {}, handlers = {}) {
             : delayState === "behind"
               ? "design.ember"
               : tokens.text;
-        const fullText = `${name} · ${team} · ${rowData ? rowData.ourName : "—"} · HP ${hpDisplay === null ? "—" : hpDisplay} · ${delayText}${isActive ? " · now" : ""}`;
+        const fullText = `${name} · ${team} · ${rowData ? rowData.ourName : "—"} · HP ${hpDisplay === null ? "—" : hpDisplay} · ${delayText}${isSelf ? " · you" : ""}${isActive ? " · now" : ""}`;
         const entry = makeElement(
           target,
           "div",
           instance.id(`roster-${index}`),
         );
         if (isActive) entry.setAttribute("data-now", "true");
+        if (isSelf) entry.setAttribute("data-self", "true");
         setAttrs(entry, {
           "data-role": "roster-player",
           "data-player-slot": String(slot),
           "data-player-team": String(team),
           "data-player-type-id": Number.isInteger(typeId) ? String(typeId) : "",
           "data-active": String(isActive),
+          "data-self": String(isSelf),
           "data-hp": hp === null ? "" : String(hp),
           "data-hp-display": hpDisplay === null ? "" : String(hpDisplay),
           "data-hp-max": hpMax === null ? "" : String(hpMax),
@@ -1331,6 +1341,24 @@ export function createHud(state = {}, handlers = {}) {
         setTokenStyle(number, "color", delayColor);
         setStyle(number, "flex", "0 0 auto");
         entry.appendChild(number);
+        if (isSelf) {
+          // B129: the visible "you" affordance on the turn-order roster —
+          // the HUD never leaves which player you are ambiguous.
+          const youTag = makeElement(
+            target,
+            "span",
+            instance.id(`rosterYou${index}`),
+            "you",
+          );
+          setAttrs(youTag, {
+            "data-role": "self-tag",
+            "data-player-slot": String(slot),
+          });
+          setTokenStyle(youTag, "color", tokens.signal);
+          setStyle(youTag, "flex", "0 0 auto");
+          setStyle(youTag, "fontWeight", "700");
+          entry.appendChild(youTag);
+        }
         if (isActive) {
           const nowTag = makeElement(
             target,
@@ -1395,13 +1423,16 @@ export function createHud(state = {}, handlers = {}) {
       const powerTrack = childByRole("power-track");
       const modeIndicator = childByRole("shooting-mode");
       const fireButton = childByRole("fire");
+      const turnOwner = childByRole("turn-owner");
 
       if (angleReadout) {
         setStyle(angleReadout, "display", "block");
         setStyle(angleReadout, "fontFamily", `var(--mjolnir-font-display, "${FONT_FAMILIES.display}")`);
         setStyle(angleReadout, "fontWeight", String(FONT_WEIGHTS.display));
         setStyle(angleReadout, "fontSize", "24px");
-        setStyle(angleReadout, "color", resolve("design.sun"));
+        // B133: the readout's colour belongs to the aim widget — it
+        // follows the band state (band colour in band, out-of-band
+        // colour outside), so the HUD does not override it here.
         setStyle(angleReadout, "marginBottom", "2px");
         angleGauge.appendChild(angleReadout);
       }
@@ -1409,6 +1440,19 @@ export function createHud(state = {}, handlers = {}) {
         setStyle(bandState, "display", "block");
         setStyle(bandState, "fontSize", "10px");
         angleGauge.appendChild(bandState);
+      }
+      if (turnOwner) {
+        // B129: the visible whose-turn mark sits in the angle gauge beside
+        // the readout ("Your turn" / "Not your turn").
+        setStyle(turnOwner, "position", "absolute");
+        setStyle(turnOwner, "right", "12px");
+        setStyle(turnOwner, "top", "10px");
+        setStyle(turnOwner, "display", "block");
+        setStyle(turnOwner, "fontSize", "10px");
+        setStyle(turnOwner, "fontWeight", "700");
+        setStyle(turnOwner, "lineHeight", "1");
+        setTokenStyle(turnOwner, "color", isMyTurn ? "accent.heal" : "accent.danger");
+        angleGauge.appendChild(turnOwner);
       }
       if (clampTrack) {
         // B77: the angle track is 320px wide so a 40-degree mobile has 8px per degree.
@@ -1455,7 +1499,10 @@ export function createHud(state = {}, handlers = {}) {
       }
       const powerScale = makeElement(target, "div", instance.id("power-scale"));
       setAttrs(powerScale, { "data-role": "power-scale" });
-      const scaleLabels = ["0", "·", "100", "·", "200", "·", "300", "·", "400"];
+      // B136: the scale marks belong to the game's own power range
+      // (0..100, sections at 25/50/75) — the original's 0..400 scale is
+      // not ours (recorded in the scorecard).
+      const scaleLabels = ["0", "·", "25", "·", "50", "·", "75", "·", "100"];
       scaleLabels.forEach((label, index) => {
         const span = makeElement(
           target,
@@ -1580,8 +1627,17 @@ export function createHud(state = {}, handlers = {}) {
         itemButtons.appendChild(btn);
       });
       powerPanel.appendChild(itemButtons);
-      const skipButton = makeElement(target, "button", instance.id("skip"), "Skip");
-      setAttrs(skipButton, { type: "button", tabindex: "0", "data-role": "skip" });
+      // B136: Skip is an icon, not a word — the glyph carries the drawn
+      // chevrons and the accessible name / binding ride with it.
+      const skipButton = makeElement(target, "button", instance.id("skip"), "");
+      skipButton.appendChild(renderIcon(UI_ICON_BY_ID.skip, target));
+      setAttrs(skipButton, {
+        type: "button",
+        tabindex: "0",
+        "data-role": "skip",
+        "aria-label": "Skip",
+        title: "Skip",
+      });
       setStyle(skipButton, "position", "absolute");
       setStyle(skipButton, "right", "80px");
       setStyle(skipButton, "top", "124px");

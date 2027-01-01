@@ -285,8 +285,8 @@ test("B67.1 real browser: no HUD text overlaps, every text is inside its panel, 
     assert.equal(power.powerSlit, "60", "the slit marks the last power");
     assert.deepEqual(
       power.scaleLabels.map((s) => s.text),
-      ["0", "100", "200", "300", "400"],
-      "the scale labels are in the design's order",
+      ["0", "25", "50", "75", "100"],
+      "the scale labels are the game's own range (B136)",
     );
     for (let i = 1; i < power.scaleLabels.length; i += 1) {
       assert.ok(
@@ -303,8 +303,10 @@ test("B67.1 real browser: no HUD text overlaps, every text is inside its panel, 
     assert.ok(power.shotButtons.every((b) => b.inside), "shot buttons inside the panel");
     assert.ok(power.itemButtons.length >= 1, "the live item buttons render");
     assert.ok(power.itemButtons.every((b) => b.inside), "item buttons inside the panel");
-    assert.equal(power.controls.skip.text, "Skip", "Skip button");
-    assert.equal(power.controls.fire.text, "Fire", "Fire button");
+    // B136: Skip is an icon — its accessible name rides on aria-label.
+    assert.equal(power.controls.skip.text, "", "Skip prints no words");
+    // B136: Fire is an icon — its accessible name rides on aria-label.
+    assert.equal(power.controls.fire.text, "", "Fire prints no words");
 
     // Visual order: Items heading, Power heading, bar, scale, buttons.
     assert.ok(
@@ -402,8 +404,8 @@ test("B67.3 the HUD renders the legible chat placeholder and the exact power sca
   const scale = findByAttr(root, "data-role", "power-scale");
   assert.equal(
     scale.children.map((c) => c.textContent).join(" "),
-    "0 · 100 · 200 · 300 · 400",
-    "the scale text",
+    "0 · 25 · 50 · 75 · 100",
+    "the scale text (B136: the game's own range)",
   );
   assert.equal(
     allNodes(scale).filter((n) => n.attributes?.["data-role"] === "power-scale-label").length,

@@ -25,6 +25,8 @@ import {
   bindingList,
 } from "../../art/src/ui/preferences.js";
 import { resolve } from "../../art/src/palette.js";
+import { UI_ICON_BY_ID } from "../../art/src/ui-icons/index.js";
+import { renderIcon } from "./icon.js";
 import { createHud } from "./hud.js";
 
 export const SCREEN_ID = "battle";
@@ -118,49 +120,48 @@ export function createBattleScreen(options = {}) {
       setStyle(controls, "display", "flex");
       setStyle(controls, "gap", "4px");
       setStyle(controls, "pointerEvents", "auto");
+      // B136: the controls are icons, not words — each button carries the
+      // drawn glyph (from the art pipeline's UI-icon set) plus its
+      // accessible name and its binding in the tooltip.
+      const iconButton = (name, action, handler, binding) => {
+        const btn = makeButton(doc, instance, name, name, handler, {
+          action,
+          text: "design.sand",
+          background: "ui.battleDeep",
+          border: "ui.battleDeep",
+        });
+        btn.textContent = "";
+        btn.appendChild(renderIcon(UI_ICON_BY_ID[name], doc));
+        setAttrs(btn, {
+          "aria-label": name,
+          title: binding ? `${name} (${binding})` : name,
+        });
+        setStyle(btn, "padding", "4px 10px");
+        setStyle(btn, "minHeight", "24px");
+        setStyle(btn, "fontSize", "11px");
+        return btn;
+      };
       for (const spec of [
         ["help", t("battle.help"), options.onOpenHelp, "help"],
         ["pause", t("battle.pause"), options.onPause, "pause"],
         ["chat", t("battle.chat"), options.onOpenChat, "chat"],
         ["spectate", t("battle.spectate"), options.onOpenSpectator, "spectate"],
       ]) {
-        const btn = makeButton(doc, instance, spec[0], spec[1], spec[2], {
-          action: spec[3],
-          text: "design.sand",
-          background: "ui.battleDeep",
-          border: "ui.battleDeep",
-        });
-        setStyle(btn, "padding", "4px 10px");
-        setStyle(btn, "minHeight", "24px");
-        setStyle(btn, "fontSize", "11px");
+        const btn = iconButton(spec[0], spec[3], spec[2]);
         const keyForBinding = bindings[spec[0]];
         if (keyForBinding) {
+          // B136: the binding rides in the glyph's tooltip / accessible
+          // name instead of a printed keycap.
           btn.setAttribute("aria-keyshortcuts", keyForBinding);
           btn.setAttribute("title", `${spec[1]} (${keyForBinding})`);
-          const kbd = doc.createElement("kbd");
-          kbd.setAttribute("id", instance.id(`key-hint-${spec[0]}`));
-          setAttrs(kbd, {
-            "data-role": "key-hint",
-            "data-binding": spec[0],
-            "aria-hidden": "true",
-          });
-          kbd.textContent = keyForBinding;
-          setStyle(kbd, "marginLeft", "6px");
-          setStyle(kbd, "padding", "0 4px");
-          setStyle(kbd, "borderStyle", "solid");
-          setStyle(kbd, "borderWidth", "1px");
-          setStyle(kbd, "fontFamily", `var(--mjolnir-font-body, "Figtree", sans-serif)`);
-          setStyle(kbd, "fontSize", "10px");
-          setTokenStyle(kbd, "color", "design.sun");
-          setTokenStyle(kbd, "borderColor", "design.ember");
-          btn.appendChild(kbd);
         }
         controls.appendChild(btn);
       }
       root.appendChild(controls);
 
-      // B117: the original's option-menu button at the top left of the
-      // battle screen (Esc opens the same option menu).
+      // B117/B136: the option-menu button at the top left of the battle
+      // screen — an icon, with its accessible name and Escape binding in
+      // the tooltip (Esc opens the same option menu).
       const optionsButton = makeButton(
         doc,
         instance,
@@ -174,8 +175,11 @@ export function createBattleScreen(options = {}) {
           border: "ui.battleDeep",
         },
       );
+      optionsButton.textContent = "";
+      optionsButton.appendChild(renderIcon(UI_ICON_BY_ID.options, doc));
       setAttrs(optionsButton, {
         "data-role": "open-options",
+        "aria-label": t("battle.options"),
         "aria-keyshortcuts": "Escape",
         title: `${t("battle.options")} (Escape)`,
       });
@@ -188,65 +192,10 @@ export function createBattleScreen(options = {}) {
       setStyle(optionsButton, "pointerEvents", "auto");
       root.appendChild(optionsButton);
 
-      // B97: the aim / power / fire key hints, in the free strip between the
-      // top panels. The controls row above carries Chat/Help/Pause hints.
-      const keyHints = doc.createElement("div");
-      keyHints.setAttribute("id", instance.id("key-hints"));
-      setAttrs(keyHints, {
-        "data-role": "battle-key-hints",
-        "aria-label": t("battle.keyHints"),
-      });
-      setStyle(keyHints, "position", "absolute");
-      // The free gap between the moon and wind panels (x 244..540, y 16..106).
-      setStyle(keyHints, "left", "252px");
-      setStyle(keyHints, "top", "24px");
-      setStyle(keyHints, "width", "276px");
-      setStyle(keyHints, "display", "flex");
-      setStyle(keyHints, "flexWrap", "wrap");
-      setStyle(keyHints, "alignItems", "center");
-      setStyle(keyHints, "columnGap", "8px");
-      setStyle(keyHints, "rowGap", "4px");
-      setStyle(keyHints, "pointerEvents", "none");
-      setStyle(keyHints, "fontFamily", `"Figtree", sans-serif`);
-      setStyle(keyHints, "fontSize", "10px");
-      setStyle(keyHints, "lineHeight", "1.4");
-      setStyle(keyHints, "color", resolve("design.sand"));
-      const addHintGroup = (label, actions) => {
-        const group = doc.createElement("span");
-        group.setAttribute("data-role", "key-hint-group");
-        setAttrs(group, { "data-hint": actions.join(",") });
-        group.textContent = `${label} `;
-        actions.forEach((action, index) => {
-          const key = bindings[action];
-          if (!key) return;
-          if (index > 0) {
-            const sep = doc.createElement("span");
-            sep.textContent = "/";
-            setStyle(sep, "margin", "0 2px");
-            group.appendChild(sep);
-          }
-          const kbd = doc.createElement("kbd");
-          kbd.setAttribute("id", instance.id(`key-hint-${action}`));
-          setAttrs(kbd, {
-            "data-role": "key-hint",
-            "data-binding": action,
-            "aria-hidden": "true",
-          });
-          kbd.textContent = key;
-          setStyle(kbd, "padding", "0 4px");
-          setStyle(kbd, "borderStyle", "solid");
-          setStyle(kbd, "borderWidth", "1px");
-          setTokenStyle(kbd, "color", "design.sun");
-          setTokenStyle(kbd, "borderColor", "design.ember");
-          group.appendChild(kbd);
-        });
-        keyHints.appendChild(group);
-      };
-      addHintGroup(t("battle.angle"), ["angleUp", "angleDown"]);
-      addHintGroup(t("battle.move"), ["moveLeft", "moveRight"]);
-      addHintGroup(t("battle.fire"), ["fire"]);
-      addHintGroup(t("battle.items"), [...ITEM_ACTIONS]);
-      root.appendChild(keyHints);
+      // B136: the key-hint block is gone — the bindings are
+      // discoverable from the glyphs' tooltips and accessible names
+      // (the toolbar icons carry their binding; the aim widget's track
+      // and Fire carry theirs), not printed across the play area.
 
       finalizeScreenRoot(root, budget);
       return root;

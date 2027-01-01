@@ -428,6 +428,17 @@ that does it.
 | B125 | the playtest harness measures the game, not its assumptions | infra | 2 | closed (merged) |
 | B126 | the battle HUD's controls do not print on top of the turn timer | art | 2 | closed (merged) |
 | B127 | the bar's currency rule tolerates the bead bookkeeping | infra | 1 | closed (merged) |
+| B128 | the B117 probe reads the power track across a re-render | art | 2 | closed (merged) |
+| B129 | the client knows which player it is, and the controls are live only on your turn | logic | 2 | closed (merged) |
+| B130 | the in-game menu covers the game screen — no HUD behind the settings | art | 2 | closed (merged) |
+| B131 | the in-game screen fills the window — no gradient padding, and it scales | art | 2 | closed (merged) |
+| B132 | the mobile animates while it moves — legs, treads and wheels | art | 2 | closed (merged) |
+| B133 | the angle readout is coloured by the optimal band | art | 2 | closed |
+| B134 | the character select's background tint is the mobile's own accent colour | art | 2 | closed |
+| B135 | the levels carry the mock's animation, particles and lighting | art | 2 | closed |
+| B136 | the in-game UI reads as icons, and the power gauge is styled to the aesthetic | art | 2 | closed |
+| B137 | a real two-browser match proves the whole flow | infra | 2 | closed (merged) |
+| B138 | the matrices carry a row for each of Kyle's new bars | infra | 2 | closed (merged) |
 
 **B94–B97 are Kyle's 2026-12-29 bars** (GOAL.md §12a, *"the frame and the
 feel"*): the game is a full screen instead of a card floating in a page
@@ -1165,6 +1176,61 @@ motion freezes every loop while the shot still flies and the front frame
 still fades. Proved by `tests/b123-neon-dusk-scene.test.mjs` (9/9) and the
 real-browser `tests/browser/b123_probe.py` (fail-closed) — the 1280×720
 capture and side-by-side mockup committed — and the green gate.
+
+**B129 (the client knows which player it is) is closed** (2026-12-31): the
+server now addresses each client's copy of `turn:state` with `you` — the
+player id its `room:join` assigned — and the client reads its identity from
+that field instead of the old join-order/slot guess. The aim widget and the
+Fire button are live only while the server's active slot is the client's own
+player slot: off-turn the aim is inert to pointer, arrow keys and drag, Fire
+is `disabled` and plainly marked "Not your turn", and the aim widget carries
+a visible "Your turn"/"Not your turn" marker; the turn-order roster marks the
+local player's row `data-self="true"` with a visible "you" tag. Proved by
+`tests/b129-local-player.test.mjs` (6/6, including the fail-closed real
+two-browser `tests/browser/b129_probe.py`: two contexts in one match, the
+non-active client's controls are inert, the active client aims and fires and
+the server resolves 45°/33 %, then the roles swap on the next turn) and the
+green gate. B137 (infra, depends on B129) carries the full-match two-browser
+proof end to end.
+
+**B137 (a real two-browser match proves the whole flow) is closed**
+(2026-12-31): `tests/browser/b137_probe.py` drives two independent Chromium
+contexts into one room — each picks a different mobile with a real click,
+both ready and the match starts — then plays the whole flow with real input:
+both players aim with the pointer and fire a Space charge/release, an item
+(Empower) is used and consumed, the off-turn client is inert to real
+pointer/keyboard/Fire input and the roles swap, a turn times out on its own
+(the real 20 s window, 0:20 → 0:01, 0 intents, 0 shots), the moon panel and
+weather forecast strip are read against the server's forecast/mask, and the
+match reaches a result (a fall out of the world → `last-standing` winner,
+scores, gold, rule; both results screens carry it). Every shot reads the
+server's `battle:damage` frames — landing, flight path, damage hits, crater
+frames, the shared-`carveCrater` terrain heights, falls — and asserts the two
+clients agree. `--runs 3` plays three consecutive matches with the identical
+12-shot sequence (committed at `docs/playtest/b137-two-browser-match.json`);
+a failure names the failed step. The bar's playtest matrix carries the
+measured **P46** row (46 propositions — 44 TRUE, 0 FALSE, 2 NOT ESTABLISHED).
+Proved by `tests/b137-two-browser-match.test.mjs` (4/4, including a live
+probe run and the fail-closed step-naming check) and the green gate.
+
+**B138 (the matrices carry a row for each of Kyle's new bars) is closed**
+(2027-01-01): the browser playtest matrix gained **P47–P55** (phase 8b,
+`phase_interface`) — the walk animation (b132), the in-game menu covering the
+game screen (b130), the in-game screen filling the window at five sizes
+(b131), the angle readout's band colour (b133), the character-select tint
+(b134), the six level scenes' parallax/animated backgrounds (P52) and their
+particles and lighting with Reduce motion (P53) (b135), the icon HUD and
+power gauge (b136), and the two-browser turn ownership (b129) — each measured
+by the bead's own real-browser probe; the regenerated report is 55
+propositions — 53 TRUE, 0 FALSE, 2 NOT ESTABLISHED (P46 is now required and
+named by the bar too), and P10's overlap check now uses rendered text rects
+(Range.getClientRects). The conformance matrix gained three **Interface**
+families — the angle readout's band colour (96 cells), the character-select
+tint (19) and the battle frame's geometry (20) — citing six new §12.1 spec
+rows with Prov/Verdict `ours`: 2126 cells, 2088 PASS, 0 VIOLATION, 38 NOT
+ESTABLISHED. The bar watcher derives its notification from P46–P55 and the
+three families, pinned by `tests/b78-bar-watch.test.mjs` B78.6/B78.10 and
+`tests/b138-matrices-carry-new-bars.test.mjs`.
 
 ---
 

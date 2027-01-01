@@ -128,6 +128,8 @@
   /* B96: the ready room's character tint (transparent until it sets these). */
   --mjolnir-tint-color: transparent;
   --mjolnir-tint-strength: 0;
+  /* B136: the named motion for the power gauge's fill. */
+  --mjolnir-motion-power: 0.2s;
   --mjolnir-motion-mobile-idle-bob: 2.8s;
   --mjolnir-motion-aim-arc: 1.6s;
   --mjolnir-motion-satellite-hover: 4s;
@@ -203,6 +205,10 @@
   --mjolnir-edge: 1px solid var(--mjolnir-ui-rule);
   /* B94: the 1280 × 720 design stage's fit scale, set by client/stage.js. */
   --mjolnir-stage-scale: 1;
+  /* B131: the contain fit of the HUD frame inside the full-window battle stage. */
+  --mjolnir-fit-scale: 1;
+  --mjolnir-fit-x: 0px;
+  --mjolnir-fit-y: 0px;
   --mjolnir-panel-edge: 3px solid var(--mjolnir-design-ember);
   --mjolnir-panel-fill: color-mix(in srgb, var(--mjolnir-design-night) 93%, transparent);
   --mjolnir-panel-shadow: none;
@@ -315,6 +321,69 @@ body {
 
 #hud-mount:empty {
   display: none;
+}
+
+/* ── B131: the in-game screen fills the viewport ──────────────────────────
+ * The battle stage becomes the whole window and the live canvas is scaled to
+ * COVER it (uniform 16:9 scale, cropped by the stage's overflow), so there
+ * is no top/bottom padding and no menu gradient around the game. The HUD
+ * frame and the overlay mount keep the contain FIT of the 1280 × 720 design,
+ * centred inside the window, so every outer panel stays on screen and inside
+ * the frame. Menu screens keep the contained stage unchanged. */
+#menu-backdrop[data-mode="battle"] {
+  visibility: hidden;
+}
+
+#stage[data-battle="true"] {
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  transform: none;
+  overflow: hidden;
+  background: var(--mjolnir-design-night);
+}
+
+#stage[data-battle="true"] #battle-stage {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#stage[data-battle="true"] #game-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: none;
+}
+
+#stage[data-battle="true"] #battle-overlay {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#stage[data-battle="true"] [data-screen="battle"] {
+  position: absolute !important;
+  left: 0 !important;
+  top: 0 !important;
+  width: 1280px !important;
+  height: 720px !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  margin: 0 !important;
+  transform-origin: 0 0 !important;
+  transform: translate(var(--mjolnir-fit-x, 0px), var(--mjolnir-fit-y, 0px)) scale(var(--mjolnir-fit-scale, 1)) !important;
+}
+
+#stage[data-battle="true"] #hud-mount {
+  left: 0;
+  top: 0;
+  width: 1280px;
+  height: 720px;
+  transform-origin: 0 0;
+  transform: translate(var(--mjolnir-fit-x, 0px), var(--mjolnir-fit-y, 0px)) scale(var(--mjolnir-fit-scale, 1));
 }
 
 /* B65: the ready room moves the old room-engine feature wrappers into the

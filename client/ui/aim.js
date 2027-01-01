@@ -76,6 +76,8 @@ import {
   setStyle,
   setTokenStyle,
 } from "../../art/src/ui/base.js";
+import { UI_ICON_BY_ID } from "../../art/src/ui-icons/index.js";
+import { renderIcon } from "./icon.js";
 
 const FULL_RANGE = 180; // the aim axis is 0..180 degrees (spec.md §3)
 export const POWER_RANGE = Object.freeze({ min: 0, max: 100 });
@@ -214,6 +216,9 @@ export function createAimWidget(options = {}) {
     itemId = null,
     shootingMode = DEFAULT_SHOOTING_MODE,
     mouseSpeed = DEFAULT_MOUSE_SPEED,
+    // B129: true only while the server's active slot is this client's own
+    // player. A non-owner can neither move the aim nor fire.
+    isMyTurn = true,
     onAimChange = null,
     onFire = null,
     onHoldStart = null,
@@ -243,6 +248,7 @@ export function createAimWidget(options = {}) {
 
   // B117: the shooting mode is one of the three; anything else is Slice.
   const mode = SHOOTING_MODES.includes(shootingMode) ? shootingMode : DEFAULT_SHOOTING_MODE;
+  const myTurn = Boolean(isMyTurn);
   const rawSpeed = Number(mouseSpeed);
   const speed = Number.isFinite(rawSpeed)
     ? Math.max(MOUSE_SPEED_RANGE.min, Math.min(MOUSE_SPEED_RANGE.max, Math.round(rawSpeed)))
@@ -320,10 +326,14 @@ export function createAimWidget(options = {}) {
       "data-state": inBand ? "in-band" : "out-of-band",
       "aria-label": `aim ${a} degrees, power ${p}`,
     });
-    // B77: the readout shows the angle AND the clamp range so the player
-    // can see what is allowed.
-    live.readout.textContent = `${a}° (${clampBand.min}-${clampBand.max})`;
+    // B133: the readout shows the angle AND the true-angle band, and its
+    // colour follows the band state — the band colour when the shot is
+    // inside the true-angle band, the out-of-band colour when it is not.
+    // Both the readout and the label derive from the same bandState()/
+    // data-state source; there is no second source of truth.
+    live.readout.textContent = `${a}° (${band.min}-${band.max})`;
     live.bandState.textContent = bandStateFor(a);
+    setTokenStyle(live.readout, "color", markerToken);
     setTokenStyle(live.bandState, "color", markerToken);
     setAttrs(live.marker, {
       "data-angle": String(a),
@@ -378,6 +388,10 @@ export function createAimWidget(options = {}) {
   }
 
   function setAim(nextAngle, nextPower = currentPower) {
+    // B129: the aim belongs to the player whose turn it is. Any other
+    // client's pointer, key or drag is inert until the server's turn
+    // reaches it.
+    if (!myTurn) return { angle: currentAngle, power: currentPower };
     const a = clamp(Math.round(nextAngle), clampBand.min, clampBand.max);
     const p = clamp(Math.round(nextPower), POWER_RANGE.min, POWER_RANGE.max);
     if (a === currentAngle && p === currentPower) return { angle: a, power: p };
@@ -389,6 +403,7 @@ export function createAimWidget(options = {}) {
   }
 
   function fire() {
+    if (!myTurn) return null;
     const message = createShotIntent({
       mobile,
       shot,
@@ -408,6 +423,7 @@ export function createAimWidget(options = {}) {
   function endHold() {
     stopCharge();
     draggingPower = false;
+    if (!myTurn) return null;
     const message = fire();
     lastPower = currentPower;
     if (live) {
@@ -434,6 +450,7 @@ export function createAimWidget(options = {}) {
   }
 
   function pointerAngle(event, el) {
+    if (!myTurn) return;
     const rect = rectFor(el, "angle");
     if (!rect) return;
     const clientX = event?.clientX ?? event?.pageX;
@@ -464,6 +481,7 @@ export function createAimWidget(options = {}) {
     rearFacing,
     shootingMode: mode,
     mouseSpeed: speed,
+    isMyTurn: myTurn,
     getCurrent() {
       return { angle: currentAngle, power: currentPower };
     },
@@ -490,21 +508,29 @@ export function createAimWidget(options = {}) {
         "data-in-band": String(!isFalseAngle(mobile, shot, currentAngle)),
         "data-penalty": penaltyFor(mobile, shot, currentAngle),
         "data-state": !isFalseAngle(mobile, shot, currentAngle) ? "in-band" : "out-of-band",
+        // B129: whether this widget belongs to the client whose turn it is.
+        "data-is-my-turn": String(myTurn),
+        "data-enabled": String(myTurn),
         // B77: the aim widget does not report itself as degenerate.
         "data-rear-facing": String(rearFacing),
         role: "group",
-        "aria-label": `aim ${currentAngle} degrees, power ${currentPower}`,
+        "aria-label": myTurn
+          ? `aim ${currentAngle} degrees, power ${currentPower}`
+          : `not your turn — aim ${currentAngle} degrees, power ${currentPower}`,
       });
 
-      // The readout: integer degrees AND the clamp range (B77).
+      // The readout: integer degrees AND the TRUE-ANGLE BAND (B133 —
+      // the range shown is the band, never the aim clamp), coloured by
+      // the band state (B133: band colour in band, out-of-band colour
+      // outside it — same source as the label below).
       const readout = makeElement(
         target,
         "span",
         instance.id("readout"),
-        `${currentAngle}° (${clampBand.min}-${clampBand.max})`,
+        `${currentAngle}° (${band.min}-${band.max})`,
       );
       setAttrs(readout, { "data-role": "angle" });
-      setTokenStyle(readout, "color", tokens.text);
+      setTokenStyle(readout, "color", markerColorFor(currentAngle));
 
       const bandState = makeElement(
         target,
@@ -521,6 +547,11 @@ export function createAimWidget(options = {}) {
       const track = makeElement(target, "div", instance.id("track"));
       setAttrs(track, {
         "data-role": "clamp-track",
+        // B136: the arrow bindings ride in the track's tooltip and
+        // accessible name instead of a printed keycap.
+        "aria-label": "Aim (arrow keys)",
+        "aria-keyshortcuts": "ArrowUp ArrowDown ArrowLeft ArrowRight",
+        title: "Aim (arrow keys)",
         "data-arc-min": "0",
         "data-arc-max": "180",
       });
@@ -529,8 +560,9 @@ export function createAimWidget(options = {}) {
       setStyle(track, "position", "relative");
       setStyle(track, "width", `${ARC_GEOMETRY.width}px`);
       setStyle(track, "height", `${ARC_GEOMETRY.height}px`);
-      setStyle(track, "cursor", "pointer");
+      setStyle(track, "cursor", myTurn ? "pointer" : "not-allowed");
       setStyle(track, "touchAction", "none");
+      if (!myTurn) setStyle(track, "opacity", "0.55");
 
       const arcSvg = svgElement(target, "svg");
       setAttrs(arcSvg, {
@@ -740,6 +772,19 @@ export function createAimWidget(options = {}) {
       setAttrs(powerReadout, { "data-role": "power-readout" });
       setTokenStyle(powerReadout, "color", tokens.text);
 
+      // B136: the gauge is styled to the design's language — an inverted
+      // drop shadow (a sun-coloured copy behind the track, offset 3 px)
+      // and the named motion on the fill's width.
+      const powerShadow = makeElement(target, "div", instance.id("power-shadow"));
+      setAttrs(powerShadow, { "data-role": "power-shadow" });
+      setTokenStyle(powerShadow, "backgroundColor", "design.sun");
+      setStyle(powerShadow, "position", "absolute");
+      setStyle(powerShadow, "left", "3px");
+      setStyle(powerShadow, "top", "4px");
+      setStyle(powerShadow, "width", `${ARC_GEOMETRY.width}px`);
+      setStyle(powerShadow, "height", "28px");
+      setStyle(powerShadow, "pointerEvents", "none");
+
       const powerTrack = makeElement(target, "div", instance.id("power-track"));
       setAttrs(powerTrack, {
         "data-role": "power-track",
@@ -763,6 +808,7 @@ export function createAimWidget(options = {}) {
         "data-width": `${currentPower}%`,
       });
       setTokenStyle(powerFill, "backgroundColor", tokens.band);
+      setStyle(powerFill, "transition", "width var(--mjolnir-motion-power, 0.2s) ease");
       setStyle(powerFill, "position", "absolute");
       setStyle(powerFill, "left", "0");
       setStyle(powerFill, "top", "4px");
@@ -840,6 +886,7 @@ export function createAimWidget(options = {}) {
       // at full power. (Slice/Sniper keep the track a pure display.)
       if (mode === "dragshot") {
         const dragStart = (event) => {
+          if (!myTurn) return;
           const rect = rectFor(powerTrack, "power");
           if (!rect || !(rect.width > 0)) return;
           if (event && typeof event.preventDefault === "function") event.preventDefault();
@@ -882,17 +929,28 @@ export function createAimWidget(options = {}) {
         powerTrack.addEventListener("pointercancel", dragEnd);
       }
 
+      // B136: Fire is an icon, not a word — the glyph carries the drawn
+      // burst and the accessible name / Space binding ride with it.
       const fireButton = makeElement(
         target,
         "button",
         instance.id("fire"),
-        "Fire",
+        "",
       );
+      fireButton.appendChild(renderIcon(UI_ICON_BY_ID.fire, target));
       setAttrs(fireButton, {
         type: "button",
         tabindex: "0",
         "data-role": "fire",
-        "aria-label": "Fire",
+        // B129: the Fire button is live on your turn and disabled with a
+        // plain "not your turn" mark on any other player's turn.
+        "data-enabled": String(myTurn),
+        "data-is-my-turn": String(myTurn),
+        "data-state": myTurn ? "ready" : "not-your-turn",
+        "aria-disabled": String(!myTurn),
+        "aria-label": myTurn ? "Fire (Space)" : "Fire (not your turn)",
+        disabled: myTurn ? undefined : "",
+        title: myTurn ? "Fire (Space)" : "Not your turn",
       });
       setTokenStyle(fireButton, "backgroundColor", tokens.track);
       setTokenStyle(fireButton, "borderColor", tokens.clamp);
@@ -900,7 +958,8 @@ export function createAimWidget(options = {}) {
       setStyle(fireButton, "borderStyle", "solid");
       setStyle(fireButton, "borderWidth", "1px");
       setStyle(fireButton, "padding", "6px 16px");
-      setStyle(fireButton, "cursor", "pointer");
+      setStyle(fireButton, "cursor", myTurn ? "pointer" : "not-allowed");
+      if (!myTurn) setStyle(fireButton, "opacity", "0.55");
       // B115: the Fire control is a HOLD control — press it and the
       // power charges, release it and the shot fires at the bar's value.
       // The press hands the anchor to the caller (onHoldStart); the
@@ -908,6 +967,7 @@ export function createAimWidget(options = {}) {
       // dispatcher carries the fire key, so no per-button key handler.
       const activateHold = (event) => {
         if (event && typeof event.preventDefault === "function") event.preventDefault();
+        if (!myTurn) return null;
         try {
           if (typeof onHoldStart === "function") onHoldStart();
         } catch (err) {
@@ -933,13 +993,35 @@ export function createAimWidget(options = {}) {
       setStyle(modeLabel, "fontSize", "10px");
       setStyle(modeLabel, "lineHeight", "1");
 
+      // B129: the visible turn-ownership mark. "Your turn" when this client
+      // owns the active slot; "Not your turn" otherwise, so the controls are
+      // plainly marked as not yours (not merely silently inert).
+      const turnOwner = makeElement(
+        target,
+        "span",
+        instance.id("turn-owner"),
+        myTurn ? "Your turn" : "Not your turn",
+      );
+      setAttrs(turnOwner, {
+        "data-role": "turn-owner",
+        "data-owner": myTurn ? "self" : "other",
+        "data-is-my-turn": String(myTurn),
+        "aria-live": "polite",
+      });
+      setTokenStyle(turnOwner, "color", myTurn ? tokens.inBand : tokens.outside);
+      setStyle(turnOwner, "fontSize", "10px");
+      setStyle(turnOwner, "fontWeight", "700");
+      setStyle(turnOwner, "lineHeight", "1");
+
       root.appendChild(readout);
       root.appendChild(bandState);
       root.appendChild(track);
       root.appendChild(powerReadout);
+      root.appendChild(powerShadow);
       root.appendChild(powerTrack);
       root.appendChild(modeLabel);
       root.appendChild(fireButton);
+      root.appendChild(turnOwner);
 
       live = {
         root,

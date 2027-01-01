@@ -802,7 +802,10 @@ test("B45.7 the browser probe runs against the real servers, plays a shot and ca
       // the last-power slit (here the initial power, 60).
       assert.equal(hud.powerSections, 3, "the power bar carries the original's three section marks");
       assert.equal(hud.powerSlit, "60", "the slit marks the last power");
-      assert.ok(hud.panes.fire.text.length > 0, "the FIRE control is present");
+      // B136: Fire is an icon — its accessible name rides on aria-label.
+      // B136: Fire is an icon — presence is the control itself (its
+      // accessible name rides on aria-label, printed text is gone).
+      assert.ok(hud.panes.fire, "the FIRE control is present");
     });
 
     await t.test("B45.4 live frame: the aim arc marks the true band; in-band vs out-of-band clicks differ visibly", () => {

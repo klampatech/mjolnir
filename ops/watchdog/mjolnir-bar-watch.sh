@@ -97,6 +97,16 @@ BEADS=(
   b125-the-playtest-harness-measures-the-game-not-its-assumptions
   b126-the-battle-huds-controls-do-not-print-on-top-of-the-turn-timer
   b127-the-bars-currency-rule-tolerates-the-bead-bookkeeping
+  b129-the-client-knows-which-player-it-is
+  b130-the-in-game-menu-covers-the-game-screen
+  b131-the-in-game-screen-fills-the-window
+  b132-the-mobile-animates-while-it-moves
+  b133-the-angle-readout-is-coloured-by-the-optimal-band
+  b134-the-character-select-tint-is-the-mobiles-own-accent
+  b135-the-levels-carry-the-mocks-animation-particles-and-lighting
+  b136-the-in-game-ui-reads-as-icons
+  b137-a-real-two-browser-match-proves-the-whole-flow
+  b138-the-matrices-carry-a-row-for-each-new-bar
 )
 
 # B114: the range is DERIVED from the watcher's own BEADS list (the first and
@@ -343,6 +353,16 @@ required = {
     "P43": ["Slice"],
     "P44": ["Sniper"],
     "P45": ["Dragshot"],
+    "P46": ["two-browser match", "whole flow"],
+    "P47": ["walk", "leg", "tread", "wheel", "identical"],
+    "P48": ["pause", "settings", "opaque", "HUD", "overlap"],
+    "P49": ["fills the window", "1024×768", "1920×1080", "HUD frame", "canvas backing store"],
+    "P50": ["angle readout", "accent.heal", "accent.danger", "legible"],
+    "P51": ["character-select", "accent", "16", "distinct", "rendered backdrop pixel"],
+    "P52": ["six level scenes", "parallax", "backgrounds move", "pixels"],
+    "P53": ["six level scenes", "particles", "lighting", "mockup", "Reduce motion"],
+    "P54": ["icons", "accessible names", "key-hint", "power gauge", "scale marks"],
+    "P55": ["join state", "you tag", "off-turn", "inert"],
 }
 for pid, terms in required.items():
     if pid not in rows:
@@ -360,6 +380,18 @@ for term in ("ground tilt", "Warden", "the shooting modes", "the in-match keys")
 for term in ("fire=Space", "angleUp=ArrowUp", "moveLeft=ArrowLeft", "item1=F1", "item6=F6", "pause=Escape"):
     if term not in cm:
         die("conformance matrix does not carry key " + term)
+for term in (
+    "Interface — the angle readout's band colour (B133)",
+    "Interface — the character-select tint (B134)",
+    "Interface — the battle frame's geometry (B131)",
+    "accent.heal",
+    "accent.danger",
+    "0.75",
+    "contain fit",
+    "backing store",
+):
+    if term.lower() not in cm.lower():
+        die("conformance matrix does not carry " + term)
 
 scene_map = {
     "P35": "sunset dock", "P36": "moonlit jungle", "P37": "glacier",
@@ -378,21 +410,29 @@ print("- **The six level scenes** — " + ", ".join(scene_names) + ": each is me
 print("- **The ground tilt** — a mobile stands tilted on the slope it stands on, and its shot leaves at the tilted angle (playtest matrix P33; the ground-tilt cells in the conformance matrix).")
 print("- **The Warden** — the satellite is in the battle; a hit fires the beam, the beam digs a hole, and the beam lands on the shooter's own team (playtest matrix P34; the Warden family in the conformance matrix).")
 print("- **The shooting controls** — the power charges while the shot key is held and the release fires at the power shown; the three modes are Slice (charge), Sniper (centre on the grey slider mark, still charging) and Dragshot (drag, release fires); the original's keys are Space to charge and shoot, ↑/↓ adjust the angle, ←/→ face and move, F1–F6 use the six items, and Esc opens the option menu (playtest matrix P41–P45; the shooting-control cells in the conformance matrix).")
+print("- **The new interface** — the walk animation (P47), the in-game menu covering the game screen (P48), the in-game screen filling the window (P49), the angle readout coloured by the true-angle band (P50), the character-select tinted by the mobile's own accent (P51), the icon HUD and power gauge (P54), and the client that knows which player it is (P55) — playtest matrix P47–P55; the band-colour, tint and frame-geometry families in the conformance matrix.")
+print("- **The level scenes' motion and light** — the six scenes' parallax / animated backgrounds moving (P52), their particles and lighting (P53), and Reduce motion freezing both — playtest matrix P52–P53.")
+print("- **The two-browser match** — two clients in one room play the whole flow with real input to a result (playtest matrix P46).")
 PYDESIGN
 )" || mark_unmet
 
 # ── every gameplay bead closed ─────────────────────────────────────────────
+# The scorecard snapshot is a PRIVATE temp file per invocation: two watchers
+# can run at once (every lane's gate runs the test suite), and a shared
+# /tmp/mjolnir-bar-card let one process's scorecard overwrite another's
+# between the git show and the check — a random red gate for whatever lane
+# happened to line up.
+BAR_CARD="$(mktemp "${TMPDIR:-/tmp}/mjolnir-bar-card.XXXXXX")" || exit 0
+trap 'rm -f "$BAR_CARD"' EXIT
 for bead in "${BEADS[@]}"; do
   card="queue/scorecards/${bead}-scorecard.md"
-  if ! git show "origin/main:$card" >/tmp/mjolnir-bar-card 2>/dev/null; then
+  if ! git show "origin/main:$card" >"$BAR_CARD" 2>/dev/null; then
     mark_unmet
   fi
-  if ! "$SCORE_DONE" </tmp/mjolnir-bar-card >/dev/null 2>&1; then
-    rm -f /tmp/mjolnir-bar-card
+  if ! "$SCORE_DONE" <"$BAR_CARD" >/dev/null 2>&1; then
     mark_unmet
   fi
 done
-rm -f /tmp/mjolnir-bar-card
 
 # ── fire on the TRANSITION only ───────────────────────────────────────────
 mkdir -p "$STATE" 2>/dev/null || exit 0

@@ -148,24 +148,41 @@ export async function boot(options = {}) {
   // was never on the page.
   const flow = createScreenFlow();
 
-  // B73: which player in the server's turn:state is US. The server never
-  // echoes a client id, but the state caused by our own join lists us last;
-  // a unique display name also identifies us. The ready room uses this to
-  // mark our own team as selected, and the team balance uses it to choose
-  // exactly one client to emit the room:team intent.
-  let ownSlot = null;
+  // B129: which player in the server's turn:state is US. The server addresses
+  // each client's copy of the room state with `you` — the player id assigned
+  // at room:join — so the client reads its identity from that field and never
+  // guesses from a slot index or join order. The ready room uses this to mark
+  // our own team as selected, the team balance uses it to choose exactly one
+  // client to emit the room:team intent, and the battle controls are live
+  // only when the server's active slot is this player's own slot.
   let lastBalanceKey = null;
   const TEAM_ORDER = ["cinder", "tide"];
 
+  function selfPlayerId() {
+    const id = shell.getState().selfPlayerId;
+    return typeof id === "string" && id.length > 0 ? id : null;
+  }
+
+  function selfPlayerOf(players) {
+    const id = selfPlayerId();
+    if (!id || !Array.isArray(players)) return null;
+    return players.find((player) => player && player.id === id) ?? null;
+  }
+
+  function selfSlotOf(players) {
+    const me = selfPlayerOf(players);
+    return me && Number.isInteger(me.slot) ? me.slot : null;
+  }
+
+  function isMyTurnNow() {
+    const s = shell.getState();
+    const players = Array.isArray(s.players) ? s.players : [];
+    const slot = selfSlotOf(players);
+    return slot !== null && Number.isInteger(s.activeSlot) && slot === s.activeSlot;
+  }
+
   function localSlotOf(players) {
-    if (!Array.isArray(players) || players.length === 0) return 0;
-    const matches = [];
-    players.forEach((player, index) => {
-      if (player?.displayName === displayName) matches.push(index);
-    });
-    if (matches.length === 1) return matches[0];
-    if (ownSlot !== null && ownSlot < players.length) return ownSlot;
-    return matches.length > 0 ? matches[0] : 0;
+    return selfSlotOf(players);
   }
 
   // B73: two players cannot end up on the same team by accident. The
@@ -522,7 +539,7 @@ export async function boot(options = {}) {
   // player dismisses it.
   let connectionNotice = null;
   let connectionError = null;
-  const mounted = { screen: null, overlay: null, titleCreditsOpen: false, titleExited: false, battleScreen: null };
+  const mounted = { screen: null, overlay: null, titleCreditsOpen: false, titleExited: false, battleScreen: null, inGameSettings: false };
 
   // ── the battle frame: the canvas with the HUD layered on top ──────────────
   //
@@ -549,6 +566,12 @@ export async function boot(options = {}) {
   let localTick = 0;
   let localTickTimer = null;
   let lastTimerTurnKey = null;
+  // B117: a Dragshot drag holds the pointer down across the HUD's re-render.
+  // The one-second tick remount swaps the aim widget's DOM (and with it the
+  // drag state), so defer that tick's re-render until the pointer is
+  // released — the drag continues on the widget that received pointerdown.
+  let pointerHeld = false;
+  let deferredTickSync = false;
 
   // B84: the fall animation. The server reports the fall in battle:damage's
   // typed `fall` event ({ id, slot, fromY, toY, dead }); boot animates the
@@ -716,6 +739,127 @@ export async function boot(options = {}) {
     return { mobiles };
   }
 
+  // B132: a mobile's walk playback. The server answers turn:move with a new
+  // x/y (a 20 px step); boot walks the mobile from its previous position to
+  // the server's new one over a short local playback, handing buildRenderState
+  // the frame's x, the previous frame's x and the distance travelled. The
+  // moving flag and the walk-cycle phase are derived from that actual
+  // displacement — no hand-set moving flag, and a short move is a short stride.
+  const MOVE_WALK_SPEED = 40; // design px per second
+  const MOVE_MIN_SECONDS = 0.2;
+  const MOVE_MAX_SECONDS = 0.8;
+  let movePlayback = new Map();
+  let moveTimer = null;
+  function stopMovePlayback() {
+    if (moveTimer !== null) {
+      clearInterval(moveTimer);
+      moveTimer = null;
+    }
+    movePlayback = new Map();
+  }
+  function startMoveTimer() {
+    if (moveTimer !== null) return;
+    moveTimer = setInterval(() => {
+      let anyActive = false;
+      for (const entry of movePlayback.values()) {
+        if (entry.done) continue;
+        entry.elapsed = Math.min(entry.duration, entry.elapsed + 0.03);
+        if (entry.elapsed >= entry.duration) entry.done = true;
+        else anyActive = true;
+      }
+      draw();
+      if (!anyActive) {
+        clearInterval(moveTimer);
+        moveTimer = null;
+      }
+    }, 30);
+    if (moveTimer && typeof moveTimer.unref === "function") moveTimer.unref();
+  }
+  function startMoveAnimations(previousPlayers, nextPlayers) {
+    if (!Array.isArray(previousPlayers) || !Array.isArray(nextPlayers)) return false;
+    const previousById = new Map();
+    for (const player of previousPlayers) {
+      if (!player || !Number.isFinite(player.x)) continue;
+      previousById.set(player.id ?? String(player.slot), player);
+    }
+    let any = false;
+    for (const player of nextPlayers) {
+      if (!player || !Number.isFinite(player.x)) continue;
+      const id = player.id ?? String(player.slot);
+      const previous = previousById.get(id);
+      if (!previous || !Number.isFinite(previous.x)) continue;
+      const previousY = Number.isFinite(previous.y) ? previous.y : player.y;
+      // B132: walking is horizontal displacement (a fall's y-only change is
+      // not a step); the y moves with the x so a step up/down follows ground.
+      if (Math.abs(player.x - previous.x) <= 1e-6) continue;
+      let fromX = previous.x;
+      let fromY = previousY;
+      const existing = movePlayback.get(id);
+      if (existing) {
+        if (existing.done) {
+          fromX = existing.toX;
+          fromY = existing.toY;
+        } else {
+          const t =
+            existing.duration > 0
+              ? Math.min(1, existing.elapsed / existing.duration)
+              : 1;
+          fromX = existing.fromX + (existing.toX - existing.fromX) * t;
+          fromY = existing.fromY + (existing.toY - existing.fromY) * t;
+        }
+      }
+      const toX = player.x;
+      const toY = Number.isFinite(player.y) ? player.y : fromY;
+      const distance = Math.hypot(toX - fromX, toY - fromY);
+      if (!(distance > 0.001)) continue;
+      const duration = Math.max(
+        MOVE_MIN_SECONDS,
+        Math.min(MOVE_MAX_SECONDS, distance / MOVE_WALK_SPEED),
+      );
+      movePlayback.set(id, {
+        fromX,
+        fromY,
+        toX,
+        toY,
+        distance,
+        duration,
+        elapsed: 0,
+        done: false,
+        prevX: fromX,
+        prevY: fromY,
+      });
+      any = true;
+    }
+    if (any) startMoveTimer();
+    return any;
+  }
+  function currentMoveOverrides() {
+    const mobiles = {};
+    for (const [id, entry] of movePlayback) {
+      if (entry.done) {
+        // settled: same position as the previous frame -> still. Do NOT
+        // override x/y here: a later fall/sway override must still apply.
+        mobiles[id] = {
+          previousX: entry.toX,
+          previousY: entry.toY,
+          walkDistance: 0,
+        };
+        continue;
+      }
+      const t = entry.duration > 0 ? Math.min(1, entry.elapsed / entry.duration) : 1;
+      const x = entry.fromX + (entry.toX - entry.fromX) * t;
+      const y = entry.fromY + (entry.toY - entry.fromY) * t;
+      mobiles[id] = {
+        x,
+        y,
+        previousX: Number.isFinite(entry.prevX) ? entry.prevX : entry.fromX,
+        previousY: Number.isFinite(entry.prevY) ? entry.prevY : entry.fromY,
+        walkDistance: Math.hypot(x - entry.fromX, y - entry.fromY),
+      };
+    }
+    return mobiles;
+  }
+
   function stopLocalTickTimer() {
     if (localTickTimer !== null) {
       clearInterval(localTickTimer);
@@ -729,6 +873,10 @@ export async function boot(options = {}) {
       if (!matchStarted || flow.getState().screen !== "battle") return;
       if (localTick >= TURN_WINDOW_TICKS) return;
       localTick = Math.min(TURN_WINDOW_TICKS, localTick + TICK_HZ);
+      if (pointerHeld) {
+        deferredTickSync = true;
+        return;
+      }
       requestSync();
     }, 1000);
     if (localTickTimer && typeof localTickTimer.unref === "function") {
@@ -827,9 +975,11 @@ export async function boot(options = {}) {
       activeSlot: activeSlot ?? null,
       // B74: the local player's slot — the player list renders this
       // player's own delay absolute and every other player's a signed
-      // relative value against it. `ownSlot` is tracked from the first
-      // turn:state after our join; `localSlotOf` is the fallback.
-      selfSlot: Number.isInteger(ownSlot) ? ownSlot : localSlotOf(players),
+      // relative value against it. B129: the identity comes from the server's
+      // `you` field on turn:state, never from a slot index.
+      selfSlot: selfSlotOf(players),
+      // B129: the aim widget and Fire are live only on our own turn.
+      isMyTurn: isMyTurnNow(),
       hp: active?.hp,
       shield: active?.shield,
       source: "server",
@@ -838,6 +988,7 @@ export async function boot(options = {}) {
 
   const battleHandlers = {
     onAimChange: ({ angle, power }) => {
+      if (!isMyTurnNow()) return;
       localAim.angle = angle;
       localAim.power = power;
     },
@@ -845,6 +996,8 @@ export async function boot(options = {}) {
     // anchors the charge; the release fires at the bar's value.
     onHoldStart: () => beginHold("pointer"),
     onFire: (message) => {
+      // B129: a stale widget from another player's turn cannot send a shot.
+      if (!isMyTurnNow()) return null;
       try {
         if (net && typeof net.sendIntent === "function") net.sendIntent(message);
       } catch (err) {
@@ -897,6 +1050,8 @@ export async function boot(options = {}) {
   }
   function adjustAimFromKeyboard(kind, delta) {
     if (!keyboardBattleActive()) return false;
+    // B129: only the client whose turn it is may move its aim.
+    if (!isMyTurnNow()) return false;
     const state = battleState();
     if (kind !== "angle") return false;
     let clamp;
@@ -919,6 +1074,8 @@ export async function boot(options = {}) {
    */
   function moveFromKeyboard(direction) {
     if (!keyboardBattleActive()) return false;
+    // B129: only the client whose turn it is may move its mobile.
+    if (!isMyTurnNow()) return false;
     try {
       const message = createMessage("turn:move", { direction });
       if (net && typeof net.sendIntent === "function") net.sendIntent(message);
@@ -955,6 +1112,8 @@ export async function boot(options = {}) {
    */
   function beginHold(source) {
     if (!keyboardBattleActive()) return false;
+    // B129: the Fire control is live only on the local player's own turn.
+    if (!isMyTurnNow()) return false;
     // B117: Dragshot draws the power with the mouse drag instead of a hold.
     if (currentShootingMode() === "dragshot") return false;
     localAim.holdStartMs = Date.now();
@@ -974,6 +1133,11 @@ export async function boot(options = {}) {
    */
   function releaseHold() {
     if (!keyboardBattleActive()) return false;
+    // B129: an out-of-turn release never fires.
+    if (!isMyTurnNow()) {
+      cancelActiveHold();
+      return false;
+    }
     // No hold in progress (e.g. Space tapped in Dragshot, or a hold ended by
     // the option menu) — a keyup/pointerup never fires on its own.
     if (localAim.holdStartMs === null) return false;
@@ -1191,7 +1355,17 @@ export async function boot(options = {}) {
       // B94: the menu background (design §5.6) covers the WHOLE viewport,
       // not only the frame — hoist it to the viewport-level backdrop and let
       // the frame's own root stay transparent so the one scene shows through.
-      if (containerId === "room-mount" && id !== "battle" && id !== "notice" && element) {
+      // B130: EXCEPT the settings screen opened over a live match: there the
+      // menu must be opaque over the game screen, so its background stays
+      // owned by the screen root (fill.near) instead of being hoisted behind
+      // the stage where the battle HUD used to show through it.
+      if (
+        containerId === "room-mount" &&
+        id !== "battle" &&
+        id !== "notice" &&
+        element &&
+        !(id === "settings" && mounted.inGameSettings)
+      ) {
         if (adoptMenuBackground(doc, element) && typeof stage?.fit === "function") stage.fit();
       }
       if (id === "battle" && element?.style) {
@@ -1257,7 +1431,14 @@ export async function boot(options = {}) {
     const flowState = flow.getState();
     const screenChanged = flowState.screen !== mounted.screen;
     if (screenChanged) {
+      const previousScreen = mounted.screen;
       mounted.screen = flowState.screen;
+      // B130: the settings screen opened from the battle's pause menu is an
+      // IN-GAME menu: the HUD must be hidden and the menu opaque over the
+      // game screen. Leaving settings (or entering it from the title) clears
+      // the flag.
+      mounted.inGameSettings =
+        flowState.screen === "settings" && previousScreen === "battle";
       if (flowState.screen !== "title") {
         titleCreditsOpen = false;
         mounted.titleCreditsOpen = false;
@@ -1267,6 +1448,11 @@ export async function boot(options = {}) {
       // The canvas IS the battle's view. Every other screen is the view.
       if (canvas && canvas.style) {
         canvas.style.display = flowState.screen === "battle" ? "block" : "none";
+      }
+      // B131: the in-game screen fills the viewport (cover canvas, no padding);
+      // menu screens keep the contained 1280 × 720 stage.
+      if (typeof stage?.setBattleMode === "function") {
+        stage.setBattleMode(flowState.screen === "battle");
       }
       // B94: the viewport-level menu scene stays behind the frame; during a
       // battle its loops freeze so the live canvas keeps the frame budget.
@@ -1279,6 +1465,23 @@ export async function boot(options = {}) {
       // otherwise the player sees the waiting room UNDER the battle.
       if (flowState.screen === "battle" && doc?.getElementById) {
         doc.getElementById("room-mount")?.replaceChildren();
+      }
+    }
+    // B130: the battle HUD is HIDDEN — removed from layout, not merely
+    // covered — while an in-game menu is open: the pause/option overlay over
+    // the battle, or the settings screen opened from it. The battle overlay
+    // stays mounted so resume restores the same match, but it cannot bleed
+    // through an opaque (or even translucent) menu.
+    const hideBattleHud =
+      flowState.screen !== "battle" || flowState.overlay === "pause";
+    if (battleOverlay) {
+      if (battleOverlay.style) battleOverlay.style.display = hideBattleHud ? "none" : "";
+      if (hideBattleHud) {
+        battleOverlay.setAttribute?.("data-hud-hidden", "true");
+        battleOverlay.setAttribute?.("aria-hidden", "true");
+      } else {
+        battleOverlay.removeAttribute?.("data-hud-hidden");
+        battleOverlay.removeAttribute?.("aria-hidden");
       }
     }
     const titleCreditsChanged =
@@ -1394,10 +1597,15 @@ export async function boot(options = {}) {
         localAim.mobile !== null && localAim.angle !== null
           ? { typeId: localAim.mobile, angle: localAim.angle }
           : null;
+      const fallOverrides = currentFallOverrides();
+      const moveMobiles = currentMoveOverrides();
+      const fallMobiles = fallOverrides?.mobiles ?? null;
+      const mobileOverrides =
+        fallMobiles || Object.keys(moveMobiles).length > 0
+          ? { ...(fallMobiles ?? {}), ...moveMobiles }
+          : null;
       lastRendered = buildRenderState(shell.getState(), {
-        // currentFallOverrides() is itself a { mobiles } override map —
-        // spread it so the fall animation's y rides the overrides.
-        ...currentFallOverrides(),
+        ...(mobileOverrides ? { mobiles: mobileOverrides } : {}),
         aim,
         shotFx,
         flight: flightPlayback ? { seconds: flightPlayback.seconds } : null,
@@ -1406,6 +1614,15 @@ export async function boot(options = {}) {
           : null,
       });
       renderer.instance.render(lastRendered);
+      if (lastRendered && Array.isArray(lastRendered.mobiles) && movePlayback.size > 0) {
+        for (const mobile of lastRendered.mobiles) {
+          const entry = movePlayback.get(String(mobile.id));
+          if (entry) {
+            entry.prevX = mobile.x;
+            entry.prevY = mobile.y;
+          }
+        }
+      }
       lastRenderError = null;
     } catch (err) {
       lastRenderError = String(err?.message ?? err);
@@ -1432,8 +1649,16 @@ export async function boot(options = {}) {
       displayName,
       onState: (message) => {
         messages.push(message);
+        const beforePlayers = shell.getState().players;
         shell.receive(message);
+        const afterPlayers = shell.getState().players;
         publishConnection();
+        if (message?.type === "turn:order") {
+          stopMovePlayback();
+        } else if (Array.isArray(beforePlayers) && Array.isArray(afterPlayers)) {
+          // B132: walk any mobile whose server x/y actually changed.
+          startMoveAnimations(beforePlayers, afterPlayers);
+        }
         if (message?.type === "battle:damage" && Array.isArray(message.events)) {
           const falls = message.events
             .filter((event) => event?.type === "fall" && Array.isArray(event.falls))
@@ -1459,16 +1684,6 @@ export async function boot(options = {}) {
             lastTimerTurnKey = timerKey;
             localTick = 0;
             startLocalTickTimer();
-          }
-          if (
-            ownSlot === null &&
-            Array.isArray(message.players) &&
-            message.players.length > 0
-          ) {
-            const last = message.players[message.players.length - 1];
-            ownSlot = Number.isInteger(last?.slot)
-              ? last.slot
-              : message.players.length - 1;
           }
           roomKnown = true;
           if (!matchStarted && net && typeof net.sendIntent === "function") {
@@ -1507,6 +1722,7 @@ export async function boot(options = {}) {
         connectionError = String(err?.message ?? err);
         shell.setConnection("disconnected");
         publishConnection();
+        stopMovePlayback();
         connectionNotice = {
           id: "connection-lost",
           severity: "danger",
@@ -1565,6 +1781,22 @@ export async function boot(options = {}) {
     };
     win.addEventListener("pointerup", onReleasePointer);
     win.addEventListener("pointercancel", onReleasePointer);
+    // B117: hold the tick's HUD re-render while a pointer gesture (a
+    // Dragshot drag) is down; flush it on release.
+    const onPointerDown = () => {
+      pointerHeld = true;
+    };
+    const onPointerSettled = () => {
+      if (!pointerHeld) return;
+      pointerHeld = false;
+      if (deferredTickSync) {
+        deferredTickSync = false;
+        requestSync();
+      }
+    };
+    win.addEventListener("pointerdown", onPointerDown, true);
+    win.addEventListener("pointerup", onPointerSettled, true);
+    win.addEventListener("pointercancel", onPointerSettled, true);
   }
 
   const api = {

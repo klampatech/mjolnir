@@ -100,6 +100,16 @@ const BEADS = [
   "b125-the-playtest-harness-measures-the-game-not-its-assumptions",
   "b126-the-battle-huds-controls-do-not-print-on-top-of-the-turn-timer",
   "b127-the-bars-currency-rule-tolerates-the-bead-bookkeeping",
+  "b129-the-client-knows-which-player-it-is",
+  "b130-the-in-game-menu-covers-the-game-screen",
+  "b131-the-in-game-screen-fills-the-window",
+  "b132-the-mobile-animates-while-it-moves",
+  "b133-the-angle-readout-is-coloured-by-the-optimal-band",
+  "b134-the-character-select-tint-is-the-mobiles-own-accent",
+  "b135-the-levels-carry-the-mocks-animation-particles-and-lighting",
+  "b136-the-in-game-ui-reads-as-icons",
+  "b137-a-real-two-browser-match-proves-the-whole-flow",
+  "b138-the-matrices-carry-a-row-for-each-new-bar",
 ];
 
 const ALL_VERBS = {
@@ -138,6 +148,7 @@ function writeReports(dir, {
   cells = 100,
   propositions = 1,
   dropDesignRow = null,
+  dropConfTerms = [],
 } = {}) {
   const cellsPass = cells - violations;
   const confJson = {
@@ -164,6 +175,15 @@ function writeReports(dir, {
     "| the shooting modes are Slice, Sniper and Dragshot | spec.md §4.1 row 2 | Slice, Sniper, Dragshot | PASS |",
     "| the in-match keys are Space, arrows, F1–F6 and Esc | spec.md §4.1 row 8 | fire=Space, angleUp=ArrowUp, moveLeft=ArrowLeft, item1=F1, item6=F6, pause=Escape | PASS |",
   );
+  // B138: the interface families (band colour, tint, frame geometry).
+  confRows.push(
+    "| ## Interface — the angle readout's band colour (B133) | spec.md §12.1 row 1 | accent.heal / accent.danger | PASS |",
+    "| Sweep S1 angle readout colour follows the band | spec.md §12.1 row 1 | accent.heal, accent.danger | PASS |",
+    "| ## Interface — the character-select tint (B134) | spec.md §12.1 row 3 | accent at strength 0.75 | PASS |",
+    "| Sweep tints the character select with its own accent | spec.md §12.1 row 3 | 0.75 | PASS |",
+    "| ## Interface — the battle frame's geometry (B131) | spec.md §12.1 row 6 | contain fit | PASS |",
+    "| 1280x720 canvas backing store follows the frame at dpr 1 | spec.md §12.1 row 7 | backing store follows the frame | PASS |",
+  );
   const confMd = [
     "# Mjölnir — the conformance matrix",
     "",
@@ -176,7 +196,9 @@ function writeReports(dir, {
     "",
     "## Example",
     "",
-    ...confRows,
+    ...confRows.filter(
+      (line) => !dropConfTerms.some((term) => line.includes(term)),
+    ),
     "",
   ].join("\n");
 
@@ -210,6 +232,16 @@ function writeReports(dir, {
     "| P43 | Slice charges while the shot key is held and fires on the release | **TRUE** | Slice |",
     "| P44 | Sniper centres on the grey slider mark and still charges | **TRUE** | Sniper |",
     "| P45 | Dragshot follows the drag and fires on the release | **TRUE** | Dragshot |",
+    "| P46 | a real two-browser match plays the whole flow: two clients in one room, each drives its own mobile, both players aim and fire a charged shot, a turn times out on its own, an item is used, the weather and moon panel are read, and the match reaches a result | **TRUE** | two-browser match whole flow |",
+    "| P47 | the mobile's walk animation runs while it moves: the rendered leg, tread and wheel pixels differ between two moments while it is in motion and are identical once it has stopped | **TRUE** | walk leg tread wheel identical |",
+    "| P48 | the in-game pause and settings menus cover the game screen: opaque over the battle, every HUD element hidden, and the settings panels sit inside the menu without overlap | **TRUE** | pause settings opaque HUD overlap |",
+    "| P49 | the in-game screen fills the window at 1024×768, 1280×720, 1440×900, 1550×1150 and 1920×1080: the battle fills the viewport, the HUD frame scales with every outer panel inside, no HUD text overlaps, and the canvas backing store follows the frame | **TRUE** | fills the window 1024×768 1920×1080 HUD frame canvas backing store |",
+    "| P50 | the angle readout is coloured by the true-angle band: accent.heal inside the band, accent.danger outside it, legible in both states | **TRUE** | angle readout accent.heal accent.danger legible |",
+    "| P51 | the character-select background is tinted with the picked mobile's own accent: all 16 distinct at strength 0.75, re-tinting when the pick changes, and a rendered backdrop pixel carries the accent hue | **TRUE** | character-select accent 16 distinct rendered backdrop pixel |",
+    "| P52 | the six level scenes' parallax / animated backgrounds move: the rendered background pixels and the live layers differ between two moments in every scene | **TRUE** | six level scenes parallax backgrounds move pixels |",
+    "| P53 | the six level scenes' particles and lighting are the mockup's: the particles move between two moments, the backlight haze carries the theme's sun with the mockup's falloff, the ground rim is the theme's shadow at 2 px / 0.4, and Reduce motion freezes them | **TRUE** | six level scenes particles lighting mockup Reduce motion |",
+    "| P54 | the in-game HUD controls are drawn icons with accessible names and tooltips, the printed key-hint block is gone, and the power gauge carries the design's cut-paper shadow, named motion and own-range scale marks | **TRUE** | icons accessible names key-hint power gauge scale marks |",
+    "| P55 | each client knows which player it is: the server-assigned id from the join state, the roster's visible you tag, and off-turn controls inert while the active client's controls are live | **TRUE** | join state you tag off-turn inert |",
   ].filter((row) => !dropDesignRow || !row.includes(`| ${dropDesignRow} |`));
   playRows.push(...designRows);
   if (mdFalseRow) {
@@ -477,7 +509,7 @@ test("B78.6: the notification says plainly what was played and by what", async (
     assert.ok(flat.includes(`**Live:** ${fx.url}/`), "the live URL is stated");
     assert.ok(flat.includes(`\`${fx.deployed}\``), "the deployed sha is stated");
     // B114: the notification names what to look at, and the bead range is derived.
-    assert.match(flat, /every gameplay bead is closed \(B68–B127\)/);
+    assert.match(flat, /every gameplay bead is closed \(B68–B138\)/);
     assert.match(flat, /six level scenes\*\* — sunset dock, moonlit jungle, glacier, lava cavern, toxic swamp, neon dusk/);
     assert.match(flat, /ground tilt\*\* — a mobile stands tilted on the slope/);
     assert.match(flat, /Warden\*\* — the satellite is in the battle; a hit fires the beam, the beam digs a hole, and the beam lands on the shooter's own team/);
@@ -485,6 +517,40 @@ test("B78.6: the notification says plainly what was played and by what", async (
     assert.match(flat, /Slice \(charge\), Sniper \(centre on the grey slider mark, still charging\) and Dragshot/);
     assert.match(flat, /Space to charge and shoot/);
     assert.match(flat, /F1–F6 use the six items, and Esc opens the option menu/);
+    // B138: the notification names the new rows and the interface families.
+    assert.match(flat, /\*\*The new interface\*\* — the walk animation \(P47\)/);
+    assert.match(flat, /the in-game menu covering the game screen \(P48\)/);
+    assert.match(flat, /the in-game screen filling the window \(P49\)/);
+    assert.match(flat, /the angle readout coloured by the true-angle band \(P50\)/);
+    assert.match(flat, /the character-select tinted by the mobile's own accent \(P51\)/);
+    assert.match(flat, /the icon HUD and power gauge \(P54\)/);
+    assert.match(flat, /the client that knows which player it is \(P55\)/);
+    assert.match(flat, /band-colour, tint and frame-geometry families in the conformance matrix/);
+    assert.match(flat, /\*\*The level scenes' motion and light\*\* — the six scenes' parallax \/ animated backgrounds moving \(P52\)/);
+    assert.match(flat, /their particles and lighting \(P53\)/);
+    assert.match(flat, /\*\*The two-browser match\*\* — two clients in one room play the whole flow with real input to a result \(playtest matrix P46\)/);
+  });
+});
+
+test("B78.10: the new-bar derivation fails closed when any new playtest row or interface family is missing", async () => {
+  await withFixture({}, async (fx) => {
+    for (const pid of ["P46", "P47", "P48", "P49", "P50", "P51", "P52", "P53", "P54", "P55"]) {
+      rmSync(fx.state, { recursive: true, force: true });
+      writeReports(fx.dir, { sha: fx.codeSha, dropDesignRow: pid });
+      assertSilent(await runBar(fx), `playtest row ${pid} missing`);
+    }
+    for (const term of [
+      "Interface — the angle readout's band colour (B133)",
+      "Interface — the character-select tint (B134)",
+      "Interface — the battle frame's geometry (B131)",
+    ]) {
+      rmSync(fx.state, { recursive: true, force: true });
+      writeReports(fx.dir, { sha: fx.codeSha, dropConfTerms: [term] });
+      assertSilent(await runBar(fx), `conformance family missing: ${term}`);
+    }
+    rmSync(fx.state, { recursive: true, force: true });
+    writeReports(fx.dir, { sha: fx.codeSha });
+    assertFired(await runBar(fx));
   });
 });
 
@@ -494,8 +560,8 @@ test("B78.9: the notification's bead range is derived from BEADS, and a report w
     await withFixture({}, async (fx) => {
       const src = readFileSync(BAR_WATCH, "utf8");
       const modified = src.replace(
-        /  b127-the-bars-currency-rule-tolerates-the-bead-bookkeeping\n\)/,
-        "  b127-the-bars-currency-rule-tolerates-the-bead-bookkeeping\n  b200-the-added-bead\n)",
+        /  b138-the-matrices-carry-a-row-for-each-new-bar\n\)/,
+        "  b138-the-matrices-carry-a-row-for-each-new-bar\n  b200-the-added-bead\n)",
       );
       assert.notEqual(modified, src, "the fixture copy adds a bead to BEADS");
       writeFileSync(custom, modified);
