@@ -35,6 +35,8 @@ docs/playtest/*
 !docs/playtest/playtest-matrix.md
 !docs/playtest/playtest-matrix.json
 !docs/playtest/playtest.json
+# B137: the two-browser whole-match probe output is committed evidence.
+!docs/playtest/b137-two-browser-match.json
 !docs/playtest/matrix.md
 !docs/playtest/screenshot-verdicts.md
 !docs/playtest/title.png

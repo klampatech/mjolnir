@@ -437,7 +437,7 @@ that does it.
 | B134 | the character select's background tint is the mobile's own accent colour | art | 2 | open |
 | B135 | the levels carry the mock's animation, particles and lighting | art | 2 | open |
 | B136 | the in-game UI reads as icons, and the power gauge is styled to the aesthetic | art | 2 | open |
-| B137 | a real two-browser match proves the whole flow | infra | 2 | open |
+| B137 | a real two-browser match proves the whole flow | infra | 2 | closed (merged) |
 | B138 | the matrices carry a row for each of Kyle's new bars | infra | 2 | open |
 
 **B94–B97 are Kyle's 2026-12-29 bars** (GOAL.md §12a, *"the frame and the
@@ -1192,6 +1192,26 @@ non-active client's controls are inert, the active client aims and fires and
 the server resolves 45°/33 %, then the roles swap on the next turn) and the
 green gate. B137 (infra, depends on B129) carries the full-match two-browser
 proof end to end.
+
+**B137 (a real two-browser match proves the whole flow) is closed**
+(2026-12-31): `tests/browser/b137_probe.py` drives two independent Chromium
+contexts into one room — each picks a different mobile with a real click,
+both ready and the match starts — then plays the whole flow with real input:
+both players aim with the pointer and fire a Space charge/release, an item
+(Empower) is used and consumed, the off-turn client is inert to real
+pointer/keyboard/Fire input and the roles swap, a turn times out on its own
+(the real 20 s window, 0:20 → 0:01, 0 intents, 0 shots), the moon panel and
+weather forecast strip are read against the server's forecast/mask, and the
+match reaches a result (a fall out of the world → `last-standing` winner,
+scores, gold, rule; both results screens carry it). Every shot reads the
+server's `battle:damage` frames — landing, flight path, damage hits, crater
+frames, the shared-`carveCrater` terrain heights, falls — and asserts the two
+clients agree. `--runs 3` plays three consecutive matches with the identical
+12-shot sequence (committed at `docs/playtest/b137-two-browser-match.json`);
+a failure names the failed step. The bar's playtest matrix carries the
+measured **P46** row (46 propositions — 44 TRUE, 0 FALSE, 2 NOT ESTABLISHED).
+Proved by `tests/b137-two-browser-match.test.mjs` (4/4, including a live
+probe run and the fail-closed step-naming check) and the green gate.
 
 ---
 
