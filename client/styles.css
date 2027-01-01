@@ -317,6 +317,69 @@ body {
   display: none;
 }
 
+/* ── B131: the in-game screen fills the viewport ──────────────────────────
+ * The battle stage becomes the whole window and the live canvas is scaled to
+ * COVER it (uniform 16:9 scale, cropped by the stage's overflow), so there
+ * is no top/bottom padding and no menu gradient around the game. The HUD
+ * frame and the overlay mount keep the contain FIT of the 1280 × 720 design,
+ * centred inside the window, so every outer panel stays on screen and inside
+ * the frame. Menu screens keep the contained stage unchanged. */
+#menu-backdrop[data-mode="battle"] {
+  visibility: hidden;
+}
+
+#stage[data-battle="true"] {
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  transform: none;
+  overflow: hidden;
+  background: var(--mjolnir-design-night);
+}
+
+#stage[data-battle="true"] #battle-stage {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#stage[data-battle="true"] #game-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: none;
+}
+
+#stage[data-battle="true"] #battle-overlay {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#stage[data-battle="true"] [data-screen="battle"] {
+  position: absolute !important;
+  left: 0 !important;
+  top: 0 !important;
+  width: 1280px !important;
+  height: 720px !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  margin: 0 !important;
+  transform-origin: 0 0 !important;
+  transform: translate(var(--mjolnir-fit-x, 0px), var(--mjolnir-fit-y, 0px)) scale(var(--mjolnir-fit-scale, 1)) !important;
+}
+
+#stage[data-battle="true"] #hud-mount {
+  left: 0;
+  top: 0;
+  width: 1280px;
+  height: 720px;
+  transform-origin: 0 0;
+  transform: translate(var(--mjolnir-fit-x, 0px), var(--mjolnir-fit-y, 0px)) scale(var(--mjolnir-fit-scale, 1));
+}
+
 /* B65: the ready room moves the old room-engine feature wrappers into the
  * design panels; their old ::before labels ("Map", "Your tank", "Item
  * lock", ...) must not bleed over the new panel headings. */

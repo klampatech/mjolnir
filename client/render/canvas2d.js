@@ -1388,17 +1388,26 @@ export function init(canvas, { context, animate, createCanvas } = {}) {
     const frame = buildFrame({ ...state, reduceMotion });
     lastFrame = frame;
     // B94: the backing store is cssWidth × devicePixelRatio, so it can be
-    // larger (or smaller) than the 1280 × 720 design space. Draw the design
-    // coordinates through a scale transform that fills the whole store.
+    // larger (or smaller) than the 1280 × 720 design space. B131: the design
+    // space maps to COVER the frame uniformly — no letterbox and no stretch;
+    // a non-16:9 in-game viewport crops the scene at the frame's edges.
     const backingWidth =
       canvas && Number.isFinite(canvas.width) && canvas.width > 0 ? canvas.width : 1280;
     const backingHeight =
       canvas && Number.isFinite(canvas.height) && canvas.height > 0 ? canvas.height : 720;
+    const coverScale = Math.max(backingWidth / 1280, backingHeight / 720);
+    const coverOffsetX = (backingWidth - 1280 * coverScale) / 2;
+    const coverOffsetY = (backingHeight - 720 * coverScale) / 2;
     ctx.save();
     if (typeof ctx.setTransform === "function") {
-      ctx.setTransform(backingWidth / 1280, 0, 0, backingHeight / 720, 0, 0);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      if (typeof ctx.clearRect === "function") {
+        ctx.clearRect(0, 0, backingWidth, backingHeight);
+      }
+      ctx.setTransform(coverScale, 0, 0, coverScale, coverOffsetX, coverOffsetY);
+    } else {
+      ctx.clearRect(0, 0, 1280, 720);
     }
-    ctx.clearRect(0, 0, 1280, 720);
     const makeCanvas =
       typeof createCanvas === "function"
         ? createCanvas

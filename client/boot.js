@@ -1328,6 +1328,11 @@ export async function boot(options = {}) {
       if (canvas && canvas.style) {
         canvas.style.display = flowState.screen === "battle" ? "block" : "none";
       }
+      // B131: the in-game screen fills the viewport (cover canvas, no padding);
+      // menu screens keep the contained 1280 × 720 stage.
+      if (typeof stage?.setBattleMode === "function") {
+        stage.setBattleMode(flowState.screen === "battle");
+      }
       // B94: the viewport-level menu scene stays behind the frame; during a
       // battle its loops freeze so the live canvas keeps the frame budget.
       doc?.getElementById?.("menu-backdrop")?.setAttribute?.(

@@ -24,6 +24,7 @@ import {
   MIN_BACKDROP_SIDE,
   backdropBounds,
   backingStoreSize,
+  coverTransform,
   fitStage,
 } from "../client/stage.js";
 import {
@@ -610,7 +611,6 @@ test("B94.2 real browser: full screen at 1280×720, 1440×900, 1920×1080 and 12
     // ── 4. the canvas backing store is cssWidth × dpr (dpr 1 + dpr 2) ────
     for (const [w, h] of SIZES) {
       const hud = report.battle[`${w}x${h}`];
-      const exp = expectedStage(w, h);
       assert.equal(
         hud.canvasBacking.width,
         Math.round(hud.canvas.w * 1),
@@ -621,8 +621,18 @@ test("B94.2 real browser: full screen at 1280×720, 1440×900, 1920×1080 and 12
         Math.round(hud.canvas.h * 1),
         `${w}x${h}: canvas backing height is cssHeight × dpr (dpr 1)`,
       );
-      near(hud.canvas.w, exp.width, `${w}x${h}: canvas cssWidth`, 0.75);
-      near(hud.canvas.h, exp.height, `${w}x${h}: canvas cssHeight`, 0.75);
+      // B131: the in-game canvas fills the viewport (the frame), and the
+      // design scene maps onto it with the uniform COVER transform (no
+      // letterbox, no stretch).
+      near(hud.canvas.w, w, `${w}x${h}: canvas cssWidth fills the viewport`, 0.75);
+      near(hud.canvas.h, h, `${w}x${h}: canvas cssHeight fills the viewport`, 0.75);
+      const cover = coverTransform(w, h);
+      near(cover.scale, Math.max(w / DESIGN_WIDTH, h / DESIGN_HEIGHT), `${w}x${h}: cover scale`, 1e-9);
+      assert.ok(cover.width >= w - 1e-6 && cover.height >= h - 1e-6, `${w}x${h}: cover fills both axes`);
+      assert.ok(
+        Math.abs(cover.width - w) < 1e-6 || Math.abs(cover.height - h) < 1e-6,
+        `${w}x${h}: cover touches both edges (no letterbox)`,
+      );
     }
     assert.notEqual(
       report.battle["1280x720"].canvasBacking.width,
@@ -681,10 +691,13 @@ test("B94.2 real browser: full screen at 1280×720, 1440×900, 1920×1080 and 12
       const hud = report.battle[key];
       assert.equal(hud.missing, undefined, `${key}: battle HUD measured`);
       near(hud.stageScale, exp.scale, `${key}: battle stage scale`, 1e-4);
+      // B131: the in-game stage fills the viewport; the HUD frame keeps the
+      // contain fit inside it (designBox with exp), so every panel stays in
+      // the viewport and in its design position.
       rectNear(
         hud.stage,
-        { x: exp.x, y: exp.y, w: exp.width, h: exp.height },
-        `${key} battle stage`,
+        { x: 0, y: 0, w, h },
+        `${key} battle stage fills the viewport`,
         0.75,
       );
       rectNear(hud.canvas, hud.stage, `${key} battle canvas fills the stage`, 1);

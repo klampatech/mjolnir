@@ -52,6 +52,33 @@ export function fitStage(
 }
 
 /**
+ * B131: the in-game screen fills the viewport. Scale the 1280 × 720 design
+ * scene to COVER a frame (the opposite of fitStage's contain) so the live
+ * canvas has no top/bottom padding and no menu gradient around it; the HUD
+ * frame itself stays on the contain fit (fitStage) so its outer panels remain
+ * inside the viewport. Returns the uniform cover scale and offsets (in the
+ * frame's pixels) used to map the 1280 × 720 design space onto the frame.
+ */
+export function coverTransform(
+  frameWidth,
+  frameHeight,
+  design = { width: DESIGN_WIDTH, height: DESIGN_HEIGHT },
+) {
+  const fw = Math.max(1, Number.isFinite(Number(frameWidth)) ? Number(frameWidth) : design.width);
+  const fh = Math.max(1, Number.isFinite(Number(frameHeight)) ? Number(frameHeight) : design.height);
+  const scale = Math.max(fw / design.width, fh / design.height);
+  return {
+    scale,
+    offsetX: (fw - design.width * scale) / 2,
+    offsetY: (fh - design.height * scale) / 2,
+    width: design.width * scale,
+    height: design.height * scale,
+    frameWidth: fw,
+    frameHeight: fh,
+  };
+}
+
+/**
  * The canvas backing store for a viewport: the canvas's on-screen CSS width
  * × the devicePixelRatio, so one backing pixel is one device pixel. A resize
  * or a dpr (zoom) change changes it, and the caller re-rasterises.
@@ -73,6 +100,25 @@ export function backingStoreSize(
     cssHeight,
     width: Math.max(1, Math.round(cssWidth * dpr)),
     height: Math.max(1, Math.round(cssHeight * dpr)),
+  };
+}
+
+/** B131: the canvas draws the full frame (the viewport in battle), so its
+ * backing store is the frame's CSS size × devicePixelRatio. */
+export function frameBackingStoreSize(
+  frameWidth,
+  frameHeight,
+  devicePixelRatio = 1,
+) {
+  const fw = Math.max(1, Number.isFinite(Number(frameWidth)) ? Number(frameWidth) : DESIGN_WIDTH);
+  const fh = Math.max(1, Number.isFinite(Number(frameHeight)) ? Number(frameHeight) : DESIGN_HEIGHT);
+  const dpr = positive(devicePixelRatio, 1);
+  return {
+    dpr,
+    cssWidth: fw,
+    cssHeight: fh,
+    width: Math.max(1, Math.round(fw * dpr)),
+    height: Math.max(1, Math.round(fh * dpr)),
   };
 }
 
@@ -215,6 +261,9 @@ export function attachStage(options = {}) {
   if (!nodes) return null;
   const { stage, backdrop } = nodes;
   let last = null;
+  // B131: in battle the scene fills the viewport (cover) while the HUD frame
+  // stays on the contain fit; menu screens keep the contain stage unchanged.
+  let battleMode = false;
 
   const viewport = () => {
     const vw =
@@ -232,13 +281,21 @@ export function attachStage(options = {}) {
     const { vw, vh } = viewport();
     const fitResult = fitStage(vw, vh);
     const dpr = positive(win?.devicePixelRatio, 1);
-    const backing = backingStoreSize(vw, vh, dpr);
+    const backing = battleMode
+      ? frameBackingStoreSize(vw, vh, dpr)
+      : backingStoreSize(vw, vh, dpr);
 
     if (stage.style) {
       if (typeof stage.style.setProperty === "function") {
         stage.style.setProperty("--mjolnir-stage-scale", String(fitResult.scale));
+        // B131: the HUD frame's contain fit (used to scale the battle overlay
+        // and the overlay mount inside the full-viewport battle stage).
+        stage.style.setProperty("--mjolnir-fit-scale", String(fitResult.scale));
+        stage.style.setProperty("--mjolnir-fit-x", `${fitResult.x}px`);
+        stage.style.setProperty("--mjolnir-fit-y", `${fitResult.y}px`);
       }
     }
+    stage.setAttribute?.("data-battle", battleMode ? "true" : "false");
     stage.setAttribute?.("data-stage-scale", String(Number(fitResult.scale.toFixed(6))));
     stage.setAttribute?.("data-stage-width", String(Number(fitResult.width.toFixed(3))));
     stage.setAttribute?.("data-stage-height", String(Number(fitResult.height.toFixed(3))));
@@ -269,6 +326,7 @@ export function attachStage(options = {}) {
 
     last = {
       ...fitResult,
+      battleMode,
       dpr,
       cssWidth: backing.cssWidth,
       cssHeight: backing.cssHeight,
@@ -280,6 +338,15 @@ export function attachStage(options = {}) {
     };
     if (typeof onResize === "function") onResize(last, canvasChanged);
     return last;
+  }
+
+  // B131: enter/leave the full-viewport battle frame (refits the canvas
+  // backing store and the stage's fit/cover CSS variables).
+  function setBattleMode(on) {
+    const next = Boolean(on);
+    if (battleMode === next) return last;
+    battleMode = next;
+    return fit();
   }
 
   const onWindowResize = () => fit();
@@ -313,6 +380,7 @@ export function attachStage(options = {}) {
   return {
     nodes,
     fit,
+    setBattleMode,
     getLast: () => last,
     destroy() {
       if (win && typeof win.removeEventListener === "function") {
@@ -330,7 +398,9 @@ export default {
   DESIGN_HEIGHT,
   MIN_BACKDROP_SIDE,
   fitStage,
+  coverTransform,
   backingStoreSize,
+  frameBackingStoreSize,
   backdropBounds,
   ensureStage,
   adoptMenuBackground,
