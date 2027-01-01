@@ -277,6 +277,13 @@ PANE=$(printf '%s' "$AGENTS_JSON" | jq -r --arg w "$WS_ID" \
   '.result.agents[]? | select(.workspace_id==$w) | .pane_id' | head -1)
 STATUS=$(printf '%s' "$AGENTS_JSON" | jq -r --arg w "$WS_ID" \
   '.result.agents[]? | select(.workspace_id==$w) | .agent_status' | head -1)
+# WHICH harness is running in the pane. The pairing can change under a live
+# agent - the policy file moved - and the pane keeps its old agent until
+# something rotates it. The watchdog has to know, because a lane that prompts
+# the wrong harness reads the wrong session file: it cannot see a truncated
+# turn, cannot see the turn end, and cannot prove the prompt landed.
+AGENT_RUNNING=$(printf '%s' "$AGENTS_JSON" | jq -r --arg w "$WS_ID" \
+  '.result.agents[]? | select(.workspace_id==$w) | (.agent // "")' | head -1)
 SESSION=$(printf '%s' "$AGENTS_JSON" | jq -r --arg w "$WS_ID" \
   '.result.agents[]? | select(.workspace_id==$w) | (.agent_session.value // .agent_session_id // "")' | head -1)
 # No agent row means the pane may still hold a plain shell — look the pane up.
@@ -1221,6 +1228,24 @@ case "$STATUS" in
     exit 0
     ;;
 esac
+
+# The harness the lane WANTS is not always the harness RUNNING in the pane.
+# The pairing can change under a live agent - the policy file moved - and the
+# pane keeps its old agent until something rotates it. A lane that prompts
+# the wrong harness reads the wrong session file: it cannot see a truncated
+# turn, cannot see the turn end, and cannot prove the prompt landed. It just
+# escalates, every tick, forever.
+#
+# So the pane's agent kind is compared with the resolved one, and a mismatch
+# is a ROTATION POINT - the same moment a route change uses. A turn in flight
+# is never killed for this: the working branch above returns first, so the
+# rotation happens when the agent goes quiet.
+if [ -n "$AGENT_RUNNING" ] && [ "$AGENT_RUNNING" != "$AGENT_KIND" ]; then
+  log "decision: the pane is running a $AGENT_RUNNING agent and the lane wants $AGENT_KIND — rotating onto it"
+  if [ "$DRYRUN" != "1" ]; then rotate_agent "harness $AGENT_RUNNING -> $AGENT_KIND"; fi
+  printf '%s' "$(now)" >"$STATE_DIR/last_prompt_at"
+  exit 0
+fi
 
 # idle / done: re-prompt, but only after the settle window and the min-gap
 if [ "$AGE" -lt "$SETTLE_SEC" ]; then

@@ -232,6 +232,41 @@ test("BEHAVIOUR: the Pi route config lands in the lane's OWN agent dir", () => {
   }
 });
 
+test("BEHAVIOUR: a pane running the WRONG harness is rotated onto the right one", () => {
+  // The policy can move under a live agent. The pane keeps its old agent
+  // until something rotates it, and a lane that prompts the wrong harness
+  // reads the wrong session file - so it cannot see a truncated turn, cannot
+  // see the turn end, and cannot prove the prompt landed. It escalates,
+  // every tick, forever. A mismatch is a rotation point.
+  const { log } = decide({
+    watchdog: WATCHDOG,
+    window: 0,
+    route: "pool-a",
+    status: "idle",
+    harness: "pi", // the lane wants Pi...
+    running: "claude", // ...and the pane is still running Claude Code
+    pairings: null,
+  });
+  assert.match(
+    log,
+    /the pane is running a claude agent and the lane wants pi/,
+    "the harness mismatch must be noticed",
+  );
+  assert.match(log, /rotating onto it/, "the lane must rotate onto the harness it wants");
+});
+
+test("BEHAVIOUR: a pane already running the RIGHT harness is not rotated", () => {
+  const { log } = decide({
+    watchdog: WATCHDOG,
+    window: 0,
+    route: "pool-a",
+    status: "idle",
+    harness: "pi",
+    running: "pi",
+  });
+  assert.doesNotMatch(log, /rotating onto it/, "a matching harness must not be rotated");
+});
+
 test("the watchdog does not hardcode the harness or the model", () => {
   // The pairing is RESOLVED. A constant here would be the drift this change
   // exists to stop.
