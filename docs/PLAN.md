@@ -442,6 +442,7 @@ that does it.
 | B139 | the camera pans with the mouse, as the mockup does | art | 2 | closed (merged) |
 | B140 | the B81 probe survives the boot race | art | 2 | closed (merged) |
 | B141 | the haze does not wash the sky | art | 2 | closed (merged) |
+| B142 | the B137 probe survives the turn swap | infra | 2 | open |
 
 **B94–B97 are Kyle's 2026-12-29 bars** (GOAL.md §12a, *"the frame and the
 feel"*): the game is a full screen instead of a card floating in a page
