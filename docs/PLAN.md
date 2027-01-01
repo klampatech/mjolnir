@@ -428,6 +428,7 @@ that does it.
 | B125 | the playtest harness measures the game, not its assumptions | infra | 2 | closed (merged) |
 | B126 | the battle HUD's controls do not print on top of the turn timer | art | 2 | closed (merged) |
 | B127 | the bar's currency rule tolerates the bead bookkeeping | infra | 1 | closed (merged) |
+| B128 | the B117 probe reads the power track across a re-render | art | 2 | open |
 
 **B94–B97 are Kyle's 2026-12-29 bars** (GOAL.md §12a, *"the frame and the
 feel"*): the game is a full screen instead of a card floating in a page
