@@ -156,13 +156,24 @@ if [ "$HEALTH_RC" -ne 0 ] || [ -n "$HEALTH_OUT" ]; then
   mark_unmet
 fi
 
-# ── the two playtest reports ──────────────────────────────────────────────
-CONF="$REPO/docs/playtest/conformance.json"
-CONF_MD="$REPO/docs/playtest/conformance-matrix.md"
-PLAY="$REPO/docs/playtest/playtest.json"
-PLAY_MD="$REPO/docs/playtest/playtest-matrix.md"
-for f in "$CONF" "$CONF_MD" "$PLAY" "$PLAY_MD"; do
-  [ -f "$f" ] || mark_unmet     # no report -> the bar cannot be met
+# ── the two playtest reports: MAIN's copies, not the working tree's ───────
+# The reports are COMMITTED to main — they are the measurement of the
+# deployed build, so main is where they live. Reading them from the working
+# tree means a checkout parked on a stale branch (or with the files edited
+# locally) silently judges the reports stale, and the notification never
+# fires even though the bar IS met. That is exactly what happened on
+# 2027-01-01: the root checkout sat on a two-day-old branch, so the watcher
+# read a report measured against an older tree, called it stale, and stayed
+# silent through every tick. Read main's copies, like the scorecards below.
+REPORT_DIR="$(mktemp -d "${TMPDIR:-/tmp}/mjolnir-bar-reports.XXXXXX")" || exit 0
+trap 'rm -rf "$REPORT_DIR"' EXIT
+CONF="$REPORT_DIR/conformance.json"
+CONF_MD="$REPORT_DIR/conformance-matrix.md"
+PLAY="$REPORT_DIR/playtest.json"
+PLAY_MD="$REPORT_DIR/playtest-matrix.md"
+for f in conformance.json conformance-matrix.md playtest.json playtest-matrix.md; do
+  git show "origin/main:docs/playtest/$f" >"$REPORT_DIR/$f" 2>/dev/null \
+    || mark_unmet     # no committed report on main -> the bar cannot be met
 done
 
 # Validate the machine contracts AND the rendered matrices they summarise.
@@ -424,7 +435,7 @@ PYDESIGN
 # between the git show and the check — a random red gate for whatever lane
 # happened to line up.
 BAR_CARD="$(mktemp "${TMPDIR:-/tmp}/mjolnir-bar-card.XXXXXX")" || exit 0
-trap 'rm -f "$BAR_CARD"' EXIT
+trap 'rm -f "$BAR_CARD"; rm -rf "$REPORT_DIR"' EXIT
 for bead in "${BEADS[@]}"; do
   card="queue/scorecards/${bead}-scorecard.md"
   if ! git show "origin/main:$card" >"$BAR_CARD" 2>/dev/null; then

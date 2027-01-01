@@ -310,6 +310,32 @@ function makeFixture(reportOptions = {}, extraBeads = []) {
   return { dir, appHome, state, codeSha, deployed, reportOptions };
 }
 
+/**
+ * Publish a report mutation: the watcher reads the reports from MAIN, so a
+ * changed report has to be COMMITTED and PUSHED to be seen at all — exactly
+ * like the real reports, which live on main. The deployed build follows the
+ * new main head, because the deployed build IS main.
+ */
+function publishReports(fx, opts) {
+  writeReports(fx.dir, opts);
+  git(fx.dir, "add", "docs/playtest");
+  git(fx.dir, "commit", "-q", "--allow-empty", "-m", "regenerate the playtest reports");
+  git(fx.dir, "push", "-q", "origin", "main");
+  fx.deployed = git(fx.dir, "rev-parse", "HEAD");
+  writeFileSync(join(fx.appHome, "current", "BUILD_SHA"), fx.deployed + "\n");
+  return fx.deployed;
+}
+
+/** Commit and push the named paths, and make the new main head the deployed build. */
+function publishPaths(fx, paths, message) {
+  git(fx.dir, "add", ...paths);
+  git(fx.dir, "commit", "-q", "--allow-empty", "-m", message);
+  git(fx.dir, "push", "-q", "origin", "main");
+  fx.deployed = git(fx.dir, "rev-parse", "HEAD");
+  writeFileSync(join(fx.appHome, "current", "BUILD_SHA"), fx.deployed + "\n");
+  return fx.deployed;
+}
+
 function listen(server) {
   return new Promise((resolve, reject) => {
     server.once("error", reject);
@@ -431,11 +457,11 @@ test("B78.3: every gameplay verb must be measured true end to end", async () => 
   await withFixture({}, async (fx) => {
     for (const verb of Object.keys(ALL_VERBS)) {
       rmSync(fx.state, { recursive: true, force: true });
-      writeReports(fx.dir, { sha: fx.codeSha, verbs: { ...ALL_VERBS, [verb]: false } });
+      publishReports(fx, { sha: fx.codeSha, verbs: { ...ALL_VERBS, [verb]: false } });
       assertSilent(await runBar(fx), `verb false: ${verb}`);
     }
     rmSync(fx.state, { recursive: true, force: true });
-    writeReports(fx.dir, { sha: fx.codeSha, verbs: ALL_VERBS });
+    publishReports(fx, { sha: fx.codeSha, verbs: ALL_VERBS });
     assertFired(await runBar(fx));
   });
 });
@@ -477,12 +503,13 @@ test("B78.5: the notification is delivered exactly once, on the transition, and 
     conf.violations = 1;
     conf.pass = conf.cells - 1;
     writeFileSync(confPath, JSON.stringify(conf, null, 2) + "\n");
+    publishPaths(fx, ["docs/playtest/conformance.json"], "a VIOLATION appears in the conformance report");
     const regressed = await runBar(fx);
     assertSilent(regressed, "regressed bar");
     assert.equal(readFileSync(join(fx.state, "met"), "utf8").trim(), "0");
 
     // Re-meet: news again, exactly once.
-    writeReports(fx.dir, { sha: fx.codeSha });
+    publishReports(fx, { sha: fx.codeSha });
     const reMet = await runBar(fx);
     assertFired(reMet);
     const afterReMeet = await runBar(fx);
@@ -537,7 +564,7 @@ test("B78.10: the new-bar derivation fails closed when any new playtest row or i
   await withFixture({}, async (fx) => {
     for (const pid of ["P46", "P47", "P48", "P49", "P50", "P51", "P52", "P53", "P54", "P55"]) {
       rmSync(fx.state, { recursive: true, force: true });
-      writeReports(fx.dir, { sha: fx.codeSha, dropDesignRow: pid });
+      publishReports(fx, { sha: fx.codeSha, dropDesignRow: pid });
       assertSilent(await runBar(fx), `playtest row ${pid} missing`);
     }
     for (const term of [
@@ -546,11 +573,11 @@ test("B78.10: the new-bar derivation fails closed when any new playtest row or i
       "Interface — the battle frame's geometry (B131)",
     ]) {
       rmSync(fx.state, { recursive: true, force: true });
-      writeReports(fx.dir, { sha: fx.codeSha, dropConfTerms: [term] });
+      publishReports(fx, { sha: fx.codeSha, dropConfTerms: [term] });
       assertSilent(await runBar(fx), `conformance family missing: ${term}`);
     }
     rmSync(fx.state, { recursive: true, force: true });
-    writeReports(fx.dir, { sha: fx.codeSha });
+    publishReports(fx, { sha: fx.codeSha });
     assertFired(await runBar(fx));
   });
 });
@@ -584,10 +611,12 @@ test("B78.7: refuses when the reports are missing, stale or not regenerated agai
   // Missing report file.
   await withFixture({}, async (fx) => {
     rmSync(join(fx.dir, "docs", "playtest", "playtest-matrix.md"));
+    publishPaths(fx, ["docs/playtest/playtest-matrix.md"], "remove the browser report");
     assertSilent(await runBar(fx), "missing browser report");
   });
   await withFixture({}, async (fx) => {
     rmSync(join(fx.dir, "docs", "playtest", "conformance.json"));
+    publishPaths(fx, ["docs/playtest/conformance.json"], "remove the conformance summary");
     assertSilent(await runBar(fx), "missing conformance summary");
   });
 
@@ -605,7 +634,7 @@ test("B78.7: refuses when the reports are missing, stale or not regenerated agai
 
   // Not regenerated against the deployed sha: an unknown sha in the report.
   await withFixture({}, async (fx) => {
-    writeReports(fx.dir, { sha: "0".repeat(40) });
+    publishReports(fx, { sha: "0".repeat(40) });
     assertSilent(await runBar(fx), "report sha is not the deployed sha");
   });
 
@@ -616,12 +645,13 @@ test("B78.7: refuses when the reports are missing, stale or not regenerated agai
     play.propositions = 2;
     play.true = 2;
     writeFileSync(playPath, JSON.stringify(play, null, 2) + "\n");
+    publishPaths(fx, ["docs/playtest/playtest.json"], "the JSON and the matrix disagree");
     assertSilent(await runBar(fx), "JSON and matrix disagree");
   });
 
   // Exact deployed sha in the report (the gate refreshes the sha to HEAD).
   await withFixture({}, async (fx) => {
-    writeReports(fx.dir, { sha: fx.deployed });
+    publishReports(fx, { sha: fx.deployed });
     assertFired(await runBar(fx));
   });
 });
@@ -633,6 +663,42 @@ test("B78.8: the canonical bar watcher lives in the repo, parses and is synced b
   assert.equal(r, "");
   const sync = readFileSync(join(REPO, "scripts", "sync-watchdog.sh"), "utf8");
   assert.match(sync, /for f in "\$SRC"\/\*\.sh/);
+});
+
+// The 2027-01-01 miss: the bar was MET for a whole day and the watcher stayed
+// silent through every tick, because it read the two playtest reports from
+// the WORKING TREE while every other input came from origin/main. The root
+// checkout was parked on a two-day-old branch, so the watcher read a report
+// measured against an older tree, called it stale, and never fired.
+//
+// The reports are COMMITTED to main — they are the measurement of the
+// deployed build, so main is where they live. Read main's copies.
+test("B78.12: the bar reads the reports from MAIN, so a stale checkout cannot silence it", async () => {
+  await withFixture({}, async (fx) => {
+    // Park the working tree on an OLD state — exactly what the root checkout
+    // looked like on 2027-01-01, parked on a two-day-old branch: the report
+    // it can see is a STALE one, measured against an older tree.
+    const stale = JSON.parse(
+      readFileSync(join(fx.dir, "docs", "playtest", "playtest.json"), "utf8"),
+    );
+    stale.sha = "1".repeat(40);
+    writeFileSync(
+      join(fx.dir, "docs", "playtest", "playtest.json"),
+      JSON.stringify(stale, null, 2) + "\n",
+    );
+    const onMain = git(fx.dir, "show", "origin/main:docs/playtest/playtest.json");
+    assert.ok(onMain.includes(fx.codeSha), "main still carries the current report");
+    const res = await runBar(fx);
+    assertFired(res);
+  });
+});
+
+test("B78.13: the bar reads the reports from MAIN even when the working tree has none at all", async () => {
+  await withFixture({}, async (fx) => {
+    rmSync(join(fx.dir, "docs", "playtest"), { recursive: true, force: true });
+    const res = await runBar(fx);
+    assertFired(res);
+  });
 });
 
 // B127: commit something AFTER the reports were measured, then make that the
