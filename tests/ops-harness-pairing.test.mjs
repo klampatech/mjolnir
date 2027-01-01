@@ -285,3 +285,61 @@ test("the watchdog still parses, and the policy file is the one the house uses",
   const r = spawnSync("bash", ["-n", WATCHDOG], { encoding: "utf8" });
   assert.equal(r.status, 0, `the watchdog must parse: ${r.stderr}`);
 });
+
+// --- B143: the EMPTY-QUEUE decision line names the pairing ------------------
+//
+// The state an operator reads most is a lane that is idle with nothing to
+// do - and that was the ONE state whose decision line said nothing about
+// what the lane was running. The pairing is policy-driven now, so a lane
+// can be quietly on the wrong harness, say nothing, and the first sign of
+// it is a rotation that kills its agent the moment a bead lands.
+//
+// So the empty-queue line names the pairing, and a mismatch is VISIBLE on
+// every tick - even though the rotation itself waits for work.
+
+test("B143: an empty queue still names the pairing on its decision line", () => {
+  const { log } = decide({
+    watchdog: WATCHDOG,
+    window: 0,
+    route: "pool-a",
+    status: "idle",
+    harness: "pi",
+    emptyQueue: true,
+  });
+  const line = pairingLine(log);
+  assert.match(line, /harness=pi/, "the empty-queue line must name the harness");
+  assert.match(line, /model=DeepSeek-Flash/, "the empty-queue line must name the model");
+  assert.match(line, /effort=high/, "the empty-queue line must name the effort");
+  assert.match(line, /route=pool-a/, "the empty-queue line must name the route");
+});
+
+test("B143: a mismatch is visible even with an empty queue", () => {
+  const { log } = decide({
+    watchdog: WATCHDOG,
+    window: 0,
+    route: "pool-a",
+    status: "idle",
+    harness: "pi", // the lane wants Pi...
+    running: "claude", // ...and the pane is still running Claude Code
+    emptyQueue: true,
+  });
+  assert.match(
+    log,
+    /the pane is running a claude agent and the lane wants pi/,
+    "the harness mismatch must be visible even with nothing to do",
+  );
+  assert.match(log, /rotating onto it/, "the line must say the rotation is coming");
+});
+
+test("B143: a matching harness on an empty queue says no mismatch", () => {
+  const { log } = decide({
+    watchdog: WATCHDOG,
+    window: 0,
+    route: "pool-a",
+    status: "idle",
+    harness: "pi",
+    running: "pi",
+    emptyQueue: true,
+  });
+  assert.doesNotMatch(log, /rotating onto it/, "a matching harness must not read as a mismatch");
+});

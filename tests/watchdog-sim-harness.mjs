@@ -98,29 +98,34 @@ curl() {
 // So the simulation gets its own repo, with one open bead for the art lane
 // and a fake "origin" (the repo itself) so the watchdog's origin/main
 // lookups resolve INSIDE the sandbox.
-function makeLaneRepo(root) {
+function makeLaneRepo(root, { withBead = true } = {}) {
   const repo = join(root, "lane-repo");
   mkdirSync(join(repo, "queue", "scorecards"), { recursive: true });
-  writeFileSync(
-    join(repo, "queue", "b999-the-simulated-bead.md"),
-    "# B999 - the simulated bead\n\n" +
-      "**Lane:** art - **Tier:** 2 - **Depends on:** -\n" +
-      "**Scorecard:** `queue/scorecards/b999-the-simulated-bead-scorecard.md`\n",
-  );
-  writeFileSync(
-    join(repo, "queue", "scorecards", "b999-the-simulated-bead-scorecard.md"),
-    "# B999 scorecard - the simulated bead\n\n" +
-      "**Bead:** `queue/b999-the-simulated-bead.md`\n" +
-      "bead: B999\n\n" +
-      "| # | Criterion | Status | Evidence |\n|---|---|---|---|\n",
-  );
+  if (withBead) {
+    writeFileSync(
+      join(repo, "queue", "b999-the-simulated-bead.md"),
+      "# B999 - the simulated bead\n\n" +
+        "**Lane:** art - **Tier:** 2 - **Depends on:** -\n" +
+        "**Scorecard:** `queue/scorecards/b999-the-simulated-bead-scorecard.md`\n",
+    );
+    writeFileSync(
+      join(repo, "queue", "scorecards", "b999-the-simulated-bead-scorecard.md"),
+      "# B999 scorecard - the simulated bead\n\n" +
+        "**Bead:** `queue/b999-the-simulated-bead.md`\n" +
+        "bead: B999\n\n" +
+        "| # | Criterion | Status | Evidence |\n|---|---|---|---|\n",
+    );
+  }
   const git = (...args) =>
     execFileSync("git", ["-C", repo, ...args], { encoding: "utf8" });
   git("init", "-q", "-b", "main");
   git("config", "user.email", "sim@example.invalid");
   git("config", "user.name", "the simulation");
   git("add", "-A");
-  git("commit", "-qm", "the simulated bead");
+  // The empty-queue fixture commits nothing, so the commit may be empty: the
+  // ref still has to EXIST, because the picker reads the queue from it and
+  // an empty queue is a real state, not a missing one.
+  git("commit", "-qm", "the simulated bead", "--allow-empty");
   git("remote", "add", "origin", repo);
   return repo;
 }
@@ -186,6 +191,7 @@ export function decide({
   piTurn = null,
   dryRun = true,
   keepSandbox = false,
+  emptyQueue = false,
 }) {
   const sand = mkdtempSync(join(tmpdir(), "mj-watchdog-sim-"));
   try {
@@ -196,7 +202,7 @@ export function decide({
       writeFileSync(join(state, "route_switch_since"), String(Date.now() / 1000 - pending));
     }
 
-    const laneRepo = makeLaneRepo(sand);
+    const laneRepo = makeLaneRepo(sand, { withBead: !emptyQueue });
 
     let simSession = "";
     if (harness === "pi") {
