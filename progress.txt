@@ -1028,3 +1028,6 @@ memory of how the last iteration got here.*
   `tests/b132-mobile-walk-animation.test.mjs` B132.1/2/4/5 (displacement-derived moving, short vs long stride, phase independent
   of clock, all 16 silhouettes animate, Reduce motion freezes) and `tests/browser/b132_probe.py` B132.3 (real ArrowRight move in
   live Chromium: two leg/tread/wheel crops while moving differ in 2,413/7,500 pixels; two settled crops differ 0; zero errors).
+
+## B132/B133 patterns (appended 2027-01-01)
+- B133: a band-state readout colour belongs to the widget that owns the band — client/ui/aim.js sets the readout colour from markerColorFor() (same isFalseAngle source as bandStateFor()/data-state), and client/ui/hud.js stops overriding it (the design.sun line removed) so there is exactly one source of truth. The readout prints getTrueAngleBand min-max, never getAimClamp. Probe pattern: pointermove over the clamp-track (no press needed) drives the angle; compare computed colour against palette-resolved rgb() strings resolved in-page via import('/art/src/palette.js'); contrast measured WCAG-style against the panel paint (ui.battleInk mixed 93% over black).

@@ -1428,7 +1428,9 @@ export function createHud(state = {}, handlers = {}) {
         setStyle(angleReadout, "fontFamily", `var(--mjolnir-font-display, "${FONT_FAMILIES.display}")`);
         setStyle(angleReadout, "fontWeight", String(FONT_WEIGHTS.display));
         setStyle(angleReadout, "fontSize", "24px");
-        setStyle(angleReadout, "color", resolve("design.sun"));
+        // B133: the readout's colour belongs to the aim widget — it
+        // follows the band state (band colour in band, out-of-band
+        // colour outside), so the HUD does not override it here.
         setStyle(angleReadout, "marginBottom", "2px");
         angleGauge.appendChild(angleReadout);
       }
