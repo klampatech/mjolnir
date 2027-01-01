@@ -15,10 +15,14 @@ the data:
     stated ceiling of one band (0.20) (criterion 2);
   - a scene whose rendered sky drifts from its theme's gradient fails
     this probe (criterion 3 — the probe IS the drift test);
-  - the rendered sky is closer to its own measured mockup colour than
-    to any other level's measured mockup colour (criterion 4, the five
-    scenes with a measured mockup; moonlit jungle has no measured
-    mockup and is covered by the gradient checks);
+  - the rendered sky is closer to its own mockup than to any other
+    level's mockup (criteria 4 and 8) — each of the six mockup PNGs
+    (docs/design/mockups/20-level-scenes/level-N.png) is opened and
+    its sky row is read off the pixels, never a hard-coded literal;
+  - the committed side-by-side (docs/playtest/b120-vs-mockup.png) is
+    opened and its two halves compared: the mockup half is the
+    designer's level-3.png, and the live half's sky agrees with it
+    (criterion 7 — the mockup half is read, not just pasted in);
   - the backlight haze is still the theme's sun colour from y 340 to
     y 620 with the mockup's falloff, and it is the only wash the sky
     band carries — the amber bands are clipped to the terrain side of
@@ -34,8 +38,11 @@ and prints no JSON. Prints one JSON object on stdout.
 
 import json
 import math
+import os
+import statistics
 import sys
 
+from PIL import Image
 from playwright.sync_api import sync_playwright
 
 VIEWPORT = {"width": 1280, "height": 720}
@@ -51,16 +58,29 @@ SCENES = [
 
 SCENE_IDS = [s["scene"] for s in SCENES]
 
-# The designer's measured mockup sky colours (the bead's table). Moonlit
-# jungle has no measured mockup ("—" in the bead), so the pairwise
-# check runs on the five; its sky is covered by the gradient checks.
-MOCKUPS = {
-    "sunset-dock": (0x97, 0x71, 0x89),
-    "glacier": (0x5A, 0xA8, 0xC0),
-    "lava-cavern": (0x21, 0x09, 0x11),
-    "toxic-swamp": (0x2C, 0x3D, 0x20),
-    "neon-dusk": (0x35, 0x1A, 0x49),
+# The six designer mockups, one per level, read off the PNGs themselves
+# (criteria 4, 7 and 8) — never a hard-coded colour literal. The sky is
+# sampled as the median across a row above the horizon that is clear of
+# the mockup's props; y=140 is that row for all six.
+MOCKUP_DIR = os.path.join("docs", "design", "mockups", "20-level-scenes")
+MOCKUP_FILES = {
+    "sunset-dock": "level-1.png",
+    "moonlit-jungle": "level-2.png",
+    "glacier": "level-3.png",
+    "lava-cavern": "level-4.png",
+    "toxic-swamp": "level-5.png",
+    "neon-dusk": "level-6.png",
 }
+MOCKUP_ROW_Y = 140
+# The live sky is sampled at y=100 (the established sky-sample row for all
+# six scenes — moonlit jungle's y=20 is its canopy band, not sky).
+LIVE_SKY_Y = 100
+
+# The committed evidence side-by-side (live left, level-3.png right).
+SIDE_BY_SIDE = os.path.join("docs", "playtest", "b120-vs-mockup.png")
+SIDE_BY_SIDE_MOCKUP = os.path.join(MOCKUP_DIR, "level-3.png")
+SIDE_SKY_X0, SIDE_SKY_X1 = 100, 1180  # clear of the HUD panels at the corners
+SIDE_TOL = 40  # live glacier sky vs mockup sky at y=140 measures ~19
 
 SAMPLE_X = 400
 SAMPLE_Y = [20, 100, 180, 260]
@@ -147,7 +167,65 @@ def dist(a, b):
     return math.sqrt(sum((x - y) ** 2 for x, y in zip(a, b)))
 
 
-def run_scene(browser, url, scene, events):
+def row_median(im, y, x0, x1, step=4):
+    px = [im.getpixel((x, y)) for x in range(x0, x1, step)]
+    return tuple(int(statistics.median(p[c] for p in px)) for c in range(3))
+
+
+def read_mockup_sky(scene_id):
+    path = os.path.join(MOCKUP_DIR, MOCKUP_FILES[scene_id])
+    assert os.path.exists(path), f"missing designer mockup {path}"
+    im = Image.open(path).convert("RGB")
+    try:
+        assert im.size == (1280, 720), f"{path} is {im.size}, not 1280x720"
+        return row_median(im, MOCKUP_ROW_Y, 0, 1280)
+    finally:
+        im.close()
+
+
+def read_side_by_side():
+    """Open the committed side-by-side and compare its two halves.
+
+    Criterion 7: the mockup half is READ (not merely pasted in and
+    asserted to exist). The right half must be the designer's
+    level-3.png, and the left (live) half's sky must agree with the
+    mockup half's sky at the clear row — a stale or drifted capture
+    fails here.
+    """
+    assert os.path.exists(SIDE_BY_SIDE), f"missing evidence {SIDE_BY_SIDE}"
+    side = Image.open(SIDE_BY_SIDE).convert("RGB")
+    mock = Image.open(SIDE_BY_SIDE_MOCKUP).convert("RGB")
+    try:
+        assert side.size == (2560, 720), \
+            f"{SIDE_BY_SIDE} is {side.size}, not 2560x720"
+        mock_png_sky = row_median(mock, MOCKUP_ROW_Y, 0, 1280)
+        mock_half_sky = row_median(side, MOCKUP_ROW_Y, 1280, 2560)
+        assert max(abs(a - b) for a, b in zip(mock_half_sky, mock_png_sky)) <= 2, \
+            (f"{SIDE_BY_SIDE}: the mockup half {mock_half_sky} is not "
+             f"{SIDE_BY_SIDE_MOCKUP}'s sky {mock_png_sky}")
+        live_sky = row_median(side, MOCKUP_ROW_Y, SIDE_SKY_X0, SIDE_SKY_X1)
+        mock_sky = row_median(
+            side, MOCKUP_ROW_Y, 1280 + SIDE_SKY_X0, 1280 + SIDE_SKY_X1
+        )
+        drift = dist(live_sky, mock_sky)
+        assert drift <= SIDE_TOL, \
+            (f"{SIDE_BY_SIDE}: the live half's sky {live_sky} drifts {drift:.1f} "
+             f"from the mockup half's sky {mock_sky} (> {SIDE_TOL})")
+        return {
+            "ok": True,
+            "file": SIDE_BY_SIDE,
+            "rowY": MOCKUP_ROW_Y,
+            "liveSky": list(live_sky),
+            "mockupSky": list(mock_sky),
+            "mockupPngSky": list(mock_png_sky),
+            "drift": round(drift, 1),
+        }
+    finally:
+        side.close()
+        mock.close()
+
+
+def run_scene(browser, url, scene, mockups, events):
     ctx = browser.new_context(viewport=VIEWPORT)
     try:
         page = ctx.new_page()
@@ -232,19 +310,23 @@ def run_scene(browser, url, scene, events):
                  f"the theme's gradient {expected}")
         max_drift = max(drifts)
 
-        # Criterion 4: the rendered sky is closer to its own measured
-        # mockup than to any other level's measured mockup.
-        rendered = samples[0]
-        pairwise = None
-        if scene["scene"] in MOCKUPS:
-            own = MOCKUPS[scene["scene"]]
-            others = {k: v for k, v in MOCKUPS.items() if k != scene["scene"]}
-            d_own = dist(rendered, own)
-            d_others = {k: round(dist(rendered, v), 1) for k, v in others.items()}
-            assert d_own < min(d_others.values()), \
-                (f"{scene['name']}: rendered sky {rendered} is not closest to "
-                 f"its own mockup {own}: {d_others}")
-            pairwise = {"own": round(d_own, 1), "others": d_others}
+        # Criteria 4 + 8: the rendered sky is closer to its own mockup
+        # PNG's sky than to any other level's mockup PNG's sky.
+        rendered = samples[SAMPLE_Y.index(LIVE_SKY_Y)]
+        own = mockups[scene["scene"]]
+        others = {k: v for k, v in mockups.items() if k != scene["scene"]}
+        d_own = dist(rendered, own)
+        d_others = {k: round(dist(rendered, v), 1) for k, v in others.items()}
+        assert d_own < min(d_others.values()), \
+            (f"{scene['name']}: rendered sky {rendered} is not closest to "
+             f"its own mockup {own}: {d_others}")
+        pairwise = {
+            "own": round(d_own, 1),
+            "others": d_others,
+            "liveY": LIVE_SKY_Y,
+            "mockupY": MOCKUP_ROW_Y,
+            "mockup": list(own),
+        }
 
         # Criterion 5: the backlight haze is still the theme's sun
         # colour from y 340 to y 620 with the mockup's falloff, and it
@@ -300,14 +382,17 @@ def main():
 
         events = {"console_errors": [], "page_errors": []}
         try:
+            mockups = {scene["scene"]: read_mockup_sky(scene["scene"])
+                       for scene in SCENES}
+            side = read_side_by_side()
             scenes = []
             for scene in SCENES:
-                scenes.append(run_scene(browser, url, scene, events))
+                scenes.append(run_scene(browser, url, scene, mockups, events))
             assert not events["page_errors"], f"page errors: {events['page_errors']}"
             assert not events["console_errors"], \
                 f"console errors: {events['console_errors']}"
             report = {"ok": True, "engine": "chromium", "scenes": scenes,
-                      "errors": events}
+                      "sideBySide": side, "errors": events}
             print(json.dumps(report))
             return 0
         finally:

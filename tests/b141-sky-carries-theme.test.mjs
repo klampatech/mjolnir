@@ -16,8 +16,10 @@
 // data — that the top band is the theme's first sky stop (within
 // tolerance, not washed toward #FFC24B), that every sky sample sits on
 // the theme's gradient interpolation (a drifting sky fails), that the
-// rendered sky is closest to its own measured mockup, and that the
-// backlight haze is still the theme's sun colour at the mockup's
+// rendered sky is closest to its own designer mockup PNG (all six
+// mockup PNGs are opened and read off their pixels, and the committed
+// side-by-side's live half is compared with its mockup half), and that
+// the backlight haze is still the theme's sun colour at the mockup's
 // falloff. A scene whose sky drifts from its theme's gradient fails
 // the probe, and the probe failing fails this test.
 
@@ -159,6 +161,7 @@ function runProbe(args, timeoutMs) {
     child.on("exit", (status) => {
       if (settled) return;
       settled = true;
+      clearTimeout(timer);
       resolvePromise({ status, stdout, stderr });
     });
   });
@@ -216,13 +219,15 @@ test("B141.1 real browser: the six levels' skies carry their theme gradients, no
         scene.maxDrift <= TOL,
         `${scene.scene}: sky drifts ${scene.maxDrift} from the theme gradient (> ${TOL})`,
       );
-      // Criterion 4: closest to its own measured mockup.
-      if (scene.pairwise) {
-        assert.ok(
-          scene.pairwise.own < Math.min(...Object.values(scene.pairwise.others)),
-          `${scene.scene}: rendered sky is not closest to its own mockup`,
-        );
-      }
+      // Criteria 4 + 8: all six rendered skies are closest to their
+      // own mockup PNG's sky (read off the mockup image, not a literal).
+      assert.ok(scene.pairwise, `${scene.scene}: no mockup comparison`);
+      assert.equal(scene.pairwise.liveY, 100, "rendered sky sampled at the sky row");
+      assert.equal(scene.pairwise.mockupY, 140, "mockup sky read at the clear row");
+      assert.ok(
+        scene.pairwise.own < Math.min(...Object.values(scene.pairwise.others)),
+        `${scene.scene}: rendered sky is not closest to its own mockup`,
+      );
       // Criterion 5: the backlight haze is the theme's sun colour at
       // the mockup's falloff, and the sky carries no amber wash.
       assert.equal(scene.haze.color, scene.sun);
@@ -230,6 +235,18 @@ test("B141.1 real browser: the six levels' skies carry their theme gradients, no
       assert.equal(scene.haze.y1, 620);
       assert.equal(scene.haze.maxAlpha, scene.scene === "glacier" ? 0.13 : 0.28);
     }
+    // Criterion 7: the committed side-by-side was opened and its two
+    // halves compared — the mockup half is the level-3.png PNG and the
+    // live half's sky agrees with it (a stale/drifted capture fails).
+    assert.ok(report.sideBySide && report.sideBySide.ok === true, "side-by-side read");
+    assert.equal(report.sideBySide.rowY, 140);
+    assert.ok(report.sideBySide.drift <= 40, "live half agrees with the mockup half");
+    assert.ok(
+      report.sideBySide.mockupSky.every(
+        (c, i) => Math.abs(c - report.sideBySide.mockupPngSky[i]) <= 2,
+      ),
+      "the side-by-side's mockup half is the designer's level-3.png",
+    );
   } finally {
     await stopGameServer(gameServer);
     await stopStaticServer(staticServer);
