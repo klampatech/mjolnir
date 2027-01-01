@@ -121,7 +121,18 @@ const FIELD_TYPES = new Set([
   "boolean",
   "object",
   "object[]",
+  // B129: an optional field (the "?" suffix) may be omitted by the sender;
+  // when present it must still satisfy its base type.
+  "string?",
 ]);
+
+function isOptionalFieldType(type) {
+  return type.endsWith("?");
+}
+
+function fieldBaseType(type) {
+  return isOptionalFieldType(type) ? type.slice(0, -1) : type;
+}
 
 function checkFieldType(name, type, value) {
   switch (type) {
@@ -231,6 +242,10 @@ const MESSAGE_DEFS = [
       players: "object[]",
       weatherMask: "integer",
       wind: "object",
+      // B129: the recipient's OWN player id, addressed per client by the
+      // server (never a broadcast guess and never a slot index). Optional:
+      // the shared stateMessage() carries no recipient.
+      you: "string?",
     }),
   }),
   Object.freeze({
@@ -279,12 +294,13 @@ function validateObjectFields(def, payload) {
   }
   for (const [field, type] of Object.entries(def.fields)) {
     if (!has(payload, field)) {
+      if (isOptionalFieldType(type)) continue;
       throw new ProtocolError(
         `protocol: message ${def.type} is missing field ${field}`,
         "TRUNCATED_PAYLOAD",
       );
     }
-    if (!checkFieldType(field, type, payload[field])) {
+    if (!checkFieldType(field, fieldBaseType(type), payload[field])) {
       throw new ProtocolError(
         `protocol: message ${def.type} field ${field} must be ${type}`,
         "INVALID_PAYLOAD",
@@ -336,6 +352,7 @@ export function encodeMessage(message) {
   const payload = {};
   for (const field of Object.keys(def.fields)) {
     if (!has(message, field)) {
+      if (isOptionalFieldType(def.fields[field])) continue;
       throw new ProtocolError(
         `protocol: message ${def.type} is missing field ${field}`,
         "TRUNCATED_PAYLOAD",
@@ -387,6 +404,7 @@ export function decodeMessage(text) {
   const payload = {};
   for (const field of Object.keys(def.fields)) {
     if (!has(parsed, field)) {
+      if (isOptionalFieldType(def.fields[field])) continue;
       throw new ProtocolError(
         `protocol: message ${def.type} is missing field ${field}`,
         "TRUNCATED_PAYLOAD",

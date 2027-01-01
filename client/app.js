@@ -243,6 +243,9 @@ export function createShellState(overrides = {}) {
     turn: 0,
     turnCounter: 0,
     activeSlot: null,
+    // B129: the server's own answer to "which player am I" — the `you`
+    // field of the addressed turn:state (the id assigned at room:join).
+    selfPlayerId: null,
     weatherMask: 0,
     wind: { force: 0, angle: 0 },
     // B86: the server's stage choice (mapId + feature toggles); the stage
@@ -301,6 +304,12 @@ export function applyServerMessage(state, message) {
       next.turnCounter = message.turn;
       next.activeSlot = message.activeSlot;
       next.weatherMask = message.weatherMask;
+      // B129: the server addresses each client's copy of turn:state with its
+      // own player id. Keep the last server-issued id when a state frame
+      // omits it (the shared stateMessage carries no recipient).
+      if (typeof message.you === "string" && message.you.length > 0) {
+        next.selfPlayerId = message.you;
+      }
       if (typeof message.mapId === "string" && MAP_BY_ID[message.mapId]) {
         next.mapId = message.mapId;
       }

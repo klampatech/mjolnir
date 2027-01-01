@@ -159,15 +159,29 @@ function encodeWsFrame(payload, opcode = 0x1) {
   return Buffer.concat([header, data]);
 }
 
+/**
+ * B129: address a turn:state frame to one client. The recipient's own
+ * player id rides as `you` (the id the room/join state assigned it), so a
+ * client never has to guess which row in the broadcast is itself.
+ */
+export function withPlayerIdentity(message, clientId) {
+  if (!message || message.type !== "turn:state") return message;
+  const players = Array.isArray(message.players) ? message.players : [];
+  if (!players.some((player) => player && player.id === clientId)) return message;
+  return createMessage("turn:state", { ...message, you: clientId });
+}
+
 function attachGameSocket(httpServer, game) {
   const sockets = new Map();
   let seq = 0;
 
   const broadcast = (messages) => {
     for (const message of messages) {
-      const frame = encodeWsFrame(encodeMessage(message));
-      for (const peer of sockets.values()) {
-        if (!peer.destroyed && peer.writable) peer.write(frame);
+      const isState = message.type === "turn:state";
+      for (const [peerId, peer] of sockets) {
+        if (peer.destroyed || !peer.writable) continue;
+        const outgoing = isState ? withPlayerIdentity(message, peerId) : message;
+        peer.write(encodeWsFrame(encodeMessage(outgoing)));
       }
     }
   };
@@ -1025,6 +1039,12 @@ export class GameServer {
       weatherMask: this.weatherMask(),
       wind: { force: this.wind.force, angle: this.wind.angle },
     });
+  }
+
+  /** B129: the room state addressed to one client — the broadcast state plus
+   * `you`, that client's own player id (from its room:join). */
+  stateMessageFor(clientId) {
+    return withPlayerIdentity(this.stateMessage(), clientId);
   }
 
   orderMessage() {
