@@ -13,6 +13,6 @@ bead: B132
 
 **Decisions taken:** the client move playback is a pure render override (the server state stays authoritative and is never mutated); it walks only horizontal displacement (x change) so a fall's y-only change does not start a walk, while the y tweens with the step on sloped ground. `moving` is computed from actual frame displacement, never from a hand-set flag, and walk/tread/wheel phase uses distance travelled rather than the renderer clock; `tests/browser/b132_probe.py` reads pixels from the live canvas rather than trusting the flag.
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** #314
+**Merge sha:** 938ef8855b3c312c8d9c4be5c9cc3ac745115d84
+**Verdict:** closed — merged with gate green at fa92121 (local-CI marker written 2027-01-01T01:44:29-06:00); merge commit 938ef88
