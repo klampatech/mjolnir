@@ -445,6 +445,22 @@ that does it.
 | B142 | the B137 probe survives the turn swap | infra | 2 | closed (merged) |
 | B143 | the lane's log says which harness it runs on | infra | 2 | closed (merged) |
 | B144 | each level has its own sun | art | 2 | open |
+| B145 | the mock-up is the design of record | art | 2 | open |
+| B146 | the mock-up and the game are compared | infra | 2 | open |
+| B147 | the five new palettes | art | 2 | open |
+| B148 | eleven maps, eleven themes | infra | 2 | open |
+| B149 | the levels have their own particles | art | 2 | open |
+| B150 | Hollow is the moonlit jungle | art | 2 | open |
+| B151 | Harbour Town is the sunset dock | art | 2 | open |
+| B152 | Serenity is the glacier | art | 2 | open |
+| B153 | Skyline is the neon dusk | art | 2 | open |
+| B154 | Hero's Shore is the rosewreck shore | art | 2 | open |
+| B155 | Deeproot is the toxic swamp | art | 2 | open |
+| B156 | Wyrmspire is the lava cavern | art | 2 | open |
+| B157 | Warmtower is the terracotta noon | art | 2 | open |
+| B158 | Practice Slope is the windmill meadow | art | 2 | open |
+| B159 | Starfall is the starfall crater | art | 2 | open |
+| B160 | Ironshaft is the iron headframe | art | 2 | open |
 
 **B94–B97 are Kyle's 2026-12-29 bars** (GOAL.md §12a, *"the frame and the
 feel"*): the game is a full screen instead of a card floating in a page

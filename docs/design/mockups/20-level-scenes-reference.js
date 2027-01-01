@@ -1,3 +1,16 @@
+// SUPERSEDED - this is the FIRST version of the level mock-up.
+//
+// The design of record is now
+// `docs/design/mockups/2027-01-01-level-mockups.html` (the fourth art
+// pass, eleven levels) and its summary is
+// `docs/design/2027-01-01-level-mockups.md`. This file stays in the repo
+// because it is the v1 the first six level scenes were ported from, but
+// a lane building a level today must read the HTML, not this.
+//
+// The differences that matter: eleven levels instead of six, five new
+// palettes, Hollow and Harbour Town swapped, and four art passes over the
+// first six.
+//
 // Readable copy of the mockup script, for reference. mockup.html is the runnable one.
 const T = [{
     "level": "Sunset dock",
