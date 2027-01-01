@@ -1,5 +1,5 @@
 {
- "sha": "c7e908901120db84d4c2873f90e4b7ac07afabca",
+ "sha": "210bc3b1be0b2609f85385e2c89e8157d10cc73e",
  "engine": "chromium",
  "phases": {
   "long": {
@@ -975,7 +975,7 @@
      "nativePower": 210,
      "serverShot": "S1",
      "delayBefore": 480,
-     "delayAfter": 730,
+     "delayAfter": 740,
      "elapsedSeconds": 0,
      "perSecond": 10,
      "expectedDelayAfter": [
@@ -1014,14 +1014,14 @@
      "power": 60,
      "nativePower": 210,
      "serverShot": "SS",
-     "delayBefore": 730,
-     "delayAfter": 1530,
+     "delayBefore": 740,
+     "delayAfter": 1540,
      "elapsedSeconds": 0,
      "perSecond": 10,
      "expectedDelayAfter": [
-      1530,
       1540,
-      1550
+      1550,
+      1560
      ],
      "cost": 800,
      "damage": null
@@ -3014,11 +3014,11 @@
       "markerLeft": "3%"
      },
      {
-      "power": 3,
-      "fill": "3",
-      "width": "3%",
-      "readout": "3",
-      "markerLeft": "3%"
+      "power": 4,
+      "fill": "4",
+      "width": "4%",
+      "readout": "4",
+      "markerLeft": "4%"
      },
      {
       "power": 4,
@@ -3070,11 +3070,11 @@
       "markerLeft": "9%"
      },
      {
-      "power": 10,
-      "fill": "10",
-      "width": "10%",
-      "readout": "10",
-      "markerLeft": "10%"
+      "power": 9,
+      "fill": "9",
+      "width": "9%",
+      "readout": "9",
+      "markerLeft": "9%"
      },
      {
       "power": 10,
@@ -3098,11 +3098,11 @@
       "markerLeft": "12%"
      },
      {
-      "power": 13,
-      "fill": "13",
-      "width": "13%",
-      "readout": "13",
-      "markerLeft": "13%"
+      "power": 12,
+      "fill": "12",
+      "width": "12%",
+      "readout": "12",
+      "markerLeft": "12%"
      },
      {
       "power": 13,
@@ -3110,6 +3110,20 @@
       "width": "13%",
       "readout": "13",
       "markerLeft": "13%"
+     },
+     {
+      "power": 14,
+      "fill": "14",
+      "width": "14%",
+      "readout": "14",
+      "markerLeft": "14%"
+     },
+     {
+      "power": 15,
+      "fill": "15",
+      "width": "15%",
+      "readout": "15",
+      "markerLeft": "15%"
      },
      {
       "power": 15,
@@ -3126,20 +3140,6 @@
       "markerLeft": "16%"
      },
      {
-      "power": 17,
-      "fill": "17",
-      "width": "17%",
-      "readout": "17",
-      "markerLeft": "17%"
-     },
-     {
-      "power": 17,
-      "fill": "17",
-      "width": "17%",
-      "readout": "17",
-      "markerLeft": "17%"
-     },
-     {
       "power": 18,
       "fill": "18",
       "width": "18%",
@@ -3154,11 +3154,11 @@
       "markerLeft": "19%"
      },
      {
-      "power": 20,
-      "fill": "20",
-      "width": "20%",
-      "readout": "20",
-      "markerLeft": "20%"
+      "power": 19,
+      "fill": "19",
+      "width": "19%",
+      "readout": "19",
+      "markerLeft": "19%"
      },
      {
       "power": 20,
@@ -3182,11 +3182,11 @@
       "markerLeft": "22%"
      },
      {
-      "power": 23,
-      "fill": "23",
-      "width": "23%",
-      "readout": "23",
-      "markerLeft": "23%"
+      "power": 22,
+      "fill": "22",
+      "width": "22%",
+      "readout": "22",
+      "markerLeft": "22%"
      },
      {
       "power": 23,
@@ -3210,11 +3210,11 @@
       "markerLeft": "25%"
      },
      {
-      "power": 26,
-      "fill": "26",
-      "width": "26%",
-      "readout": "26",
-      "markerLeft": "26%"
+      "power": 25,
+      "fill": "25",
+      "width": "25%",
+      "readout": "25",
+      "markerLeft": "25%"
      },
      {
       "power": 26,
@@ -3238,11 +3238,11 @@
       "markerLeft": "28%"
      },
      {
-      "power": 29,
-      "fill": "29",
-      "width": "29%",
-      "readout": "29",
-      "markerLeft": "29%"
+      "power": 28,
+      "fill": "28",
+      "width": "28%",
+      "readout": "28",
+      "markerLeft": "28%"
      },
      {
       "power": 29,
@@ -3257,6 +3257,13 @@
       "width": "30%",
       "readout": "30",
       "markerLeft": "30%"
+     },
+     {
+      "power": 31,
+      "fill": "31",
+      "width": "31%",
+      "readout": "31",
+      "markerLeft": "31%"
      },
      {
       "power": 31,
@@ -3287,18 +3294,18 @@
       "markerLeft": "34%"
      },
      {
-      "power": 35,
-      "fill": "35",
-      "width": "35%",
-      "readout": "35",
-      "markerLeft": "35%"
+      "power": 34,
+      "fill": "34",
+      "width": "34%",
+      "readout": "34",
+      "markerLeft": "34%"
      },
      {
-      "power": 35,
-      "fill": "35",
-      "width": "35%",
-      "readout": "35",
-      "markerLeft": "35%"
+      "power": 36,
+      "fill": "36",
+      "width": "36%",
+      "readout": "36",
+      "markerLeft": "36%"
      },
      {
       "power": 36,
@@ -3322,11 +3329,11 @@
       "markerLeft": "38%"
      },
      {
-      "power": 38,
-      "fill": "38",
-      "width": "38%",
-      "readout": "38",
-      "markerLeft": "38%"
+      "power": 39,
+      "fill": "39",
+      "width": "39%",
+      "readout": "39",
+      "markerLeft": "39%"
      },
      {
       "power": 39,
@@ -3350,11 +3357,11 @@
       "markerLeft": "41%"
      },
      {
-      "power": 41,
-      "fill": "41",
-      "width": "41%",
-      "readout": "41",
-      "markerLeft": "41%"
+      "power": 42,
+      "fill": "42",
+      "width": "42%",
+      "readout": "42",
+      "markerLeft": "42%"
      },
      {
       "power": 42,
@@ -3376,13 +3383,6 @@
       "width": "44%",
       "readout": "44",
       "markerLeft": "44%"
-     },
-     {
-      "power": 45,
-      "fill": "45",
-      "width": "45%",
-      "readout": "45",
-      "markerLeft": "45%"
      },
      {
       "power": 45,
@@ -3455,6 +3455,13 @@
       "markerLeft": "52%"
      },
      {
+      "power": 53,
+      "fill": "53",
+      "width": "53%",
+      "readout": "53",
+      "markerLeft": "53%"
+     },
+     {
       "power": 54,
       "fill": "54",
       "width": "54%",
@@ -3490,11 +3497,11 @@
       "markerLeft": "57%"
      },
      {
-      "power": 58,
-      "fill": "58",
-      "width": "58%",
-      "readout": "58",
-      "markerLeft": "58%"
+      "power": 57,
+      "fill": "57",
+      "width": "57%",
+      "readout": "57",
+      "markerLeft": "57%"
      },
      {
       "power": 58,
@@ -3518,11 +3525,11 @@
       "markerLeft": "60%"
      },
      {
-      "power": 61,
-      "fill": "61",
-      "width": "61%",
-      "readout": "61",
-      "markerLeft": "61%"
+      "power": 60,
+      "fill": "60",
+      "width": "60%",
+      "readout": "60",
+      "markerLeft": "60%"
      },
      {
       "power": 61,
@@ -3546,18 +3553,11 @@
       "markerLeft": "63%"
      },
      {
-      "power": 64,
-      "fill": "64",
-      "width": "64%",
-      "readout": "64",
-      "markerLeft": "64%"
-     },
-     {
-      "power": 64,
-      "fill": "64",
-      "width": "64%",
-      "readout": "64",
-      "markerLeft": "64%"
+      "power": 63,
+      "fill": "63",
+      "width": "63%",
+      "readout": "63",
+      "markerLeft": "63%"
      },
      {
       "power": 65,
@@ -3565,6 +3565,13 @@
       "width": "65%",
       "readout": "65",
       "markerLeft": "65%"
+     },
+     {
+      "power": 66,
+      "fill": "66",
+      "width": "66%",
+      "readout": "66",
+      "markerLeft": "66%"
      },
      {
       "power": 66,
@@ -3588,11 +3595,11 @@
       "markerLeft": "68%"
      },
      {
-      "power": 68,
-      "fill": "68",
-      "width": "68%",
-      "readout": "68",
-      "markerLeft": "68%"
+      "power": 69,
+      "fill": "69",
+      "width": "69%",
+      "readout": "69",
+      "markerLeft": "69%"
      },
      {
       "power": 69,
@@ -3623,6 +3630,13 @@
       "markerLeft": "71%"
      },
      {
+      "power": 72,
+      "fill": "72",
+      "width": "72%",
+      "readout": "72",
+      "markerLeft": "72%"
+     },
+     {
       "power": 73,
       "fill": "73",
       "width": "73%",
@@ -3637,11 +3651,11 @@
       "markerLeft": "74%"
      },
      {
-      "power": 75,
-      "fill": "75",
-      "width": "75%",
-      "readout": "75",
-      "markerLeft": "75%"
+      "power": 74,
+      "fill": "74",
+      "width": "74%",
+      "readout": "74",
+      "markerLeft": "74%"
      },
      {
       "power": 75,
@@ -3665,11 +3679,11 @@
       "markerLeft": "77%"
      },
      {
-      "power": 78,
-      "fill": "78",
-      "width": "78%",
-      "readout": "78",
-      "markerLeft": "78%"
+      "power": 77,
+      "fill": "77",
+      "width": "77%",
+      "readout": "77",
+      "markerLeft": "77%"
      },
      {
       "power": 78,
@@ -3728,11 +3742,11 @@
       "markerLeft": "84%"
      },
      {
-      "power": 84,
-      "fill": "84",
-      "width": "84%",
-      "readout": "84",
-      "markerLeft": "84%"
+      "power": 85,
+      "fill": "85",
+      "width": "85%",
+      "readout": "85",
+      "markerLeft": "85%"
      },
      {
       "power": 85,
@@ -3791,11 +3805,11 @@
       "markerLeft": "91%"
      },
      {
-      "power": 92,
-      "fill": "92",
-      "width": "92%",
-      "readout": "92",
-      "markerLeft": "92%"
+      "power": 91,
+      "fill": "91",
+      "width": "91%",
+      "readout": "91",
+      "markerLeft": "91%"
      },
      {
       "power": 93,
@@ -3859,6 +3873,13 @@
       "width": "99%",
       "readout": "99",
       "markerLeft": "99%"
+     },
+     {
+      "power": 100,
+      "fill": "100",
+      "width": "100%",
+      "readout": "100",
+      "markerLeft": "100%"
      },
      {
       "power": 100,
@@ -4443,7 +4464,7 @@
    }
   }
  },
- "seconds": 124.9,
+ "seconds": 133.2,
  "counts": {
   "propositions": 45,
   "true": 43,
@@ -4557,7 +4578,7 @@
    "id": "P18",
    "proposition": "the server accepts S1, S2 and SS shots and charges each shot type its own delay cost",
    "verdict": "TRUE",
-   "evidence": "S1: accepted=True nativePower=210 delay 480->730, expected 730/740/750 (table cost 250 + elapsed 0s x perSecond 10); S2: accepted=True nativePower=210 delay 480->880, expected 880/890/900 (table cost 400 + elapsed 0s x perSecond 10); SS: accepted=True nativePower=210 delay 730->1530, expected 1530/1540/1550 (table cost 800 + elapsed 0s x perSecond 10)"
+   "evidence": "S1: accepted=True nativePower=210 delay 480->740, expected 730/740/750 (table cost 250 + elapsed 0s x perSecond 10); S2: accepted=True nativePower=210 delay 480->880, expected 880/890/900 (table cost 400 + elapsed 0s x perSecond 10); SS: accepted=True nativePower=210 delay 740->1540, expected 1540/1550/1560 (table cost 800 + elapsed 0s x perSecond 10)"
   },
   {
    "id": "P19",
@@ -4695,7 +4716,7 @@
    "id": "P41",
    "proposition": "the power charges while the shot key is held and the release fires at the power the bar showed",
    "verdict": "TRUE",
-   "evidence": "hold/release: the bar rose through 138 frames (0->100); the full hold sent and the server resolved {'version': 1, 'type': 'turn:shot', 'typeId': 5, 'shot': 'S1', 'angle': 50, 'power': 100, 'itemId': None} / {'typeId': 5, 'shot': 'S1', 'angle': 50, 'power': 100, 'nativePower': 350}; the mouse Fire hold showed 50% and released 50% (server 50%)"
+   "evidence": "hold/release: the bar rose through 141 frames (0->100); the full hold sent and the server resolved {'version': 1, 'type': 'turn:shot', 'typeId': 5, 'shot': 'S1', 'angle': 50, 'power': 100, 'itemId': None} / {'typeId': 5, 'shot': 'S1', 'angle': 50, 'power': 100, 'nativePower': 350}; the mouse Fire hold showed 50% and released 50% (server 50%)"
   },
   {
    "id": "P42",
