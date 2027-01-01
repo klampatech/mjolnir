@@ -541,25 +541,12 @@ lock_take() {
 # command line: "pi" is inside "pipe", inside "pid" and inside half the paths
 # on this box, and a rotation that kills the wrong process is worse than no
 # rotation at all. Both harnesses set argv[0] to their own name.
+#
+# The decision lives in harness-agent-pid.sh so a TEST can drive it with a
+# fake /proc: the real one cannot be staged, and a decision that cannot be
+# exercised drifts.
 find_agent_pid() {
-  python3 - "$REPO" "$AGENT_KIND" <<'PY'
-import glob, os, sys
-repo, kind = sys.argv[1], sys.argv[2]
-want = "pi" if kind == "pi" else "claude"
-for d in sorted(glob.glob('/proc/[0-9]*'), key=lambda p: int(p.split('/')[-1])):
-    try:
-        if os.readlink(d + '/cwd') != repo:
-            continue
-        raw = open(d + '/cmdline', 'rb').read().split(b'\0')
-        argv = [a.decode('utf-8', 'replace') for a in raw if a]
-        if not argv:
-            continue
-        if os.path.basename(argv[0]) == want:
-            print(d.split('/')[-1])
-            break
-    except Exception:
-        continue
-PY
+  bash "$WATCHDOG_DIR/harness-agent-pid.sh" "$REPO" "${1:-$AGENT_KIND}" "${MJOLNIR_PROC_ROOT:-/proc}"
 }
 
 # Start the lane's agent in the pane. The HARNESS decides the arguments:
@@ -593,9 +580,16 @@ start_agent() {
 # burns the whole output budget in thinking and returns nothing. Rotation is
 # the cure for bloat; the ladder below is for an over-thinking model.
 rotate_agent() {
-  local reason="$1" pid
+  local reason="$1" pid kind
   log "action=rotating the lane's session (${reason})"
-  pid=$(find_agent_pid)
+  # Kill the agent that is RUNNING, not the one the lane WANTS. On a harness
+  # change the two are different processes, and the wanted one does not exist
+  # yet - so looking for it finds nothing, the old agent stays in the pane,
+  # and the new one cannot start (the pane is not at a shell prompt). The
+  # lane then spins: it wants to rotate every tick and never can.
+  kind="${AGENT_RUNNING:-$AGENT_KIND}"
+  case "$kind" in claude|pi) ;; *) kind="$AGENT_KIND" ;; esac
+  pid=$(find_agent_pid "$kind")
   [ -n "$pid" ] && { kill "$pid" 2>/dev/null; sleep 4; }
   for attempt in 1 2 3; do
     if start_agent; then
