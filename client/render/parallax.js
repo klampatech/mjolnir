@@ -108,11 +108,23 @@ export function cameraOffsetForCam(cam) {
   return Object.freeze({ x: -cam * CAMERA_PAN_PX, y: 0 });
 }
 
+/** B141: the haze must not stack over the sky. Every one of the five layers
+ * is a full-frame decoration stacked over the sky, so the only "gap" a band
+ * has is the terrain side of the shared horizon anchor (y 340): each band is
+ * clipped to { y0: 340, y1: 720 }, the span between its pair's horizon anchor
+ * and the frame's bottom. The sky — everything above y 340 — is washed by NO
+ * band (the bead's rule is "at most one"; zero satisfies it with room), and
+ * the mockup's single wash, the sun-coloured backlight haze (B104), is the
+ * only wash the sky carries. The bands still sit between every pair of
+ * layers (style-bible §4) and still tint the terrain stack behind them. */
+export const HAZE_GAP_Y0 = 340; // the horizon / backlight-haze anchor (B104)
+export const HAZE_GAP_Y1 = WORLD_HEIGHT; // 720 — the frame's bottom
+
 export const HAZE_BANDS = Object.freeze([
-  Object.freeze({ between: Object.freeze([0, 1]), opacity: 0.2 }),
-  Object.freeze({ between: Object.freeze([1, 2]), opacity: 0.16 }),
-  Object.freeze({ between: Object.freeze([2, 3]), opacity: 0.12 }),
-  Object.freeze({ between: Object.freeze([3, 4]), opacity: 0.08 }),
+  Object.freeze({ between: Object.freeze([0, 1]), opacity: 0.2, gap: Object.freeze({ y0: HAZE_GAP_Y0, y1: HAZE_GAP_Y1 }) }),
+  Object.freeze({ between: Object.freeze([1, 2]), opacity: 0.16, gap: Object.freeze({ y0: HAZE_GAP_Y0, y1: HAZE_GAP_Y1 }) }),
+  Object.freeze({ between: Object.freeze([2, 3]), opacity: 0.12, gap: Object.freeze({ y0: HAZE_GAP_Y0, y1: HAZE_GAP_Y1 }) }),
+  Object.freeze({ between: Object.freeze([3, 4]), opacity: 0.08, gap: Object.freeze({ y0: HAZE_GAP_Y0, y1: HAZE_GAP_Y1 }) }),
 ]);
 
 /** B104: the backlight haze behind the terrain — a vertical gradient in the

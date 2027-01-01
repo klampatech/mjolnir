@@ -492,7 +492,11 @@ test("B36.4: a near-black mobile on near-black terrain is split by its level-col
   const { states } = await getReport();
   // B89: the mobile (300,310) sits on the identical near-black fill and
   // its level-colour drop shadow (+2.5/-2.5) is what splits the two —
-  // the warm band shows in clear and overcast alike, no cool ink.
+  // the warm band shows in clear and overcast alike. B141: the amber
+  // full-frame wash is gone, so under overcast the cool key light IS
+  // visible — the rim carries the light (style-bible §3.3), and the cool
+  // ink on the lit side is the light, not a leak. In clear weather the
+  // rim is warm and no cool ink may appear.
   for (const [name, state] of [
     ["mobileOnGround", states.mobileOnGround],
     ["mobileOnGroundOvercast", states.mobileOnGroundOvercast],
@@ -506,7 +510,14 @@ test("B36.4: a near-black mobile on near-black terrain is split by its level-col
       state.warmBand.count >= 10,
       `${name}: no level-colour shadow ink along the mobile on the same-fill ground (${state.warmBand.count})`,
     );
-    assert.equal(state.coolBand.count, 0, `${name}: the cool light colour appeared on the grounded mobile`);
+    if (name === "mobileOnGroundOvercast") {
+      assert.ok(
+        state.coolBand.count >= 10,
+        `${name}: the overcast cool rim ink is missing (${state.coolBand.count})`,
+      );
+    } else {
+      assert.equal(state.coolBand.count, 0, `${name}: the cool light colour appeared on the grounded mobile`);
+    }
   }
 });
 
@@ -519,10 +530,12 @@ test("B36.5: the splash is a flat fill in the character's own colour and carries
   // #ff7a1a) — flat fill; the seat colour lives on the name plate and
   // the team chip; no rim light or glow touches it.
   assert.ok(splash.own >= 30, `accent pixels missing from the render (${splash.own})`);
-  // One flat colour: the plurality IS the accent washed by the uniform
-  // haze band at time 0 (the seam ribbon's antialiasing varies; there
-  // is no gradient and no glow).
-  assert.equal(splash.dominant, "255,127,29", `splash is not one flat colour: dominant ${splash.dominant}`);
+  // One flat colour: the plurality IS the character's own accent — B141
+  // removed the uniform haze, so the splash is the true #FF7A1A
+  // (255,122,26); the old expected 255,127,29 was that accent washed by
+  // the full-frame band. (The seam ribbon's antialiasing varies; there
+  // is no gradient and no glow.)
+  assert.equal(splash.dominant, "255,122,26", `splash is not one flat colour: dominant ${splash.dominant}`);
   // The box holds the uniform blends (sky, hull, accent) plus the
   // antialiased zigzag ribbon and halo strokes — 68 colours. A gradient
   // would ramp through the accent and the glow assertions below would

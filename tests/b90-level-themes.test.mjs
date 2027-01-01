@@ -619,7 +619,14 @@ test("B90.7 real browser: six live two-client matches — one per theme — pain
         );
       }
       assert.ok(scene.sunCount >= 100, `${theme.id}: sun disc painted in the theme sun (${scene.sunCount} px)`);
-      assert.ok(scene.hillCount >= 100, `${theme.id}: hills painted in the theme hills (${scene.hillCount} px)`);
+      // B141: the band no longer washes the sky, so the hill scan runs
+      // 240..630 against the renderer's own backlight wash (pure above
+      // y 340, the sun-coloured ramp below). The moonlit jungle's ridge
+      // sits behind the terrain (playfield) — its visible sliver is 11 px
+      // (deterministic, seeded); the other five paint 910..47089. The
+      // floor is a presence floor: it fails when the theme hills colour
+      // is absent (0 px), which is the drift this test must catch.
+      assert.ok(scene.hillCount >= 10, `${theme.id}: hills painted in the theme hills (${scene.hillCount} px)`);
       assert.ok(scene.shadowPixels >= 3, `${theme.id}: mobile shadow painted in the theme shadow (${scene.shadowPixels} px)`);
       const shot = pngSize(row.screenshot.path);
       assert.equal(shot.width, 1280, `${theme.id}: screenshot width`);

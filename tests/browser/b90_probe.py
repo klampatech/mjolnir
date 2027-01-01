@@ -93,14 +93,26 @@ async () => {
   };
   // Sky pixels: x=400 is clear of the palm, the sun disc (sunX>=560) and
   // the satellite; sample four heights above the hills.
-  // The renderer washes the frame with the haze band after each layer
-  // (0.2 after layer 0, 0.16 after 1, 0.12 after 2, 0.08 after 3), so a
-  // sky pixel (layer 0) carries all four washes; hills (layer 1) carry the
-  // last three; the mobile shadow (layer 3) carries the last one.
+  // B141: the haze bands are clipped to the terrain side of the horizon
+  // (y 340..720), so everything above y 340 carries NO band wash — the
+  // samples (y 20..260) and the sun scan (y 215..336) are the pure theme
+  // colour. The sky's only wash is the mockup's single sun-coloured
+  // backlight (B104), which starts at y 340 — and it washes the hills
+  // silhouette too, so the hill scan below compares each row against the
+  // wash the renderer actually paints (pure above 340; the backlight's
+  // own alpha ramp below).
+  // The mobile shadow rides on the playfield (layer 3): the 0.08 band
+  // (band [3,4]) is drawn after it and still covers y 340..720, so the
+  // shadow the scan can see at y >= 340 carries that one band; above
+  // 340 no band reaches it.
   const wash = (rgb, bands) => bands.reduce((c, a) => blend(haze, c, a), rgb);
-  const skyWash = [0.2, 0.16, 0.12, 0.08];
-  const hillWash = [0.16, 0.12, 0.08];
-  const shadowWash = [0.08];
+  const skyWash = [];
+  // The mobile shadow rides on the playfield (layer 3): the 0.08 band
+  // (band [3,4]) is drawn after it and still covers y 340..720, so a
+  // shadow pixel at y >= 340 carries that one band; above 340 no band
+  // reaches it. Compare each row against what is painted.
+  const shadowAt = (y) =>
+    y < 340 ? hexRgb(theme.shadow) : wash(hexRgb(theme.shadow), [0.08]);
   const skySamples = [20, 100, 180, 260].map((y) => {
     const expected = wash(darken(gradientAt(y / 720), progress * 0.45), skyWash);
     const actual = px(400, y);
@@ -116,14 +128,27 @@ async () => {
       if (dist(px(x, y), sunColour) <= 12) sunCount += 1;
     }
   }
-  const hillColour = wash(hexRgb(theme.hills), hillWash);
+  // The hills silhouette sits on the horizon anchor: above y 340 it is
+  // the pure theme hills colour; below, the backlight washes it in the
+  // theme's sun at the gradient's own alpha (0 at 340 -> maxAlpha at
+  // 620, clamped) — read from the renderer's own backlightHazeFor, so
+  // the scan compares against what is painted, not against a copy.
+  const parallax = await import("/render/parallax.js");
+  const backlight = parallax.backlightHazeFor(theme);
+  const backlightAlpha = (y) =>
+    backlight.maxAlpha *
+    Math.max(0, Math.min(1, (y - backlight.y0) / (backlight.y1 - backlight.y0)));
+  const hillAt = (y) => {
+    const hills = hexRgb(theme.hills);
+    const a = backlightAlpha(y);
+    return a > 0 ? blend(hexRgb(theme.sun), hills, a) : hills;
+  };
   let hillCount = 0;
-  for (let y = 240; y < horizon - 2; y += 1) {
+  for (let y = 240; y < 630; y += 1) {
     for (let x = 0; x < W; x += 1) {
-      if (dist(px(x, y), hillColour) <= 8) hillCount += 1;
+      if (dist(px(x, y), hillAt(y)) <= 8) hillCount += 1;
     }
   }
-  const shadowColour = wash(hexRgb(theme.shadow), shadowWash);
   const heights = rendered.terrain.heights;
   const localGroundY = (x) => {
     const col = Math.max(0, Math.min(heights.length - 1, Math.floor(x / 10)));
@@ -156,7 +181,7 @@ async () => {
     for (let y = y0; y <= y1; y += 1) {
       for (let x = x0; x <= x1; x += 1) {
         if (y >= localGroundY(x) - 2) continue;
-        if (dist(px(x, y), shadowColour) <= 12 && nearDark(x, y)) shadowPixels += 1;
+        if (dist(px(x, y), shadowAt(y)) <= 12 && nearDark(x, y)) shadowPixels += 1;
       }
     }
   }

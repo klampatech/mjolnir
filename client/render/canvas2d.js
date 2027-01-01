@@ -1201,11 +1201,19 @@ function drawCommand(ctx, cmd) {
   ctx.restore();
 }
 
+/** B141: the haze bands are clipped to their own gap — the terrain side of
+ * the horizon — so the four bands never stack over the sky. The sky (above
+ * y 340) carries the theme's own gradient, and the mockup's single wash,
+ * the sun-coloured backlight haze (B104), is the only wash it carries. */
 function drawHaze(ctx, band) {
   ctx.save();
   ctx.globalAlpha = band.opacity;
   ctx.fillStyle = resolve("fill.haze");
-  ctx.fill(typeof Path2D === "function" ? new Path2D(FULL_FRAME) : FULL_FRAME);
+  const gap = band && band.gap;
+  const path = gap
+    ? `M0 ${gap.y0} H1280 V${gap.y1} H0 Z`
+    : FULL_FRAME;
+  ctx.fill(typeof Path2D === "function" ? new Path2D(path) : path);
   ctx.restore();
 }
 
