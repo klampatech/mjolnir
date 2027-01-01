@@ -26,13 +26,15 @@
 // only knows one of those shapes silently reads no output at all - which
 // looks exactly like a lane that never speaks.
 
-import { spawnSync } from "node:child_process";
+import { spawnSync, execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync, utimesSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-// The lane worktree the watchdog drives. It is derived from the lane NAME,
-// so the fixture must use the same one.
+// The lane worktree the watchdog drives, when a test wants the LIVE one.
+// The simulation builds its own (see makeLaneRepo) - the live queue changes
+// under the lanes, and a test that reads it flakes when a lane picks up a
+// bead.
 const LANE_REPO = "/home/kyle/Development/mjolnir-lane-art";
 
 // NOTE: this is a JS template literal, so every bash `${...}` is written
@@ -87,10 +89,46 @@ curl() {
 }
 `;
 
+// A synthetic LANE REPO. The watchdog's queue, scorecards and briefs are read
+// out of git (origin/main), so a simulation that points at the LIVE lane
+// worktree is a test that depends on what the lanes are doing RIGHT NOW:
+// its queue changes under them, and a test that reads it flakes the moment
+// a lane picks up a bead.
+//
+// So the simulation gets its own repo, with one open bead for the art lane
+// and a fake "origin" (the repo itself) so the watchdog's origin/main
+// lookups resolve INSIDE the sandbox.
+function makeLaneRepo(root) {
+  const repo = join(root, "lane-repo");
+  mkdirSync(join(repo, "queue", "scorecards"), { recursive: true });
+  writeFileSync(
+    join(repo, "queue", "b999-the-simulated-bead.md"),
+    "# B999 - the simulated bead\n\n" +
+      "**Lane:** art - **Tier:** 2 - **Depends on:** -\n" +
+      "**Scorecard:** `queue/scorecards/b999-the-simulated-bead-scorecard.md`\n",
+  );
+  writeFileSync(
+    join(repo, "queue", "scorecards", "b999-the-simulated-bead-scorecard.md"),
+    "# B999 scorecard - the simulated bead\n\n" +
+      "**Bead:** `queue/b999-the-simulated-bead.md`\n" +
+      "bead: B999\n\n" +
+      "| # | Criterion | Status | Evidence |\n|---|---|---|---|\n",
+  );
+  const git = (...args) =>
+    execFileSync("git", ["-C", repo, ...args], { encoding: "utf8" });
+  git("init", "-q", "-b", "main");
+  git("config", "user.email", "sim@example.invalid");
+  git("config", "user.name", "the simulation");
+  git("add", "-A");
+  git("commit", "-qm", "the simulated bead");
+  git("remote", "add", "origin", repo);
+  return repo;
+}
+
 // A Pi session file, in the shape Pi writes it: a session row that records
 // the cwd, then one row per message, with the assistant's stop reason in
 // `stopReason` (normalised) and `rawStopReason` (the provider's).
-export function piSessionRows(turn = {}) {
+export function piSessionRows(turn = {}, cwd = LANE_REPO) {
   const {
     stopReason = "stop",
     rawStopReason = "end_turn",
@@ -104,7 +142,7 @@ export function piSessionRows(turn = {}) {
       version: 3,
       id: "01a2d2c8-11c1-74eb-89f0-269f9ecded27",
       timestamp: "2027-01-01T19:44:16.834Z",
-      cwd: LANE_REPO,
+      cwd,
     }),
     JSON.stringify({
       type: "message",
@@ -158,6 +196,8 @@ export function decide({
       writeFileSync(join(state, "route_switch_since"), String(Date.now() / 1000 - pending));
     }
 
+    const laneRepo = makeLaneRepo(sand);
+
     let simSession = "";
     if (harness === "pi") {
       // Pi keeps its session in the lane's OWN agent dir, and reports no
@@ -169,7 +209,7 @@ export function decide({
         slug,
         "2027-01-01T19-44-16-834Z_01a2d2c8-11c1-74eb-89f0-269f9ecded27.jsonl",
       );
-      writeFileSync(sessionFile, piSessionRows(piTurn || {}));
+      writeFileSync(sessionFile, piSessionRows(piTurn || {}, laneRepo));
       // The settle window is measured from the session file's MTIME, so a
       // file written "now" would hold the lane for 45 s and the turn state
       // would never be read. Backdate it: the turn happened ten minutes ago.
@@ -201,6 +241,10 @@ export function decide({
       // landing under a live agent.
       SIM_AGENT: running || harness,
       MJOLNIR_LANE: "art",
+      // The synthetic lane repo, NOT the live one: the queue the watchdog
+      // reads must be the sandbox's, or the test depends on what the lanes
+      // are doing right now.
+      MJOLNIR_LANE_REPO: laneRepo,
       MJOLNIR_TONE_WINDOW: String(window),
     };
     if (dryRun) env.WW_DRYRUN = "1";
