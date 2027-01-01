@@ -13,6 +13,6 @@ bead: B131
 
 **Decisions taken:** B131 supersedes B94's contained battle stage: menu screens keep the contained 1280×720 stage (B94.1/B94.3 unchanged), while the battle stage fills the viewport and the live canvas covers it uniformly (cropping the scene's edges on non-16:9 viewports rather than letterboxing or stretching). The HUD itself stays on the contain fit inside the window so its outer panels remain fully on screen and inside the HUD frame. `tests/b94-full-screen.test.mjs` was updated to assert the new battle stage/canvas/backing-store contract while keeping its menu-stage, ready-room, HUD design-box and text-overlap claims. `tests/browser/b58_probe.py` now reads scene pixels through the same cover mapping and samples the sun's interior at `horizon - 70` (the old 1360×820 probe sample landed on the hill silhouette edge; B58.12 passes again), and the new fit CSS variables are declared in `:root` (B54.2's palette/token rule).
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** #312
+**Merge sha:** 7bc8ca180f8d47783b0969a7cc2f3a92659b533f
+**Verdict:** closed
