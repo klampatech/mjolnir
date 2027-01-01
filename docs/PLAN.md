@@ -438,7 +438,7 @@ that does it.
 | B135 | the levels carry the mock's animation, particles and lighting | art | 2 | closed |
 | B136 | the in-game UI reads as icons, and the power gauge is styled to the aesthetic | art | 2 | closed |
 | B137 | a real two-browser match proves the whole flow | infra | 2 | closed (merged) |
-| B138 | the matrices carry a row for each of Kyle's new bars | infra | 2 | open |
+| B138 | the matrices carry a row for each of Kyle's new bars | infra | 2 | closed (merged) |
 
 **B94–B97 are Kyle's 2026-12-29 bars** (GOAL.md §12a, *"the frame and the
 feel"*): the game is a full screen instead of a card floating in a page
@@ -1212,6 +1212,25 @@ a failure names the failed step. The bar's playtest matrix carries the
 measured **P46** row (46 propositions — 44 TRUE, 0 FALSE, 2 NOT ESTABLISHED).
 Proved by `tests/b137-two-browser-match.test.mjs` (4/4, including a live
 probe run and the fail-closed step-naming check) and the green gate.
+
+**B138 (the matrices carry a row for each of Kyle's new bars) is closed**
+(2027-01-01): the browser playtest matrix gained **P47–P55** (phase 8b,
+`phase_interface`) — the walk animation (b132), the in-game menu covering the
+game screen (b130), the in-game screen filling the window at five sizes
+(b131), the angle readout's band colour (b133), the character-select tint
+(b134), the six level scenes' parallax/animated backgrounds (P52) and their
+particles and lighting with Reduce motion (P53) (b135), the icon HUD and
+power gauge (b136), and the two-browser turn ownership (b129) — each measured
+by the bead's own real-browser probe; the regenerated report is 55
+propositions — 53 TRUE, 0 FALSE, 2 NOT ESTABLISHED (P46 is now required and
+named by the bar too), and P10's overlap check now uses rendered text rects
+(Range.getClientRects). The conformance matrix gained three **Interface**
+families — the angle readout's band colour (96 cells), the character-select
+tint (19) and the battle frame's geometry (20) — citing six new §12.1 spec
+rows with Prov/Verdict `ours`: 2126 cells, 2088 PASS, 0 VIOLATION, 38 NOT
+ESTABLISHED. The bar watcher derives its notification from P46–P55 and the
+three families, pinned by `tests/b78-bar-watch.test.mjs` B78.6/B78.10 and
+`tests/b138-matrices-carry-new-bars.test.mjs`.
 
 ---
 

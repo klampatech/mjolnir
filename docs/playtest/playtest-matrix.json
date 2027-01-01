@@ -1,5 +1,5 @@
 {
- "sha": "6d58dc82399fa1c774a023bd4990b5f95f7d236f",
+ "sha": "104039258c7d1878eeef0f8b823fe8184db7a420",
  "engine": "chromium",
  "phases": {
   "long": {
@@ -2457,7 +2457,7 @@
   },
   "hud": {
    "audit": {
-    "leaves": 77,
+    "leaves": 54,
     "overlaps": [],
     "panels": [
      {
@@ -2521,6 +2521,7 @@
        "Player",
        "Cinder",
        "520",
+       "you",
        "Player",
        "Tide",
        "-40",
@@ -2532,8 +2533,9 @@
       "panel": "angle-gauge",
       "labels": [],
       "readouts": [
-       "50\u00b0 (10-90)",
-       "full damage"
+       "50\u00b0 (35-65)",
+       "full damage",
+       "Not your turn"
       ],
       "dups": []
      },
@@ -2557,20 +2559,18 @@
        "60",
        "0",
        "\u00b7",
+       "25",
+       "\u00b7",
+       "50",
+       "\u00b7",
+       "75",
+       "\u00b7",
        "100",
-       "\u00b7",
-       "200",
-       "\u00b7",
-       "300",
-       "\u00b7",
-       "400",
        "1 \u00b7 250",
        "2 \u00b7 400",
        "SS \u00b7 800",
        "Empower",
-       "Skip",
-       "Slice",
-       "Fire"
+       "Slice"
       ],
       "dups": []
      }
@@ -3000,6 +3000,13 @@
       "markerLeft": "1%"
      },
      {
+      "power": 1,
+      "fill": "1",
+      "width": "1%",
+      "readout": "1",
+      "markerLeft": "1%"
+     },
+     {
       "power": 2,
       "fill": "2",
       "width": "2%",
@@ -3042,11 +3049,11 @@
       "markerLeft": "6%"
      },
      {
-      "power": 6,
-      "fill": "6",
-      "width": "6%",
-      "readout": "6",
-      "markerLeft": "6%"
+      "power": 7,
+      "fill": "7",
+      "width": "7%",
+      "readout": "7",
+      "markerLeft": "7%"
      },
      {
       "power": 7,
@@ -3061,13 +3068,6 @@
       "width": "8%",
       "readout": "8",
       "markerLeft": "8%"
-     },
-     {
-      "power": 9,
-      "fill": "9",
-      "width": "9%",
-      "readout": "9",
-      "markerLeft": "9%"
      },
      {
       "power": 9,
@@ -3119,11 +3119,11 @@
       "markerLeft": "14%"
      },
      {
-      "power": 15,
-      "fill": "15",
-      "width": "15%",
-      "readout": "15",
-      "markerLeft": "15%"
+      "power": 14,
+      "fill": "14",
+      "width": "14%",
+      "readout": "14",
+      "markerLeft": "14%"
      },
      {
       "power": 15,
@@ -3138,6 +3138,20 @@
       "width": "16%",
       "readout": "16",
       "markerLeft": "16%"
+     },
+     {
+      "power": 17,
+      "fill": "17",
+      "width": "17%",
+      "readout": "17",
+      "markerLeft": "17%"
+     },
+     {
+      "power": 17,
+      "fill": "17",
+      "width": "17%",
+      "readout": "17",
+      "markerLeft": "17%"
      },
      {
       "power": 18,
@@ -3238,11 +3252,11 @@
       "markerLeft": "28%"
      },
      {
-      "power": 28,
-      "fill": "28",
-      "width": "28%",
-      "readout": "28",
-      "markerLeft": "28%"
+      "power": 29,
+      "fill": "29",
+      "width": "29%",
+      "readout": "29",
+      "markerLeft": "29%"
      },
      {
       "power": 29,
@@ -3259,11 +3273,11 @@
       "markerLeft": "30%"
      },
      {
-      "power": 31,
-      "fill": "31",
-      "width": "31%",
-      "readout": "31",
-      "markerLeft": "31%"
+      "power": 30,
+      "fill": "30",
+      "width": "30%",
+      "readout": "30",
+      "markerLeft": "30%"
      },
      {
       "power": 31,
@@ -3294,18 +3308,18 @@
       "markerLeft": "34%"
      },
      {
-      "power": 34,
-      "fill": "34",
-      "width": "34%",
-      "readout": "34",
-      "markerLeft": "34%"
+      "power": 35,
+      "fill": "35",
+      "width": "35%",
+      "readout": "35",
+      "markerLeft": "35%"
      },
      {
-      "power": 36,
-      "fill": "36",
-      "width": "36%",
-      "readout": "36",
-      "markerLeft": "36%"
+      "power": 35,
+      "fill": "35",
+      "width": "35%",
+      "readout": "35",
+      "markerLeft": "35%"
      },
      {
       "power": 36,
@@ -3320,6 +3334,13 @@
       "width": "37%",
       "readout": "37",
       "markerLeft": "37%"
+     },
+     {
+      "power": 38,
+      "fill": "38",
+      "width": "38%",
+      "readout": "38",
+      "markerLeft": "38%"
      },
      {
       "power": 38,
@@ -3392,6 +3413,13 @@
       "markerLeft": "45%"
      },
      {
+      "power": 45,
+      "fill": "45",
+      "width": "45%",
+      "readout": "45",
+      "markerLeft": "45%"
+     },
+     {
       "power": 46,
       "fill": "46",
       "width": "46%",
@@ -3406,11 +3434,11 @@
       "markerLeft": "47%"
      },
      {
-      "power": 48,
-      "fill": "48",
-      "width": "48%",
-      "readout": "48",
-      "markerLeft": "48%"
+      "power": 47,
+      "fill": "47",
+      "width": "47%",
+      "readout": "47",
+      "markerLeft": "47%"
      },
      {
       "power": 48,
@@ -3434,18 +3462,18 @@
       "markerLeft": "50%"
      },
      {
-      "power": 51,
-      "fill": "51",
-      "width": "51%",
-      "readout": "51",
-      "markerLeft": "51%"
+      "power": 50,
+      "fill": "50",
+      "width": "50%",
+      "readout": "50",
+      "markerLeft": "50%"
      },
      {
-      "power": 51,
-      "fill": "51",
-      "width": "51%",
-      "readout": "51",
-      "markerLeft": "51%"
+      "power": 52,
+      "fill": "52",
+      "width": "52%",
+      "readout": "52",
+      "markerLeft": "52%"
      },
      {
       "power": 52,
@@ -3518,11 +3546,11 @@
       "markerLeft": "59%"
      },
      {
-      "power": 60,
-      "fill": "60",
-      "width": "60%",
-      "readout": "60",
-      "markerLeft": "60%"
+      "power": 59,
+      "fill": "59",
+      "width": "59%",
+      "readout": "59",
+      "markerLeft": "59%"
      },
      {
       "power": 60,
@@ -3546,11 +3574,11 @@
       "markerLeft": "62%"
      },
      {
-      "power": 63,
-      "fill": "63",
-      "width": "63%",
-      "readout": "63",
-      "markerLeft": "63%"
+      "power": 62,
+      "fill": "62",
+      "width": "62%",
+      "readout": "62",
+      "markerLeft": "62%"
      },
      {
       "power": 63,
@@ -3558,6 +3586,20 @@
       "width": "63%",
       "readout": "63",
       "markerLeft": "63%"
+     },
+     {
+      "power": 64,
+      "fill": "64",
+      "width": "64%",
+      "readout": "64",
+      "markerLeft": "64%"
+     },
+     {
+      "power": 64,
+      "fill": "64",
+      "width": "64%",
+      "readout": "64",
+      "markerLeft": "64%"
      },
      {
       "power": 65,
@@ -3574,13 +3616,6 @@
       "markerLeft": "66%"
      },
      {
-      "power": 66,
-      "fill": "66",
-      "width": "66%",
-      "readout": "66",
-      "markerLeft": "66%"
-     },
-     {
       "power": 67,
       "fill": "67",
       "width": "67%",
@@ -3588,18 +3623,11 @@
       "markerLeft": "67%"
      },
      {
-      "power": 68,
-      "fill": "68",
-      "width": "68%",
-      "readout": "68",
-      "markerLeft": "68%"
-     },
-     {
-      "power": 69,
-      "fill": "69",
-      "width": "69%",
-      "readout": "69",
-      "markerLeft": "69%"
+      "power": 67,
+      "fill": "67",
+      "width": "67%",
+      "readout": "67",
+      "markerLeft": "67%"
      },
      {
       "power": 69,
@@ -3616,11 +3644,11 @@
       "markerLeft": "70%"
      },
      {
-      "power": 71,
-      "fill": "71",
-      "width": "71%",
-      "readout": "71",
-      "markerLeft": "71%"
+      "power": 70,
+      "fill": "70",
+      "width": "70%",
+      "readout": "70",
+      "markerLeft": "70%"
      },
      {
       "power": 71,
@@ -3628,6 +3656,13 @@
       "width": "71%",
       "readout": "71",
       "markerLeft": "71%"
+     },
+     {
+      "power": 72,
+      "fill": "72",
+      "width": "72%",
+      "readout": "72",
+      "markerLeft": "72%"
      },
      {
       "power": 72,
@@ -3679,13 +3714,6 @@
       "markerLeft": "77%"
      },
      {
-      "power": 77,
-      "fill": "77",
-      "width": "77%",
-      "readout": "77",
-      "markerLeft": "77%"
-     },
-     {
       "power": 78,
       "fill": "78",
       "width": "78%",
@@ -3707,11 +3735,11 @@
       "markerLeft": "80%"
      },
      {
-      "power": 81,
-      "fill": "81",
-      "width": "81%",
-      "readout": "81",
-      "markerLeft": "81%"
+      "power": 80,
+      "fill": "80",
+      "width": "80%",
+      "readout": "80",
+      "markerLeft": "80%"
      },
      {
       "power": 81,
@@ -3735,6 +3763,13 @@
       "markerLeft": "83%"
      },
      {
+      "power": 83,
+      "fill": "83",
+      "width": "83%",
+      "readout": "83",
+      "markerLeft": "83%"
+     },
+     {
       "power": 84,
       "fill": "84",
       "width": "84%",
@@ -3749,11 +3784,11 @@
       "markerLeft": "85%"
      },
      {
-      "power": 85,
-      "fill": "85",
-      "width": "85%",
-      "readout": "85",
-      "markerLeft": "85%"
+      "power": 86,
+      "fill": "86",
+      "width": "86%",
+      "readout": "86",
+      "markerLeft": "86%"
      },
      {
       "power": 86,
@@ -3812,11 +3847,25 @@
       "markerLeft": "91%"
      },
      {
+      "power": 92,
+      "fill": "92",
+      "width": "92%",
+      "readout": "92",
+      "markerLeft": "92%"
+     },
+     {
       "power": 93,
       "fill": "93",
       "width": "93%",
       "readout": "93",
       "markerLeft": "93%"
+     },
+     {
+      "power": 94,
+      "fill": "94",
+      "width": "94%",
+      "readout": "94",
+      "markerLeft": "94%"
      },
      {
       "power": 94,
@@ -3833,18 +3882,11 @@
       "markerLeft": "95%"
      },
      {
-      "power": 95,
-      "fill": "95",
-      "width": "95%",
-      "readout": "95",
-      "markerLeft": "95%"
-     },
-     {
-      "power": 96,
-      "fill": "96",
-      "width": "96%",
-      "readout": "96",
-      "markerLeft": "96%"
+      "power": 97,
+      "fill": "97",
+      "width": "97%",
+      "readout": "97",
+      "markerLeft": "97%"
      },
      {
       "power": 97,
@@ -3861,18 +3903,18 @@
       "markerLeft": "98%"
      },
      {
-      "power": 98,
-      "fill": "98",
-      "width": "98%",
-      "readout": "98",
-      "markerLeft": "98%"
-     },
-     {
       "power": 99,
       "fill": "99",
       "width": "99%",
       "readout": "99",
       "markerLeft": "99%"
+     },
+     {
+      "power": 100,
+      "fill": "100",
+      "width": "100%",
+      "readout": "100",
+      "markerLeft": "100%"
      },
      {
       "power": 100,
@@ -4283,10 +4325,10 @@
      "optionsButton": {
       "x": 24,
       "y": 112,
-      "w": 73,
-      "h": 24,
+      "w": 46,
+      "h": 34,
       "visible": true,
-      "text": "Options"
+      "text": ""
      }
     },
     "menuFromButton": {
@@ -4463,236 +4505,2657 @@
     "P40": "neon-dusk"
    }
   },
-  "twoBrowser": {
-   "probe": "tests/browser/b137_probe.py",
-   "runs": 3,
-   "consecutiveRuns": 3,
-   "allRunsOk": true,
-   "evidenceFile": "docs/playtest/b137-two-browser-match.json",
-   "runsSummary": [
-    {
-     "run": 1,
-     "ok": true,
-     "shots": 12,
-     "winner": "Alpha",
-     "scores": [
-      {
-       "name": "Alpha",
-       "score": 64
-      },
-      {
-       "name": "Beta",
-       "score": 56
-      }
-     ],
-     "goldEarned": 25,
-     "rule": "last-standing",
-     "timeoutSeconds": 19.67,
-     "timeoutTurns": [
-      2,
-      3
-     ],
-     "weatherMask": 524288,
-     "serverForecast": [
-      "umbra",
-      "beacon",
-      "arc",
-      "nightsong"
-     ],
-     "moonText": "No moon shift",
-     "offTurnInert": true,
-     "resultsAgree": true,
-     "frames": {
-      "shots": 12,
-      "shotsCompared": 12,
-      "turnStatesCompared": 12,
-      "saw": {
-       "damage": true,
-       "crater": true,
-       "fall": true,
-       "result": true,
-       "item": true,
-       "timeout": true
-      },
-      "finalTerrainEqual": true,
-      "finalTurnStateEqual": true
-     },
-     "errors": {
-      "console_messages": [],
-      "console_errors": [],
-      "page_errors": [],
-      "bad_responses": [],
-      "failed_requests": [],
-      "unhandled_rejections": []
-     },
-     "steps": [
-      "world",
-      "launch_browser",
-      "open_clients",
-      "join_room",
-      "pick_mobiles",
-      "both_ready",
-      "read_weather_and_moon",
-      "first_shot_with_item",
-      "second_shot_by_other",
-      "turn_timeout",
-      "play_to_result",
-      "result",
-      "compare_server_frames",
-      "no_errors"
-     ]
+  "interface": {
+   "b132": {
+    "before": {
+     "x0": 174,
+     "y0": 384,
+     "w": 150,
+     "h": 50,
+     "mobile": {
+      "id": "c1",
+      "typeId": 0,
+      "x": 249,
+      "y": 430,
+      "moving": false,
+      "walkDistance": 0
+     }
     },
-    {
-     "run": 2,
-     "ok": true,
-     "shots": 12,
-     "winner": "Alpha",
-     "scores": [
-      {
-       "name": "Alpha",
-       "score": 64
-      },
-      {
-       "name": "Beta",
-       "score": 56
-      }
-     ],
-     "goldEarned": 25,
-     "rule": "last-standing",
-     "timeoutSeconds": 19.78,
-     "timeoutTurns": [
-      2,
-      3
-     ],
-     "weatherMask": 524288,
-     "serverForecast": [
-      "umbra",
-      "beacon",
-      "arc",
-      "nightsong"
-     ],
-     "moonText": "No moon shift",
-     "offTurnInert": true,
-     "resultsAgree": true,
-     "frames": {
-      "shots": 12,
-      "shotsCompared": 12,
-      "turnStatesCompared": 12,
-      "saw": {
-       "damage": true,
-       "crater": true,
-       "fall": true,
-       "result": true,
-       "item": true,
-       "timeout": true
-      },
-      "finalTerrainEqual": true,
-      "finalTurnStateEqual": true
-     },
-     "errors": {
-      "console_messages": [],
-      "console_errors": [],
-      "page_errors": [],
-      "bad_responses": [],
-      "failed_requests": [],
-      "unhandled_rejections": []
-     },
-     "steps": [
-      "world",
-      "launch_browser",
-      "open_clients",
-      "join_room",
-      "pick_mobiles",
-      "both_ready",
-      "read_weather_and_moon",
-      "first_shot_with_item",
-      "second_shot_by_other",
-      "turn_timeout",
-      "play_to_result",
-      "result",
-      "compare_server_frames",
-      "no_errors"
-     ]
+    "errors": {
+     "console_errors": [],
+     "page_errors": [],
+     "unhandled_rejections": [],
+     "bad_responses": [],
+     "failed_requests": []
     },
-    {
-     "run": 3,
-     "ok": true,
-     "shots": 12,
-     "winner": "Alpha",
-     "scores": [
+    "moving": {
+     "a": {
+      "x0": 175,
+      "y0": 384,
+      "w": 150,
+      "h": 50,
+      "mobile": {
+       "id": "c1",
+       "typeId": 0,
+       "x": 250.2,
+       "y": 430,
+       "moving": true,
+       "walkDistance": 1.1999999999999886
+      }
+     },
+     "b": {
+      "x0": 184,
+      "y0": 384,
+      "w": 150,
+      "h": 50,
+      "mobile": {
+       "id": "c1",
+       "typeId": 0,
+       "x": 258.6,
+       "y": 430,
+       "moving": true,
+       "walkDistance": 9.600000000000023
+      }
+     },
+     "diff": {
+      "diff_bytes": 7128,
+      "diff_pixels": 2413,
+      "pixels": 7500
+     },
+     "bothMoving": true,
+     "walkDistanceGrew": true
+    },
+    "still": {
+     "a": {
+      "x0": 194,
+      "y0": 384,
+      "w": 150,
+      "h": 50,
+      "mobile": {
+       "id": "c1",
+       "typeId": 0,
+       "x": 269,
+       "y": 430,
+       "moving": false,
+       "walkDistance": 0
+      }
+     },
+     "b": {
+      "x0": 194,
+      "y0": 384,
+      "w": 150,
+      "h": 50,
+      "mobile": {
+       "id": "c1",
+       "typeId": 0,
+       "x": 269,
+       "y": 430,
+       "moving": false,
+       "walkDistance": 0
+      }
+     },
+     "diff": {
+      "diff_bytes": 0,
+      "diff_pixels": 0,
+      "pixels": 7500
+     },
+     "bothStill": true
+    },
+    "unhandled_rejections": []
+   },
+   "b130": {
+    "initial": {
+     "hudRootVisible": true,
+     "battleOverlayDisplay": "block"
+    },
+    "pause": {
+     "rootBox": {
+      "x": 0,
+      "y": 0,
+      "width": 1280,
+      "height": 720,
+      "right": 1280,
+      "bottom": 720
+     },
+     "rootBackgroundColor": "rgb(20, 8, 6)",
+     "rootBackgroundAlpha": 1,
+     "rootBackgroundImage": "none",
+     "rootPosition": "relative",
+     "rootZIndex": "2",
+     "battleOverlayDisplay": "none",
+     "battleOverlayDataHudHidden": "true",
+     "hudRootVisible": false,
+     "hudElementsChecked": 120,
+     "visibleHud": [],
+     "uncoveredHud": []
+    },
+    "settings": {
+     "rootBox": {
+      "x": 0,
+      "y": 0,
+      "width": 1280,
+      "height": 720,
+      "right": 1280,
+      "bottom": 720
+     },
+     "rootBackgroundColor": "rgb(20, 8, 6)",
+     "rootBackgroundAlpha": 1,
+     "rootBackgroundImage": "none",
+     "rootPosition": "relative",
+     "rootZIndex": "2",
+     "battleOverlayDisplay": "none",
+     "battleOverlayDataHudHidden": "true",
+     "hudRootVisible": false,
+     "hudElementsChecked": 120,
+     "visibleHud": [],
+     "uncoveredHud": [],
+     "panels": [
       {
-       "name": "Alpha",
-       "score": 64
+       "name": "Sound",
+       "box": {
+        "x": 24,
+        "y": 96,
+        "width": 400,
+        "height": 510,
+        "right": 424,
+        "bottom": 606
+       },
+       "withinRoot": true
       },
       {
-       "name": "Beta",
-       "score": 56
+       "name": "Display",
+       "box": {
+        "x": 440,
+        "y": 96,
+        "width": 400,
+        "height": 510,
+        "right": 840,
+        "bottom": 606
+       },
+       "withinRoot": true
+      },
+      {
+       "name": "Controls",
+       "box": {
+        "x": 856,
+        "y": 96,
+        "width": 400,
+        "height": 510,
+        "right": 1256,
+        "bottom": 606
+       },
+       "withinRoot": true
+      },
+      {
+       "name": "Back",
+       "box": {
+        "x": 24,
+        "y": 630,
+        "width": 260,
+        "height": 60,
+        "right": 284,
+        "bottom": 690
+       },
+       "withinRoot": true
+      },
+      {
+       "name": "Save changes",
+       "box": {
+        "x": 856,
+        "y": 630,
+        "width": 400,
+        "height": 60,
+        "right": 1256,
+        "bottom": 690
+       },
+       "withinRoot": true
       }
      ],
-     "goldEarned": 25,
-     "rule": "last-standing",
-     "timeoutSeconds": 19.84,
-     "timeoutTurns": [
-      2,
-      3
-     ],
-     "weatherMask": 524288,
-     "serverForecast": [
-      "umbra",
-      "beacon",
-      "arc",
-      "nightsong"
-     ],
-     "moonText": "No moon shift",
-     "offTurnInert": true,
-     "resultsAgree": true,
-     "frames": {
-      "shots": 12,
-      "shotsCompared": 12,
-      "turnStatesCompared": 12,
-      "saw": {
-       "damage": true,
-       "crater": true,
-       "fall": true,
-       "result": true,
-       "item": true,
-       "timeout": true
-      },
-      "finalTerrainEqual": true,
-      "finalTurnStateEqual": true
-     },
-     "errors": {
-      "console_messages": [],
-      "console_errors": [],
-      "page_errors": [],
-      "bad_responses": [],
-      "failed_requests": [],
-      "unhandled_rejections": []
-     },
-     "steps": [
-      "world",
-      "launch_browser",
-      "open_clients",
-      "join_room",
-      "pick_mobiles",
-      "both_ready",
-      "read_weather_and_moon",
-      "first_shot_with_item",
-      "second_shot_by_other",
-      "turn_timeout",
-      "play_to_result",
-      "result",
-      "compare_server_frames",
-      "no_errors"
-     ]
+     "panelOverlaps": [],
+     "allPanelsWithinRoot": true
+    },
+    "errors": {
+     "console_errors": [],
+     "page_errors": [],
+     "unhandled_rejections": [],
+     "bad_responses": [],
+     "failed_requests": []
     }
-   ]
+   },
+   "b131": {
+    "battle": {
+     "1024x768": {
+      "viewport": {
+       "width": 1024,
+       "height": 768
+      },
+      "dpr": 1,
+      "stage": {
+       "x": 0,
+       "y": 0,
+       "w": 1024,
+       "h": 768,
+       "right": 1024,
+       "bottom": 768
+      },
+      "stageDataBattle": "true",
+      "canvas": {
+       "x": 0,
+       "y": 0,
+       "w": 1024,
+       "h": 768,
+       "right": 1024,
+       "bottom": 768
+      },
+      "canvasBacking": {
+       "width": 1024,
+       "height": 768
+      },
+      "canvasSamples": [
+       [
+        192,
+        147,
+        110,
+        255
+       ],
+       [
+        192,
+        147,
+        110,
+        255
+       ],
+       [
+        38,
+        22,
+        11,
+        255
+       ],
+       [
+        38,
+        22,
+        11,
+        255
+       ],
+       [
+        157,
+        115,
+        63,
+        255
+       ]
+      ],
+      "battleRoot": {
+       "x": 0,
+       "y": 96,
+       "w": 1024,
+       "h": 576,
+       "right": 1024,
+       "bottom": 672
+      },
+      "hud": {
+       "x": 0,
+       "y": 96,
+       "w": 1024,
+       "h": 576,
+       "right": 1024,
+       "bottom": 672
+      },
+      "backdropVisibility": "hidden",
+      "corners": [
+       {
+        "x": 2,
+        "y": 2,
+        "tag": "CANVAS",
+        "id": "game-canvas",
+        "family": null,
+        "inMenuBackdrop": false
+       },
+       {
+        "x": 1021,
+        "y": 2,
+        "tag": "CANVAS",
+        "id": "game-canvas",
+        "family": null,
+        "inMenuBackdrop": false
+       },
+       {
+        "x": 2,
+        "y": 765,
+        "tag": "CANVAS",
+        "id": "game-canvas",
+        "family": null,
+        "inMenuBackdrop": false
+       },
+       {
+        "x": 1021,
+        "y": 765,
+        "tag": "CANVAS",
+        "id": "game-canvas",
+        "family": null,
+        "inMenuBackdrop": false
+       }
+      ],
+      "panels": {
+       "moon": {
+        "x": 19.200000762939453,
+        "y": 108.80000305175781,
+        "w": 176,
+        "h": 72,
+        "right": 195.20000076293945,
+        "bottom": 180.8000030517578
+       },
+       "timer": {
+        "x": 880,
+        "y": 108.80000305175781,
+        "w": 124.79998779296875,
+        "h": 72,
+        "right": 1004.7999877929688,
+        "bottom": 180.8000030517578
+       },
+       "mobile-label": {
+        "x": 211.1999969482422,
+        "y": 316.79998779296875,
+        "w": 104.00001525878906,
+        "h": 38.4000244140625,
+        "right": 315.20001220703125,
+        "bottom": 355.20001220703125
+       },
+       "chat-line": {
+        "x": 288,
+        "y": 478.3999938964844,
+        "w": 264,
+        "h": 38.400054931640625,
+        "right": 552,
+        "bottom": 516.800048828125
+       },
+       "wind": {
+        "x": 432,
+        "y": 108.80000305175781,
+        "w": 160,
+        "h": 72,
+        "right": 592,
+        "bottom": 180.8000030517578
+       },
+       "turn-order": {
+        "x": 19.200000762939453,
+        "y": 524.800048828125,
+        "w": 200,
+        "h": 132.79998779296875,
+        "right": 219.20000076293945,
+        "bottom": 657.6000366210938
+       },
+       "angle-gauge": {
+        "x": 228.8000030517578,
+        "y": 524.800048828125,
+        "w": 275.20001220703125,
+        "h": 132.79998779296875,
+        "right": 504.00001525878906,
+        "bottom": 657.6000366210938
+       },
+       "power": {
+        "x": 512,
+        "y": 524.800048828125,
+        "w": 488,
+        "h": 132.79998779296875,
+        "right": 1000,
+        "bottom": 657.6000366210938
+       }
+      },
+      "textCount": 51,
+      "textOutside": [],
+      "overlaps": [],
+      "scroll": {
+       "width": 1024,
+       "height": 768
+      }
+     },
+     "1280x720": {
+      "viewport": {
+       "width": 1280,
+       "height": 720
+      },
+      "dpr": 1,
+      "stage": {
+       "x": 0,
+       "y": 0,
+       "w": 1280,
+       "h": 720,
+       "right": 1280,
+       "bottom": 720
+      },
+      "stageDataBattle": "true",
+      "canvas": {
+       "x": 0,
+       "y": 0,
+       "w": 1280,
+       "h": 720,
+       "right": 1280,
+       "bottom": 720
+      },
+      "canvasBacking": {
+       "width": 1280,
+       "height": 720
+      },
+      "canvasSamples": [
+       [
+        168,
+        127,
+        95,
+        255
+       ],
+       [
+        196,
+        151,
+        109,
+        255
+       ],
+       [
+        38,
+        22,
+        11,
+        255
+       ],
+       [
+        185,
+        118,
+        79,
+        255
+       ],
+       [
+        157,
+        115,
+        63,
+        255
+       ]
+      ],
+      "battleRoot": {
+       "x": 0,
+       "y": 0,
+       "w": 1280,
+       "h": 720,
+       "right": 1280,
+       "bottom": 720
+      },
+      "hud": {
+       "x": 0,
+       "y": 0,
+       "w": 1280,
+       "h": 720,
+       "right": 1280,
+       "bottom": 720
+      },
+      "backdropVisibility": "hidden",
+      "corners": [
+       {
+        "x": 2,
+        "y": 2,
+        "tag": "CANVAS",
+        "id": "game-canvas",
+        "family": null,
+        "inMenuBackdrop": false
+       },
+       {
+        "x": 1277,
+        "y": 2,
+        "tag": "CANVAS",
+        "id": "game-canvas",
+        "family": null,
+        "inMenuBackdrop": false
+       },
+       {
+        "x": 2,
+        "y": 717,
+        "tag": "CANVAS",
+        "id": "game-canvas",
+        "family": null,
+        "inMenuBackdrop": false
+       },
+       {
+        "x": 1277,
+        "y": 717,
+        "tag": "CANVAS",
+        "id": "game-canvas",
+        "family": null,
+        "inMenuBackdrop": false
+       }
+      ],
+      "panels": {
+       "moon": {
+        "x": 24,
+        "y": 16,
+        "w": 220,
+        "h": 90,
+        "right": 244,
+        "bottom": 106
+       },
+       "timer": {
+        "x": 1100,
+        "y": 16,
+        "w": 156,
+        "h": 90,
+        "right": 1256,
+        "bottom": 106
+       },
+       "mobile-label": {
+        "x": 264,
+        "y": 276,
+        "w": 130,
+        "h": 48,
+        "right": 394,
+        "bottom": 324
+       },
+       "chat-line": {
+        "x": 360,
+        "y": 478,
+        "w": 330,
+        "h": 48,
+        "right": 690,
+        "bottom": 526
+       },
+       "wind": {
+        "x": 540,
+        "y": 16,
+        "w": 200,
+        "h": 90,
+        "right": 740,
+        "bottom": 106
+       },
+       "turn-order": {
+        "x": 24,
+        "y": 536,
+        "w": 250,
+        "h": 166,
+        "right": 274,
+        "bottom": 702
+       },
+       "angle-gauge": {
+        "x": 286,
+        "y": 536,
+        "w": 344,
+        "h": 166,
+        "right": 630,
+        "bottom": 702
+       },
+       "power": {
+        "x": 640,
+        "y": 536,
+        "w": 610,
+        "h": 166,
+        "right": 1250,
+        "bottom": 702
+       }
+      },
+      "textCount": 51,
+      "textOutside": [],
+      "overlaps": [],
+      "scroll": {
+       "width": 1280,
+       "height": 720
+      }
+     },
+     "1440x900": {
+      "viewport": {
+       "width": 1440,
+       "height": 900
+      },
+      "dpr": 1,
+      "stage": {
+       "x": 0,
+       "y": 0,
+       "w": 1440,
+       "h": 900,
+       "right": 1440,
+       "bottom": 900
+      },
+      "stageDataBattle": "true",
+      "canvas": {
+       "x": 0,
+       "y": 0,
+       "w": 1440,
+       "h": 900,
+       "right": 1440,
+       "bottom": 900
+      },
+      "canvasBacking": {
+       "width": 1440,
+       "height": 900
+      },
+      "canvasSamples": [
+       [
+        192,
+        147,
+        110,
+        255
+       ],
+       [
+        196,
+        151,
+        109,
+        255
+       ],
+       [
+        38,
+        22,
+        11,
+        255
+       ],
+       [
+        38,
+        22,
+        11,
+        255
+       ],
+       [
+        157,
+        115,
+        63,
+        255
+       ]
+      ],
+      "battleRoot": {
+       "x": 0,
+       "y": 45,
+       "w": 1440,
+       "h": 810,
+       "right": 1440,
+       "bottom": 855
+      },
+      "hud": {
+       "x": 0,
+       "y": 45,
+       "w": 1440,
+       "h": 810,
+       "right": 1440,
+       "bottom": 855
+      },
+      "backdropVisibility": "hidden",
+      "corners": [
+       {
+        "x": 2,
+        "y": 2,
+        "tag": "CANVAS",
+        "id": "game-canvas",
+        "family": null,
+        "inMenuBackdrop": false
+       },
+       {
+        "x": 1437,
+        "y": 2,
+        "tag": "CANVAS",
+        "id": "game-canvas",
+        "family": null,
+        "inMenuBackdrop": false
+       },
+       {
+        "x": 2,
+        "y": 897,
+        "tag": "CANVAS",
+        "id": "game-canvas",
+        "family": null,
+        "inMenuBackdrop": false
+       },
+       {
+        "x": 1437,
+        "y": 897,
+        "tag": "CANVAS",
+        "id": "game-canvas",
+        "family": null,
+        "inMenuBackdrop": false
+       }
+      ],
+      "panels": {
+       "moon": {
+        "x": 27,
+        "y": 63,
+        "w": 247.5,
+        "h": 101.25,
+        "right": 274.5,
+        "bottom": 164.25
+       },
+       "timer": {
+        "x": 1237.5,
+        "y": 63,
+        "w": 175.5,
+        "h": 101.25,
+        "right": 1413,
+        "bottom": 164.25
+       },
+       "mobile-label": {
+        "x": 297,
+        "y": 355.5,
+        "w": 146.25,
+        "h": 54,
+        "right": 443.25,
+        "bottom": 409.5
+       },
+       "chat-line": {
+        "x": 405,
+        "y": 582.75,
+        "w": 371.25,
+        "h": 54,
+        "right": 776.25,
+        "bottom": 636.75
+       },
+       "wind": {
+        "x": 607.5,
+        "y": 63,
+        "w": 225,
+        "h": 101.25,
+        "right": 832.5,
+        "bottom": 164.25
+       },
+       "turn-order": {
+        "x": 27,
+        "y": 648,
+        "w": 281.25,
+        "h": 186.75,
+        "right": 308.25,
+        "bottom": 834.75
+       },
+       "angle-gauge": {
+        "x": 321.75,
+        "y": 648,
+        "w": 387,
+        "h": 186.75,
+        "right": 708.75,
+        "bottom": 834.75
+       },
+       "power": {
+        "x": 720,
+        "y": 648,
+        "w": 686.25,
+        "h": 186.75,
+        "right": 1406.25,
+        "bottom": 834.75
+       }
+      },
+      "textCount": 51,
+      "textOutside": [],
+      "overlaps": [],
+      "scroll": {
+       "width": 1440,
+       "height": 900
+      }
+     },
+     "1550x1150": {
+      "viewport": {
+       "width": 1550,
+       "height": 1150
+      },
+      "dpr": 1,
+      "stage": {
+       "x": 0,
+       "y": 0,
+       "w": 1550,
+       "h": 1150,
+       "right": 1550,
+       "bottom": 1150
+      },
+      "stageDataBattle": "true",
+      "canvas": {
+       "x": 0,
+       "y": 0,
+       "w": 1550,
+       "h": 1150,
+       "right": 1550,
+       "bottom": 1150
+      },
+      "canvasBacking": {
+       "width": 1550,
+       "height": 1150
+      },
+      "canvasSamples": [
+       [
+        192,
+        147,
+        111,
+        255
+       ],
+       [
+        192,
+        147,
+        110,
+        255
+       ],
+       [
+        38,
+        22,
+        11,
+        255
+       ],
+       [
+        38,
+        22,
+        11,
+        255
+       ],
+       [
+        157,
+        115,
+        63,
+        255
+       ]
+      ],
+      "battleRoot": {
+       "x": 0,
+       "y": 139.0625,
+       "w": 1550,
+       "h": 871.875,
+       "right": 1550,
+       "bottom": 1010.9375
+      },
+      "hud": {
+       "x": 0,
+       "y": 139.0625,
+       "w": 1550,
+       "h": 871.875,
+       "right": 1550,
+       "bottom": 1010.9375
+      },
+      "backdropVisibility": "hidden",
+      "corners": [
+       {
+        "x": 2,
+        "y": 2,
+        "tag": "CANVAS",
+        "id": "game-canvas",
+        "family": null,
+        "inMenuBackdrop": false
+       },
+       {
+        "x": 1547,
+        "y": 2,
+        "tag": "CANVAS",
+        "id": "game-canvas",
+        "family": null,
+        "inMenuBackdrop": false
+       },
+       {
+        "x": 2,
+        "y": 1147,
+        "tag": "CANVAS",
+        "id": "game-canvas",
+        "family": null,
+        "inMenuBackdrop": false
+       },
+       {
+        "x": 1547,
+        "y": 1147,
+        "tag": "CANVAS",
+        "id": "game-canvas",
+        "family": null,
+        "inMenuBackdrop": false
+       }
+      ],
+      "panels": {
+       "moon": {
+        "x": 29.0625,
+        "y": 158.4375,
+        "w": 266.40625,
+        "h": 108.984375,
+        "right": 295.46875,
+        "bottom": 267.421875
+       },
+       "timer": {
+        "x": 1332.03125,
+        "y": 158.4375,
+        "w": 188.90625,
+        "h": 108.984375,
+        "right": 1520.9375,
+        "bottom": 267.421875
+       },
+       "mobile-label": {
+        "x": 319.6875,
+        "y": 473.28125,
+        "w": 157.421875,
+        "h": 58.125,
+        "right": 477.109375,
+        "bottom": 531.40625
+       },
+       "chat-line": {
+        "x": 435.9375,
+        "y": 717.890625,
+        "w": 399.609375,
+        "h": 58.125,
+        "right": 835.546875,
+        "bottom": 776.015625
+       },
+       "wind": {
+        "x": 653.90625,
+        "y": 158.4375,
+        "w": 242.1875,
+        "h": 108.984375,
+        "right": 896.09375,
+        "bottom": 267.421875
+       },
+       "turn-order": {
+        "x": 29.0625,
+        "y": 788.125,
+        "w": 302.734375,
+        "h": 201.015625,
+        "right": 331.796875,
+        "bottom": 989.140625
+       },
+       "angle-gauge": {
+        "x": 346.328125,
+        "y": 788.125,
+        "w": 416.5625,
+        "h": 201.015625,
+        "right": 762.890625,
+        "bottom": 989.140625
+       },
+       "power": {
+        "x": 775,
+        "y": 788.125,
+        "w": 738.671875,
+        "h": 201.015625,
+        "right": 1513.671875,
+        "bottom": 989.140625
+       }
+      },
+      "textCount": 51,
+      "textOutside": [],
+      "overlaps": [],
+      "scroll": {
+       "width": 1550,
+       "height": 1150
+      }
+     },
+     "1920x1080": {
+      "viewport": {
+       "width": 1920,
+       "height": 1080
+      },
+      "dpr": 1,
+      "stage": {
+       "x": 0,
+       "y": 0,
+       "w": 1920,
+       "h": 1080,
+       "right": 1920,
+       "bottom": 1080
+      },
+      "stageDataBattle": "true",
+      "canvas": {
+       "x": 0,
+       "y": 0,
+       "w": 1920,
+       "h": 1080,
+       "right": 1920,
+       "bottom": 1080
+      },
+      "canvasBacking": {
+       "width": 1920,
+       "height": 1080
+      },
+      "canvasSamples": [
+       [
+        140,
+        104,
+        78,
+        255
+       ],
+       [
+        196,
+        151,
+        110,
+        255
+       ],
+       [
+        38,
+        22,
+        11,
+        255
+       ],
+       [
+        185,
+        118,
+        79,
+        255
+       ],
+       [
+        157,
+        115,
+        63,
+        255
+       ]
+      ],
+      "battleRoot": {
+       "x": 0,
+       "y": 0,
+       "w": 1920,
+       "h": 1080,
+       "right": 1920,
+       "bottom": 1080
+      },
+      "hud": {
+       "x": 0,
+       "y": 0,
+       "w": 1920,
+       "h": 1080,
+       "right": 1920,
+       "bottom": 1080
+      },
+      "backdropVisibility": "hidden",
+      "corners": [
+       {
+        "x": 2,
+        "y": 2,
+        "tag": "CANVAS",
+        "id": "game-canvas",
+        "family": null,
+        "inMenuBackdrop": false
+       },
+       {
+        "x": 1917,
+        "y": 2,
+        "tag": "CANVAS",
+        "id": "game-canvas",
+        "family": null,
+        "inMenuBackdrop": false
+       },
+       {
+        "x": 2,
+        "y": 1077,
+        "tag": "CANVAS",
+        "id": "game-canvas",
+        "family": null,
+        "inMenuBackdrop": false
+       },
+       {
+        "x": 1917,
+        "y": 1077,
+        "tag": "CANVAS",
+        "id": "game-canvas",
+        "family": null,
+        "inMenuBackdrop": false
+       }
+      ],
+      "panels": {
+       "moon": {
+        "x": 36,
+        "y": 24,
+        "w": 330,
+        "h": 135,
+        "right": 366,
+        "bottom": 159
+       },
+       "timer": {
+        "x": 1650,
+        "y": 24,
+        "w": 234,
+        "h": 135,
+        "right": 1884,
+        "bottom": 159
+       },
+       "mobile-label": {
+        "x": 396,
+        "y": 414,
+        "w": 195,
+        "h": 72,
+        "right": 591,
+        "bottom": 486
+       },
+       "chat-line": {
+        "x": 540,
+        "y": 717,
+        "w": 495,
+        "h": 72,
+        "right": 1035,
+        "bottom": 789
+       },
+       "wind": {
+        "x": 810,
+        "y": 24,
+        "w": 300,
+        "h": 135,
+        "right": 1110,
+        "bottom": 159
+       },
+       "turn-order": {
+        "x": 36,
+        "y": 804,
+        "w": 375,
+        "h": 249,
+        "right": 411,
+        "bottom": 1053
+       },
+       "angle-gauge": {
+        "x": 429,
+        "y": 804,
+        "w": 516,
+        "h": 249,
+        "right": 945,
+        "bottom": 1053
+       },
+       "power": {
+        "x": 960,
+        "y": 804,
+        "w": 915,
+        "h": 249,
+        "right": 1875,
+        "bottom": 1053
+       }
+      },
+      "textCount": 51,
+      "textOutside": [],
+      "overlaps": [],
+      "scroll": {
+       "width": 1920,
+       "height": 1080
+      }
+     }
+    },
+    "settings": {
+     "1024x768": {
+      "initial": {
+       "htmlReduce": "false",
+       "gradientAnimation": "mjolnir-gradient-spin",
+       "reduceMotion": {
+        "checked": false,
+        "value": "false"
+       },
+       "parallax": {
+        "checked": true,
+        "value": "true"
+       },
+       "stored": null
+      },
+      "afterReduceMotion": {
+       "htmlReduce": "true",
+       "gradientAnimation": "none",
+       "reduceMotion": {
+        "checked": true,
+        "value": "true"
+       },
+       "parallax": {
+        "checked": true,
+        "value": "true"
+       },
+       "stored": {
+        "reduceMotion": true,
+        "parallax": true
+       }
+      },
+      "afterAnimatedBackgrounds": {
+       "htmlReduce": "true",
+       "gradientAnimation": "none",
+       "reduceMotion": {
+        "checked": true,
+        "value": "true"
+       },
+       "parallax": {
+        "checked": false,
+        "value": "false"
+       },
+       "stored": {
+        "reduceMotion": true,
+        "parallax": false
+       }
+      }
+     },
+     "1280x720": {
+      "initial": {
+       "htmlReduce": "false",
+       "gradientAnimation": "mjolnir-gradient-spin",
+       "reduceMotion": {
+        "checked": false,
+        "value": "false"
+       },
+       "parallax": {
+        "checked": true,
+        "value": "true"
+       },
+       "stored": null
+      },
+      "afterReduceMotion": {
+       "htmlReduce": "true",
+       "gradientAnimation": "none",
+       "reduceMotion": {
+        "checked": true,
+        "value": "true"
+       },
+       "parallax": {
+        "checked": true,
+        "value": "true"
+       },
+       "stored": {
+        "reduceMotion": true,
+        "parallax": true
+       }
+      },
+      "afterAnimatedBackgrounds": {
+       "htmlReduce": "true",
+       "gradientAnimation": "none",
+       "reduceMotion": {
+        "checked": true,
+        "value": "true"
+       },
+       "parallax": {
+        "checked": false,
+        "value": "false"
+       },
+       "stored": {
+        "reduceMotion": true,
+        "parallax": false
+       }
+      }
+     },
+     "1440x900": {
+      "initial": {
+       "htmlReduce": "false",
+       "gradientAnimation": "mjolnir-gradient-spin",
+       "reduceMotion": {
+        "checked": false,
+        "value": "false"
+       },
+       "parallax": {
+        "checked": true,
+        "value": "true"
+       },
+       "stored": null
+      },
+      "afterReduceMotion": {
+       "htmlReduce": "true",
+       "gradientAnimation": "none",
+       "reduceMotion": {
+        "checked": true,
+        "value": "true"
+       },
+       "parallax": {
+        "checked": true,
+        "value": "true"
+       },
+       "stored": {
+        "reduceMotion": true,
+        "parallax": true
+       }
+      },
+      "afterAnimatedBackgrounds": {
+       "htmlReduce": "true",
+       "gradientAnimation": "none",
+       "reduceMotion": {
+        "checked": true,
+        "value": "true"
+       },
+       "parallax": {
+        "checked": false,
+        "value": "false"
+       },
+       "stored": {
+        "reduceMotion": true,
+        "parallax": false
+       }
+      }
+     },
+     "1550x1150": {
+      "initial": {
+       "htmlReduce": "false",
+       "gradientAnimation": "mjolnir-gradient-spin",
+       "reduceMotion": {
+        "checked": false,
+        "value": "false"
+       },
+       "parallax": {
+        "checked": true,
+        "value": "true"
+       },
+       "stored": null
+      },
+      "afterReduceMotion": {
+       "htmlReduce": "true",
+       "gradientAnimation": "none",
+       "reduceMotion": {
+        "checked": true,
+        "value": "true"
+       },
+       "parallax": {
+        "checked": true,
+        "value": "true"
+       },
+       "stored": {
+        "reduceMotion": true,
+        "parallax": true
+       }
+      },
+      "afterAnimatedBackgrounds": {
+       "htmlReduce": "true",
+       "gradientAnimation": "none",
+       "reduceMotion": {
+        "checked": true,
+        "value": "true"
+       },
+       "parallax": {
+        "checked": false,
+        "value": "false"
+       },
+       "stored": {
+        "reduceMotion": true,
+        "parallax": false
+       }
+      }
+     },
+     "1920x1080": {
+      "initial": {
+       "htmlReduce": "false",
+       "gradientAnimation": "mjolnir-gradient-spin",
+       "reduceMotion": {
+        "checked": false,
+        "value": "false"
+       },
+       "parallax": {
+        "checked": true,
+        "value": "true"
+       },
+       "stored": null
+      },
+      "afterReduceMotion": {
+       "htmlReduce": "true",
+       "gradientAnimation": "none",
+       "reduceMotion": {
+        "checked": true,
+        "value": "true"
+       },
+       "parallax": {
+        "checked": true,
+        "value": "true"
+       },
+       "stored": {
+        "reduceMotion": true,
+        "parallax": true
+       }
+      },
+      "afterAnimatedBackgrounds": {
+       "htmlReduce": "true",
+       "gradientAnimation": "none",
+       "reduceMotion": {
+        "checked": true,
+        "value": "true"
+       },
+       "parallax": {
+        "checked": false,
+        "value": "false"
+       },
+       "stored": {
+        "reduceMotion": true,
+        "parallax": false
+       }
+      }
+     }
+    },
+    "errors": {
+     "console_errors": [],
+     "page_errors": [],
+     "bad_responses": [],
+     "failed_requests": [],
+     "unhandled_rejections": []
+    }
+   },
+   "b133": {
+    "ok": true,
+    "engine": "chromium",
+    "viewport": {
+     "width": 1280,
+     "height": 720
+    },
+    "at_rest": {
+     "state": "in-band",
+     "bandMin": 25,
+     "bandMax": 40,
+     "clampMin": 10,
+     "clampMax": 55,
+     "text": "32\u00b0 (25-40)",
+     "color": "rgb(124, 227, 139)",
+     "label": "full damage",
+     "labelColor": "rgb(124, 227, 139)",
+     "panelColor": "color(srgb 0.0784314 0.0941176 0.113725 / 0.93)",
+     "trackRect": {
+      "left": 298,
+      "top": 592,
+      "width": 320,
+      "height": 72
+     }
+    },
+    "in_band": {
+     "state": "in-band",
+     "bandMin": 25,
+     "bandMax": 40,
+     "clampMin": 10,
+     "clampMax": 55,
+     "text": "30\u00b0 (25-40)",
+     "color": "rgb(124, 227, 139)",
+     "label": "full damage",
+     "labelColor": "rgb(124, 227, 139)",
+     "panelColor": "color(srgb 0.0784314 0.0941176 0.113725 / 0.93)",
+     "trackRect": {
+      "left": 298,
+      "top": 592,
+      "width": 320,
+      "height": 72
+     }
+    },
+    "out_band": {
+     "state": "out-of-band",
+     "bandMin": 25,
+     "bandMax": 40,
+     "clampMin": 10,
+     "clampMax": 55,
+     "text": "10\u00b0 (25-40)",
+     "color": "rgb(255, 46, 99)",
+     "label": "outside true band",
+     "labelColor": "rgb(255, 46, 99)",
+     "panelColor": "color(srgb 0.0784314 0.0941176 0.113725 / 0.93)",
+     "trackRect": {
+      "left": 298,
+      "top": 592,
+      "width": 320,
+      "height": 72
+     }
+    },
+    "out_band_2": {
+     "state": "out-of-band",
+     "bandMin": 25,
+     "bandMax": 40,
+     "clampMin": 10,
+     "clampMax": 55,
+     "text": "50\u00b0 (25-40)",
+     "color": "rgb(255, 46, 99)",
+     "label": "outside true band",
+     "labelColor": "rgb(255, 46, 99)",
+     "panelColor": "color(srgb 0.0784314 0.0941176 0.113725 / 0.93)",
+     "trackRect": {
+      "left": 298,
+      "top": 592,
+      "width": 320,
+      "height": 72
+     }
+    },
+    "tokens": {
+     "heal": "#7CE38B",
+     "danger": "#FF2E63",
+     "healRgb": "rgb(124, 227, 139)",
+     "dangerRgb": "rgb(255, 46, 99)",
+     "ink": "#14181d"
+    },
+    "contrast_heal": 11.4,
+    "contrast_danger": 5.02,
+    "errors": []
+   },
+   "b134": {
+    "ok": true,
+    "engine": "chromium",
+    "viewport": {
+     "width": 1280,
+     "height": 720
+    },
+    "neutral": {
+     "tintToken": "rgb(255, 59, 59)",
+     "tintOpacity": "0.75",
+     "tintPointerEvents": "none",
+     "titleColor": "rgb(255, 230, 196)",
+     "rootToken": "accent.mobile.bastion",
+     "rootStrength": "0.75"
+    },
+    "strength": "0.75",
+    "tints": {
+     "bastion": "rgb(255, 59, 59)",
+     "sable": "rgb(194, 100, 255)",
+     "antipode": "rgb(33, 224, 208)",
+     "thicket": "rgb(98, 224, 74)",
+     "cairn": "rgb(255, 194, 28)",
+     "sweep": "rgb(25, 194, 154)",
+     "marshal": "rgb(232, 38, 60)",
+     "zephyr": "rgb(54, 184, 255)",
+     "lance": "rgb(255, 122, 26)",
+     "vesper": "rgb(255, 63, 174)",
+     "hoarfrost": "rgb(159, 232, 255)",
+     "carapace": "rgb(200, 230, 46)",
+     "maw": "rgb(255, 84, 112)",
+     "wyrm": "rgb(47, 232, 137)",
+     "vanguard": "rgb(63, 125, 255)",
+     "backdraft": "rgb(255, 106, 0)"
+    },
+    "re_tint": {
+     "tintToken": "rgb(255, 59, 59)",
+     "tintOpacity": "0.75",
+     "tintPointerEvents": "none",
+     "titleColor": "rgb(255, 230, 196)",
+     "rootToken": "accent.mobile.bastion",
+     "rootStrength": "0.75"
+    },
+    "pixel_point": {
+     "x": 8,
+     "y": 8
+    },
+    "pixel_rgb": [
+     0.9058823529411765,
+     0.24313725490196078,
+     0.2235294117647059
+    ],
+    "accent_rgb": "rgb(255, 59, 59)",
+    "errors": []
+   },
+   "b135": {
+    "ok": true,
+    "engine": "chromium",
+    "scenes": [
+     {
+      "scene": "sunset-dock",
+      "sceneName": "Sunset dock",
+      "theme": "sunset-dock",
+      "liveRoles": [
+       "air-mote",
+       "dock-crate",
+       "dock-gull",
+       "lantern",
+       "sun-ray",
+       "water-glint"
+      ],
+      "particlesMoved": [
+       "air-mote"
+      ],
+      "pixelDiff": 39,
+      "haze": {
+       "color": "#ffe27a",
+       "maxAlpha": 0.28,
+       "y0": 340,
+       "y1": 620
+      },
+      "rim": {
+       "width": 2,
+       "alpha": 0.4,
+       "stroke": "#ffd978"
+      },
+      "sun": "#ffe27a"
+     },
+     {
+      "scene": "moonlit-jungle",
+      "sceneName": "Moonlit jungle",
+      "theme": "moonlit-jungle",
+      "liveRoles": [
+       "brush-eyes",
+       "firefly",
+       "idol-eyes",
+       "vine"
+      ],
+      "particlesMoved": [
+       "firefly"
+      ],
+      "pixelDiff": 36,
+      "haze": {
+       "color": "#e8fbff",
+       "maxAlpha": 0.28,
+       "y0": 340,
+       "y1": 620
+      },
+      "rim": {
+       "width": 2,
+       "alpha": 0.4,
+       "stroke": "#6ff0e0"
+      },
+      "sun": "#e8fbff"
+     },
+     {
+      "scene": "glacier",
+      "sceneName": "Glacier",
+      "theme": "glacier",
+      "liveRoles": [
+       "aurora",
+       "glint",
+       "snow-fast",
+       "snow-fine"
+      ],
+      "particlesMoved": [
+       "snow-fine",
+       "snow-fast"
+      ],
+      "pixelDiff": 40,
+      "haze": {
+       "color": "#ffffff",
+       "maxAlpha": 0.13,
+       "y0": 340,
+       "y1": 620
+      },
+      "rim": {
+       "width": 2,
+       "alpha": 0.4,
+       "stroke": "#ffffff"
+      },
+      "sun": "#ffffff"
+     },
+     {
+      "scene": "lava-cavern",
+      "sceneName": "Lava cavern",
+      "theme": "lava-cavern",
+      "liveRoles": [
+       "bubble",
+       "cage",
+       "ember",
+       "lavafall",
+       "lavafall-glow",
+       "lavafall-streak",
+       "under-glow"
+      ],
+      "particlesMoved": [
+       "bubble",
+       "ember"
+      ],
+      "pixelDiff": 37,
+      "haze": {
+       "color": "#ffb020",
+       "maxAlpha": 0.28,
+       "y0": 340,
+       "y1": 620
+      },
+      "rim": {
+       "width": 2,
+       "alpha": 0.4,
+       "stroke": "#ff5a1f"
+      },
+      "sun": "#ffb020"
+     },
+     {
+      "scene": "toxic-swamp",
+      "sceneName": "Toxic swamp",
+      "theme": "toxic-swamp",
+      "liveRoles": [
+       "acid-drip",
+       "bubble",
+       "fog-band",
+       "lantern",
+       "lantern-cord",
+       "lantern-core",
+       "lantern-glow",
+       "mote",
+       "pool-glow"
+      ],
+      "particlesMoved": [
+       "fog-band",
+       "bubble",
+       "mote"
+      ],
+      "pixelDiff": 38,
+      "haze": {
+       "color": "#efff9a",
+       "maxAlpha": 0.28,
+       "y0": 340,
+       "y1": 620
+      },
+      "rim": {
+       "width": 2,
+       "alpha": 0.4,
+       "stroke": "#d4ff3d"
+      },
+      "sun": "#efff9a"
+     },
+     {
+      "scene": "neon-dusk",
+      "sceneName": "Neon dusk",
+      "theme": "neon-dusk",
+      "liveRoles": [
+       "monorail-car",
+       "monorail-light",
+       "mote",
+       "neon-ring",
+       "ring-glow",
+       "window"
+      ],
+      "particlesMoved": [
+       "mote"
+      ],
+      "pixelDiff": 32,
+      "haze": {
+       "color": "#ff9ad5",
+       "maxAlpha": 0.28,
+       "y0": 340,
+       "y1": 620
+      },
+      "rim": {
+       "width": 2,
+       "alpha": 0.4,
+       "stroke": "#ff4fd8"
+      },
+      "sun": "#ff9ad5"
+     }
+    ],
+    "reduceMotion": {
+     "frozen": true,
+     "pixelDiff": 0,
+     "distinctColours": 8,
+     "scene": "neon-dusk"
+    },
+    "errors": {
+     "console_errors": [],
+     "page_errors": []
+    }
+   },
+   "b136": {
+    "ok": true,
+    "engine": "chromium",
+    "sizes": [
+     {
+      "viewport": {
+       "w": 1024,
+       "h": 768
+      },
+      "controls": {
+       "left": 608,
+       "top": 185.60000610351562,
+       "right": 764.7999877929688,
+       "bottom": 212.8000030517578,
+       "width": 156.79998779296875
+      },
+      "iconButtons": [
+       {
+        "action": "skip",
+        "label": "Skip",
+        "title": "Skip",
+        "hasSvg": true,
+        "text": ""
+       },
+       {
+        "action": "fire",
+        "label": "Fire (Space)",
+        "title": "Fire (Space)",
+        "hasSvg": true,
+        "text": ""
+       },
+       {
+        "action": "help",
+        "label": "help",
+        "title": "Help (H)",
+        "hasSvg": true,
+        "text": ""
+       },
+       {
+        "action": "pause",
+        "label": "pause",
+        "title": "Pause (Escape)",
+        "hasSvg": true,
+        "text": ""
+       },
+       {
+        "action": "chat",
+        "label": "chat",
+        "title": "Chat (T)",
+        "hasSvg": true,
+        "text": ""
+       },
+       {
+        "action": "spectate",
+        "label": "spectate",
+        "title": "spectate",
+        "hasSvg": true,
+        "text": ""
+       },
+       {
+        "action": "options",
+        "label": "Options",
+        "title": "Options (Escape)",
+        "hasSvg": true,
+        "text": ""
+       }
+      ],
+      "keyHintCount": 0,
+      "gauge": {
+       "shadow": true,
+       "fillTransition": "width",
+       "scaleLabels": [
+        "0",
+        "25",
+        "50",
+        "75",
+        "100"
+       ]
+      }
+     },
+     {
+      "viewport": {
+       "w": 1280,
+       "h": 720
+      },
+      "controls": {
+       "left": 760,
+       "top": 112,
+       "right": 956,
+       "bottom": 146,
+       "width": 196
+      },
+      "iconButtons": [
+       {
+        "action": "skip",
+        "label": "Skip",
+        "title": "Skip",
+        "hasSvg": true,
+        "text": ""
+       },
+       {
+        "action": "fire",
+        "label": "Fire (Space)",
+        "title": "Fire (Space)",
+        "hasSvg": true,
+        "text": ""
+       },
+       {
+        "action": "help",
+        "label": "help",
+        "title": "Help (H)",
+        "hasSvg": true,
+        "text": ""
+       },
+       {
+        "action": "pause",
+        "label": "pause",
+        "title": "Pause (Escape)",
+        "hasSvg": true,
+        "text": ""
+       },
+       {
+        "action": "chat",
+        "label": "chat",
+        "title": "Chat (T)",
+        "hasSvg": true,
+        "text": ""
+       },
+       {
+        "action": "spectate",
+        "label": "spectate",
+        "title": "spectate",
+        "hasSvg": true,
+        "text": ""
+       },
+       {
+        "action": "options",
+        "label": "Options",
+        "title": "Options (Escape)",
+        "hasSvg": true,
+        "text": ""
+       }
+      ],
+      "keyHintCount": 0,
+      "gauge": {
+       "shadow": true,
+       "fillTransition": "width",
+       "scaleLabels": [
+        "0",
+        "25",
+        "50",
+        "75",
+        "100"
+       ]
+      }
+     },
+     {
+      "viewport": {
+       "w": 1440,
+       "h": 900
+      },
+      "controls": {
+       "left": 855,
+       "top": 171,
+       "right": 1075.5,
+       "bottom": 209.25,
+       "width": 220.5
+      },
+      "iconButtons": [
+       {
+        "action": "skip",
+        "label": "Skip",
+        "title": "Skip",
+        "hasSvg": true,
+        "text": ""
+       },
+       {
+        "action": "fire",
+        "label": "Fire (Space)",
+        "title": "Fire (Space)",
+        "hasSvg": true,
+        "text": ""
+       },
+       {
+        "action": "help",
+        "label": "help",
+        "title": "Help (H)",
+        "hasSvg": true,
+        "text": ""
+       },
+       {
+        "action": "pause",
+        "label": "pause",
+        "title": "Pause (Escape)",
+        "hasSvg": true,
+        "text": ""
+       },
+       {
+        "action": "chat",
+        "label": "chat",
+        "title": "Chat (T)",
+        "hasSvg": true,
+        "text": ""
+       },
+       {
+        "action": "spectate",
+        "label": "spectate",
+        "title": "spectate",
+        "hasSvg": true,
+        "text": ""
+       },
+       {
+        "action": "options",
+        "label": "Options",
+        "title": "Options (Escape)",
+        "hasSvg": true,
+        "text": ""
+       }
+      ],
+      "keyHintCount": 0,
+      "gauge": {
+       "shadow": true,
+       "fillTransition": "width",
+       "scaleLabels": [
+        "0",
+        "25",
+        "50",
+        "75",
+        "100"
+       ]
+      }
+     },
+     {
+      "viewport": {
+       "w": 1550,
+       "h": 1150
+      },
+      "controls": {
+       "left": 920.3125,
+       "top": 274.6875,
+       "right": 1157.65625,
+       "bottom": 315.859375,
+       "width": 237.34375
+      },
+      "iconButtons": [
+       {
+        "action": "skip",
+        "label": "Skip",
+        "title": "Skip",
+        "hasSvg": true,
+        "text": ""
+       },
+       {
+        "action": "fire",
+        "label": "Fire (Space)",
+        "title": "Fire (Space)",
+        "hasSvg": true,
+        "text": ""
+       },
+       {
+        "action": "help",
+        "label": "help",
+        "title": "Help (H)",
+        "hasSvg": true,
+        "text": ""
+       },
+       {
+        "action": "pause",
+        "label": "pause",
+        "title": "Pause (Escape)",
+        "hasSvg": true,
+        "text": ""
+       },
+       {
+        "action": "chat",
+        "label": "chat",
+        "title": "Chat (T)",
+        "hasSvg": true,
+        "text": ""
+       },
+       {
+        "action": "spectate",
+        "label": "spectate",
+        "title": "spectate",
+        "hasSvg": true,
+        "text": ""
+       },
+       {
+        "action": "options",
+        "label": "Options",
+        "title": "Options (Escape)",
+        "hasSvg": true,
+        "text": ""
+       }
+      ],
+      "keyHintCount": 0,
+      "gauge": {
+       "shadow": true,
+       "fillTransition": "width",
+       "scaleLabels": [
+        "0",
+        "25",
+        "50",
+        "75",
+        "100"
+       ]
+      }
+     },
+     {
+      "viewport": {
+       "w": 1920,
+       "h": 1080
+      },
+      "controls": {
+       "left": 1140,
+       "top": 168,
+       "right": 1434,
+       "bottom": 219,
+       "width": 294
+      },
+      "iconButtons": [
+       {
+        "action": "skip",
+        "label": "Skip",
+        "title": "Skip",
+        "hasSvg": true,
+        "text": ""
+       },
+       {
+        "action": "fire",
+        "label": "Fire (Space)",
+        "title": "Fire (Space)",
+        "hasSvg": true,
+        "text": ""
+       },
+       {
+        "action": "help",
+        "label": "help",
+        "title": "Help (H)",
+        "hasSvg": true,
+        "text": ""
+       },
+       {
+        "action": "pause",
+        "label": "pause",
+        "title": "Pause (Escape)",
+        "hasSvg": true,
+        "text": ""
+       },
+       {
+        "action": "chat",
+        "label": "chat",
+        "title": "Chat (T)",
+        "hasSvg": true,
+        "text": ""
+       },
+       {
+        "action": "spectate",
+        "label": "spectate",
+        "title": "spectate",
+        "hasSvg": true,
+        "text": ""
+       },
+       {
+        "action": "options",
+        "label": "Options",
+        "title": "Options (Escape)",
+        "hasSvg": true,
+        "text": ""
+       }
+      ],
+      "keyHintCount": 0,
+      "gauge": {
+       "shadow": true,
+       "fillTransition": "width",
+       "scaleLabels": [
+        "0",
+        "25",
+        "50",
+        "75",
+        "100"
+       ]
+      }
+     }
+    ],
+    "errors": []
+   },
+   "b129": {
+    "identity": {
+     "page1": {
+      "selfPlayerId": "c1",
+      "selfSlot": 0,
+      "selfDisplayName": "Alpha",
+      "activeSlot": 1,
+      "slots": [
+       {
+        "id": "c1",
+        "slot": 0,
+        "name": "Alpha"
+       },
+       {
+        "id": "c2",
+        "slot": 1,
+        "name": "Beta"
+       }
+      ],
+      "lastStateYou": "c1",
+      "yous": [
+       "c1"
+      ],
+      "selfRows": [
+       "0"
+      ],
+      "selfTags": [
+       {
+        "slot": "0",
+        "text": "you"
+       }
+      ],
+      "rows": [
+       {
+        "slot": "0",
+        "self": "true",
+        "text": "AlphaCinder520you"
+       },
+       {
+        "slot": "1",
+        "self": "false",
+        "text": "BetaTide-40now"
+       }
+      ]
+     },
+     "page2": {
+      "selfPlayerId": "c2",
+      "selfSlot": 1,
+      "selfDisplayName": "Beta",
+      "activeSlot": 1,
+      "slots": [
+       {
+        "id": "c1",
+        "slot": 0,
+        "name": "Alpha"
+       },
+       {
+        "id": "c2",
+        "slot": 1,
+        "name": "Beta"
+       }
+      ],
+      "lastStateYou": "c2",
+      "yous": [
+       "c2"
+      ],
+      "selfRows": [
+       "1"
+      ],
+      "selfTags": [
+       {
+        "slot": "1",
+        "text": "you"
+       }
+      ],
+      "rows": [
+       {
+        "slot": "0",
+        "self": "false",
+        "text": "AlphaCinder+40"
+       },
+       {
+        "slot": "1",
+        "self": "true",
+        "text": "BetaTide480younow"
+       }
+      ]
+     }
+    },
+    "roster": {},
+    "phases": {
+     "not_my_turn": {
+      "slot": 0,
+      "before": {
+       "widgetFound": true,
+       "widgetMyTurn": "false",
+       "widgetEnabled": "false",
+       "widgetAngle": 50,
+       "widgetPower": 60,
+       "widgetClampMin": 10,
+       "widgetClampMax": 90,
+       "fireFound": true,
+       "fireDisabled": true,
+       "fireAriaDisabled": "true",
+       "fireEnabled": "false",
+       "fireState": "not-your-turn",
+       "fireLabel": "Fire (not your turn)",
+       "turnOwnerText": "Not your turn",
+       "turnOwner": "other",
+       "fillPower": 60,
+       "turn": 0,
+       "activeSlot": 1,
+       "shotResults": 0,
+       "messages": 12,
+       "holdStartMs": null,
+       "localAngle": 50,
+       "localPower": 60,
+       "sent": [],
+       "lastShot": null
+      },
+      "during_hold": {
+       "widgetFound": true,
+       "widgetMyTurn": "false",
+       "widgetEnabled": "false",
+       "widgetAngle": 50,
+       "widgetPower": 60,
+       "widgetClampMin": 10,
+       "widgetClampMax": 90,
+       "fireFound": true,
+       "fireDisabled": true,
+       "fireAriaDisabled": "true",
+       "fireEnabled": "false",
+       "fireState": "not-your-turn",
+       "fireLabel": "Fire (not your turn)",
+       "turnOwnerText": "Not your turn",
+       "turnOwner": "other",
+       "fillPower": 60,
+       "turn": 0,
+       "activeSlot": 1,
+       "shotResults": 0,
+       "messages": 12,
+       "holdStartMs": null,
+       "localAngle": 50,
+       "localPower": 60,
+       "sent": [],
+       "lastShot": null
+      },
+      "after": {
+       "widgetFound": true,
+       "widgetMyTurn": "false",
+       "widgetEnabled": "false",
+       "widgetAngle": 50,
+       "widgetPower": 60,
+       "widgetClampMin": 10,
+       "widgetClampMax": 90,
+       "fireFound": true,
+       "fireDisabled": true,
+       "fireAriaDisabled": "true",
+       "fireEnabled": "false",
+       "fireState": "not-your-turn",
+       "fireLabel": "Fire (not your turn)",
+       "turnOwnerText": "Not your turn",
+       "turnOwner": "other",
+       "fillPower": 60,
+       "turn": 0,
+       "activeSlot": 1,
+       "shotResults": 0,
+       "messages": 12,
+       "holdStartMs": null,
+       "localAngle": 50,
+       "localPower": 60,
+       "sent": [],
+       "lastShot": null
+      }
+     },
+     "my_turn": {
+      "slot": 1,
+      "before": {
+       "widgetFound": true,
+       "widgetMyTurn": "true",
+       "widgetEnabled": "true",
+       "widgetAngle": 50,
+       "widgetPower": 60,
+       "widgetClampMin": 10,
+       "widgetClampMax": 90,
+       "fireFound": true,
+       "fireDisabled": false,
+       "fireAriaDisabled": "false",
+       "fireEnabled": "true",
+       "fireState": "ready",
+       "fireLabel": "Fire (Space)",
+       "turnOwnerText": "Your turn",
+       "turnOwner": "self",
+       "fillPower": 60,
+       "turn": 0,
+       "activeSlot": 1,
+       "shotResults": 0,
+       "messages": 9,
+       "holdStartMs": null,
+       "localAngle": 50,
+       "localPower": 60,
+       "sent": [],
+       "lastShot": null
+      },
+      "after_aim": {
+       "widgetFound": true,
+       "widgetMyTurn": "true",
+       "widgetEnabled": "true",
+       "widgetAngle": 45,
+       "widgetPower": 60,
+       "widgetClampMin": 10,
+       "widgetClampMax": 90,
+       "fireFound": true,
+       "fireDisabled": false,
+       "fireAriaDisabled": "false",
+       "fireEnabled": "true",
+       "fireState": "ready",
+       "fireLabel": "Fire (Space)",
+       "turnOwnerText": "Your turn",
+       "turnOwner": "self",
+       "fillPower": 60,
+       "turn": 0,
+       "activeSlot": 1,
+       "shotResults": 0,
+       "messages": 9,
+       "holdStartMs": null,
+       "localAngle": 45,
+       "localPower": 60,
+       "sent": [],
+       "lastShot": null
+      },
+      "during_hold": {
+       "widgetFound": true,
+       "widgetMyTurn": "true",
+       "widgetEnabled": "true",
+       "widgetAngle": 45,
+       "widgetPower": 33,
+       "widgetClampMin": 10,
+       "widgetClampMax": 90,
+       "fireFound": true,
+       "fireDisabled": false,
+       "fireAriaDisabled": "false",
+       "fireEnabled": "true",
+       "fireState": "ready",
+       "fireLabel": "Fire (Space)",
+       "turnOwnerText": "Your turn",
+       "turnOwner": "self",
+       "fillPower": 33,
+       "turn": 0,
+       "activeSlot": 1,
+       "shotResults": 0,
+       "messages": 9,
+       "holdStartMs": 1798800294745,
+       "localAngle": 45,
+       "localPower": 60,
+       "sent": [],
+       "lastShot": null
+      },
+      "after_fire": {
+       "widgetFound": true,
+       "widgetMyTurn": "false",
+       "widgetEnabled": "false",
+       "widgetAngle": 32,
+       "widgetPower": 33,
+       "widgetClampMin": 10,
+       "widgetClampMax": 55,
+       "fireFound": true,
+       "fireDisabled": true,
+       "fireAriaDisabled": "true",
+       "fireEnabled": "false",
+       "fireState": "not-your-turn",
+       "fireLabel": "Fire (not your turn)",
+       "turnOwnerText": "Not your turn",
+       "turnOwner": "other",
+       "fillPower": 33,
+       "turn": 1,
+       "activeSlot": 0,
+       "shotResults": 1,
+       "messages": 12,
+       "holdStartMs": null,
+       "localAngle": 32,
+       "localPower": 33,
+       "sent": [
+        {
+         "type": "turn:shot",
+         "typeId": 5,
+         "shot": "S1",
+         "angle": 45,
+         "power": 33
+        }
+       ],
+       "lastShot": {
+        "typeId": 5,
+        "shot": "S1",
+        "angle": 45,
+        "power": 33
+       }
+      }
+     },
+     "swapped": {
+      "new_active_slot": 0,
+      "old_active_before": {
+       "widgetFound": true,
+       "widgetMyTurn": "false",
+       "widgetEnabled": "false",
+       "widgetAngle": 32,
+       "widgetPower": 33,
+       "widgetClampMin": 10,
+       "widgetClampMax": 55,
+       "fireFound": true,
+       "fireDisabled": true,
+       "fireAriaDisabled": "true",
+       "fireEnabled": "false",
+       "fireState": "not-your-turn",
+       "fireLabel": "Fire (not your turn)",
+       "turnOwnerText": "Not your turn",
+       "turnOwner": "other",
+       "fillPower": 33,
+       "turn": 1,
+       "activeSlot": 0,
+       "shotResults": 1,
+       "messages": 12,
+       "holdStartMs": null,
+       "localAngle": 32,
+       "localPower": 33,
+       "sent": [],
+       "lastShot": {
+        "typeId": 5,
+        "shot": "S1",
+        "angle": 45,
+        "power": 33
+       }
+      },
+      "old_active_after": {
+       "widgetFound": true,
+       "widgetMyTurn": "false",
+       "widgetEnabled": "false",
+       "widgetAngle": 32,
+       "widgetPower": 33,
+       "widgetClampMin": 10,
+       "widgetClampMax": 55,
+       "fireFound": true,
+       "fireDisabled": true,
+       "fireAriaDisabled": "true",
+       "fireEnabled": "false",
+       "fireState": "not-your-turn",
+       "fireLabel": "Fire (not your turn)",
+       "turnOwnerText": "Not your turn",
+       "turnOwner": "other",
+       "fillPower": 33,
+       "turn": 1,
+       "activeSlot": 0,
+       "shotResults": 1,
+       "messages": 12,
+       "holdStartMs": null,
+       "localAngle": 32,
+       "localPower": 33,
+       "sent": [],
+       "lastShot": {
+        "typeId": 5,
+        "shot": "S1",
+        "angle": 45,
+        "power": 33
+       }
+      },
+      "new_active_now": {
+       "widgetFound": true,
+       "widgetMyTurn": "true",
+       "widgetEnabled": "true",
+       "widgetAngle": 32,
+       "widgetPower": 60,
+       "widgetClampMin": 10,
+       "widgetClampMax": 55,
+       "fireFound": true,
+       "fireDisabled": false,
+       "fireAriaDisabled": "false",
+       "fireEnabled": "true",
+       "fireState": "ready",
+       "fireLabel": "Fire (Space)",
+       "turnOwnerText": "Your turn",
+       "turnOwner": "self",
+       "fillPower": 60,
+       "turn": 1,
+       "activeSlot": 0,
+       "shotResults": 1,
+       "messages": 15,
+       "holdStartMs": null,
+       "localAngle": 32,
+       "localPower": 60,
+       "sent": [],
+       "lastShot": {
+        "typeId": 5,
+        "shot": "S1",
+        "angle": 45,
+        "power": 33
+       }
+      }
+     }
+    },
+    "controls_start": {
+     "page1": {
+      "widgetFound": true,
+      "widgetMyTurn": "false",
+      "widgetEnabled": "false",
+      "widgetAngle": 50,
+      "widgetPower": 60,
+      "widgetClampMin": 10,
+      "widgetClampMax": 90,
+      "fireFound": true,
+      "fireDisabled": true,
+      "fireAriaDisabled": "true",
+      "fireEnabled": "false",
+      "fireState": "not-your-turn",
+      "fireLabel": "Fire (not your turn)",
+      "turnOwnerText": "Not your turn",
+      "turnOwner": "other",
+      "fillPower": 60,
+      "turn": 0,
+      "activeSlot": 1,
+      "shotResults": 0,
+      "messages": 12,
+      "holdStartMs": null,
+      "localAngle": 50,
+      "localPower": 60,
+      "sent": [],
+      "lastShot": null
+     },
+     "page2": {
+      "widgetFound": true,
+      "widgetMyTurn": "true",
+      "widgetEnabled": "true",
+      "widgetAngle": 50,
+      "widgetPower": 60,
+      "widgetClampMin": 10,
+      "widgetClampMax": 90,
+      "fireFound": true,
+      "fireDisabled": false,
+      "fireAriaDisabled": "false",
+      "fireEnabled": "true",
+      "fireState": "ready",
+      "fireLabel": "Fire (Space)",
+      "turnOwnerText": "Your turn",
+      "turnOwner": "self",
+      "fillPower": 60,
+      "turn": 0,
+      "activeSlot": 1,
+      "shotResults": 0,
+      "messages": 9,
+      "holdStartMs": null,
+      "localAngle": 50,
+      "localPower": 60,
+      "sent": [],
+      "lastShot": null
+     }
+    },
+    "errors": {
+     "console_messages": [],
+     "console_errors": [],
+     "page_errors": [],
+     "bad_responses": [],
+     "failed_requests": [],
+     "unhandled_rejections": []
+    },
+    "ok": true
+   }
+  },
+  "twoBrowser": {
+   "ok": true,
+   "shots": 12,
+   "winner": "Alpha",
+   "elapsedSeconds": 19.82,
+   "frames": {
+    "shots": 12,
+    "shotsCompared": 12,
+    "turnStatesCompared": 12,
+    "saw": {
+     "damage": true,
+     "crater": true,
+     "fall": true,
+     "result": true,
+     "item": true,
+     "timeout": true
+    },
+    "finalTerrainEqual": true,
+    "finalTurnStateEqual": true
+   },
+   "weather": {
+    "moon": {
+     "text": "No moon shift",
+     "shifts": "",
+     "turn": "0"
+    },
+    "forecastStrip": {
+     "length": "4",
+     "empty": "false",
+     "entries": [
+      {
+       "index": "0",
+       "effectId": "umbra",
+       "active": "true",
+       "text": "Umbra"
+      },
+      {
+       "index": "1",
+       "effectId": "beacon",
+       "active": "false",
+       "text": "Beacon"
+      },
+      {
+       "index": "2",
+       "effectId": "arc",
+       "active": "false",
+       "text": "Arc"
+      },
+      {
+       "index": "3",
+       "effectId": "nightsong",
+       "active": "false",
+       "text": "Nightsong"
+      }
+     ]
+    },
+    "serverForecast": [
+     "umbra",
+     "beacon",
+     "arc",
+     "nightsong"
+    ],
+    "weatherMask": 524288,
+    "wind": {
+     "force": 5,
+     "angle": 306
+    },
+    "agree": true
+   }
   }
  },
- "seconds": 133.2,
+ "seconds": 218.4,
  "counts": {
-  "propositions": 46,
-  "true": 44,
+  "propositions": 55,
+  "true": 53,
   "false": 0,
   "notEstablished": 2
  },
@@ -4755,7 +7218,7 @@
    "id": "P10",
    "proposition": "no HUD text overlaps another HUD text",
    "verdict": "TRUE",
-   "evidence": "77 pieces of HUD text were measured and 0 of them overlap another piece of text"
+   "evidence": "54 pieces of HUD text were measured and 0 of them overlap another piece of text"
   },
   {
    "id": "P11",
@@ -4941,7 +7404,7 @@
    "id": "P41",
    "proposition": "the power charges while the shot key is held and the release fires at the power the bar showed",
    "verdict": "TRUE",
-   "evidence": "hold/release: the bar rose through 141 frames (0->100); the full hold sent and the server resolved {'version': 1, 'type': 'turn:shot', 'typeId': 5, 'shot': 'S1', 'angle': 50, 'power': 100, 'itemId': None} / {'typeId': 5, 'shot': 'S1', 'angle': 50, 'power': 100, 'nativePower': 350}; the mouse Fire hold showed 50% and released 50% (server 50%)"
+   "evidence": "hold/release: the bar rose through 147 frames (0->100); the full hold sent and the server resolved {'version': 1, 'type': 'turn:shot', 'typeId': 5, 'shot': 'S1', 'angle': 50, 'power': 100, 'itemId': None} / {'typeId': 5, 'shot': 'S1', 'angle': 50, 'power': 100, 'nativePower': 350}; the mouse Fire hold showed 50% and released 50% (server 50%)"
   },
   {
    "id": "P42",
@@ -4971,7 +7434,61 @@
    "id": "P46",
    "proposition": "a real two-browser match plays the whole flow: two clients in one room, each drives its own mobile, both players aim and fire a charged shot, a turn times out on its own, an item is used, the weather and moon panel are read, and the match reaches a result",
    "verdict": "TRUE",
-   "evidence": "a real two-browser match (tests/browser/b137_probe.py, two independent Chromium contexts in one room, fail closed): both clients joined room 'room-1', picked different mobiles (typeIds [(0, 0), (1, 5)]), readied and started the match; the whole flow was played in 12 shots \u2014 both players aimed with the pointer and fired a Space charge/release (shot 1: aimed 86\u00b0, charged 60%, server 86\u00b0/60\u00b0; shot 2: 30\u00b0/50%, server 30\u00b0/50\u00b0), Empower was used on shot 1 (intent and server itemId 'empower', consumed from both inventories, 12 damage), the off-turn client was inert to a real pointer drag, arrow keys, Space hold and Fire click (zero intents, aim/power/turn unchanged) and the roles swapped on the next turn; a turn timed out on its own after 19.67 s (turn 2 -> 3, active slot 0 -> 1, timer 0:20 -> 0:01, zero intents, zero shots); the moon panel read 'No moon shift' and the forecast strip showed ['Umbra', 'Beacon', 'Arc', 'Nightsong'] matching the server forecast ['umbra', 'beacon', 'arc', 'nightsong'] (weatherMask 524288); the match reached a result on shot 12 (a fall out of the world) \u2014 winner 'Alpha', scores [Alpha 64, Beta 56], goldEarned 25, rule 'last-standing' \u2014 and both clients' results screens carry it; both clients agreed on all 12 server shot frames (landing and path, damage hits, crater-carved terrain matching shared carveCrater, falls, result), with zero console/page errors; the same 12-shot sequence repeated across three consecutive runs (--runs 3, all ok)."
+   "evidence": "a real two-browser match (tests/browser/b137_probe.py, two independent Chromium contexts in one room, fail closed): both clients joined room None, picked different mobiles (typeIds [(0, 0), (1, 5)]), readied and started the match; played the whole flow in 12 shots \u2014 both players aimed with the pointer and fired a Space charge/release, an item was used (Empower on shot 1), the off-turn client was inert to real input and the roles swapped, a turn timed out on its own after 19.82 s (turn 2 -> 3, zero intents, zero shots), the moon panel read 'No moon shift' and the forecast strip matched the server's ['umbra', 'beacon', 'arc', 'nightsong'] (weatherMask 524288); the match reached a result \u2014 winner 'Alpha', scores [{'name': 'Alpha', 'score': 64}, {'name': 'Beta', 'score': 56}], gold 25, rule 'last-standing' \u2014 and both clients' results screens carry it; both clients agreed on all 12 server shot frames (landing, path, damage hits, crater-carved terrain, falls, result) with the terrain matching the server's crater frames through the shared carveCrater; zero console/page errors"
+  },
+  {
+   "id": "P47",
+   "proposition": "the mobile's walk animation runs while it moves: the rendered leg, tread and wheel pixels differ between two moments while it is in motion and are identical once it has stopped",
+   "verdict": "TRUE",
+   "evidence": "a real move (tests/browser/b132_probe.py, real Chromium, ArrowRight in a live battle): the mobile walked x 249 -> 269; two rendered leg/tread/wheel crops taken while moving (x 250.2 -> 258.6, walkDistance 1.1999999999999886 -> 9.600000000000023) differ in 7128 bytes / 2413 of 7500 pixels; once the move settled the two crops are identical (0 differing pixels); zero console/page errors"
+  },
+  {
+   "id": "P48",
+   "proposition": "the in-game pause and settings menus cover the game screen: opaque over the battle, every HUD element hidden, and the settings panels sit inside the menu without overlap",
+   "verdict": "TRUE",
+   "evidence": "the pause and settings menus over a live battle (tests/browser/b130_probe.py, real Chromium): the HUD was visible before (hudRootVisible=True); with pause open the menu root background alpha is 1 and visible HUD elements []; with settings open alpha 1, battle-overlay display none, visible HUD []; the five settings panels/buttons sit inside the menu with [] overlaps; zero console/page errors"
+  },
+  {
+   "id": "P49",
+   "proposition": "the in-game screen fills the window at 1024\u00d7768, 1280\u00d7720, 1440\u00d7900, 1550\u00d71150 and 1920\u00d71080: the battle fills the viewport, the HUD frame scales with every outer panel inside, no HUD text overlaps, and the canvas backing store follows the frame",
+   "verdict": "TRUE",
+   "evidence": "the in-game screen fills the window in real Chromium (tests/browser/b131_probe.py): 1024x768: stage/canvas fill viewport, backdrop hidden, HUD frame 1024x576 with 51 text rects / [] overlaps, backing 1024x768, settings ok=True; 1280x720: stage/canvas fill viewport, backdrop hidden, HUD frame 1280x720 with 51 text rects / [] overlaps, backing 1280x720, settings ok=True; 1440x900: stage/canvas fill viewport, backdrop hidden, HUD frame 1440x810 with 51 text rects / [] overlaps, backing 1440x900, settings ok=True; 1550x1150: stage/canvas fill viewport, backdrop hidden, HUD frame 1550x872 with 51 text rects / [] overlaps, backing 1550x1150, settings ok=True; 1920x1080: stage/canvas fill viewport, backdrop hidden, HUD frame 1920x1080 with 51 text rects / [] overlaps, backing 1920x1080, settings ok=True; zero console/page errors"
+  },
+  {
+   "id": "P50",
+   "proposition": "the angle readout is coloured by the true-angle band: accent.heal inside the band, accent.danger outside it, legible in both states",
+   "verdict": "TRUE",
+   "evidence": "the angle readout in real Chromium (tests/browser/b133_probe.py, typeId 0, true band 25-40 inside the 10-55 clamp): at 10\u00b0 the readout is rgb(255, 46, 99) (accent.danger) with '10\u00b0 (25-40)' and data-state 'out-of-band'; at 30\u00b0 it is rgb(124, 227, 139) (accent.heal) with '30\u00b0 (25-40)' and state 'in-band'; at 50\u00b0 back to rgb(255, 46, 99) (out-of-band); measured contrast against the HUD panel: accent.heal 11.4 and accent.danger 5.02 (both >= 4.5); zero page errors"
+  },
+  {
+   "id": "P51",
+   "proposition": "the character-select background is tinted with the picked mobile's own accent: all 16 distinct at strength 0.75, re-tinting when the pick changes, and a rendered backdrop pixel carries the accent hue",
+   "verdict": "TRUE",
+   "evidence": "the character select in real Chromium (tests/browser/b134_probe.py): all 16 mobiles tint the background with their own accent at strength 0.75 (16 tints, 16 distinct); picking mobile 0 again re-tinted to rgb(255, 59, 59) (and differed from mobile 15); a rendered backdrop pixel [0.9058823529411765, 0.24313725490196078, 0.2235294117647059] carries the accent [1.0, 0.23137254901960785, 0.23137254901960785] at hue shift 1.7\u00b0 and colour distance 0.095; zero page errors"
+  },
+  {
+   "id": "P52",
+   "proposition": "the six level scenes' parallax / animated backgrounds move: the rendered background pixels and the live layers differ between two moments in every scene",
+   "verdict": "TRUE",
+   "evidence": "the six level scenes' parallax / animated backgrounds in real Chromium (tests/browser/b135_probe.py, two moments ~900 ms apart on each scene's own map): Sunset dock: live roles ['air-mote', 'dock-crate', 'dock-gull', 'lantern', 'sun-ray', 'water-glint'], pixelDiff 39; Moonlit jungle: live roles ['brush-eyes', 'firefly', 'idol-eyes', 'vine'], pixelDiff 36; Glacier: live roles ['aurora', 'glint', 'snow-fast', 'snow-fine'], pixelDiff 40; Lava cavern: live roles ['bubble', 'cage', 'ember', 'lavafall', 'lavafall-glow', 'lavafall-streak', 'under-glow'], pixelDiff 37; Toxic swamp: live roles ['acid-drip', 'bubble', 'fog-band', 'lantern', 'lantern-cord', 'lantern-core', 'lantern-glow', 'mote', 'pool-glow'], pixelDiff 38; Neon dusk: live roles ['monorail-car', 'monorail-light', 'mote', 'neon-ring', 'ring-glow', 'window'], pixelDiff 32; zero console/page errors"
+  },
+  {
+   "id": "P53",
+   "proposition": "the six level scenes' particles and lighting are the mockup's: the particles move between two moments, the backlight haze carries the theme's sun with the mockup's falloff, the ground rim is the theme's shadow at 2 px / 0.4, and Reduce motion freezes them",
+   "verdict": "TRUE",
+   "evidence": "the six level scenes' particles and lighting in real Chromium (tests/browser/b135_probe.py; mockup numbers cited from docs/design/2026-12-30-level-scenes.md \u00a71): Sunset dock: particles ['air-mote'] moved=True, haze #ffe27a alpha 0.28 over y 340->620, rim 2px/0.4 (#ffe27a sun); Moonlit jungle: particles ['firefly'] moved=True, haze #e8fbff alpha 0.28 over y 340->620, rim 2px/0.4 (#e8fbff sun); Glacier: particles ['snow-fast', 'snow-fine'] moved=True, haze #ffffff alpha 0.13 over y 340->620, rim 2px/0.4 (#ffffff sun); Lava cavern: particles ['bubble', 'ember'] moved=True, haze #ffb020 alpha 0.28 over y 340->620, rim 2px/0.4 (#ffb020 sun); Toxic swamp: particles ['bubble', 'fog-band', 'mote'] moved=True, haze #efff9a alpha 0.28 over y 340->620, rim 2px/0.4 (#efff9a sun); Neon dusk: particles ['mote'] moved=True, haze #ff9ad5 alpha 0.28 over y 340->620, rim 2px/0.4 (#ff9ad5 sun); Reduce motion froze the scene (pixelDiff 0, 8 distinct colours, legible); zero console/page errors"
+  },
+  {
+   "id": "P54",
+   "proposition": "the in-game HUD controls are drawn icons with accessible names and tooltips, the printed key-hint block is gone, and the power gauge carries the design's cut-paper shadow, named motion and own-range scale marks",
+   "verdict": "TRUE",
+   "evidence": "the in-game HUD in real Chromium (tests/browser/b136_probe.py, five viewport sizes): 7 controls carry a drawn SVG glyph, an accessible name and a tooltip with printed text ['', '', '', '', '', '', ''] (actions ['chat', 'fire', 'help', 'options', 'pause', 'skip', 'spectate']), the printed key-hint block is gone (keycap count 0); the toolbar measures 196 px and stays inside the frame at all 5 sizes; the power gauge carries its shadow copy (True), fill motion 'width' and scale marks ['0', '25', '50', '75', '100']; zero page errors"
+  },
+  {
+   "id": "P55",
+   "proposition": "each client knows which player it is: the server-assigned id from the join state, the roster's visible you tag, and off-turn controls inert while the active client's controls are live",
+   "verdict": "TRUE",
+   "evidence": "a real two-browser session (tests/browser/b129_probe.py, two independent Chromium contexts in one room): each client knows its own server-assigned id from the join state ('c1' slot 0 and 'c2' slot 1, distinct) and marks exactly its own roster row with a visible 'you' tag; the off-turn client's real pointer drag, arrow keys, Space hold and Fire click were inert (0 intents, aim 50 unchanged, bar 60 unchanged, Fire disabled, turn unchanged); the active client's drag+hold charged to 33% and fired (server turn +1, shot resolved); after the turn passed the roles swapped (old active inert, other live and ready); zero console/page errors"
   }
  ]
 }

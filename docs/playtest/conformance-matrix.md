@@ -10,8 +10,8 @@ spec does not state the rule, so no expected value is invented for it.
 
 ## Summary
 
-- cells: **1991**
-- PASS: **1953**
+- cells: **2126**
+- PASS: **2088**
 - VIOLATION: **0**
 - NOT ESTABLISHED: **38**
 
@@ -1083,6 +1083,162 @@ No violations.
 |---|---|---|---|---|
 | the shooting modes are Slice, Sniper and Dragshot | spec.md §4.1 row 2 | Slice, Sniper and Dragshot | Slice, Sniper, Dragshot | PASS |
 | the in-match keys are Space, arrows, F1–F6 and Esc | spec.md §4.1 row 7 | Space charges and shoots, ↑/↓ angle, ←/→ face and move, F1–F6 items, Esc option menu | fire=Space, angleUp=ArrowUp, angleDown=ArrowDown, moveLeft=ArrowLeft, moveRight=ArrowRight, item1=F1, item2=F2, item3=F3, item4=F4, item5=F5, item6=F6, pause=Escape | PASS |
+
+## Interface — the angle readout's band colour (B133)
+
+96 cell(s) — 96 PASS, 0 VIOLATION, 0 NOT ESTABLISHED.
+
+| cell | spec row | expected | observed | verdict |
+|---|---|---|---|---|
+| Bastion S1 angle readout colour follows the band | spec.md §12.1 row 1 | in band 33°: #7CE38B (accent.heal); outside 10°/55°: #FF2E63 (accent.danger) | in band 33°: #7CE38B (in-band, full damage); outside: 10°: #FF2E63 (out-of-band, outside true band); 55°: #FF2E63 (out-of-band, outside true band) | PASS |
+| Bastion S1 angle readout prints the true-angle band | spec.md §12.1 row 2 | 33° (25-40) | 33° (25-40) | PASS |
+| Bastion S2 angle readout colour follows the band | spec.md §12.1 row 1 | in band 33°: #7CE38B (accent.heal); outside 10°/50°: #FF2E63 (accent.danger) | in band 33°: #7CE38B (in-band, full damage); outside: 10°: #FF2E63 (out-of-band, outside true band); 50°: #FF2E63 (out-of-band, outside true band) | PASS |
+| Bastion S2 angle readout prints the true-angle band | spec.md §12.1 row 2 | 33° (25-40) | 33° (25-40) | PASS |
+| Bastion SS angle readout colour follows the band | spec.md §12.1 row 1 | in band 30°: #7CE38B (accent.heal); no out-of-band angle inside the clamp (band = clamp) | in band 30°: #7CE38B (in-band, full damage); outside: band = clamp (no false-angle state) | PASS |
+| Bastion SS angle readout prints the true-angle band | spec.md §12.1 row 2 | 30° (10-50) | 30° (10-50) | PASS |
+| Sable S1 angle readout colour follows the band | spec.md §12.1 row 1 | in band 33°: #7CE38B (accent.heal); no out-of-band angle inside the clamp (band = clamp) | in band 33°: #7CE38B (in-band, full damage); outside: band = clamp (no false-angle state) | PASS |
+| Sable S1 angle readout prints the true-angle band | spec.md §12.1 row 2 | 33° (15-50) | 33° (15-50) | PASS |
+| Sable S2 angle readout colour follows the band | spec.md §12.1 row 1 | in band 33°: #7CE38B (accent.heal); no out-of-band angle inside the clamp (band = clamp) | in band 33°: #7CE38B (in-band, full damage); outside: band = clamp (no false-angle state) | PASS |
+| Sable S2 angle readout prints the true-angle band | spec.md §12.1 row 2 | 33° (15-50) | 33° (15-50) | PASS |
+| Sable SS angle readout colour follows the band | spec.md §12.1 row 1 | in band 33°: #7CE38B (accent.heal); no out-of-band angle inside the clamp (band = clamp) | in band 33°: #7CE38B (in-band, full damage); outside: band = clamp (no false-angle state) | PASS |
+| Sable SS angle readout prints the true-angle band | spec.md §12.1 row 2 | 33° (15-50) | 33° (15-50) | PASS |
+| Antipode S1 angle readout colour follows the band | spec.md §12.1 row 1 | in band 150°: #7CE38B (accent.heal); outside 130°/170°: #FF2E63 (accent.danger) | in band 150°: #7CE38B (in-band, full damage); outside: 130°: #FF2E63 (out-of-band, outside true band); 170°: #FF2E63 (out-of-band, outside true band) | PASS |
+| Antipode S1 angle readout prints the true-angle band | spec.md §12.1 row 2 | 150° (135-165) | 150° (135-165) | PASS |
+| Antipode S2 angle readout colour follows the band | spec.md §12.1 row 1 | in band 150°: #7CE38B (accent.heal); outside 130°/170°: #FF2E63 (accent.danger) | in band 150°: #7CE38B (in-band, full damage); outside: 130°: #FF2E63 (out-of-band, outside true band); 170°: #FF2E63 (out-of-band, outside true band) | PASS |
+| Antipode S2 angle readout prints the true-angle band | spec.md §12.1 row 2 | 150° (135-165) | 150° (135-165) | PASS |
+| Antipode SS angle readout colour follows the band | spec.md §12.1 row 1 | in band 150°: #7CE38B (accent.heal); no out-of-band angle inside the clamp (band = clamp) | in band 150°: #7CE38B (in-band, full damage); outside: band = clamp (no false-angle state) | PASS |
+| Antipode SS angle readout prints the true-angle band | spec.md §12.1 row 2 | 150° (130-170) | 150° (130-170) | PASS |
+| Thicket S1 angle readout colour follows the band | spec.md §12.1 row 1 | in band 30°: #7CE38B (accent.heal); outside 10°/50°: #FF2E63 (accent.danger) | in band 30°: #7CE38B (in-band, full damage); outside: 10°: #FF2E63 (out-of-band, outside true band); 50°: #FF2E63 (out-of-band, outside true band) | PASS |
+| Thicket S1 angle readout prints the true-angle band | spec.md §12.1 row 2 | 30° (20-40) | 30° (20-40) | PASS |
+| Thicket S2 angle readout colour follows the band | spec.md §12.1 row 1 | in band 30°: #7CE38B (accent.heal); outside 10°/50°: #FF2E63 (accent.danger) | in band 30°: #7CE38B (in-band, full damage); outside: 10°: #FF2E63 (out-of-band, outside true band); 50°: #FF2E63 (out-of-band, outside true band) | PASS |
+| Thicket S2 angle readout prints the true-angle band | spec.md §12.1 row 2 | 30° (20-40) | 30° (20-40) | PASS |
+| Thicket SS angle readout colour follows the band | spec.md §12.1 row 1 | in band 30°: #7CE38B (accent.heal); no out-of-band angle inside the clamp (band = clamp) | in band 30°: #7CE38B (in-band, full damage); outside: band = clamp (no false-angle state) | PASS |
+| Thicket SS angle readout prints the true-angle band | spec.md §12.1 row 2 | 30° (20-40) | 30° (20-40) | PASS |
+| Cairn S1 angle readout colour follows the band | spec.md §12.1 row 1 | in band 29°: #7CE38B (accent.heal); outside 18°/40°: #FF2E63 (accent.danger) | in band 29°: #7CE38B (in-band, full damage); outside: 18°: #FF2E63 (out-of-band, outside true band); 40°: #FF2E63 (out-of-band, outside true band) | PASS |
+| Cairn S1 angle readout prints the true-angle band | spec.md §12.1 row 2 | 29° (23-35) | 29° (23-35) | PASS |
+| Cairn S2 angle readout colour follows the band | spec.md §12.1 row 1 | in band 29°: #7CE38B (accent.heal); outside 18°/40°: #FF2E63 (accent.danger) | in band 29°: #7CE38B (in-band, full damage); outside: 18°: #FF2E63 (out-of-band, outside true band); 40°: #FF2E63 (out-of-band, outside true band) | PASS |
+| Cairn S2 angle readout prints the true-angle band | spec.md §12.1 row 2 | 29° (23-35) | 29° (23-35) | PASS |
+| Cairn SS angle readout colour follows the band | spec.md §12.1 row 1 | in band 29°: #7CE38B (accent.heal); no out-of-band angle inside the clamp (band = clamp) | in band 29°: #7CE38B (in-band, full damage); outside: band = clamp (no false-angle state) | PASS |
+| Cairn SS angle readout prints the true-angle band | spec.md §12.1 row 2 | 29° (23-35) | 29° (23-35) | PASS |
+| Sweep S1 angle readout colour follows the band | spec.md §12.1 row 1 | in band 50°: #7CE38B (accent.heal); outside 10°/90°: #FF2E63 (accent.danger) | in band 50°: #7CE38B (in-band, full damage); outside: 10°: #FF2E63 (out-of-band, outside true band); 90°: #FF2E63 (out-of-band, outside true band) | PASS |
+| Sweep S1 angle readout prints the true-angle band | spec.md §12.1 row 2 | 50° (35-65) | 50° (35-65) | PASS |
+| Sweep S2 angle readout colour follows the band | spec.md §12.1 row 1 | in band 50°: #7CE38B (accent.heal); outside 10°/90°: #FF2E63 (accent.danger) | in band 50°: #7CE38B (in-band, full damage); outside: 10°: #FF2E63 (out-of-band, outside true band); 90°: #FF2E63 (out-of-band, outside true band) | PASS |
+| Sweep S2 angle readout prints the true-angle band | spec.md §12.1 row 2 | 50° (35-65) | 50° (35-65) | PASS |
+| Sweep SS angle readout colour follows the band | spec.md §12.1 row 1 | in band 50°: #7CE38B (accent.heal); outside 10°/90°: #FF2E63 (accent.danger) | in band 50°: #7CE38B (in-band, full damage); outside: 10°: #FF2E63 (out-of-band, outside true band); 90°: #FF2E63 (out-of-band, outside true band) | PASS |
+| Sweep SS angle readout prints the true-angle band | spec.md §12.1 row 2 | 50° (35-65) | 50° (35-65) | PASS |
+| Marshal S1 angle readout colour follows the band | spec.md §12.1 row 1 | in band 30°: #7CE38B (accent.heal); no out-of-band angle inside the clamp (band = clamp) | in band 30°: #7CE38B (in-band, full damage); outside: band = clamp (no false-angle state) | PASS |
+| Marshal S1 angle readout prints the true-angle band | spec.md §12.1 row 2 | 30° (10-50) | 30° (10-50) | PASS |
+| Marshal S2 angle readout colour follows the band | spec.md §12.1 row 1 | in band 30°: #7CE38B (accent.heal); no out-of-band angle inside the clamp (band = clamp) | in band 30°: #7CE38B (in-band, full damage); outside: band = clamp (no false-angle state) | PASS |
+| Marshal S2 angle readout prints the true-angle band | spec.md §12.1 row 2 | 30° (10-50) | 30° (10-50) | PASS |
+| Marshal SS angle readout colour follows the band | spec.md §12.1 row 1 | in band 30°: #7CE38B (accent.heal); no out-of-band angle inside the clamp (band = clamp) | in band 30°: #7CE38B (in-band, full damage); outside: band = clamp (no false-angle state) | PASS |
+| Marshal SS angle readout prints the true-angle band | spec.md §12.1 row 2 | 30° (10-50) | 30° (10-50) | PASS |
+| Zephyr S1 angle readout colour follows the band | spec.md §12.1 row 1 | in band 29°: #7CE38B (accent.heal); outside 18°/40°: #FF2E63 (accent.danger) | in band 29°: #7CE38B (in-band, full damage); outside: 18°: #FF2E63 (out-of-band, outside true band); 40°: #FF2E63 (out-of-band, outside true band) | PASS |
+| Zephyr S1 angle readout prints the true-angle band | spec.md §12.1 row 2 | 29° (23-35) | 29° (23-35) | PASS |
+| Zephyr S2 angle readout colour follows the band | spec.md §12.1 row 1 | in band 29°: #7CE38B (accent.heal); outside 18°/40°: #FF2E63 (accent.danger) | in band 29°: #7CE38B (in-band, full damage); outside: 18°: #FF2E63 (out-of-band, outside true band); 40°: #FF2E63 (out-of-band, outside true band) | PASS |
+| Zephyr S2 angle readout prints the true-angle band | spec.md §12.1 row 2 | 29° (23-35) | 29° (23-35) | PASS |
+| Zephyr SS angle readout colour follows the band | spec.md §12.1 row 1 | in band 29°: #7CE38B (accent.heal); no out-of-band angle inside the clamp (band = clamp) | in band 29°: #7CE38B (in-band, full damage); outside: band = clamp (no false-angle state) | PASS |
+| Zephyr SS angle readout prints the true-angle band | spec.md §12.1 row 2 | 29° (23-35) | 29° (23-35) | PASS |
+| Lance S1 angle readout colour follows the band | spec.md §12.1 row 1 | in band 35°: #7CE38B (accent.heal); no out-of-band angle inside the clamp (band = clamp) | in band 35°: #7CE38B (in-band, full damage); outside: band = clamp (no false-angle state) | PASS |
+| Lance S1 angle readout prints the true-angle band | spec.md §12.1 row 2 | 35° (15-55) | 35° (15-55) | PASS |
+| Lance S2 angle readout colour follows the band | spec.md §12.1 row 1 | in band 35°: #7CE38B (accent.heal); no out-of-band angle inside the clamp (band = clamp) | in band 35°: #7CE38B (in-band, full damage); outside: band = clamp (no false-angle state) | PASS |
+| Lance S2 angle readout prints the true-angle band | spec.md §12.1 row 2 | 35° (15-55) | 35° (15-55) | PASS |
+| Lance SS angle readout colour follows the band | spec.md §12.1 row 1 | in band 35°: #7CE38B (accent.heal); no out-of-band angle inside the clamp (band = clamp) | in band 35°: #7CE38B (in-band, full damage); outside: band = clamp (no false-angle state) | PASS |
+| Lance SS angle readout prints the true-angle band | spec.md §12.1 row 2 | 35° (15-55) | 35° (15-55) | PASS |
+| Vesper S1 angle readout colour follows the band | spec.md §12.1 row 1 | in band 40°: #7CE38B (accent.heal); no out-of-band angle inside the clamp (band = clamp) | in band 40°: #7CE38B (in-band, full damage); outside: band = clamp (no false-angle state) | PASS |
+| Vesper S1 angle readout prints the true-angle band | spec.md §12.1 row 2 | 40° (20-60) | 40° (20-60) | PASS |
+| Vesper S2 angle readout colour follows the band | spec.md §12.1 row 1 | in band 40°: #7CE38B (accent.heal); no out-of-band angle inside the clamp (band = clamp) | in band 40°: #7CE38B (in-band, full damage); outside: band = clamp (no false-angle state) | PASS |
+| Vesper S2 angle readout prints the true-angle band | spec.md §12.1 row 2 | 40° (20-60) | 40° (20-60) | PASS |
+| Vesper SS angle readout colour follows the band | spec.md §12.1 row 1 | in band 40°: #7CE38B (accent.heal); no out-of-band angle inside the clamp (band = clamp) | in band 40°: #7CE38B (in-band, full damage); outside: band = clamp (no false-angle state) | PASS |
+| Vesper SS angle readout prints the true-angle band | spec.md §12.1 row 2 | 40° (25-55) | 40° (25-55) | PASS |
+| Hoarfrost S1 angle readout colour follows the band | spec.md §12.1 row 1 | in band 45°: #7CE38B (accent.heal); outside 20°/70°: #FF2E63 (accent.danger) | in band 45°: #7CE38B (in-band, full damage); outside: 20°: #FF2E63 (out-of-band, outside true band); 70°: #FF2E63 (out-of-band, outside true band) | PASS |
+| Hoarfrost S1 angle readout prints the true-angle band | spec.md §12.1 row 2 | 45° (30-60) | 45° (30-60) | PASS |
+| Hoarfrost S2 angle readout colour follows the band | spec.md §12.1 row 1 | in band 45°: #7CE38B (accent.heal); outside 20°/70°: #FF2E63 (accent.danger) | in band 45°: #7CE38B (in-band, full damage); outside: 20°: #FF2E63 (out-of-band, outside true band); 70°: #FF2E63 (out-of-band, outside true band) | PASS |
+| Hoarfrost S2 angle readout prints the true-angle band | spec.md §12.1 row 2 | 45° (30-60) | 45° (30-60) | PASS |
+| Hoarfrost SS angle readout colour follows the band | spec.md §12.1 row 1 | in band 45°: #7CE38B (accent.heal); no out-of-band angle inside the clamp (band = clamp) | in band 45°: #7CE38B (in-band, full damage); outside: band = clamp (no false-angle state) | PASS |
+| Hoarfrost SS angle readout prints the true-angle band | spec.md §12.1 row 2 | 45° (30-60) | 45° (30-60) | PASS |
+| Carapace S1 angle readout colour follows the band | spec.md §12.1 row 1 | in band 38°: #7CE38B (accent.heal); no out-of-band angle inside the clamp (band = clamp) | in band 38°: #7CE38B (in-band, full damage); outside: band = clamp (no false-angle state) | PASS |
+| Carapace S1 angle readout prints the true-angle band | spec.md §12.1 row 2 | 38° (25-50) | 38° (25-50) | PASS |
+| Carapace S2 angle readout colour follows the band | spec.md §12.1 row 1 | in band 38°: #7CE38B (accent.heal); no out-of-band angle inside the clamp (band = clamp) | in band 38°: #7CE38B (in-band, full damage); outside: band = clamp (no false-angle state) | PASS |
+| Carapace S2 angle readout prints the true-angle band | spec.md §12.1 row 2 | 38° (25-50) | 38° (25-50) | PASS |
+| Carapace SS angle readout colour follows the band | spec.md §12.1 row 1 | in band 38°: #7CE38B (accent.heal); no out-of-band angle inside the clamp (band = clamp) | in band 38°: #7CE38B (in-band, full damage); outside: band = clamp (no false-angle state) | PASS |
+| Carapace SS angle readout prints the true-angle band | spec.md §12.1 row 2 | 38° (25-50) | 38° (25-50) | PASS |
+| Maw S1 angle readout colour follows the band | spec.md §12.1 row 1 | in band 45°: #7CE38B (accent.heal); outside 30°/60°: #FF2E63 (accent.danger) | in band 45°: #7CE38B (in-band, full damage); outside: 30°: #FF2E63 (out-of-band, outside true band); 60°: #FF2E63 (out-of-band, outside true band) | PASS |
+| Maw S1 angle readout prints the true-angle band | spec.md §12.1 row 2 | 45° (35-55) | 45° (35-55) | PASS |
+| Maw S2 angle readout colour follows the band | spec.md §12.1 row 1 | in band 45°: #7CE38B (accent.heal); outside 30°/60°: #FF2E63 (accent.danger) | in band 45°: #7CE38B (in-band, full damage); outside: 30°: #FF2E63 (out-of-band, outside true band); 60°: #FF2E63 (out-of-band, outside true band) | PASS |
+| Maw S2 angle readout prints the true-angle band | spec.md §12.1 row 2 | 45° (35-55) | 45° (35-55) | PASS |
+| Maw SS angle readout colour follows the band | spec.md §12.1 row 1 | in band 45°: #7CE38B (accent.heal); no out-of-band angle inside the clamp (band = clamp) | in band 45°: #7CE38B (in-band, full damage); outside: band = clamp (no false-angle state) | PASS |
+| Maw SS angle readout prints the true-angle band | spec.md §12.1 row 2 | 45° (30-60) | 45° (30-60) | PASS |
+| Wyrm S1 angle readout colour follows the band | spec.md §12.1 row 1 | in band 45°: #7CE38B (accent.heal); no out-of-band angle inside the clamp (band = clamp) | in band 45°: #7CE38B (in-band, full damage); outside: band = clamp (no false-angle state) | PASS |
+| Wyrm S1 angle readout prints the true-angle band | spec.md §12.1 row 2 | 45° (30-60) | 45° (30-60) | PASS |
+| Wyrm S2 angle readout colour follows the band | spec.md §12.1 row 1 | in band 45°: #7CE38B (accent.heal); no out-of-band angle inside the clamp (band = clamp) | in band 45°: #7CE38B (in-band, full damage); outside: band = clamp (no false-angle state) | PASS |
+| Wyrm S2 angle readout prints the true-angle band | spec.md §12.1 row 2 | 45° (30-60) | 45° (30-60) | PASS |
+| Wyrm SS angle readout colour follows the band | spec.md §12.1 row 1 | in band 45°: #7CE38B (accent.heal); no out-of-band angle inside the clamp (band = clamp) | in band 45°: #7CE38B (in-band, full damage); outside: band = clamp (no false-angle state) | PASS |
+| Wyrm SS angle readout prints the true-angle band | spec.md §12.1 row 2 | 45° (30-60) | 45° (30-60) | PASS |
+| Vanguard S1 angle readout colour follows the band | spec.md §12.1 row 1 | in band 45°: #7CE38B (accent.heal); no out-of-band angle inside the clamp (band = clamp) | in band 45°: #7CE38B (in-band, full damage); outside: band = clamp (no false-angle state) | PASS |
+| Vanguard S1 angle readout prints the true-angle band | spec.md §12.1 row 2 | 45° (10-80) | 45° (10-80) | PASS |
+| Vanguard S2 angle readout colour follows the band | spec.md §12.1 row 1 | in band 45°: #7CE38B (accent.heal); no out-of-band angle inside the clamp (band = clamp) | in band 45°: #7CE38B (in-band, full damage); outside: band = clamp (no false-angle state) | PASS |
+| Vanguard S2 angle readout prints the true-angle band | spec.md §12.1 row 2 | 45° (10-80) | 45° (10-80) | PASS |
+| Vanguard SS angle readout colour follows the band | spec.md §12.1 row 1 | in band 45°: #7CE38B (accent.heal); no out-of-band angle inside the clamp (band = clamp) | in band 45°: #7CE38B (in-band, full damage); outside: band = clamp (no false-angle state) | PASS |
+| Vanguard SS angle readout prints the true-angle band | spec.md §12.1 row 2 | 45° (10-80) | 45° (10-80) | PASS |
+| Backdraft S1 angle readout colour follows the band | spec.md §12.1 row 1 | in band 150°: #7CE38B (accent.heal); no out-of-band angle inside the clamp (band = clamp) | in band 150°: #7CE38B (in-band, full damage); outside: band = clamp (no false-angle state) | PASS |
+| Backdraft S1 angle readout prints the true-angle band | spec.md §12.1 row 2 | 150° (130-170) | 150° (130-170) | PASS |
+| Backdraft S2 angle readout colour follows the band | spec.md §12.1 row 1 | in band 150°: #7CE38B (accent.heal); no out-of-band angle inside the clamp (band = clamp) | in band 150°: #7CE38B (in-band, full damage); outside: band = clamp (no false-angle state) | PASS |
+| Backdraft S2 angle readout prints the true-angle band | spec.md §12.1 row 2 | 150° (130-170) | 150° (130-170) | PASS |
+| Backdraft SS angle readout colour follows the band | spec.md §12.1 row 1 | in band 150°: #7CE38B (accent.heal); no out-of-band angle inside the clamp (band = clamp) | in band 150°: #7CE38B (in-band, full damage); outside: band = clamp (no false-angle state) | PASS |
+| Backdraft SS angle readout prints the true-angle band | spec.md §12.1 row 2 | 150° (130-170) | 150° (130-170) | PASS |
+
+## Interface — the character-select tint (B134)
+
+19 cell(s) — 19 PASS, 0 VIOLATION, 0 NOT ESTABLISHED.
+
+| cell | spec row | expected | observed | verdict |
+|---|---|---|---|---|
+| the character-select tint strength is the measured 0.75 | spec.md §12.1 row 3 | 0.75 | 0.75 | PASS |
+| Bastion tints the character select with its own accent | spec.md §12.1 row 3 | accent.mobile.bastion = #ff3b3b at strength 0.75 | accent.mobile.bastion = #ff3b3b at strength 0.75 | PASS |
+| Sable tints the character select with its own accent | spec.md §12.1 row 3 | accent.mobile.sable = #c264ff at strength 0.75 | accent.mobile.sable = #c264ff at strength 0.75 | PASS |
+| Antipode tints the character select with its own accent | spec.md §12.1 row 3 | accent.mobile.antipode = #21e0d0 at strength 0.75 | accent.mobile.antipode = #21e0d0 at strength 0.75 | PASS |
+| Thicket tints the character select with its own accent | spec.md §12.1 row 3 | accent.mobile.thicket = #62e04a at strength 0.75 | accent.mobile.thicket = #62e04a at strength 0.75 | PASS |
+| Cairn tints the character select with its own accent | spec.md §12.1 row 3 | accent.mobile.cairn = #ffc21c at strength 0.75 | accent.mobile.cairn = #ffc21c at strength 0.75 | PASS |
+| Sweep tints the character select with its own accent | spec.md §12.1 row 3 | accent.mobile.sweep = #19c29a at strength 0.75 | accent.mobile.sweep = #19c29a at strength 0.75 | PASS |
+| Marshal tints the character select with its own accent | spec.md §12.1 row 3 | accent.mobile.marshal = #e8263c at strength 0.75 | accent.mobile.marshal = #e8263c at strength 0.75 | PASS |
+| Zephyr tints the character select with its own accent | spec.md §12.1 row 3 | accent.mobile.zephyr = #36b8ff at strength 0.75 | accent.mobile.zephyr = #36b8ff at strength 0.75 | PASS |
+| Lance tints the character select with its own accent | spec.md §12.1 row 3 | accent.mobile.lance = #ff7a1a at strength 0.75 | accent.mobile.lance = #ff7a1a at strength 0.75 | PASS |
+| Vesper tints the character select with its own accent | spec.md §12.1 row 3 | accent.mobile.vesper = #ff3fae at strength 0.75 | accent.mobile.vesper = #ff3fae at strength 0.75 | PASS |
+| Hoarfrost tints the character select with its own accent | spec.md §12.1 row 3 | accent.mobile.hoarfrost = #9fe8ff at strength 0.75 | accent.mobile.hoarfrost = #9fe8ff at strength 0.75 | PASS |
+| Carapace tints the character select with its own accent | spec.md §12.1 row 3 | accent.mobile.carapace = #c8e62e at strength 0.75 | accent.mobile.carapace = #c8e62e at strength 0.75 | PASS |
+| Maw tints the character select with its own accent | spec.md §12.1 row 3 | accent.mobile.maw = #ff5470 at strength 0.75 | accent.mobile.maw = #ff5470 at strength 0.75 | PASS |
+| Wyrm tints the character select with its own accent | spec.md §12.1 row 3 | accent.mobile.wyrm = #2fe889 at strength 0.75 | accent.mobile.wyrm = #2fe889 at strength 0.75 | PASS |
+| Vanguard tints the character select with its own accent | spec.md §12.1 row 3 | accent.mobile.vanguard = #3f7dff at strength 0.75 | accent.mobile.vanguard = #3f7dff at strength 0.75 | PASS |
+| Backdraft tints the character select with its own accent | spec.md §12.1 row 3 | accent.mobile.backdraft = #ff6a00 at strength 0.75 | accent.mobile.backdraft = #ff6a00 at strength 0.75 | PASS |
+| the sixteen character-select tints are distinct | spec.md §12.1 row 4 | 16 distinct accent colours | 16 mobiles, 16 distinct colours | PASS |
+| no pick is the neutral character-select gradient | spec.md §12.1 row 3 | transparent tint at strength 0 | tint transparent at strength 0 | PASS |
+
+## Interface — the battle frame's geometry (B131)
+
+20 cell(s) — 20 PASS, 0 VIOLATION, 0 NOT ESTABLISHED.
+
+| cell | spec row | expected | observed | verdict |
+|---|---|---|---|---|
+| 1024x768 HUD frame scales on the contain fit | spec.md §12.1 row 5 | contain box inside 1024x768, centred, scale 0.800000 | 1024.000x576.000 at scale 0.800000, at (0.000, 96.000) | PASS |
+| 1024x768 scene covers the frame with the uniform cover transform | spec.md §12.1 row 5 | uniform cover >= 1024x768 at aspect 1280:720, centred crop | 1365.333x768.000 at scale 1.066667, offsets (-170.667, 0.000) | PASS |
+| 1024x768 canvas backing store follows the frame at dpr 1 | spec.md §12.1 row 6 | 1024x768 (1024x768 CSS x dpr 1) | 1024x768 (1024x768 CSS, dpr 1) | PASS |
+| 1024x768 canvas backing store follows the frame at dpr 2 | spec.md §12.1 row 6 | 2048x1536 (1024x768 CSS x dpr 2) | 2048x1536 (1024x768 CSS, dpr 2) | PASS |
+| 1280x720 HUD frame scales on the contain fit | spec.md §12.1 row 5 | contain box inside 1280x720, centred, scale 1.000000 | 1280.000x720.000 at scale 1.000000, at (0.000, 0.000) | PASS |
+| 1280x720 scene covers the frame with the uniform cover transform | spec.md §12.1 row 5 | uniform cover >= 1280x720 at aspect 1280:720, centred crop | 1280.000x720.000 at scale 1.000000, offsets (0.000, 0.000) | PASS |
+| 1280x720 canvas backing store follows the frame at dpr 1 | spec.md §12.1 row 6 | 1280x720 (1280x720 CSS x dpr 1) | 1280x720 (1280x720 CSS, dpr 1) | PASS |
+| 1280x720 canvas backing store follows the frame at dpr 2 | spec.md §12.1 row 6 | 2560x1440 (1280x720 CSS x dpr 2) | 2560x1440 (1280x720 CSS, dpr 2) | PASS |
+| 1440x900 HUD frame scales on the contain fit | spec.md §12.1 row 5 | contain box inside 1440x900, centred, scale 1.125000 | 1440.000x810.000 at scale 1.125000, at (0.000, 45.000) | PASS |
+| 1440x900 scene covers the frame with the uniform cover transform | spec.md §12.1 row 5 | uniform cover >= 1440x900 at aspect 1280:720, centred crop | 1600.000x900.000 at scale 1.250000, offsets (-80.000, 0.000) | PASS |
+| 1440x900 canvas backing store follows the frame at dpr 1 | spec.md §12.1 row 6 | 1440x900 (1440x900 CSS x dpr 1) | 1440x900 (1440x900 CSS, dpr 1) | PASS |
+| 1440x900 canvas backing store follows the frame at dpr 2 | spec.md §12.1 row 6 | 2880x1800 (1440x900 CSS x dpr 2) | 2880x1800 (1440x900 CSS, dpr 2) | PASS |
+| 1550x1150 HUD frame scales on the contain fit | spec.md §12.1 row 5 | contain box inside 1550x1150, centred, scale 1.210938 | 1550.000x871.875 at scale 1.210938, at (0.000, 139.063) | PASS |
+| 1550x1150 scene covers the frame with the uniform cover transform | spec.md §12.1 row 5 | uniform cover >= 1550x1150 at aspect 1280:720, centred crop | 2044.444x1150.000 at scale 1.597222, offsets (-247.222, 0.000) | PASS |
+| 1550x1150 canvas backing store follows the frame at dpr 1 | spec.md §12.1 row 6 | 1550x1150 (1550x1150 CSS x dpr 1) | 1550x1150 (1550x1150 CSS, dpr 1) | PASS |
+| 1550x1150 canvas backing store follows the frame at dpr 2 | spec.md §12.1 row 6 | 3100x2300 (1550x1150 CSS x dpr 2) | 3100x2300 (1550x1150 CSS, dpr 2) | PASS |
+| 1920x1080 HUD frame scales on the contain fit | spec.md §12.1 row 5 | contain box inside 1920x1080, centred, scale 1.500000 | 1920.000x1080.000 at scale 1.500000, at (0.000, 0.000) | PASS |
+| 1920x1080 scene covers the frame with the uniform cover transform | spec.md §12.1 row 5 | uniform cover >= 1920x1080 at aspect 1280:720, centred crop | 1920.000x1080.000 at scale 1.500000, offsets (0.000, 0.000) | PASS |
+| 1920x1080 canvas backing store follows the frame at dpr 1 | spec.md §12.1 row 6 | 1920x1080 (1920x1080 CSS x dpr 1) | 1920x1080 (1920x1080 CSS, dpr 1) | PASS |
+| 1920x1080 canvas backing store follows the frame at dpr 2 | spec.md §12.1 row 6 | 3840x2160 (1920x1080 CSS x dpr 2) | 3840x2160 (1920x1080 CSS, dpr 2) | PASS |
 
 ## Aiming — the 3-degree quantiser
 

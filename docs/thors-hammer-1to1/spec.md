@@ -410,6 +410,17 @@ Everything in §11 is **ours**. None of it is in the original, and none of it ma
 | No Thor, no hammers, no lightning-bolt logos, no runes | ours |
 | Art never feeds back into the simulation | ours |
 
+### 12.1 Our interface rules (B130–B136)
+
+| Rule | Value | Prov | Verdict |
+|---|---|---|---|
+| The angle readout is coloured by the true-angle band | `accent.heal` inside the band, `accent.danger` outside it — the same band state as `data-state` | ours | ours |
+| The angle readout shows the true-angle band, not the aim clamp | the band's min–max in degrees (e.g. `25-40`) | ours | ours |
+| The character-select background is tinted by the picked mobile's own accent | the mobile's own accent colour at strength 0.75; no pick is the neutral gradient | ours | ours |
+| The sixteen character-select tints are distinct | 16 mobiles, 16 distinct accent colours | ours | ours |
+| The battle HUD frame scales on the contain fit and the canvas on the cover fit | contain `fitStage` for the HUD, uniform `coverTransform` for the 1280×720 scene | ours | ours |
+| The canvas backing store follows the frame and the device pixel ratio | width = round(frame width × dpr), height = round(frame height × dpr) | ours | ours |
+
 ---
 
 ## 13. What is deliberately not reconstructed
