@@ -50,7 +50,21 @@ DM_TARGET="discord:klampa0247"
 DRYRUN="${WW_DRYRUN:-0}"   # 1 = decide and log, but touch nothing
 
 mkdir -p "$STATE_DIR"
-log() { printf '%s [%s] %s\n' "$(date -Is)" "$(basename "$0" .sh)" "$*" >>"$LOG"; }
+log() {
+  local msg="$*"
+  # B143: EVERY decision line names the pairing (harness/model/effort/route),
+  # and a harness mismatch stays visible on every tick. Wrapping log() keeps
+  # that guarantee for every early exit and every later branch at once - a
+  # line that says "decision:" without saying what the lane is running is the
+  # bug this bead closes.
+  if [ "${msg#decision:}" != "$msg" ]; then
+    case "$msg" in
+      *"the pane is running a"*) msg="$msg $(pairing_fields)" ;;
+      *) msg="$msg $(pairing_note)" ;;
+    esac
+  fi
+  printf '%s [%s] %s\n' "$(date -Is)" "$(basename "$0" .sh)" "$msg" >>"$LOG"
+}
 now() { date +%s; }
 
 # --- the harness and the model come from the SHARED DEFAULTS -----------------
@@ -111,13 +125,34 @@ if [ -n "${MJOLNIR_HARNESS:-}" ]; then
   PAIR_EFFORT="${p_e:-$PAIR_EFFORT}"
 fi
 AGENT_KIND="$PAIR_HARNESS"
+
+# B143: the pairing is policy-driven, so the harness can change under a live
+# agent. The log must say what the lane is running on EVERY decision line,
+# including the early exits (an idle lane with an empty queue), and a mismatch
+# between the pane's running agent and the wanted harness must never be
+# invisible - even though the rotation itself waits for work.
+pairing_fields() {
+  local route="${CUR_ROUTE:-}"
+  [ -n "$route" ] || route=$(cat "$STATE_DIR/route" 2>/dev/null || echo pool)
+  printf 'harness=%s model=%s effort=%s route=%s' "$AGENT_KIND" "$PAIR_MODEL" "$PAIR_EFFORT" "$route"
+}
+pairing_note() {
+  local note
+  note=$(pairing_fields)
+  if [ -n "${AGENT_RUNNING:-}" ] && [ "$AGENT_RUNNING" != "$AGENT_KIND" ]; then
+    note="$note | the pane is running a $AGENT_RUNNING agent and the lane wants $AGENT_KIND — rotating onto it when a bead lands"
+  fi
+  printf '%s' "$note"
+}
+
 case "$AGENT_KIND" in
   pi|claude) ;;
   *)
     # A harness this watchdog cannot read the output of would look like a
     # silent lane. Fall back to the pairing we know how to drive, loudly.
-    log "decision: the resolved harness '$AGENT_KIND' is not one this watchdog can drive — falling back to pi"
+    bad_harness="$AGENT_KIND"
     AGENT_KIND="pi"; PAIR_HARNESS="pi"
+    log "decision: the resolved harness '$bad_harness' is not one this watchdog can drive — falling back to pi"
     ;;
 esac
 # The Pi harness gets its OWN per-lane config directory, so the three lanes
@@ -1160,25 +1195,9 @@ for brief in $(git -c core.quotePath=false ls-tree -r --name-only "$BRIEF_REF" q
   NEXT_BRIEF="$brief"; NEXT_SC="$sc"; NEXT_BEAD="$bead"; NEXT_BNAME="$bname"; NEXT_BRANCH="$branch"; break
 done
 
-# B143: EVERY `decision:` line names the pairing - the harness, the model,
-# the effort and the route - and a harness mismatch is visible on every tick.
-#
-# The early exits are the states an operator reads MOST (a lane that is idle
-# with an empty queue), and they were the ones that said nothing about what
-# the lane was actually running. The pairing is policy-driven, so the harness
-# can move under a live agent; a lane that is quietly on the wrong one and
-# says nothing is a lane whose first sign of trouble is a rotation that
-# kills its agent at the moment a bead lands.
-#
-# The ROTATION itself still waits for work: a lane with no bead has nothing
-# to spend a model spin-up on. But the DIFFERENCE must never be invisible.
-pairing_note() {
-  local note="harness=$AGENT_KIND model=$PAIR_MODEL effort=$PAIR_EFFORT route=$CUR_ROUTE"
-  if [ -n "$AGENT_RUNNING" ] && [ "$AGENT_RUNNING" != "$AGENT_KIND" ]; then
-    note="$note | the pane is running a $AGENT_RUNNING agent and the lane wants $AGENT_KIND — rotating onto it when a bead lands"
-  fi
-  printf '%s' "$note"
-}
+# B143: the rotation itself still waits for work - a lane with no bead has
+# nothing to spend a model spin-up on - but the DIFFERENCE is logged above on
+# every decision line via pairing_note().
 
 if [ -z "$NEXT_BRIEF" ]; then
   # Nothing to prompt for: this lane will not talk to the local model, so it
@@ -1189,14 +1208,14 @@ if [ -z "$NEXT_BRIEF" ]; then
   # sends a human looking for work that is already done, and hides the real
   # blocker: the lane the beads are waiting on.
   if [ -n "$BLOCKED_BY" ]; then
-    log "decision: status=${STATUS:-none} age=${AGE}s busy=${BUSY} action=queue-blocked pane=$PANE blocked=[$BLOCKED_BY] $(pairing_note)"
+    log "decision: status=${STATUS:-none} age=${AGE}s busy=${BUSY} action=queue-blocked pane=$PANE blocked=[$BLOCKED_BY]"
     printf '%s' "$(now)" >"$STATE_DIR/queue_empty_since"
     if [ -f "$STATE_DIR/reported_queue_blocked" ]; then exit 0; fi
     printf '%s' "$(now)" >"$STATE_DIR/reported_queue_blocked"
     esc "queue-blocked" "the mjolnir $LANE lane has no runnable bead: every $LANE bead is waiting on another lane's work — blocked beads:$BLOCKED_BY, and what they wait for:$BLOCKED_DEPS. It resumes by itself when those land."
     exit 0
   fi
-  log "decision: status=${STATUS:-none} age=${AGE}s busy=${BUSY} action=queue-empty pane=$PANE $(pairing_note)"
+  log "decision: status=${STATUS:-none} age=${AGE}s busy=${BUSY} action=queue-empty pane=$PANE"
   printf '%s' "$(now)" >"$STATE_DIR/queue_empty_since"
   # 3 consecutive empty ticks (3 minutes) => report once, then stay quiet
   if [ -f "$STATE_DIR/reported_queue_empty" ]; then exit 0; fi
@@ -1206,7 +1225,7 @@ if [ -z "$NEXT_BRIEF" ]; then
 fi
 rm -f "$STATE_DIR/reported_queue_empty"
 
-log "decision: status=${STATUS:-none} age=${AGE}s busy=${BUSY} next=$(basename "$NEXT_BRIEF") pane=$PANE harness=$AGENT_KIND model=$PAIR_MODEL effort=$PAIR_EFFORT route=$CUR_ROUTE"
+log "decision: status=${STATUS:-none} age=${AGE}s busy=${BUSY} next=$(basename "$NEXT_BRIEF") pane=$PANE"
 
 # --- act ---------------------------------------------------------------------
 case "$STATUS" in

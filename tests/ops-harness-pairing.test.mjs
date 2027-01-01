@@ -66,6 +66,17 @@ function pairingLine(log) {
   return line;
 }
 
+function assertEveryDecisionNamesPairing(log) {
+  const decisions = log.split("\n").filter((l) => /decision:/.test(l));
+  assert.ok(decisions.length > 0, `the watchdog must log at least one decision (${log})`);
+  for (const line of decisions) {
+    assert.match(line, /harness=/, `decision line must name the harness: ${line}`);
+    assert.match(line, /model=/, `decision line must name the model: ${line}`);
+    assert.match(line, /effort=/, `decision line must name the effort: ${line}`);
+    assert.match(line, /route=/, `decision line must name the route: ${line}`);
+  }
+}
+
 test("the lane resolves its pairing from the policy file", () => {
   const { dir, path } = fixturePolicy();
   try {
@@ -311,6 +322,21 @@ test("B143: an empty queue still names the pairing on its decision line", () => 
   assert.match(line, /model=DeepSeek-Flash/, "the empty-queue line must name the model");
   assert.match(line, /effort=high/, "the empty-queue line must name the effort");
   assert.match(line, /route=pool-a/, "the empty-queue line must name the route");
+  assertEveryDecisionNamesPairing(log);
+});
+
+test("B143: every decision line names the pairing, including non-queue decisions", () => {
+  const { log } = decide({
+    watchdog: WATCHDOG,
+    window: 0,
+    route: "pool-a",
+    status: "idle",
+    harness: "pi",
+    running: "pi",
+  });
+  assertEveryDecisionNamesPairing(log);
+  const decisions = log.split("\n").filter((l) => /decision:/.test(l));
+  assert.ok(decisions.some((l) => /next=/.test(l)), "the normal decision must be logged");
 });
 
 test("B143: a mismatch is visible even with an empty queue", () => {
@@ -329,6 +355,27 @@ test("B143: a mismatch is visible even with an empty queue", () => {
     "the harness mismatch must be visible even with nothing to do",
   );
   assert.match(log, /rotating onto it/, "the line must say the rotation is coming");
+  assertEveryDecisionNamesPairing(log);
+});
+
+test("B143: a mismatch is visible on every non-empty decision line too", () => {
+  const { log } = decide({
+    watchdog: WATCHDOG,
+    window: 0,
+    route: "pool-a",
+    status: "idle",
+    harness: "pi",
+    running: "claude",
+  });
+  const decisions = log.split("\n").filter((l) => /decision:/.test(l));
+  assert.ok(decisions.length >= 2, `both the status and mismatch decisions are logged: ${log}`);
+  for (const line of decisions) {
+    assert.match(
+      line,
+      /the pane is running a claude agent and the lane wants pi/,
+      `every decision line must keep the mismatch visible: ${line}`,
+    );
+  }
 });
 
 test("B143: a matching harness on an empty queue says no mismatch", () => {
