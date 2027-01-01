@@ -94,7 +94,18 @@ BEADS=(
   b115-the-power-charges-while-you-hold
   b116-the-in-match-keys-are-the-originals
   b117-the-shooting-mode-is-a-setting-you-change-mid-battle
+  b125-the-playtest-harness-measures-the-game-not-its-assumptions
+  b126-the-battle-huds-controls-do-not-print-on-top-of-the-turn-timer
+  b127-the-bars-currency-rule-tolerates-the-bead-bookkeeping
 )
+
+# B114: the range is DERIVED from the watcher's own BEADS list (the first and
+# the last bead), never typed — it cannot go stale when a bead is filed.
+FIRST_BEAD="${BEADS[0]#b}"
+FIRST_BEAD="B${FIRST_BEAD%%-*}"
+LAST_BEAD="${BEADS[${#BEADS[@]}-1]#b}"
+LAST_BEAD="B${LAST_BEAD%%-*}"
+BEAD_RANGE="$FIRST_BEAD–$LAST_BEAD"
 
 # The bar was NOT met. Record the transition (0) only when we could
 # actually decide it — a re-meet must fire, because that is news.
@@ -257,19 +268,118 @@ fi
 
 # A report is current when it was computed against the deployed tree. The
 # report's sha is HEAD when the harness ran; committing the report itself
-# (docs/playtest only) advances HEAD without changing the code the report
-# measured, so that commit is tolerated. Any other difference — or an
-# unknown/older sha — means the report is STALE and the bar is not met.
+# advances HEAD without changing the code the report measured, so that
+# commit is tolerated. Any other difference — or an unknown/older sha —
+# means the report is STALE and the bar is not met.
+#
+# B127: the BEAD BOOKKEEPING is tolerated too, because it cannot change a
+# measurement — and because it is the LAST step of closing a bead. A bead's
+# scorecard records its merge sha in a commit made AFTER the reports were
+# measured, so a rule that tolerated only docs/playtest made the bar
+# STRUCTURALLY UNFIREABLE: every bead closure staled the reports, and the
+# two reports could never be current at the same time as a closed bead.
+# Measured 2026-12-31: the reports were at eebba4a9/c7e9089 and the
+# deployed build at 89af635, and the ONLY difference was B114's scorecard
+# recording its merge sha — three lines of markdown.
+#
+# The tolerated paths are exactly the ones neither generator reads:
+#   docs/playtest/  the reports themselves
+#   queue/          the bead briefs and their scorecards
+#   docs/PLAN.md    the bead index
+#   progress.txt    the lanes' progress log
+#   ops/            the loop's own machinery (the watchdogs, the local CI)
+# tests/browser/playtest_matrix.py reads the running game and
+# scripts/conformance-report.mjs reads docs/thors-hammer-1to1/spec.md and
+# docs/thors-hammer-1to1/tables/. Nothing else. So a change to the game,
+# the spec, the tables, a probe or a generator still stales the report, and
+# the rule still FAILS CLOSED on an unknown path.
 report_current() {
   local rsha="$1"
   [ -n "$rsha" ] || return 1
   [ "$rsha" = "$DEPLOYED" ] && return 0
   git cat-file -e "${rsha}^{commit}" 2>/dev/null || return 1
   git merge-base --is-ancestor "$rsha" "$DEPLOYED" 2>/dev/null || return 1
-  git diff --quiet "$rsha" "$DEPLOYED" -- . ':(exclude)docs/playtest' 2>/dev/null
+  git diff --quiet "$rsha" "$DEPLOYED" -- . \
+    ':(exclude)docs/playtest' \
+    ':(exclude)queue' \
+    ':(exclude)docs/PLAN.md' \
+    ':(exclude)progress.txt' \
+    ':(exclude)ops' 2>/dev/null
 }
 report_current "$CSHA" || mark_unmet
 report_current "$PSHA" || mark_unmet
+
+# ── B114: the notification names what to look at, from the reports' rows ──
+# Fail closed: the design and shooting-control rows must be measured TRUE in
+# the reports, so the notification can never claim a measurement the reports
+# do not carry.
+DESIGN="$(python3 - "$CONF_MD" "$PLAY_MD" <<'PYDESIGN'
+import re, sys
+conf_md, play_md = sys.argv[1:3]
+cm = open(conf_md, encoding="utf-8").read()
+pm = open(play_md, encoding="utf-8").read()
+
+def die(msg):
+    sys.stderr.write("design row missing: " + msg + "\n")
+    sys.exit(1)
+
+rows = {}
+for line in pm.splitlines():
+    m = re.match(r"\|\s*(P\d+)\s*\|\s*(.*?)\s*\|\s*\*\*(TRUE|FALSE|NOT ESTABLISHED)\*\*\s*\|", line)
+    if m:
+        rows[m.group(1)] = (m.group(2), m.group(3))
+
+required = {
+    "P33": ["tilted", "tilted world angle", "slope"],
+    "P34": ["Warden", "beam", "hole", "own team"],
+    "P35": ["Sunset dock"],
+    "P36": ["Moonlit jungle"],
+    "P37": ["Glacier"],
+    "P38": ["Lava cavern"],
+    "P39": ["Toxic swamp"],
+    "P40": ["Neon dusk"],
+    "P41": ["power charges", "held", "release fires"],
+    "P42": ["charge", "known power"],
+    "P43": ["Slice"],
+    "P44": ["Sniper"],
+    "P45": ["Dragshot"],
+}
+for pid, terms in required.items():
+    if pid not in rows:
+        die(pid + " is not in the playtest matrix")
+    prop, verdict = rows[pid]
+    if verdict != "TRUE":
+        die(pid + " is " + verdict)
+    for term in terms:
+        if term.lower() not in prop.lower():
+            die(pid + " does not name " + term)
+
+for term in ("ground tilt", "Warden", "the shooting modes", "the in-match keys"):
+    if term.lower() not in cm.lower():
+        die("conformance matrix does not carry " + term)
+for term in ("fire=Space", "angleUp=ArrowUp", "moveLeft=ArrowLeft", "item1=F1", "item6=F6", "pause=Escape"):
+    if term not in cm:
+        die("conformance matrix does not carry key " + term)
+
+scene_map = {
+    "P35": "sunset dock", "P36": "moonlit jungle", "P37": "glacier",
+    "P38": "lava cavern", "P39": "toxic swamp", "P40": "neon dusk",
+}
+scene_names = []
+for pid, name in scene_map.items():
+    prop = rows[pid][0]
+    if name not in prop.lower():
+        die(pid + " does not name " + name)
+    scene_names.append(name)
+
+print("**What to look at in the deployed build:**")
+print("")
+print("- **The six level scenes** — " + ", ".join(scene_names) + ": each is measured in the real browser (playtest matrix P35–P40) and the six themes are carried by the conformance matrix.")
+print("- **The ground tilt** — a mobile stands tilted on the slope it stands on, and its shot leaves at the tilted angle (playtest matrix P33; the ground-tilt cells in the conformance matrix).")
+print("- **The Warden** — the satellite is in the battle; a hit fires the beam, the beam digs a hole, and the beam lands on the shooter's own team (playtest matrix P34; the Warden family in the conformance matrix).")
+print("- **The shooting controls** — the power charges while the shot key is held and the release fires at the power shown; the three modes are Slice (charge), Sniper (centre on the grey slider mark, still charging) and Dragshot (drag, release fires); the original's keys are Space to charge and shoot, ↑/↓ adjust the angle, ←/→ face and move, F1–F6 use the six items, and Esc opens the option menu (playtest matrix P41–P45; the shooting-control cells in the conformance matrix).")
+PYDESIGN
+)" || mark_unmet
 
 # ── every gameplay bead closed ─────────────────────────────────────────────
 for bead in "${BEADS[@]}"; do
@@ -308,9 +418,11 @@ What was played, and by what:
 - every gameplay verb was measured true end to end: aim, power, fire, S1, S2,
   SS, movement, item use, the turn timeout passing on its own, the team
   choice and the weather
-- every gameplay bead is closed (B68–B112)
+- every gameplay bead is closed ($BEAD_RANGE)
 - the drift alarm (\`scripts/health-check.sh\`) proved the host at $URL is
   serving build \`$DEPLOYED\`, which is current \`main\`
+
+$DESIGN
 
 **Live:** $URL/  (build \`$SHORT\`)
 **Deployed sha:** \`$DEPLOYED\`

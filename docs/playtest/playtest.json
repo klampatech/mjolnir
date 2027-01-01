@@ -1,29 +1,20 @@
 {
-  "sha": "a80e89121b9e9f7ad3d43f33f06e47c3d1b7baf1",
-  "propositions": 32,
-  "true": 23,
-  "false": 8,
-  "notEstablished": 1,
-  "falsePropositions": [
-    "a shot that lands inside the blast radius damages the opponent",
-    "every gameplay verb works end to end: aim, power, fire, all three shot types, movement, item use, the turn timeout passing on its own, the team choice, and the weather",
-    "firing takes the shot's delay cost out of the shooter's delay cell and re-sorts the turn order",
-    "no panel prints the same label twice",
-    "the chat line shows nothing when there are no messages",
-    "the moon panel prints the number of turns until the moon shifts",
-    "the roster shows the shooter's own delay as an absolute number and the other player's delay as a signed relative value",
-    "the server accepts S1, S2 and SS shots and charges each shot type its own delay cost"
-  ],
+  "sha": "210bc3b1be0b2609f85385e2c89e8157d10cc73e",
+  "propositions": 45,
+  "true": 43,
+  "false": 0,
+  "notEstablished": 2,
+  "falsePropositions": [],
   "verbs": {
     "aim": true,
     "power": true,
     "fire": true,
     "S1": true,
-    "S2": false,
-    "SS": false,
+    "S2": true,
+    "SS": true,
     "movement": true,
     "item use": true,
-    "turn timeout passes on its own": false,
+    "turn timeout passes on its own": true,
     "team choice": true,
     "weather": true
   }

@@ -44,7 +44,13 @@ import {
   quantiseAngle,
   resolveAim,
   validateAim,
+  worldAngleFor,
 } from "../shared/aim.js";
+import {
+  groundTiltRadians,
+  worldThetaWithTilt,
+} from "../shared/tilt.js";
+import { buildFrame } from "../client/render/canvas2d.js";
 import {
   MOBILE_PHYSICS,
   TICKS_PER_SECOND,
@@ -133,6 +139,11 @@ import {
   wardenTrigger,
 } from "../shared/warden.js";
 import { buildWarden } from "../art/src/scenes/warden.js";
+import {
+  CONTROL_DEFS,
+  SHOOTING_MODES,
+  SHOOTING_MODE_LABELS,
+} from "../art/src/ui/preferences.js";
 import { THEME_BY_ID } from "../art/src/themes/index.js";
 import * as stageModule from "../shared/stage.js";
 import * as damageModule from "../shared/damage.js";
@@ -478,6 +489,105 @@ export function buildMatrix() {
         }
       }
     }
+  }
+
+  // ══════════════════════════════════════════════════════ 2b. ground tilt
+  {
+    const F = "Aiming — the ground tilt (B102/B103)";
+    for (const tiltDeg of [-11, 0, 11]) {
+      const tiltRad = (tiltDeg * Math.PI) / 180;
+      for (const facingRight of [true, false]) {
+        const aim = 45;
+        const expected = worldAngleFor(aim, facingRight) - tiltDeg;
+        const observed = worldThetaWithTilt(aim, facingRight, tiltRad);
+        (Math.abs(observed - expected) < 1e-9 ? pass : fail)({
+          family: F,
+          subject: `world angle ${facingRight ? "facing right" : "facing left"} on a ${tiltDeg}° slope`,
+          expected: `${facingRight ? "aim + slope" : "180 - (aim + slope)"} = ${expected.toFixed(3)}°`,
+          observed: `${observed.toFixed(3)}°`,
+          specKey: "Terrain incline is folded into the native launch angle",
+        });
+      }
+    }
+    // The aim clamp and true-angle band are the player's frame: the ground
+    // never changes the legal aim.
+    for (const m of diskMobiles) {
+      for (const shot of SHOTS) {
+        const clamp = getAimClamp(m.typeId, shot);
+        const band = getTrueAngleBand(m.typeId, shot);
+        const ok =
+          clamp.min === m.aim[shot].min && clamp.max === m.aim[shot].max &&
+          band.min === m.trueAngle[shot].min && band.max === m.trueAngle[shot].max;
+        (ok ? pass : fail)({
+          family: F,
+          subject: `${mobileName(m.typeId)} ${shot} legal aim and band ignore the ground`,
+          expected: `clamp ${m.aim[shot].min}..${m.aim[shot].max}, band ${m.trueAngle[shot].min}..${m.trueAngle[shot].max}`,
+          observed: `clamp ${clamp.min}..${clamp.max}, band ${band.min}..${band.max}`,
+          specKey: "applied to the aim alone",
+        });
+      }
+    }
+    // The drawn rig carries the SAME slope the server uses.
+    const heights = new Array(128).fill(0).map((_, col) => 20 + col);
+    const x = 300;
+    const y = (20 + Math.floor(x / CELL_SIZE)) * CELL_SIZE;
+    const expectedTilt = groundTiltRadians(heights, x);
+    const frame = buildFrame({
+      camera: { x: 0, y: 0 },
+      progress: 0,
+      weather: 0,
+      time: 0,
+      reduceMotion: true,
+      terrain: { heights },
+      mobiles: [{ id: "m-tilt", typeId: 0, x, y, facing: "right", seatColor: "#FF4D4D" }],
+      projectiles: [],
+    });
+    const mobileCmds = frame.passes[3].commands.filter((c) => c.mobileId === "m-tilt");
+    const body = mobileCmds.find((c) => c.sceneRole === "mobile-body");
+    const drawnTilt = body && body.worldTilt ? body.worldTilt.angle : null;
+    (drawnTilt !== null && Math.abs(drawnTilt - expectedTilt) < 1e-9 ? pass : fail)({
+      family: F,
+      subject: "the drawn mobile carries the same ground slope the shot uses",
+      expected: `worldTilt ${expectedTilt.toFixed(6)} rad (from groundTiltRadians)`,
+      observed: drawnTilt === null ? "no worldTilt on mobile-body" : `${drawnTilt.toFixed(6)} rad`,
+      specKey: "drawn tilted by the same slope",
+    });
+  }
+
+  // ══════════════════════════════════════════════════════ 2c. shooting controls
+  {
+    const F = "Controls — the shooting controls (§4.1)";
+    const modes = [...SHOOTING_MODES];
+    const labels = modes.map((m) => SHOOTING_MODE_LABELS[m]);
+    (modes.join(",") === "slice,sniper,dragshot" &&
+      labels.join(",") === "Slice,Sniper,Dragshot" ? pass : fail)({
+      family: F,
+      subject: "the shooting modes are Slice, Sniper and Dragshot",
+      expected: "Slice, Sniper and Dragshot",
+      observed: labels.join(", "),
+      specKey: "the shooting modes",
+    });
+    const keyOf = (action) => (CONTROL_DEFS.find((d) => d.action === action) || {}).defaultKey;
+    const observedKeys = [
+      `fire=${keyOf("fire")}`, `angleUp=${keyOf("angleUp")}`, `angleDown=${keyOf("angleDown")}`,
+      `moveLeft=${keyOf("moveLeft")}`, `moveRight=${keyOf("moveRight")}`,
+      ...["item1", "item2", "item3", "item4", "item5", "item6"].map((a) => `${a}=${keyOf(a)}`),
+      `pause=${keyOf("pause")}`,
+    ];
+    const keysOk =
+      keyOf("fire") === "Space" &&
+      keyOf("angleUp") === "ArrowUp" && keyOf("angleDown") === "ArrowDown" &&
+      keyOf("moveLeft") === "ArrowLeft" && keyOf("moveRight") === "ArrowRight" &&
+      ["item1", "item2", "item3", "item4", "item5", "item6"]
+        .every((a, i) => keyOf(a) === `F${i + 1}`) &&
+      keyOf("pause") === "Escape";
+    (keysOk ? pass : fail)({
+      family: F,
+      subject: "the in-match keys are Space, arrows, F1–F6 and Esc",
+      expected: "Space charges and shoots, ↑/↓ angle, ←/→ face and move, F1–F6 items, Esc option menu",
+      observed: observedKeys.join(", "),
+      specKey: "the in-match keys",
+    });
   }
 
   // ══════════════════════════════════════════════════════ 3. angle quantiser
