@@ -74,6 +74,16 @@ bead invents no number.
   sky footprint (x 480..800, y 0..300 — above the terrain band) so the
   test still measures only the terrain rim. B34.4 is green.
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+- **Gate note (docs record):** B124's code PR #283 was gate-green at its
+  head 4762a06 (752/752 tests) and merged as d066f541. This scorecard
+  record rides PR #284; after the B124 merge, main's own
+  `tests/ops-watchdog.test.mjs` archaeology test and a B46.8 browser flake
+  were red on main independently of B124's diff, so local-ci could not
+  write the marker for the record PR. **Both were a branch-staleness
+  artefact, not a B124 defect** — the archaeology test runs the PRE-FIX
+  watchdog out of git history, and the pre-fix script's behaviour depends
+  on the tree around it; rebased onto current main the gate is green.
+
+**PR:** #283
+**Merge sha:** d066f541eb9d4ddcf4ad5ee641ea9cff9f125a36
+**Verdict:** closed
