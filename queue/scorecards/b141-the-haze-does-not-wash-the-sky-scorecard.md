@@ -15,8 +15,8 @@ bead: B141
 | 8 | each level's live sky is closer to **its own** mockup than to any other level's | PASS | Same pairwise check as row 4, now run on **all six** levels (including Moonlit jungle, whose mockup PNG sky row is read at y=140: own distance 5.8 vs nearest other 38.9). Previous state on `main` `dfe6c69` was 5 of 6 closest to the Sunset dock mockup; now 6 of 6 are closest to their own. |
 
 **PR:** #337
-**Merge sha:** —
-**Verdict:** —
+**Merge sha:** 4dff311dc852a2d23d5cb5d996b3e72be621ecd3
+**Verdict:** closed — merged with the gate green at 89fd419 (local-CI marker written 2027-01-01T14:52:00-06:00); merge commit 4dff311.
 
 **Decisions taken**
 
