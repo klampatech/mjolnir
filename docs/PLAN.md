@@ -436,7 +436,7 @@ that does it.
 | B133 | the angle readout is coloured by the optimal band | art | 2 | closed |
 | B134 | the character select's background tint is the mobile's own accent colour | art | 2 | closed |
 | B135 | the levels carry the mock's animation, particles and lighting | art | 2 | closed |
-| B136 | the in-game UI reads as icons, and the power gauge is styled to the aesthetic | art | 2 | open |
+| B136 | the in-game UI reads as icons, and the power gauge is styled to the aesthetic | art | 2 | closed |
 | B137 | a real two-browser match proves the whole flow | infra | 2 | closed (merged) |
 | B138 | the matrices carry a row for each of Kyle's new bars | infra | 2 | open |
 
