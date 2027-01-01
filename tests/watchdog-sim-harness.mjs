@@ -8,19 +8,32 @@
 // injected through BASH_ENV (a function beats a PATH lookup), so the test
 // never touches the real herdr server, the real lanes, or the real pool. The
 // watchdog's own STATE_DIR comes from $HOME, which points at the sandbox, so
-// the route file and the wait clock the script reads are the test's own.
+// the route file, the wait clock and the Pi agent dir are the test's own.
 //
 //   bash <watchdog>     -> the script under test
 //   MJOLNIR_TONE_WINDOW -> 1 = inside Tone's window, 0 = outside
+//   HARNESS_PAIRINGS    -> the policy file the lane resolves its pairing from
+//   MJOLNIR_HARNESS     -> a pinned pairing (harness:model:effort)
 //   the route file       -> what the lane is currently using
 //   route_switch_since  -> when the lane first wanted to switch routes
 //
 // It returns the watchdog's log lines, which is where its decisions land.
+//
+// THE TWO HARNESSES ARE NOT THE SAME SHAPE. Claude Code reports a session id
+// to herdr, so the watchdog resolves it to a file under ~/.claude/projects.
+// Pi reports NO session id at all, so the watchdog finds the file in the
+// lane's own agent dir by the cwd the session recorded. A harness that
+// only knows one of those shapes silently reads no output at all - which
+// looks exactly like a lane that never speaks.
 
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync, utimesSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+
+// The lane worktree the watchdog drives. It is derived from the lane NAME,
+// so the fixture must use the same one.
+const LANE_REPO = "/home/kyle/Development/mjolnir-lane-art";
 
 // NOTE: this is a JS template literal, so every bash `${...}` is written
 // `\${...}` — JS turns that into a literal `${...}` for bash to expand.
@@ -29,12 +42,19 @@ herdr() {
   case "\${1:-}" in
     agent)
       if [ "\${2:-}" = "list" ]; then
-        printf '{"result":{"agents":[{"pane_id":"wXE:p1","workspace_id":"ws1","agent_status":"%s","agent_session":{"value":"%s"}}]}}\\n' "\$SIM_STATUS" "\$SIM_SESSION"
+        if [ -n "\$SIM_SESSION" ]; then
+          printf '{"result":{"agents":[{"pane_id":"wXE:p1","workspace_id":"ws1","agent":"%s","agent_status":"%s","agent_session":{"value":"%s"}}]}}\\n' "\$SIM_AGENT" "\$SIM_STATUS" "\$SIM_SESSION"
+        else
+          printf '{"result":{"agents":[{"pane_id":"wXE:p1","workspace_id":"ws1","agent":"%s","agent_status":"%s"}]}}\\n' "\$SIM_AGENT" "\$SIM_STATUS"
+        fi
+      fi
+      if [ "\${2:-}" = "prompt" ]; then
+        echo '{"result":{"type":"agent_prompted"}}'
       fi
       ;;
     pane)
       if [ "\${2:-}" = "list" ]; then
-        echo '{"result":{"panes":[{"pane_id":"wXE:p1","workspace_id":"ws1","cwd":"/home/kyle/Development/mjolnir-lane-art","foreground_cwd":"/home/kyle/Development/mjolnir-lane-art"}]}}'
+        echo '{"result":{"panes":[{"pane_id":"wXE:p1","workspace_id":"ws1","cwd":"${LANE_REPO}","foreground_cwd":"${LANE_REPO}"}]}}'
       fi
       if [ "\${2:-}" = "process-info" ]; then
         echo '{"result":{"pid":1234}}'
@@ -67,17 +87,67 @@ curl() {
 }
 `;
 
+// A Pi session file, in the shape Pi writes it: a session row that records
+// the cwd, then one row per message, with the assistant's stop reason in
+// `stopReason` (normalised) and `rawStopReason` (the provider's).
+export function piSessionRows(turn = {}) {
+  const {
+    stopReason = "stop",
+    rawStopReason = "end_turn",
+    text = "",
+    input = 100,
+    cacheRead = 0,
+  } = turn;
+  return [
+    JSON.stringify({
+      type: "session",
+      version: 3,
+      id: "01a2d2c8-11c1-74eb-89f0-269f9ecded27",
+      timestamp: "2027-01-01T19:44:16.834Z",
+      cwd: LANE_REPO,
+    }),
+    JSON.stringify({
+      type: "message",
+      id: "d1121d4a",
+      timestamp: "2027-01-01T19:44:24.139Z",
+      message: {
+        role: "assistant",
+        content: text ? [{ type: "text", text }] : [],
+        api: "anthropic-messages",
+        provider: "minimax",
+        model: "DeepSeek-Flash",
+        usage: { input, output: 12, cacheRead, cacheWrite: 0, totalTokens: input + cacheRead + 12 },
+        stopReason,
+        rawStopReason,
+      },
+    }),
+  ].join("\n") + "\n";
+}
+
 // Run the real watchdog against a sandboxed lane and return its decisions.
 //
-//   window   1 = inside Tone's window (the Mac mini is Tone's)
-//   route    what the lane is currently using
-//   pending  seconds the lane has already been waiting to switch routes
+//   window    1 = inside Tone's window (the Mac mini is Tone's)
+//   route     what the lane is currently using
+//   pending   seconds the lane has already been waiting to switch routes
+//   harness   pi | claude  (which harness the lane is driving)
+//   pairings  a policy file to resolve the pairing from
+//   pin       a pinned pairing: harness:model:effort
+//   piTurn    the last Pi turn, in Pi's own row shape
+//   dryRun    false lets the script act (it never touches the real lanes:
+//             herdr and curl are shadowed, and $HOME is the sandbox)
 export function decide({
   watchdog,
   window,
   route = "macmini",
   pending = 0,
   status = "working",
+  harness = "claude",
+  running = null,
+  pairings = null,
+  pin = null,
+  piTurn = null,
+  dryRun = true,
+  keepSandbox = false,
 }) {
   const sand = mkdtempSync(join(tmpdir(), "mj-watchdog-sim-"));
   try {
@@ -87,31 +157,62 @@ export function decide({
     if (pending > 0) {
       writeFileSync(join(state, "route_switch_since"), String(Date.now() / 1000 - pending));
     }
-    const session = join(sand, "session.jsonl");
-    writeFileSync(
-      session,
-      JSON.stringify({
-        type: "assistant",
-        timestamp: new Date(Date.now() - 10_000).toISOString().replace(/\.\d+Z$/, "Z"),
-      }) + "\n",
-    );
+
+    let simSession = "";
+    if (harness === "pi") {
+      // Pi keeps its session in the lane's OWN agent dir, and reports no
+      // session id to herdr at all.
+      const agentDir = join(state, "agent");
+      const slug = join(agentDir, "sessions", "--home-kyle--");
+      mkdirSync(slug, { recursive: true });
+      const sessionFile = join(
+        slug,
+        "2027-01-01T19-44-16-834Z_01a2d2c8-11c1-74eb-89f0-269f9ecded27.jsonl",
+      );
+      writeFileSync(sessionFile, piSessionRows(piTurn || {}));
+      // The settle window is measured from the session file's MTIME, so a
+      // file written "now" would hold the lane for 45 s and the turn state
+      // would never be read. Backdate it: the turn happened ten minutes ago.
+      const ten = new Date(Date.now() - 600_000);
+      utimesSync(sessionFile, ten, ten);
+    } else {
+      const session = join(sand, "session.jsonl");
+      writeFileSync(
+        session,
+        JSON.stringify({
+          type: "assistant",
+          timestamp: new Date(Date.now() - 10_000).toISOString().replace(/\.\d+Z$/, "Z"),
+        }) + "\n",
+      );
+      simSession = session;
+    }
+
     const envFile = join(sand, "bashenv.sh");
     writeFileSync(envFile, HERDR_FN);
+
+    const env = {
+      ...process.env,
+      HOME: sand,
+      BASH_ENV: envFile,
+      SIM_STATUS: status,
+      SIM_SESSION: simSession,
+      // WHICH harness is running in the pane. It defaults to the harness
+      // under test; set it to the other one to simulate a policy change
+      // landing under a live agent.
+      SIM_AGENT: running || harness,
+      MJOLNIR_LANE: "art",
+      MJOLNIR_TONE_WINDOW: String(window),
+    };
+    if (dryRun) env.WW_DRYRUN = "1";
+    else delete env.WW_DRYRUN;
+    if (pairings) env.HARNESS_PAIRINGS = pairings;
+    if (pin) env.MJOLNIR_HARNESS = pin;
 
     const r = spawnSync("bash", [watchdog], {
       encoding: "utf8",
       timeout: 120_000,
       cwd: "/tmp",
-      env: {
-        ...process.env,
-        HOME: sand,
-        BASH_ENV: envFile,
-        SIM_STATUS: status,
-        SIM_SESSION: session,
-        MJOLNIR_LANE: "art",
-        WW_DRYRUN: "1", // decide and log; touch nothing
-        MJOLNIR_TONE_WINDOW: String(window),
-      },
+      env,
     });
     const logPath = join(state, "watchdog.log");
     let log = "";
@@ -120,8 +221,15 @@ export function decide({
     } catch {
       log = "";
     }
-    return { log, stdout: (r.stdout || "") + (r.stderr || "") };
+    return {
+      log,
+      stdout: (r.stdout || "") + (r.stderr || ""),
+      stateDir: state,
+      sandbox: sand,
+    };
   } finally {
-    rmSync(sand, { recursive: true, force: true });
+    // A caller that wants to READ what the script wrote needs the sandbox to
+    // still be there; everything else gets it cleaned up.
+    if (!keepSandbox) rmSync(sand, { recursive: true, force: true });
   }
 }
