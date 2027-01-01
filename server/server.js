@@ -88,6 +88,14 @@ import {
   stageForMap,
 } from "../shared/stage.js";
 import { goldAwardFor } from "./meta.js";
+import {
+  WARDEN_ORIGIN,
+  createWardenState,
+  planWardenStrike,
+  recordWardenDamage,
+  wardenEffectDurationTurns,
+  wardenTrigger,
+} from "../shared/warden.js";
 
 // ─────────────────────────────────────────────────────────────────────────
 // B33 — the WebSocket transport (RFC 6455, zero dependencies) and the live
@@ -104,9 +112,11 @@ const CRATER_RADIUS = 4; // cells — our adaptation (spec.md §9)
 // another seed to pin a different wind sequence.
 const DEFAULT_WIND_SEED = 9;
 // B72: the live weather is seeded per match too (deterministic: the same
-// seed rolls the same weather sequence, so a match can be replayed). The
-// default seed's hollow forecast keeps Nightsong out of the early rounds.
-const DEFAULT_WEATHER_SEED = 17;
+// seed rolls the same weather sequence, so a match can be replayed). B112:
+// the default seed's forecast keeps the Warden out of the early rounds on
+// every map (and keeps Nightsong out of Hollow's early rounds), so ordinary
+// matches test other rules without a satellite strike in the first turns.
+const DEFAULT_WEATHER_SEED = 2287;
 // B64: every live player is issued one starter item at match start. Empower
 // is a single-use per-shot item whose declared effect is a turn power bonus
 // (+33%) and whose table delay term (150) joins the shot's delay cost — it
@@ -520,6 +530,33 @@ export class GameServer {
     this.stamina = new Map();
     // B85: player id -> remaining own-turn lock on the super shot (SS).
     this.superShotLocks = new Map();
+    // B112: the match carries the Warden's level and the damage the laser
+    // itself has delivered (the effect is active while the weather is).
+    this.warden = createWardenState();
+  }
+
+  /** B112: the Warden state the clients receive on every player row. */
+  _wardenState() {
+    const w = this.warden ?? createWardenState();
+    const active = Boolean(
+      w.active && this.weather && this.weather.active === "warden",
+    );
+    let turnsRemaining = 0;
+    if (active && this.weather) {
+      const duration =
+        Number.isInteger(this.weather.roundLengthTurns) && this.weather.roundLengthTurns > 0
+          ? this.weather.roundLengthTurns
+          : w.playersAtStart;
+      turnsRemaining = Math.max(0, duration - (this.weather.turnInRound ?? 0));
+    }
+    w.turnsRemaining = turnsRemaining;
+    return {
+      active,
+      level: w.level,
+      damageDelivered: w.damageDelivered,
+      playersAtStart: w.playersAtStart,
+      turnsRemaining,
+    };
   }
 
   /** B64: a fresh list of the default match item ids for a player. */
@@ -629,9 +666,28 @@ export class GameServer {
    * weather state the server advances and the mask/forecast it transmits.
    */
   _applyWeatherEffect(effectId) {
+    if (this.warden) this.warden.active = effectId === "warden";
     if (effectId === "nightsong") {
       for (const combatant of this.combatants.values()) {
         if (isAlive(combatant)) applyNightsongHeal(combatant);
+      }
+    }
+    if (effectId === "warden" && this.warden) {
+      // B112: the Warden's effect lasts the number of players at the start
+      // of the game (spec.md §8.5, period / adaptation). The weather round
+      // carries the duration; every other effect keeps ROUND_LENGTH_TURNS.
+      const players =
+        this.warden.playersAtStart > 0
+          ? this.warden.playersAtStart
+          : Math.max(1, this.room.players.length);
+      const duration = wardenEffectDurationTurns(players);
+      this.warden.active = true;
+      this.warden.turnsRemaining = duration;
+      if (this.weather) {
+        this.weather = Object.freeze({
+          ...this.weather,
+          roundLengthTurns: duration,
+        });
       }
     }
   }
@@ -911,6 +967,7 @@ export class GameServer {
 
   /** The authoritative room state as a valid s2c `turn:state` message. */
   stateMessage() {
+    const wardenState = this._wardenState();
     const players = this.room.players.map((player) => {
       const combatant = this.combatants.get(player.id);
       const items = this._inventoryItems(player.id);
@@ -953,6 +1010,10 @@ export class GameServer {
         // announced upcoming effects) — the HUD's forecast strip renders it
         // verbatim. It rides on each player row the HUD already reads.
         forecast: this.weather ? [...this.weather.forecast] : null,
+        // B112: the Warden's match state (active while the warden weather
+        // effect is active, its level, the laser's recorded damage and the
+        // effect's turns remaining) — the client draws the level in the sky.
+        warden: { ...wardenState },
       };
     });
     return createMessage("turn:state", {
@@ -999,6 +1060,9 @@ export class GameServer {
     this.damageDealt = new Map();
     this.inventories = new Map();
     this.superShotLocks = new Map();
+    // B112: the match carries the Warden's level from level 1 / 0 damage;
+    // the effect's duration is the player count at the start of the game.
+    this.warden = createWardenState({ playersAtStart: this.room.players.length });
     for (const player of this.room.players) {
       this._issueDefaultItems(player.id);
     }
@@ -1181,56 +1245,15 @@ export class GameServer {
     const hits = [];
     const falls = [];
     let anyDeath = false;
-    if (!landing.outOfBounds) {
-      for (const target of this.room.players) {
-        const combatant = this.combatants.get(target.id);
-        if (!combatant || !isAlive(combatant)) continue;
-        const distance = Math.hypot(
-          combatant.x - landing.x,
-          combatant.y - landing.y,
-        );
-        let amount = shotDamage(
-          message.typeId,
-          message.shot,
-          message.angle,
-          distance,
-        );
-        if (itemEffect.damageBonusFraction > 0) {
-          amount *= 1 + itemEffect.damageBonusFraction;
-        }
-        if (amount <= 0) continue;
-        const hpBefore = combatant.hp;
-        const shieldBefore = combatant.shield;
-        const applied = applyDamage(combatant, amount);
-        if (applied <= 0) continue;
-        // A player's score is the damage its shots dealt to opponents (ours;
-        // server-computed from the shared damage rule, never a client guess).
-        if (target.id !== clientId) {
-          this.damageDealt.set(
-            clientId,
-            (this.damageDealt.get(clientId) ?? 0) + applied,
-          );
-        }
-        const dead = !isAlive(combatant);
-        if (dead) anyDeath = true;
-        hits.push({
-          id: target.id,
-          slot: target.slot,
-          damage: applied,
-          hpBefore,
-          hpAfter: combatant.hp,
-          shieldBefore,
-          shieldAfter: combatant.shield,
-          dead,
-        });
-      }
-
-      // B84: the crater removed ground. A living mobile whose ground under
-      // its column was lowered FALLS to the new surface; a mobile with no
-      // solid ground left under its column falls out of the world (the
-      // water) and is DEAD outright — the spec's §10 row 6 instant dead
-      // state, not a fall-damage number (`SimulateMobileFrame.c:321-336`).
-      const worldHeight = this.terrain.rows * cell;
+    const worldHeight = this.terrain.rows * cell;
+    // B84: the crater removed ground. A living mobile whose ground under
+    // its column was lowered FALLS to the new surface; a mobile with no
+    // solid ground left under its column falls out of the world (the
+    // water) and is DEAD outright — the spec's §10 row 6 instant dead
+    // state, not a fall-damage number (`SimulateMobileFrame.c:321-336`).
+    // B112: the Warden's hole can remove ground too, so the same pass runs
+    // again after the Warden's carve.
+    const settleFalls = () => {
       for (const target of this.room.players) {
         const combatant = this.combatants.get(target.id);
         if (!combatant || !isAlive(combatant)) continue;
@@ -1282,7 +1305,145 @@ export class GameServer {
           });
         }
       }
+    };
+    if (!landing.outOfBounds) {
+      for (const target of this.room.players) {
+        const combatant = this.combatants.get(target.id);
+        if (!combatant || !isAlive(combatant)) continue;
+        const distance = Math.hypot(
+          combatant.x - landing.x,
+          combatant.y - landing.y,
+        );
+        let amount = shotDamage(
+          message.typeId,
+          message.shot,
+          message.angle,
+          distance,
+        );
+        if (itemEffect.damageBonusFraction > 0) {
+          amount *= 1 + itemEffect.damageBonusFraction;
+        }
+        if (amount <= 0) continue;
+        const hpBefore = combatant.hp;
+        const shieldBefore = combatant.shield;
+        const applied = applyDamage(combatant, amount);
+        if (applied <= 0) continue;
+        // A player's score is the damage its shots dealt to opponents (ours;
+        // server-computed from the shared damage rule, never a client guess).
+        if (target.id !== clientId) {
+          this.damageDealt.set(
+            clientId,
+            (this.damageDealt.get(clientId) ?? 0) + applied,
+          );
+        }
+        const dead = !isAlive(combatant);
+        if (dead) anyDeath = true;
+        hits.push({
+          id: target.id,
+          slot: target.slot,
+          damage: applied,
+          hpBefore,
+          hpAfter: combatant.hp,
+          shieldBefore,
+          shieldAfter: combatant.shield,
+          dead,
+        });
+      }
     }
+
+    // B112: the Warden's rule — when the weather effect is active and the
+    // shot hit the land or a player inside the map, the satellite fires at
+    // the point of impact. The server plans the strike through
+    // shared/warden.js (target, first thing the beam meets, level damage,
+    // hole) and applies the damage through shared/damage.js; the client
+    // receives the event and plays it back.
+    let wardenEvent = null;
+    let wardenCrater = null;
+    if (this.warden && this.warden.active && !landing.outOfBounds) {
+      const trigger = wardenTrigger({ landing, active: true });
+      if (trigger) {
+        const entries = [];
+        for (const target of this.room.players) {
+          const c = this.combatants.get(target.id);
+          if (!c || !isAlive(c)) continue;
+          entries.push({
+            id: target.id,
+            slot: target.slot,
+            x: c.x,
+            y: c.y,
+            alive: true,
+          });
+        }
+        const level = this.warden.level;
+        const plan = planWardenStrike({
+          target: trigger.target,
+          terrain: this.terrain,
+          combatants: entries,
+          origin: WARDEN_ORIGIN,
+          level,
+          seed,
+        });
+        const wardenHits = [];
+        let recorded = 0;
+        for (const hitId of plan.hitIds) {
+          const target = entries.find((entry) => entry.id === hitId);
+          const combatant = this.combatants.get(hitId);
+          if (!target || !combatant || !isAlive(combatant)) continue;
+          const hpBefore = combatant.hp;
+          const shieldBefore = combatant.shield;
+          const applied = applyDamage(combatant, plan.damage);
+          if (applied <= 0) continue;
+          recorded += applied;
+          const dead = !isAlive(combatant);
+          if (dead) anyDeath = true;
+          wardenHits.push({
+            id: target.id,
+            slot: target.slot,
+            damage: applied,
+            hpBefore,
+            hpAfter: combatant.hp,
+            shieldBefore,
+            shieldAfter: combatant.shield,
+            dead,
+          });
+        }
+        // Only the damage the laser itself delivered counts towards the
+        // ladder — the shell's own damage is not recorded here.
+        if (recorded > 0) recordWardenDamage(this.warden, recorded);
+        if (plan.crater) {
+          carveCrater(
+            this.terrain,
+            { col: plan.crater.col, row: plan.crater.row },
+            plan.crater.radius,
+            plan.crater.seed,
+          );
+          wardenCrater = {
+            col: plan.crater.col,
+            row: plan.crater.row,
+            radius: plan.crater.radius,
+            seed: plan.crater.seed,
+            source: "warden",
+          };
+        }
+        wardenEvent = {
+          type: "warden",
+          target: { ...plan.target },
+          hitPoint: { ...plan.hitPoint },
+          duration: plan.duration,
+          level,
+          nextLevel: this.warden.level,
+          damage: plan.damage,
+          damageDelivered: this.warden.damageDelivered,
+          stoppedBy: plan.stoppedBy,
+          hits: wardenHits,
+        };
+      }
+    }
+
+    // B84/B112: settle any living mobile the shot's and the Warden's holes
+    // lowered the ground beneath. The blast and the beam resolve on the
+    // positions at impact (before the fall), matching the spec's blast rule.
+    if (!landing.outOfBounds) settleFalls();
 
     // The shot costs the table's delay (shotCost) plus the used item's
     // delay term (B64; the item's itemTerm joins the shot cost): deduct it
@@ -1313,6 +1474,8 @@ export class GameServer {
     if (crater) events.push({ type: "crater", ...crater });
     if (hits.length > 0) events.push({ type: "damage", hits });
     if (falls.length > 0) events.push({ type: "fall", falls });
+    if (wardenEvent) events.push(wardenEvent);
+    if (wardenCrater) events.push({ type: "crater", ...wardenCrater });
     if (resultPayload) events.push({ type: "result", ...resultPayload });
 
     return [
@@ -1377,6 +1540,7 @@ export class GameServer {
       this.superShotLocks.clear();
       this.weather = null;
       this.weatherRng = null;
+      this.warden = createWardenState();
     } else if (this.matchStarted) {
       this._syncCombatants();
     }

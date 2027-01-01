@@ -44,7 +44,13 @@ import {
   quantiseAngle,
   resolveAim,
   validateAim,
+  worldAngleFor,
 } from "../shared/aim.js";
+import {
+  groundTiltRadians,
+  worldThetaWithTilt,
+} from "../shared/tilt.js";
+import { buildFrame } from "../client/render/canvas2d.js";
 import {
   MOBILE_PHYSICS,
   TICKS_PER_SECOND,
@@ -118,6 +124,27 @@ import {
 } from "../shared/damage.js";
 import { BY_TYPE_ID } from "../art/src/mobiles/index.js";
 import { muzzlePoint } from "../art/src/mobiles/rig.js";
+import {
+  WARDEN_ALTERNATE_DAMAGE_LADDER,
+  WARDEN_BEAM_DURATION_SECONDS,
+  WARDEN_HOLE_RADIUS_PX,
+  WARDEN_LEVELS,
+  WARDEN_RULES,
+  createWardenState,
+  planWardenStrike,
+  recordWardenDamage,
+  wardenDamageForLevel,
+  wardenEffectDurationTurns,
+  wardenLevelFor,
+  wardenTrigger,
+} from "../shared/warden.js";
+import { buildWarden } from "../art/src/scenes/warden.js";
+import {
+  CONTROL_DEFS,
+  SHOOTING_MODES,
+  SHOOTING_MODE_LABELS,
+} from "../art/src/ui/preferences.js";
+import { THEME_BY_ID } from "../art/src/themes/index.js";
 import * as stageModule from "../shared/stage.js";
 import * as damageModule from "../shared/damage.js";
 import {
@@ -462,6 +489,105 @@ export function buildMatrix() {
         }
       }
     }
+  }
+
+  // ══════════════════════════════════════════════════════ 2b. ground tilt
+  {
+    const F = "Aiming — the ground tilt (B102/B103)";
+    for (const tiltDeg of [-11, 0, 11]) {
+      const tiltRad = (tiltDeg * Math.PI) / 180;
+      for (const facingRight of [true, false]) {
+        const aim = 45;
+        const expected = worldAngleFor(aim, facingRight) - tiltDeg;
+        const observed = worldThetaWithTilt(aim, facingRight, tiltRad);
+        (Math.abs(observed - expected) < 1e-9 ? pass : fail)({
+          family: F,
+          subject: `world angle ${facingRight ? "facing right" : "facing left"} on a ${tiltDeg}° slope`,
+          expected: `${facingRight ? "aim + slope" : "180 - (aim + slope)"} = ${expected.toFixed(3)}°`,
+          observed: `${observed.toFixed(3)}°`,
+          specKey: "Terrain incline is folded into the native launch angle",
+        });
+      }
+    }
+    // The aim clamp and true-angle band are the player's frame: the ground
+    // never changes the legal aim.
+    for (const m of diskMobiles) {
+      for (const shot of SHOTS) {
+        const clamp = getAimClamp(m.typeId, shot);
+        const band = getTrueAngleBand(m.typeId, shot);
+        const ok =
+          clamp.min === m.aim[shot].min && clamp.max === m.aim[shot].max &&
+          band.min === m.trueAngle[shot].min && band.max === m.trueAngle[shot].max;
+        (ok ? pass : fail)({
+          family: F,
+          subject: `${mobileName(m.typeId)} ${shot} legal aim and band ignore the ground`,
+          expected: `clamp ${m.aim[shot].min}..${m.aim[shot].max}, band ${m.trueAngle[shot].min}..${m.trueAngle[shot].max}`,
+          observed: `clamp ${clamp.min}..${clamp.max}, band ${band.min}..${band.max}`,
+          specKey: "applied to the aim alone",
+        });
+      }
+    }
+    // The drawn rig carries the SAME slope the server uses.
+    const heights = new Array(128).fill(0).map((_, col) => 20 + col);
+    const x = 300;
+    const y = (20 + Math.floor(x / CELL_SIZE)) * CELL_SIZE;
+    const expectedTilt = groundTiltRadians(heights, x);
+    const frame = buildFrame({
+      camera: { x: 0, y: 0 },
+      progress: 0,
+      weather: 0,
+      time: 0,
+      reduceMotion: true,
+      terrain: { heights },
+      mobiles: [{ id: "m-tilt", typeId: 0, x, y, facing: "right", seatColor: "#FF4D4D" }],
+      projectiles: [],
+    });
+    const mobileCmds = frame.passes[3].commands.filter((c) => c.mobileId === "m-tilt");
+    const body = mobileCmds.find((c) => c.sceneRole === "mobile-body");
+    const drawnTilt = body && body.worldTilt ? body.worldTilt.angle : null;
+    (drawnTilt !== null && Math.abs(drawnTilt - expectedTilt) < 1e-9 ? pass : fail)({
+      family: F,
+      subject: "the drawn mobile carries the same ground slope the shot uses",
+      expected: `worldTilt ${expectedTilt.toFixed(6)} rad (from groundTiltRadians)`,
+      observed: drawnTilt === null ? "no worldTilt on mobile-body" : `${drawnTilt.toFixed(6)} rad`,
+      specKey: "drawn tilted by the same slope",
+    });
+  }
+
+  // ══════════════════════════════════════════════════════ 2c. shooting controls
+  {
+    const F = "Controls — the shooting controls (§4.1)";
+    const modes = [...SHOOTING_MODES];
+    const labels = modes.map((m) => SHOOTING_MODE_LABELS[m]);
+    (modes.join(",") === "slice,sniper,dragshot" &&
+      labels.join(",") === "Slice,Sniper,Dragshot" ? pass : fail)({
+      family: F,
+      subject: "the shooting modes are Slice, Sniper and Dragshot",
+      expected: "Slice, Sniper and Dragshot",
+      observed: labels.join(", "),
+      specKey: "the shooting modes",
+    });
+    const keyOf = (action) => (CONTROL_DEFS.find((d) => d.action === action) || {}).defaultKey;
+    const observedKeys = [
+      `fire=${keyOf("fire")}`, `angleUp=${keyOf("angleUp")}`, `angleDown=${keyOf("angleDown")}`,
+      `moveLeft=${keyOf("moveLeft")}`, `moveRight=${keyOf("moveRight")}`,
+      ...["item1", "item2", "item3", "item4", "item5", "item6"].map((a) => `${a}=${keyOf(a)}`),
+      `pause=${keyOf("pause")}`,
+    ];
+    const keysOk =
+      keyOf("fire") === "Space" &&
+      keyOf("angleUp") === "ArrowUp" && keyOf("angleDown") === "ArrowDown" &&
+      keyOf("moveLeft") === "ArrowLeft" && keyOf("moveRight") === "ArrowRight" &&
+      ["item1", "item2", "item3", "item4", "item5", "item6"]
+        .every((a, i) => keyOf(a) === `F${i + 1}`) &&
+      keyOf("pause") === "Escape";
+    (keysOk ? pass : fail)({
+      family: F,
+      subject: "the in-match keys are Space, arrows, F1–F6 and Esc",
+      expected: "Space charges and shoots, ↑/↓ angle, ←/→ face and move, F1–F6 items, Esc option menu",
+      observed: observedKeys.join(", "),
+      specKey: "the in-match keys",
+    });
   }
 
   // ══════════════════════════════════════════════════════ 3. angle quantiser
@@ -1024,6 +1150,157 @@ export function buildMatrix() {
       observed: `wind on: ${windOn}; wind off: ${windOff}`,
       specKey: "Stage Wind toggle",
       note: "the WIND toggle is wired to the §8.3 wind rule in shared/stage.js",
+    });
+  }
+
+  // ══════════════════════════════════════════════════════ 8.5 the Warden
+  {
+    const F = "Warden — the satellite's rule";
+    for (const row of WARDEN_LEVELS) {
+      const lo = wardenLevelFor(row.minDamage);
+      const hi =
+        row.maxDamage === null
+          ? wardenLevelFor(row.minDamage + 100000)
+          : wardenLevelFor(row.maxDamage);
+      const okLevel = lo === row.level && hi === row.level;
+      (okLevel ? pass : fail)({
+        family: F,
+        subject: `Warden level ${row.level} threshold`,
+        expected: `damage ${row.minDamage}..${row.maxDamage === null ? "beyond" : row.maxDamage} -> level ${row.level}`,
+        observed: `${row.minDamage} -> level ${lo}, ${row.maxDamage === null ? "beyond" : row.maxDamage} -> level ${hi}`,
+        specKey: "power level rises with the damage the laser itself has delivered",
+      });
+      const damage = wardenDamageForLevel(row.level);
+      const alt = WARDEN_ALTERNATE_DAMAGE_LADDER[row.level - 1];
+      (damage === row.damage ? pass : fail)({
+        family: F,
+        subject: `Warden level ${row.level} damage per hit`,
+        expected: `${row.damage}+ (recorded disagreement: ${alt}+)`,
+        observed: String(damage),
+        specKey: "damage the laser deals per hit",
+        note: "the two period sources disagree on per-hit damage; both are recorded in reference/warden-the-satellite.md",
+      });
+    }
+    const st = createWardenState({ playersAtStart: 2 });
+    recordWardenDamage(st, 100);
+    recordWardenDamage(st, 100);
+    (st.damageDelivered === 200 && st.level === 1 ? pass : fail)({
+      family: F,
+      subject: "only the laser's own damage is recorded on the ladder",
+      expected: "200 recorded, level 1 (the shell's own damage does not count)",
+      observed: `${st.damageDelivered} recorded, level ${st.level}`,
+      specKey: "Only the damage the laser itself delivered counts",
+    });
+    const hit = wardenTrigger({
+      landing: { x: 400, y: 500, outOfBounds: false },
+      active: true,
+    });
+    const miss = wardenTrigger({
+      landing: { x: -5, y: 300, outOfBounds: true },
+      active: true,
+    });
+    const off = wardenTrigger({
+      landing: { x: 400, y: 500, outOfBounds: false },
+      active: false,
+    });
+    (hit && miss === null && off === null ? pass : fail)({
+      family: F,
+      subject: "the Warden fires only on an in-map hit",
+      expected: "in-bounds hit: fires; out-of-bounds miss or inactive: no strike",
+      observed: `hit: ${hit ? `fires at (${hit.target.x},${hit.target.y})` : "none"}; miss: ${miss ? "fires" : "none"}; inactive: ${off ? "fires" : "none"}`,
+      specKey: "A projectile that hits the land or a player makes the satellite fire",
+    });
+    const flat = {
+      cols: 128,
+      rows: 72,
+      cellSize: 10,
+      heights: new Array(128).fill(50),
+    };
+    const beamPlan = planWardenStrike({
+      target: { x: 400, y: 500 },
+      terrain: flat,
+      combatants: [
+        { id: "mate", x: 520, y: 317.5, alive: true },
+        { id: "shooter", x: 520, y: 317.5, alive: true },
+      ],
+      origin: WARDEN_RULES.origin,
+      level: 1,
+      seed: 7,
+    });
+    (beamPlan.hitIds.includes("mate") && beamPlan.hitIds.includes("shooter")
+      ? pass
+      : fail)({
+      family: F,
+      subject: "the beam hits every mobile in its path, including friendlies",
+      expected: "both friendlies in the beam corridor are hit",
+      observed: `hit ids: ${beamPlan.hitIds.join(",") || "none"}`,
+      specKey: "laser's blast hits whatever is in the way",
+    });
+    const holePlan = planWardenStrike({
+      target: { x: 400, y: 500 },
+      terrain: flat,
+      combatants: [],
+      origin: WARDEN_RULES.origin,
+      level: 1,
+      seed: 7,
+    });
+    const carved = { ...flat, heights: [...flat.heights] };
+    let lowered = 0;
+    if (holePlan.crater) {
+      const before = [...carved.heights];
+      carveCrater(
+        carved,
+        { col: holePlan.crater.col, row: holePlan.crater.row },
+        holePlan.crater.radius,
+        holePlan.crater.seed,
+      );
+      lowered = carved.heights.filter((h, i) => h > before[i]).length;
+    }
+    (holePlan.crater && lowered > 0 ? pass : fail)({
+      family: F,
+      subject: "the beam's hole is carved by the game's own carve",
+      expected: "carveCrater lowers the terrain at the hit point and keeps the heightmap",
+      observed: holePlan.crater
+        ? `crater at col ${holePlan.crater.col} radius ${holePlan.crater.radius} cells, ${lowered} column(s) lowered`
+        : "no crater planned",
+      specKey: "The laser creates a hole in the land in the way of the beam",
+    });
+    (WARDEN_HOLE_RADIUS_PX === 42 ? pass : fail)({
+      family: F,
+      subject: "the Warden hole's size is the design's 42 px",
+      expected: "42 px (ours, the designer's mock-up)",
+      observed: `${WARDEN_HOLE_RADIUS_PX} px`,
+      specKey: "The hole's size",
+    });
+    const d3 = wardenEffectDurationTurns(3);
+    const d6 = wardenEffectDurationTurns(6);
+    (d3 === 3 && d6 === 6 ? pass : fail)({
+      family: F,
+      subject: "the Warden's effect lasts the player count at match start",
+      expected: "3 players -> 3 turns; 6 players -> 6 turns",
+      observed: `3 -> ${d3}; 6 -> ${d6}`,
+      specKey: "The effect's duration",
+    });
+    (WARDEN_BEAM_DURATION_SECONDS === 0.45 ? pass : fail)({
+      family: F,
+      subject: "the beam's visible duration is the design's 0.45 s",
+      expected: "0.45 s (ours, the designer's mock-up)",
+      observed: `${WARDEN_BEAM_DURATION_SECONDS} s`,
+      specKey: "The beam's visible duration",
+    });
+    const levelCmds = buildWarden({
+      theme: THEME_BY_ID["sunset-dock"],
+      level: 3,
+    });
+    const levelCmd = levelCmds.find((c) => c.sceneRole === "warden-level");
+    (levelCmd && levelCmd.text === "3" ? pass : fail)({
+      family: F,
+      subject: "the Warden's level is shown next to the satellite",
+      expected: "level 3 drawn as text beside the satellite",
+      observed: levelCmd
+        ? `text "${levelCmd.text}" at (${levelCmd.x},${levelCmd.y})`
+        : "no level command",
+      specKey: "The satellite's current level is shown next to it",
     });
   }
 

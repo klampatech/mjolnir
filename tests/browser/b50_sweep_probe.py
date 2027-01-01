@@ -32,6 +32,7 @@ scripts/playtest.sh from docs/playtest/screenshot-verdicts.md plus the four
 committed screenshots.
 """
 
+import importlib.util
 import json
 import os
 import signal
@@ -2463,6 +2464,38 @@ def phase_projectiles(browser, host, shots_dir):
 # ───────────────────────────── the sweep ─────────────────────────────
 
 
+def phase_design_matrix(browser, host):
+    """Rows 33-45: the new design's browser measurements (B113), reusing
+    tests/browser/playtest_matrix.py's real-browser phase (tilt, Warden,
+    six scenes, shooting controls)."""
+    path = os.path.join(ROOT, "tests", "browser", "playtest_matrix.py")
+    spec = importlib.util.spec_from_file_location("playtest_matrix_design", path)
+    pm = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(pm)
+    pm.load_tables()
+
+    class _DesignWorld:
+        static_port = host.port
+
+        def url(self):
+            return host.url()
+
+    try:
+        pm.phase_design(browser, _DesignWorld())
+    except Exception as err:  # noqa: BLE001
+        for n in range(33, 46):
+            fail(n, f"the design phase crashed: {type(err).__name__}: {err}")
+        return
+    for n in range(33, 46):
+        item = pm.REC.items.get(f"P{n}")
+        if not item:
+            fail(n, "the design phase did not record this row")
+        elif item["verdict"] == "TRUE":
+            record(n, "PASS", item["evidence"])
+        else:
+            fail(n, f"{item['verdict']}: {item['evidence']}")
+
+
 def assemble_composite_rows():
     """Rows 7, 8 and 27-30, assembled from the phase notes."""
     # Row 7 — a reload at every point in the flow (six reloads, one per screen).
@@ -2560,6 +2593,8 @@ def run(engine, shot_dir):
                 phase_restart(browser, host)
                 host.start()
                 phase_projectiles(browser, host, shot_dir)
+                host.start()
+                phase_design_matrix(browser, host)
                 assemble_composite_rows()
                 # Rows 27-29 are this engine's whole-matrix rows: a row that
                 # fails in one engine is a failure, so the engine row is green
@@ -2568,7 +2603,7 @@ def run(engine, shot_dir):
                     if engine != name:
                         continue
                     red = [
-                        n for n in list(range(1, 27)) + [30, 32]
+                        n for n in list(range(1, 27)) + [30, 32] + list(range(33, 46))
                         if ROWS.get(n, {}).get("status") != "PASS"
                     ]
                     if red:
@@ -2582,7 +2617,7 @@ def run(engine, shot_dir):
                         record(
                             row_no,
                             "PASS",
-                            f"{engine} {version} ran the whole matrix to completion: 32/32 rows PASS.",
+                            f"{engine} {version} ran the whole matrix to completion: 45/45 rows PASS.",
                         )
             finally:
                 try:

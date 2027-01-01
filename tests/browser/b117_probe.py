@@ -61,15 +61,37 @@ def attach_events(page, events):
 def wait_connected_title(page, timeout=20000):
     page.wait_for_function(
         "() => !!document.querySelector('[data-screen=\"title\"]') &&"
-        " window.__mjolnir && window.__mjolnir.shell &&"
+        " !!(window.__mjolnir && window.__mjolnir.shell) &&"
         " window.__mjolnir.shell.getState().connection === 'connected'",
         timeout=timeout,
     )
 
 
+def wait_for_box(page, role, timeout=8000):
+    """Wait until the element has been laid out with a real box, then read it
+    once. A one-shot bounding_box() read that asserts on a missing box is a
+    race (the element can be absent for a frame while the screen mounts); the
+    fix is to WAIT for the element to have a box."""
+    page.wait_for_function(
+        """(role) => {
+          const el = document.querySelector('[data-role="' + role + '"]');
+          if (!el) return false;
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && r.height > 0;
+        }""",
+        arg=role,
+        timeout=timeout,
+    )
+    box = page.locator(f'[data-role="{role}"]').first.bounding_box()
+    if not box or not (box["width"] > 0) or not (box["height"] > 0):
+        raise AssertionError(f"{role} has no box")
+    return box
+
+
 def start_battle(page):
     page.wait_for_function(
-        "() => window.__mjolnir.shell.getState().players.length >= 1",
+        "() => !!(window.__mjolnir && window.__mjolnir.shell) &&"
+        " window.__mjolnir.shell.getState().players.length >= 1",
         timeout=15000,
     )
     page.locator('[data-menu-item="play"]').first.click()
@@ -80,7 +102,8 @@ def start_battle(page):
     page.wait_for_timeout(150)
     page.locator('[data-feature="ready"] button').first.click()
     page.wait_for_function(
-        "() => window.__mjolnir.flow.getState().screen === 'battle' &&"
+        "() => !!(window.__mjolnir && window.__mjolnir.shell) &&"
+        " window.__mjolnir.flow.getState().screen === 'battle' &&"
         " !!document.querySelector('[data-family=\"aimWidget\"]') &&"
         " !!document.querySelector('[data-role=\"fire\"]')",
         timeout=20000,
@@ -217,7 +240,8 @@ def read_settings(page):
 def open_options_esc(page):
     page.keyboard.press("Escape")
     page.wait_for_function(
-        "() => window.__mjolnir.flow.getState().overlay === 'pause' &&"
+        "() => !!(window.__mjolnir && window.__mjolnir.shell) &&"
+        " window.__mjolnir.flow.getState().overlay === 'pause' &&"
         " !!document.querySelector('[data-screen=\"pause\"]')",
         timeout=10000,
     )
@@ -227,7 +251,8 @@ def open_options_esc(page):
 def close_options_esc(page):
     page.keyboard.press("Escape")
     page.wait_for_function(
-        "() => window.__mjolnir.flow.getState().overlay === null &&"
+        "() => !!(window.__mjolnir && window.__mjolnir.shell) &&"
+        " window.__mjolnir.flow.getState().overlay === null &&"
         " !document.querySelector('[data-screen=\"pause\"]') &&"
         " !!document.querySelector('[data-family=\"aimWidget\"]')",
         timeout=10000,
@@ -342,7 +367,8 @@ def run_scenario(browser, url):
         # Open via the top-left button.
         page.locator('[data-role="open-options"]').first.click(timeout=8000)
         page.wait_for_function(
-            "() => window.__mjolnir.flow.getState().overlay === 'pause' &&"
+            "() => !!(window.__mjolnir && window.__mjolnir.shell) &&"
+            " window.__mjolnir.flow.getState().overlay === 'pause' &&"
             " !!document.querySelector('[data-screen=\"pause\"]')",
             timeout=10000,
         )
@@ -350,7 +376,8 @@ def run_scenario(browser, url):
         report["menuFromButton"] = read_menu(page)
         page.locator('[data-screen="pause"] [data-action="resume"]').first.click(timeout=8000)
         page.wait_for_function(
-            "() => window.__mjolnir.flow.getState().overlay === null",
+            "() => !!(window.__mjolnir && window.__mjolnir.shell) &&"
+            " window.__mjolnir.flow.getState().overlay === null",
             timeout=8000,
         )
         page.wait_for_timeout(120)
@@ -380,10 +407,8 @@ def run_scenario(browser, url):
 
         # ── 4. Sniper: drag the grey mark; the power still charges ────────
         aim_before = read_aim(page)
-        track_box = page.locator('[data-role="clamp-track"]').bounding_box()
-        mark_box = page.locator('[data-role="sniper-mark"]').bounding_box()
-        if not track_box or not mark_box:
-            raise AssertionError("clamp track or sniper mark has no box")
+        track_box = wait_for_box(page, "clamp-track")
+        mark_box = wait_for_box(page, "sniper-mark")
         target_angle = 50
         target_x = track_box["x"] + track_box["width"] * (target_angle / 180.0)
         mid_y = track_box["y"] + track_box["height"] / 2.0
@@ -416,7 +441,8 @@ def run_scenario(browser, url):
         sniper_aimed = read_aim(page)
         page.keyboard.up("Space")
         page.wait_for_function(
-            f"() => window.__mjolnir.shell.getState().turn >= {turn_before['turn'] + 1}",
+            f"() => !!(window.__mjolnir && window.__mjolnir.shell) &&"
+            f" window.__mjolnir.shell.getState().turn >= {turn_before['turn'] + 1}",
             timeout=15000,
         )
         page.wait_for_timeout(150)
@@ -455,9 +481,7 @@ def run_scenario(browser, url):
         # Partial drag: press, drag right to ~50%, release fires at the bar's value.
         page.evaluate("() => { window.__b117Sent = []; }")
         turn_before = shell_turn(page)
-        pbox = page.locator('[data-role="power-track"]').bounding_box()
-        if not pbox or not (pbox["width"] > 0):
-            raise AssertionError("power track has no box")
+        pbox = wait_for_box(page, "power-track")
         start_x = pbox["x"] + 2.0
         py = pbox["y"] + pbox["height"] / 2.0
         page.mouse.move(start_x, py)
@@ -473,7 +497,8 @@ def run_scenario(browser, url):
         power_at_release = drag_aim["power"]
         page.mouse.up()
         page.wait_for_function(
-            f"() => window.__mjolnir.shell.getState().turn >= {turn_before['turn'] + 1}",
+            f"() => !!(window.__mjolnir && window.__mjolnir.shell) &&"
+            f" window.__mjolnir.shell.getState().turn >= {turn_before['turn'] + 1}",
             timeout=15000,
         )
         page.wait_for_timeout(150)
@@ -489,14 +514,15 @@ def run_scenario(browser, url):
         # Full drag: fires by itself at 100% and the later mouseup is a no-op.
         page.evaluate("() => { window.__b117Sent = []; }")
         turn_before = shell_turn(page)
-        pbox = page.locator('[data-role="power-track"]').bounding_box()
+        pbox = wait_for_box(page, "power-track")
         start_x = pbox["x"] + 2.0
         py = pbox["y"] + pbox["height"] / 2.0
         page.mouse.move(start_x, py)
         page.mouse.down()
         page.mouse.move(start_x + pbox["width"] + 10, py, steps=8)
         page.wait_for_function(
-            f"() => window.__mjolnir.shell.getState().turn >= {turn_before['turn'] + 1}",
+            f"() => !!(window.__mjolnir && window.__mjolnir.shell) &&"
+            f" window.__mjolnir.shell.getState().turn >= {turn_before['turn'] + 1}",
             timeout=15000,
         )
         page.wait_for_timeout(120)
@@ -519,7 +545,7 @@ def run_scenario(browser, url):
             timeout=8000,
         )
         close_options_esc(page)
-        track_box = page.locator('[data-role="clamp-track"]').bounding_box()
+        track_box = wait_for_box(page, "clamp-track")
         target_x = track_box["x"] + track_box["width"] * (10 / 180.0)
         mid_y = track_box["y"] + track_box["height"] / 2.0
         page.mouse.move(track_box["x"] + track_box["width"] * (50 / 180.0), mid_y)
@@ -537,7 +563,7 @@ def run_scenario(browser, url):
             timeout=8000,
         )
         close_options_esc(page)
-        track_box = page.locator('[data-role="clamp-track"]').bounding_box()
+        track_box = wait_for_box(page, "clamp-track")
         target_x = track_box["x"] + track_box["width"] * (10 / 180.0)
         mid_y = track_box["y"] + track_box["height"] / 2.0
         page.mouse.move(track_box["x"] + track_box["width"] * (40 / 180.0), mid_y)

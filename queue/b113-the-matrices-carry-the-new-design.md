@@ -1,6 +1,6 @@
 # B113 — the matrices carry the new design
 
-**Lane:** infra · **Tier:** 2 · **Depends on:** B102, B103, B118, B124, B112
+**Lane:** infra · **Tier:** 2 · **Depends on:** B102, B103, B118, B124, B112, B125, B126
 **Scorecard:** `queue/scorecards/b113-the-matrices-carry-the-new-design-scorecard.md`
 **Filed by:** Evo, 2026-12-30, from Kyle in Discord `#mjolnir`: *"do we have
 all these new design updates in the definition of done notification as well?

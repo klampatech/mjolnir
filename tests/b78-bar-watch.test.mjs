@@ -97,6 +97,9 @@ const BEADS = [
   "b115-the-power-charges-while-you-hold",
   "b116-the-in-match-keys-are-the-originals",
   "b117-the-shooting-mode-is-a-setting-you-change-mid-battle",
+  "b125-the-playtest-harness-measures-the-game-not-its-assumptions",
+  "b126-the-battle-huds-controls-do-not-print-on-top-of-the-turn-timer",
+  "b127-the-bars-currency-rule-tolerates-the-bead-bookkeeping",
 ];
 
 const ALL_VERBS = {
@@ -134,6 +137,7 @@ function writeReports(dir, {
   engine = "chromium",
   cells = 100,
   propositions = 1,
+  dropDesignRow = null,
 } = {}) {
   const cellsPass = cells - violations;
   const confJson = {
@@ -153,6 +157,13 @@ function writeReports(dir, {
   if (mdViolationRow) {
     confRows.push("| a violating cell | spec.md §10 row 3 | 25 | 120 | VIOLATION |");
   }
+  // B114: the reports carry the new-design and shooting-control rows.
+  confRows.push(
+    "| the drawn mobile carries the same ground tilt (ground slope) the shot uses | spec.md §5 row 13 | worldTilt | PASS |",
+    "| the Warden fires only on an in-map hit | spec.md §8.5 row 1 | fires | PASS |",
+    "| the shooting modes are Slice, Sniper and Dragshot | spec.md §4.1 row 2 | Slice, Sniper, Dragshot | PASS |",
+    "| the in-match keys are Space, arrows, F1–F6 and Esc | spec.md §4.1 row 8 | fire=Space, angleUp=ArrowUp, moveLeft=ArrowLeft, item1=F1, item6=F6, pause=Escape | PASS |",
+  );
   const confMd = [
     "# Mjölnir — the conformance matrix",
     "",
@@ -185,6 +196,22 @@ function writeReports(dir, {
     "| --- | --- | --- | --- |",
     `| P01 | the game plays | **${falsePropositions > 0 ? "FALSE" : "TRUE"}** | measured in a real browser |`,
   ];
+  const designRows = [
+    "| P33 | a mobile on a slope is drawn tilted and its shot leaves at the tilted world angle | **TRUE** | drawn worldTilt and the tilted worldAngle |",
+    "| P34 | the Warden is in the battle: a hit fires the beam, the beam digs a hole and lands on the shooter's own team | **TRUE** | warden beam, hole and own-team hit |",
+    "| P35 | the Sunset dock scene is on the canvas with its own live layers | **TRUE** | sunset-dock |",
+    "| P36 | the Moonlit jungle scene is on the canvas with its own live layers | **TRUE** | moonlit-jungle |",
+    "| P37 | the Glacier scene is on the canvas with its own live layers | **TRUE** | glacier |",
+    "| P38 | the Lava cavern scene is on the canvas with its own live layers | **TRUE** | lava-cavern |",
+    "| P39 | the Toxic swamp scene is on the canvas with its own live layers | **TRUE** | toxic-swamp |",
+    "| P40 | the Neon dusk scene is on the canvas with its own live layers | **TRUE** | neon-dusk |",
+    "| P41 | the power charges while the shot key is held and the release fires at the power the bar showed | **TRUE** | charge and release |",
+    "| P42 | a charge held for a known length reaches a known power | **TRUE** | known power |",
+    "| P43 | Slice charges while the shot key is held and fires on the release | **TRUE** | Slice |",
+    "| P44 | Sniper centres on the grey slider mark and still charges | **TRUE** | Sniper |",
+    "| P45 | Dragshot follows the drag and fires on the release | **TRUE** | Dragshot |",
+  ].filter((row) => !dropDesignRow || !row.includes(`| ${dropDesignRow} |`));
+  playRows.push(...designRows);
   if (mdFalseRow) {
     playRows.push("| P02 | a second claim | **FALSE** | measured false in a real browser |");
   }
@@ -208,7 +235,7 @@ function writeReports(dir, {
   writeFileSync(join(dir, "docs", "playtest", "playtest-matrix.md"), playMd);
 }
 
-function makeFixture(reportOptions = {}) {
+function makeFixture(reportOptions = {}, extraBeads = []) {
   const dir = mkdtempSync(join(tmpdir(), "b78-bar-"));
   const appHome = join(dir, "app");
   const state = join(dir, "state");
@@ -220,7 +247,7 @@ function makeFixture(reportOptions = {}) {
   copyFileSync(HEALTH_SRC, join(dir, "scripts", "health-check.sh"));
   chmodSync(join(dir, "scripts", "health-check.sh"), 0o755);
 
-  for (const bead of BEADS) {
+  for (const bead of [...BEADS, ...extraBeads]) {
     writeFileSync(
       join(dir, "queue", "scorecards", `${bead}-scorecard.md`),
       `# ${bead} scorecard\nbead: ${bead}\n\n| # | Criterion | Status | Evidence |\n|---|---|---|---|\n| 1 | one | PASS | ok |\n`,
@@ -264,9 +291,9 @@ function close(server) {
   });
 }
 
-function runBar(fx, extraEnv = {}) {
+function runBar(fx, extraEnv = {}, barScript = BAR_WATCH) {
   return new Promise((resolve, reject) => {
-    const child = spawn("bash", [BAR_WATCH], {
+    const child = spawn("bash", [barScript], {
       cwd: REPO,
       env: {
         ...process.env,
@@ -307,8 +334,8 @@ function runBar(fx, extraEnv = {}) {
   });
 }
 
-async function withFixture(reportOptions, fn) {
-  const fx = makeFixture(reportOptions);
+async function withFixture(reportOptions, fn, extraBeads = []) {
+  const fx = makeFixture(reportOptions, extraBeads);
   const server = createHostServer();
   await listen(server);
   fx.url = `http://127.0.0.1:${server.address().port}`;
@@ -327,7 +354,11 @@ function assertSilent(res, why) {
 
 function assertFired(res) {
   assert.equal(res.status, 0, `bar-watch failed:\n${res.stdout}\n${res.stderr}`);
-  assert.match(res.stdout, /Mjölnir plays like the original now/, "the bar notification must be printed");
+  assert.match(
+    res.stdout,
+    /Mjölnir plays like the original now/,
+    `the bar notification must be printed\n--- stdout ---\n${res.stdout}\n--- stderr ---\n${res.stderr}`,
+  );
 }
 
 test("B78.1: the bar is met only when the simulation conformance matrix reports zero VIOLATION cells", async () => {
@@ -445,7 +476,41 @@ test("B78.6: the notification says plainly what was played and by what", async (
     );
     assert.ok(flat.includes(`**Live:** ${fx.url}/`), "the live URL is stated");
     assert.ok(flat.includes(`\`${fx.deployed}\``), "the deployed sha is stated");
+    // B114: the notification names what to look at, and the bead range is derived.
+    assert.match(flat, /every gameplay bead is closed \(B68–B127\)/);
+    assert.match(flat, /six level scenes\*\* — sunset dock, moonlit jungle, glacier, lava cavern, toxic swamp, neon dusk/);
+    assert.match(flat, /ground tilt\*\* — a mobile stands tilted on the slope/);
+    assert.match(flat, /Warden\*\* — the satellite is in the battle; a hit fires the beam, the beam digs a hole, and the beam lands on the shooter's own team/);
+    assert.match(flat, /shooting controls\*\* — the power charges while the shot key is held and the release fires/);
+    assert.match(flat, /Slice \(charge\), Sniper \(centre on the grey slider mark, still charging\) and Dragshot/);
+    assert.match(flat, /Space to charge and shoot/);
+    assert.match(flat, /F1–F6 use the six items, and Esc opens the option menu/);
   });
+});
+
+test("B78.9: the notification's bead range is derived from BEADS, and a report without a design row does not fire", async () => {
+  const custom = join(tmpdir(), `bar-custom-${process.pid}.sh`);
+  try {
+    await withFixture({}, async (fx) => {
+      const src = readFileSync(BAR_WATCH, "utf8");
+      const modified = src.replace(
+        /  b127-the-bars-currency-rule-tolerates-the-bead-bookkeeping\n\)/,
+        "  b127-the-bars-currency-rule-tolerates-the-bead-bookkeeping\n  b200-the-added-bead\n)",
+      );
+      assert.notEqual(modified, src, "the fixture copy adds a bead to BEADS");
+      writeFileSync(custom, modified);
+      chmodSync(custom, 0o755);
+      const res = await runBar(fx, { MJOLNIR_REPO: fx.dir }, custom);
+      assertFired(res);
+      const flat = res.stdout.replace(/\s+/g, " ");
+      assert.match(flat, /every gameplay bead is closed \(B68–B200\)/);
+    }, ["b200-the-added-bead"]);
+    await withFixture({ dropDesignRow: "P34" }, async (fx) => {
+      assertSilent(await runBar(fx), "the playtest report does not carry the Warden row");
+    });
+  } finally {
+    rmSync(custom, { force: true });
+  }
 });
 
 test("B78.7: refuses when the reports are missing, stale or not regenerated against the deployed sha", async () => {
@@ -501,4 +566,51 @@ test("B78.8: the canonical bar watcher lives in the repo, parses and is synced b
   assert.equal(r, "");
   const sync = readFileSync(join(REPO, "scripts", "sync-watchdog.sh"), "utf8");
   assert.match(sync, /for f in "\$SRC"\/\*\.sh/);
+});
+
+// B127: commit something AFTER the reports were measured, then make that the
+// deployed build. The report's sha is the commit before the report commit,
+// so the diff between them is what report_current() has to judge.
+function commitAfterReport(fx, files, message) {
+  const paths = [];
+  for (const [rel, body] of Object.entries(files)) {
+    const p = join(fx.dir, rel);
+    mkdirSync(dirname(p), { recursive: true });
+    writeFileSync(p, body);
+    paths.push(rel);
+  }
+  // Only the named paths: `git add .` would sweep in the fixture's bare
+  // origin.git/ and its app/ tree, which are not part of the repo.
+  git(fx.dir, "add", ...paths);
+  git(fx.dir, "commit", "-q", "-m", message);
+  git(fx.dir, "push", "-q", "origin", "main");
+  const deployed = git(fx.dir, "rev-parse", "HEAD");
+  writeFileSync(join(fx.appHome, "current", "BUILD_SHA"), deployed + "\n");
+  return deployed;
+}
+
+test("B127.1: a commit that touches ONLY the bead bookkeeping does not stale the reports - the bar still fires", async () => {
+  await withFixture({}, async (fx) => {
+    // What closing a bead writes: the merge sha, recorded in its scorecard.
+    commitAfterReport(
+      fx,
+      {
+        "queue/scorecards/b127-the-bars-currency-rule-tolerates-the-bead-bookkeeping-scorecard.md":
+          "# b127 scorecard\nbead: b127-the-bars-currency-rule-tolerates-the-bead-bookkeeping\n\n| # | Criterion | Status | Evidence |\n|---|---|---|---|\n| 1 | one | PASS | ok |\n\n**Merge sha:** " + "a".repeat(40) + "\n",
+        "docs/PLAN.md": "| B127 | the bar's currency rule tolerates the bead bookkeeping | infra | 1 | closed (merged) |\n",
+        "progress.txt": "*Appended to by every lane.*\n",
+      },
+      "docs: record a merge sha in a scorecard",
+    );
+    const res = await runBar(fx);
+    assertFired(res);
+  });
+});
+
+test("B127.2: a commit that touches the GAME code still stales the reports - the bar stays silent", async () => {
+  await withFixture({}, async (fx) => {
+    commitAfterReport(fx, { "client/app.js": "export const version = 2;\n" }, "change the game");
+    const res = await runBar(fx);
+    assertSilent(res);
+  });
 });

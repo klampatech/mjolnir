@@ -10,8 +10,8 @@ spec does not state the rule, so no expected value is invented for it.
 
 ## Summary
 
-- cells: **1914**
-- PASS: **1876**
+- cells: **1991**
+- PASS: **1953**
 - VIOLATION: **0**
 - NOT ESTABLISHED: **38**
 
@@ -1013,6 +1013,77 @@ No violations.
 | Backdraft SS angle 135 (rear-facing) is accepted | spec.md §3 row 1 | accepted | accepted | PASS |
 | Backdraft SS angle 135 (rear-facing) penalty | spec.md §3 row 5 | none | none (falseAngle=false) | PASS |
 
+## Aiming — the ground tilt (B102/B103)
+
+55 cell(s) — 55 PASS, 0 VIOLATION, 0 NOT ESTABLISHED.
+
+| cell | spec row | expected | observed | verdict |
+|---|---|---|---|---|
+| world angle facing right on a -11° slope | spec.md §5 row 10 | aim + slope = 56.000° | 56.000° | PASS |
+| world angle facing left on a -11° slope | spec.md §5 row 10 | 180 - (aim + slope) = 146.000° | 146.000° | PASS |
+| world angle facing right on a 0° slope | spec.md §5 row 10 | aim + slope = 45.000° | 45.000° | PASS |
+| world angle facing left on a 0° slope | spec.md §5 row 10 | 180 - (aim + slope) = 135.000° | 135.000° | PASS |
+| world angle facing right on a 11° slope | spec.md §5 row 10 | aim + slope = 34.000° | 34.000° | PASS |
+| world angle facing left on a 11° slope | spec.md §5 row 10 | 180 - (aim + slope) = 124.000° | 124.000° | PASS |
+| Bastion S1 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 10..55, band 25..40 | clamp 10..55, band 25..40 | PASS |
+| Bastion S2 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 10..50, band 25..40 | clamp 10..50, band 25..40 | PASS |
+| Bastion SS legal aim and band ignore the ground | spec.md §5 row 14 | clamp 10..50, band 10..50 | clamp 10..50, band 10..50 | PASS |
+| Sable S1 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 15..50, band 15..50 | clamp 15..50, band 15..50 | PASS |
+| Sable S2 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 15..50, band 15..50 | clamp 15..50, band 15..50 | PASS |
+| Sable SS legal aim and band ignore the ground | spec.md §5 row 14 | clamp 15..50, band 15..50 | clamp 15..50, band 15..50 | PASS |
+| Antipode S1 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 130..170, band 135..165 | clamp 130..170, band 135..165 | PASS |
+| Antipode S2 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 130..170, band 135..165 | clamp 130..170, band 135..165 | PASS |
+| Antipode SS legal aim and band ignore the ground | spec.md §5 row 14 | clamp 130..170, band 130..170 | clamp 130..170, band 130..170 | PASS |
+| Thicket S1 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 10..50, band 20..40 | clamp 10..50, band 20..40 | PASS |
+| Thicket S2 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 10..50, band 20..40 | clamp 10..50, band 20..40 | PASS |
+| Thicket SS legal aim and band ignore the ground | spec.md §5 row 14 | clamp 20..40, band 20..40 | clamp 20..40, band 20..40 | PASS |
+| Cairn S1 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 18..40, band 23..35 | clamp 18..40, band 23..35 | PASS |
+| Cairn S2 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 18..40, band 23..35 | clamp 18..40, band 23..35 | PASS |
+| Cairn SS legal aim and band ignore the ground | spec.md §5 row 14 | clamp 23..35, band 23..35 | clamp 23..35, band 23..35 | PASS |
+| Sweep S1 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 10..90, band 35..65 | clamp 10..90, band 35..65 | PASS |
+| Sweep S2 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 10..90, band 35..65 | clamp 10..90, band 35..65 | PASS |
+| Sweep SS legal aim and band ignore the ground | spec.md §5 row 14 | clamp 10..90, band 35..65 | clamp 10..90, band 35..65 | PASS |
+| Marshal S1 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 10..50, band 10..50 | clamp 10..50, band 10..50 | PASS |
+| Marshal S2 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 10..50, band 10..50 | clamp 10..50, band 10..50 | PASS |
+| Marshal SS legal aim and band ignore the ground | spec.md §5 row 14 | clamp 10..50, band 10..50 | clamp 10..50, band 10..50 | PASS |
+| Zephyr S1 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 18..40, band 23..35 | clamp 18..40, band 23..35 | PASS |
+| Zephyr S2 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 18..40, band 23..35 | clamp 18..40, band 23..35 | PASS |
+| Zephyr SS legal aim and band ignore the ground | spec.md §5 row 14 | clamp 23..35, band 23..35 | clamp 23..35, band 23..35 | PASS |
+| Lance S1 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 15..55, band 15..55 | clamp 15..55, band 15..55 | PASS |
+| Lance S2 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 15..55, band 15..55 | clamp 15..55, band 15..55 | PASS |
+| Lance SS legal aim and band ignore the ground | spec.md §5 row 14 | clamp 15..55, band 15..55 | clamp 15..55, band 15..55 | PASS |
+| Vesper S1 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 20..60, band 20..60 | clamp 20..60, band 20..60 | PASS |
+| Vesper S2 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 20..60, band 20..60 | clamp 20..60, band 20..60 | PASS |
+| Vesper SS legal aim and band ignore the ground | spec.md §5 row 14 | clamp 25..55, band 25..55 | clamp 25..55, band 25..55 | PASS |
+| Hoarfrost S1 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 20..70, band 30..60 | clamp 20..70, band 30..60 | PASS |
+| Hoarfrost S2 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 20..70, band 30..60 | clamp 20..70, band 30..60 | PASS |
+| Hoarfrost SS legal aim and band ignore the ground | spec.md §5 row 14 | clamp 30..60, band 30..60 | clamp 30..60, band 30..60 | PASS |
+| Carapace S1 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 25..50, band 25..50 | clamp 25..50, band 25..50 | PASS |
+| Carapace S2 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 25..50, band 25..50 | clamp 25..50, band 25..50 | PASS |
+| Carapace SS legal aim and band ignore the ground | spec.md §5 row 14 | clamp 25..50, band 25..50 | clamp 25..50, band 25..50 | PASS |
+| Maw S1 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 30..60, band 35..55 | clamp 30..60, band 35..55 | PASS |
+| Maw S2 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 30..60, band 35..55 | clamp 30..60, band 35..55 | PASS |
+| Maw SS legal aim and band ignore the ground | spec.md §5 row 14 | clamp 30..60, band 30..60 | clamp 30..60, band 30..60 | PASS |
+| Wyrm S1 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 30..60, band 30..60 | clamp 30..60, band 30..60 | PASS |
+| Wyrm S2 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 30..60, band 30..60 | clamp 30..60, band 30..60 | PASS |
+| Wyrm SS legal aim and band ignore the ground | spec.md §5 row 14 | clamp 30..60, band 30..60 | clamp 30..60, band 30..60 | PASS |
+| Vanguard S1 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 10..80, band 10..80 | clamp 10..80, band 10..80 | PASS |
+| Vanguard S2 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 10..80, band 10..80 | clamp 10..80, band 10..80 | PASS |
+| Vanguard SS legal aim and band ignore the ground | spec.md §5 row 14 | clamp 10..80, band 10..80 | clamp 10..80, band 10..80 | PASS |
+| Backdraft S1 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 130..170, band 130..170 | clamp 130..170, band 130..170 | PASS |
+| Backdraft S2 legal aim and band ignore the ground | spec.md §5 row 14 | clamp 130..170, band 130..170 | clamp 130..170, band 130..170 | PASS |
+| Backdraft SS legal aim and band ignore the ground | spec.md §5 row 14 | clamp 130..170, band 130..170 | clamp 130..170, band 130..170 | PASS |
+| the drawn mobile carries the same ground slope the shot uses | spec.md §5 row 13 | worldTilt 0.785398 rad (from groundTiltRadians) | 0.785398 rad | PASS |
+
+## Controls — the shooting controls (§4.1)
+
+2 cell(s) — 2 PASS, 0 VIOLATION, 0 NOT ESTABLISHED.
+
+| cell | spec row | expected | observed | verdict |
+|---|---|---|---|---|
+| the shooting modes are Slice, Sniper and Dragshot | spec.md §4.1 row 2 | Slice, Sniper and Dragshot | Slice, Sniper, Dragshot | PASS |
+| the in-match keys are Space, arrows, F1–F6 and Esc | spec.md §4.1 row 7 | Space charges and shoots, ↑/↓ angle, ←/→ face and move, F1–F6 items, Esc option menu | fire=Space, angleUp=ArrowUp, angleDown=ArrowDown, moveLeft=ArrowLeft, moveRight=ArrowRight, item1=F1, item2=F2, item3=F3, item4=F4, item5=F5, item6=F6, pause=Escape | PASS |
+
 ## Aiming — the 3-degree quantiser
 
 10 cell(s) — 10 PASS, 0 VIOLATION, 0 NOT ESTABLISHED.
@@ -1477,6 +1548,33 @@ No violations.
 | the eight stage feature toggles are available to the simulation | spec.md §8.2 row 3 | 8 toggles, reachable from the simulation modules | shared/stage.js exposes 8 toggle(s): force, gust, electric, wind, return, heal, fog, version | PASS |
 | the Return stage toggle swaps two players' positions | spec.md §8.2 row 4 | toggle on: both endpoints swap; toggle off: no swap | on: two endpoints swap positions; off: no swap | PASS |
 | the stage Wind toggle controls the wind rule | spec.md §8.2 row 8 | wind on: enabled; wind off: calm (disabled) | wind on: true; wind off: false | PASS |
+
+## Warden — the satellite's rule
+
+20 cell(s) — 20 PASS, 0 VIOLATION, 0 NOT ESTABLISHED.
+
+| cell | spec row | expected | observed | verdict |
+|---|---|---|---|---|
+| Warden level 1 threshold | spec.md §8.5 row 6 | damage 0..200 -> level 1 | 0 -> level 1, 200 -> level 1 | PASS |
+| Warden level 1 damage per hit | spec.md §8.5 row 7 | 100+ (recorded disagreement: 150+) | 100 | PASS |
+| Warden level 2 threshold | spec.md §8.5 row 6 | damage 201..700 -> level 2 | 201 -> level 2, 700 -> level 2 | PASS |
+| Warden level 2 damage per hit | spec.md §8.5 row 7 | 160+ (recorded disagreement: 175+) | 160 | PASS |
+| Warden level 3 threshold | spec.md §8.5 row 6 | damage 701..1800 -> level 3 | 701 -> level 3, 1800 -> level 3 | PASS |
+| Warden level 3 damage per hit | spec.md §8.5 row 7 | 220+ (recorded disagreement: 200+) | 220 | PASS |
+| Warden level 4 threshold | spec.md §8.5 row 6 | damage 1801..3900 -> level 4 | 1801 -> level 4, 3900 -> level 4 | PASS |
+| Warden level 4 damage per hit | spec.md §8.5 row 7 | 300+ (recorded disagreement: 250+) | 300 | PASS |
+| Warden level 5 threshold | spec.md §8.5 row 6 | damage 3901..6800 -> level 5 | 3901 -> level 5, 6800 -> level 5 | PASS |
+| Warden level 5 damage per hit | spec.md §8.5 row 7 | 400+ (recorded disagreement: 275+) | 400 | PASS |
+| Warden level 6 threshold | spec.md §8.5 row 6 | damage 6801..beyond -> level 6 | 6801 -> level 6, beyond -> level 6 | PASS |
+| Warden level 6 damage per hit | spec.md §8.5 row 7 | 550+ (recorded disagreement: 300+) | 550 | PASS |
+| only the laser's own damage is recorded on the ladder | spec.md §8.5 row 8 | 200 recorded, level 1 (the shell's own damage does not count) | 200 recorded, level 1 | PASS |
+| the Warden fires only on an in-map hit | spec.md §8.5 row 4 | in-bounds hit: fires; out-of-bounds miss or inactive: no strike | hit: fires at (400,500); miss: none; inactive: none | PASS |
+| the beam hits every mobile in its path, including friendlies | spec.md §8.5 row 5 | both friendlies in the beam corridor are hit | hit ids: mate,shooter | PASS |
+| the beam's hole is carved by the game's own carve | spec.md §8.5 row 9 | carveCrater lowers the terrain at the hit point and keeps the heightmap | crater at col 40 radius 4.2 cells, 9 column(s) lowered | PASS |
+| the Warden hole's size is the design's 42 px | spec.md §8.5 row 10 | 42 px (ours, the designer's mock-up) | 42 px | PASS |
+| the Warden's effect lasts the player count at match start | spec.md §8.5 row 11 | 3 players -> 3 turns; 6 players -> 6 turns | 3 -> 3; 6 -> 6 | PASS |
+| the beam's visible duration is the design's 0.45 s | spec.md §8.5 row 12 | 0.45 s (ours, the designer's mock-up) | 0.45 s | PASS |
+| the Warden's level is shown next to the satellite | spec.md §8.5 row 13 | level 3 drawn as text beside the satellite | text "3" at (770,105) | PASS |
 
 ## Delay — the economy
 

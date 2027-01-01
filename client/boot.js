@@ -74,6 +74,17 @@ export async function boot(options = {}) {
     loadSettingsFn = null;
     settingsStore = null;
   }
+  // B112: the Warden's turn is the art module's named timing; loaded through
+  // a guarded dynamic import so the shell keeps its boundary (B97's rule).
+  let wardenTurnSeconds = 0.9;
+  try {
+    const motionModule = await import("../art/src/ui/motion.js");
+    if (Number.isFinite(motionModule?.MOTION_TIMINGS?.wardenTurn)) {
+      wardenTurnSeconds = motionModule.MOTION_TIMINGS.wardenTurn;
+    }
+  } catch {
+    wardenTurnSeconds = 0.9;
+  }
   function currentSettings() {
     try {
       // Read fresh from storage (a rebind or option change takes effect at
@@ -606,12 +617,66 @@ export async function boot(options = {}) {
       flightPlayback.seconds += 0.03;
       if (flightPlayback.seconds >= flightPlayback.duration) {
         stopFlightPlayback();
+        // B112: the Warden's strike plays after the shell's flight lands.
+        const pending = pendingWardenEvent;
+        pendingWardenEvent = null;
+        if (pending) startWardenPlayback(pending);
         draw();
         return;
       }
       draw();
     }, 30);
     if (flightTimer && typeof flightTimer.unref === "function") flightTimer.unref();
+  }
+
+  // B112: the Warden's strike playback — the server's event carries the
+  // target, the hit point and the beam duration; the client plays exactly
+  // that through buildRenderState's `warden` override and computes nothing.
+  let wardenPlayback = null;
+  let wardenTimer = null;
+  let pendingWardenEvent = null;
+  function stopWardenPlayback() {
+    if (wardenTimer !== null) {
+      clearInterval(wardenTimer);
+      wardenTimer = null;
+    }
+    wardenPlayback = null;
+  }
+  function startWardenPlayback(event) {
+    stopWardenPlayback();
+    if (
+      !event ||
+      typeof event !== "object" ||
+      !event.target ||
+      !event.hitPoint ||
+      !Number.isFinite(event.duration) ||
+      !(event.duration > 0)
+    ) {
+      return;
+    }
+    const normalised = {
+      type: "warden",
+      target: { x: event.target.x, y: event.target.y },
+      hitPoint: { x: event.hitPoint.x, y: event.hitPoint.y },
+      duration: event.duration,
+    };
+    if (flightPlayback) {
+      pendingWardenEvent = normalised;
+      return;
+    }
+    const duration = wardenTurnSeconds + event.duration;
+    wardenPlayback = { event: normalised, elapsed: 0, duration };
+    wardenTimer = setInterval(() => {
+      if (!wardenPlayback) return;
+      wardenPlayback.elapsed += 0.03;
+      if (wardenPlayback.elapsed >= wardenPlayback.duration) {
+        stopWardenPlayback();
+        draw();
+        return;
+      }
+      draw();
+    }, 30);
+    if (wardenTimer && typeof wardenTimer.unref === "function") wardenTimer.unref();
   }
 
   function stopFallAnimation() {
@@ -1336,6 +1401,9 @@ export async function boot(options = {}) {
         aim,
         shotFx,
         flight: flightPlayback ? { seconds: flightPlayback.seconds } : null,
+        warden: wardenPlayback
+          ? { event: wardenPlayback.event, elapsed: wardenPlayback.elapsed }
+          : null,
       });
       renderer.instance.render(lastRendered);
       lastRenderError = null;
@@ -1378,6 +1446,10 @@ export async function boot(options = {}) {
               event.path.length >= 2,
           );
           if (shotEvent) startFlightPlayback(shotEvent);
+          // B112: the server's Warden strike event is played back after the
+          // shell lands; the client computes nothing about the strike.
+          const wardenEvent = message.events.find((event) => event?.type === "warden");
+          if (wardenEvent) startWardenPlayback(wardenEvent);
         }
         if (message?.type === "turn:state") {
           // B82: a new turn (or a new active player) starts the turn window
