@@ -324,10 +324,14 @@ export function createAimWidget(options = {}) {
       "data-state": inBand ? "in-band" : "out-of-band",
       "aria-label": `aim ${a} degrees, power ${p}`,
     });
-    // B77: the readout shows the angle AND the clamp range so the player
-    // can see what is allowed.
-    live.readout.textContent = `${a}° (${clampBand.min}-${clampBand.max})`;
+    // B133: the readout shows the angle AND the true-angle band, and its
+    // colour follows the band state — the band colour when the shot is
+    // inside the true-angle band, the out-of-band colour when it is not.
+    // Both the readout and the label derive from the same bandState()/
+    // data-state source; there is no second source of truth.
+    live.readout.textContent = `${a}° (${band.min}-${band.max})`;
     live.bandState.textContent = bandStateFor(a);
+    setTokenStyle(live.readout, "color", markerToken);
     setTokenStyle(live.bandState, "color", markerToken);
     setAttrs(live.marker, {
       "data-angle": String(a),
@@ -513,15 +517,18 @@ export function createAimWidget(options = {}) {
           : `not your turn — aim ${currentAngle} degrees, power ${currentPower}`,
       });
 
-      // The readout: integer degrees AND the clamp range (B77).
+      // The readout: integer degrees AND the TRUE-ANGLE BAND (B133 —
+      // the range shown is the band, never the aim clamp), coloured by
+      // the band state (B133: band colour in band, out-of-band colour
+      // outside it — same source as the label below).
       const readout = makeElement(
         target,
         "span",
         instance.id("readout"),
-        `${currentAngle}° (${clampBand.min}-${clampBand.max})`,
+        `${currentAngle}° (${band.min}-${band.max})`,
       );
       setAttrs(readout, { "data-role": "angle" });
-      setTokenStyle(readout, "color", tokens.text);
+      setTokenStyle(readout, "color", markerColorFor(currentAngle));
 
       const bandState = makeElement(
         target,
