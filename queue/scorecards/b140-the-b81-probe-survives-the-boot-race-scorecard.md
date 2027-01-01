@@ -10,9 +10,9 @@ bead: B140
 | 3 | `tests/browser/b81_probe.py` completes five consecutive times on the current build in a real browser, with no `TypeError` from a predicate | PASS | Five consecutive isolated runs of `node --test --test-name-pattern="B81.4" tests/b81-roster-server-hp.test.mjs` (each spawns `b81_probe.py` in real Chromium 1280×720): 5/5 `ok 1`, zero `TypeError` from any predicate. It also passed inside the full 818-test suite under parallel load (`ok 492`). See *Decisions taken* for the separate hold-release overshoot race found while measuring this criterion. |
 | 4 | the repo's full suite is green at the PR's head sha, with no assertion weakened | PASS | Full `./scripts/gate.sh` at the PR head sha: 818/818 tests pass, 0 fail; table invariants 36/36; spec layout, watchdog drift, the law and syntax all green. No assertion in `tests/b81-roster-server-hp.test.mjs` or `tests/browser/b81_probe.py` was weakened; the roster assertions are unchanged. |
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** #332
+**Merge sha:** f2dae8b9f5ddd631cf8da5113ab5afed8dbbb39c
+**Verdict:** closed — merged with the gate green at 4a5106d (local-CI marker written 2027-01-01T11:21:45-06:00); merge commit f2dae8b
 
 **Decisions taken**
 
