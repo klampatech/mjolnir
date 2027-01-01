@@ -428,7 +428,7 @@ that does it.
 | B125 | the playtest harness measures the game, not its assumptions | infra | 2 | closed (merged) |
 | B126 | the battle HUD's controls do not print on top of the turn timer | art | 2 | closed (merged) |
 | B127 | the bar's currency rule tolerates the bead bookkeeping | infra | 1 | closed (merged) |
-| B128 | the B117 probe reads the power track across a re-render | art | 2 | open |
+| B128 | the B117 probe reads the power track across a re-render | art | 2 | closed (merged) |
 | B129 | the client knows which player it is, and the controls are live only on your turn | logic | 2 | closed (merged) |
 | B130 | the in-game menu covers the game screen — no HUD behind the settings | art | 2 | open |
 | B131 | the in-game screen fills the window — no gradient padding, and it scales | art | 2 | open |
