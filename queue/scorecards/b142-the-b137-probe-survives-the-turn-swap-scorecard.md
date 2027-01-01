@@ -11,9 +11,9 @@ bead: B142
 | 4 | `tests/browser/b137-two-browser-match.test.mjs` passes **five consecutive times** in a row | PASS | After the fix: five consecutive isolated runs of `node --test --test-name-pattern="B137.3" tests/b137-two-browser-match.test.mjs` (each spawns `b137_probe.py --runs 1` in real Chromium 1280×720): **5/5 `ok 1`, 0 fail** (~32–33 s each). Before the `pick_mobiles` predicate fix, the first five-run sequence failed its 4th run (`the two clients disagree about the mobiles: {0:0,1:5} vs {0:0,1:0}`), which that fix addresses. The full `tests/b137-two-browser-match.test.mjs` (including B137.4 fail-closed) also passes in the 821-test suite. |
 | 5 | the probe still **fails closed** when the browser cannot launch, and the failure names the step | PASS | `B137.4` in `tests/b137-two-browser-match.test.mjs` is unchanged and passed at the PR head sha: with `PLAYWRIGHT_BROWSERS_PATH=/nonexistent-browser-path` the probe exits non-zero, prints no JSON, and stderr names the step (`B137 step 'launch_browser' FAILED`) and `chromium could not launch`. Full `./scripts/gate.sh` at the PR head sha: **821/821 tests pass, 0 fail**; table invariants 36/36; spec layout, provenance, layout, watchdog drift, law and syntax green; no assertion weakened (the new B142.1–B142.3 tests add checks, none removed). |
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** #340
+**Merge sha:** c7e6550148a4d10fada7b95623531e13964736ef
+**Verdict:** closed — merged with the gate green at 41236fb (local-CI marker written 2027-01-01T14:30:00-06:00); merge commit c7e6550
 
 **Decisions taken**
 
