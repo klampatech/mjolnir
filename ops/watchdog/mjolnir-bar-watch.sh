@@ -96,6 +96,7 @@ BEADS=(
   b117-the-shooting-mode-is-a-setting-you-change-mid-battle
   b125-the-playtest-harness-measures-the-game-not-its-assumptions
   b126-the-battle-huds-controls-do-not-print-on-top-of-the-turn-timer
+  b127-the-bars-currency-rule-tolerates-the-bead-bookkeeping
 )
 
 # B114: the range is DERIVED from the watcher's own BEADS list (the first and
@@ -267,16 +268,43 @@ fi
 
 # A report is current when it was computed against the deployed tree. The
 # report's sha is HEAD when the harness ran; committing the report itself
-# (docs/playtest only) advances HEAD without changing the code the report
-# measured, so that commit is tolerated. Any other difference — or an
-# unknown/older sha — means the report is STALE and the bar is not met.
+# advances HEAD without changing the code the report measured, so that
+# commit is tolerated. Any other difference — or an unknown/older sha —
+# means the report is STALE and the bar is not met.
+#
+# B127: the BEAD BOOKKEEPING is tolerated too, because it cannot change a
+# measurement — and because it is the LAST step of closing a bead. A bead's
+# scorecard records its merge sha in a commit made AFTER the reports were
+# measured, so a rule that tolerated only docs/playtest made the bar
+# STRUCTURALLY UNFIREABLE: every bead closure staled the reports, and the
+# two reports could never be current at the same time as a closed bead.
+# Measured 2026-12-31: the reports were at eebba4a9/c7e9089 and the
+# deployed build at 89af635, and the ONLY difference was B114's scorecard
+# recording its merge sha — three lines of markdown.
+#
+# The tolerated paths are exactly the ones neither generator reads:
+#   docs/playtest/  the reports themselves
+#   queue/          the bead briefs and their scorecards
+#   docs/PLAN.md    the bead index
+#   progress.txt    the lanes' progress log
+#   ops/            the loop's own machinery (the watchdogs, the local CI)
+# tests/browser/playtest_matrix.py reads the running game and
+# scripts/conformance-report.mjs reads docs/thors-hammer-1to1/spec.md and
+# docs/thors-hammer-1to1/tables/. Nothing else. So a change to the game,
+# the spec, the tables, a probe or a generator still stales the report, and
+# the rule still FAILS CLOSED on an unknown path.
 report_current() {
   local rsha="$1"
   [ -n "$rsha" ] || return 1
   [ "$rsha" = "$DEPLOYED" ] && return 0
   git cat-file -e "${rsha}^{commit}" 2>/dev/null || return 1
   git merge-base --is-ancestor "$rsha" "$DEPLOYED" 2>/dev/null || return 1
-  git diff --quiet "$rsha" "$DEPLOYED" -- . ':(exclude)docs/playtest' 2>/dev/null
+  git diff --quiet "$rsha" "$DEPLOYED" -- . \
+    ':(exclude)docs/playtest' \
+    ':(exclude)queue' \
+    ':(exclude)docs/PLAN.md' \
+    ':(exclude)progress.txt' \
+    ':(exclude)ops' 2>/dev/null
 }
 report_current "$CSHA" || mark_unmet
 report_current "$PSHA" || mark_unmet
