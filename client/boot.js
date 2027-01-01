@@ -566,6 +566,12 @@ export async function boot(options = {}) {
   let localTick = 0;
   let localTickTimer = null;
   let lastTimerTurnKey = null;
+  // B117: a Dragshot drag holds the pointer down across the HUD's re-render.
+  // The one-second tick remount swaps the aim widget's DOM (and with it the
+  // drag state), so defer that tick's re-render until the pointer is
+  // released — the drag continues on the widget that received pointerdown.
+  let pointerHeld = false;
+  let deferredTickSync = false;
 
   // B84: the fall animation. The server reports the fall in battle:damage's
   // typed `fall` event ({ id, slot, fromY, toY, dead }); boot animates the
@@ -746,6 +752,10 @@ export async function boot(options = {}) {
       if (!matchStarted || flow.getState().screen !== "battle") return;
       if (localTick >= TURN_WINDOW_TICKS) return;
       localTick = Math.min(TURN_WINDOW_TICKS, localTick + TICK_HZ);
+      if (pointerHeld) {
+        deferredTickSync = true;
+        return;
+      }
       requestSync();
     }, 1000);
     if (localTickTimer && typeof localTickTimer.unref === "function") {
@@ -1622,6 +1632,22 @@ export async function boot(options = {}) {
     };
     win.addEventListener("pointerup", onReleasePointer);
     win.addEventListener("pointercancel", onReleasePointer);
+    // B117: hold the tick's HUD re-render while a pointer gesture (a
+    // Dragshot drag) is down; flush it on release.
+    const onPointerDown = () => {
+      pointerHeld = true;
+    };
+    const onPointerSettled = () => {
+      if (!pointerHeld) return;
+      pointerHeld = false;
+      if (deferredTickSync) {
+        deferredTickSync = false;
+        requestSync();
+      }
+    };
+    win.addEventListener("pointerdown", onPointerDown, true);
+    win.addEventListener("pointerup", onPointerSettled, true);
+    win.addEventListener("pointercancel", onPointerSettled, true);
   }
 
   const api = {
