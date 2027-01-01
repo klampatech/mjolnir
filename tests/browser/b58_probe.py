@@ -89,9 +89,21 @@ def scene_metrics(page):
           const W = canvas.width;
           const H = canvas.height;
           const data = ctx.getImageData(0, 0, W, H).data;
-          const px = (x, y) => {
+          // B131: the battle canvas fills the viewport and maps the 1280 × 720
+          // design space with the uniform COVER transform; read pixels by
+          // DESIGN coordinates through that same transform.
+          const rawPx = (x, y) => {
             const i = (y * W + x) * 4;
             return [data[i], data[i + 1], data[i + 2]];
+          };
+          const coverScale = Math.max(W / 1280, H / 720);
+          const coverOffX = (W - 1280 * coverScale) / 2;
+          const coverOffY = (H - 720 * coverScale) / 2;
+          const px = (dx, dy) => {
+            const x = Math.round(coverOffX + dx * coverScale);
+            const y = Math.round(coverOffY + dy * coverScale);
+            if (x < 0 || y < 0 || x >= W || y >= H) return [0, 0, 0];
+            return rawPx(x, y);
           };
           const luma = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
           const rendered = window.__mjolnir.getLastRendered();
@@ -135,20 +147,20 @@ def scene_metrics(page):
           let sunCount = 0;
           for (let y = horizon - 130; y < horizon - 4; y += 1) {
             for (let x = sunX - 130; x < sunX + 130; x += 1) {
-              if (x < 0 || y < 0 || x >= W || y >= H) continue;
+              if (x < 0 || y < 0 || x >= 1280 || y >= 720) continue;
               if (distC(px(x, y), sunColour) <= 32) sunCount += 1;
             }
           }
           let waterCount = 0;
-          for (let y = horizon + 8; y < Math.min(H, horizon + 54); y += 1) {
-            for (let x = 0; x < W; x += 2) {
+          for (let y = horizon + 8; y < Math.min(720, horizon + 54); y += 1) {
+            for (let x = 0; x < 1280; x += 2) {
               const c = px(x, y);
               if (c[0] > 140 && c[0] - c[1] > 30 && c[1] > c[2]) waterCount += 1;
             }
           }
           let terrainDark = 0;
-          for (let y = horizon + 80; y < H; y += 3) {
-            for (let x = 0; x < W; x += 3) {
+          for (let y = horizon + 80; y < 720; y += 3) {
+            for (let x = 0; x < 1280; x += 3) {
               const c = px(x, y);
               if (c[0] < 90 && c[1] < 90 && c[2] < 90) terrainDark += 1;
             }
@@ -185,9 +197,9 @@ def scene_metrics(page):
           const mobiles = (rendered.mobiles || []).map((m) => {
             // B89: 1:1 pack scale, ground anchor (105, 128) at (m.x, m.y).
             const x0 = Math.max(0, Math.floor(m.x - 105 - 8));
-            const x1 = Math.min(W - 1, Math.ceil(m.x + 105 + 8));
+            const x1 = Math.min(1279, Math.ceil(m.x + 105 + 8));
             const y0 = Math.max(0, Math.floor(m.y - 128 - 8));
-            const y1 = Math.min(H - 1, Math.ceil(m.y + 4));
+            const y1 = Math.min(719, Math.ceil(m.y + 4));
             let dark = 0;
             let shadow = 0;
             let darkX = 0;
@@ -247,10 +259,13 @@ def scene_metrics(page):
                 shadowBox[3] - darkBox[3],
               );
             }
-            const sx = cr.x + (m.x / 1280) * cr.width;
-            const sy = cr.y + ((m.y - 100) / 720) * cr.height;
-            const sw = (160 / 1280) * cr.width;
-            const sh = (120 / 720) * cr.height;
+            const crScale = Math.max(cr.width / 1280, cr.height / 720);
+            const crOffX = cr.x + (cr.width - 1280 * crScale) / 2;
+            const crOffY = cr.y + (cr.height - 720 * crScale) / 2;
+            const sx = crOffX + (m.x - 80) * crScale;
+            const sy = crOffY + (m.y - 100) * crScale;
+            const sw = 160 * crScale;
+            const sh = 120 * crScale;
             const overlaps = {};
             for (const [key, r] of Object.entries(panels)) {
               if (!r) continue;
@@ -357,16 +372,25 @@ def layout_metrics(page):
     )
 
 
-def screenshot_metrics(page, path, canvas_rect):
+def screenshot_metrics(page, path, scene):
     page.screenshot(path=path)
     metrics = {"path": path, "bytes": os.path.getsize(path), "sun_dist": None, "sun_pixel": None}
     try:
         from PIL import Image
 
         img = Image.open(path).convert("RGB")
-        cr = canvas_rect
-        sx = int(round(cr["x"] + (680.0 / 1280.0) * cr["w"]))
-        sy = int(round(cr["y"] + (300.0 / 720.0) * cr["h"]))
+        cr = scene["canvas_rect"]
+        # B131: map a DESIGN point through the canvas's uniform COVER mapping
+        # (the canvas fills the viewport and crops the design's edges). Sample
+        # the sun's interior above the hill silhouette (horizon - 70), not the
+        # hill edge at horizon - 40.
+        cover_scale = max(cr["w"] / 1280.0, cr["h"] / 720.0)
+        off_x = cr["x"] + (cr["w"] - 1280.0 * cover_scale) / 2.0
+        off_y = cr["y"] + (cr["h"] - 720.0 * cover_scale) / 2.0
+        design_x = float(scene.get("sun_x", 680))
+        design_y = float(scene.get("horizon_y", 340)) - 70.0
+        sx = int(round(off_x + design_x * cover_scale))
+        sy = int(round(off_y + design_y * cover_scale))
         c = img.getpixel((sx, sy))
         metrics["sun_pixel"] = list(c)
         # B90: the sun is the map's theme sun, washed by the 0.2 haze band
@@ -454,7 +478,7 @@ def run_scenario(browser, url):
             )
         page2.wait_for_timeout(200)
         scene = scene_metrics(page2)
-        screenshot = screenshot_metrics(page2, shot_path, scene["canvas_rect"])
+        screenshot = screenshot_metrics(page2, shot_path, scene)
         motion = motion_metrics(page2)
 
         page2.set_viewport_size({"width": 1280, "height": 720})

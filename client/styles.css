@@ -203,6 +203,10 @@
   --mjolnir-edge: 1px solid var(--mjolnir-ui-rule);
   /* B94: the 1280 × 720 design stage's fit scale, set by client/stage.js. */
   --mjolnir-stage-scale: 1;
+  /* B131: the contain fit of the HUD frame inside the full-window battle stage. */
+  --mjolnir-fit-scale: 1;
+  --mjolnir-fit-x: 0px;
+  --mjolnir-fit-y: 0px;
   --mjolnir-panel-edge: 3px solid var(--mjolnir-design-ember);
   --mjolnir-panel-fill: color-mix(in srgb, var(--mjolnir-design-night) 93%, transparent);
   --mjolnir-panel-shadow: none;

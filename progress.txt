@@ -1012,3 +1012,7 @@ memory of how the last iteration got here.*
   Chromium, five sizes 1024×768…1920×1080) measures stage/canvas fill, hidden backdrop, HUD frame/panel boxes, 53 HUD text rects (0 outside,
   0 overlaps), backing store/sample pixels, and Settings toggles (Reduce motion sets html attr + stops gradient animation; Animated backgrounds
   persists) at every size. `tests/b94-full-screen.test.mjs` battle assertions updated to the new B131 contract (menus keep the contained stage).
+  Follow-up fixes on the same branch: declare `--mjolnir-fit-scale/x/y` in `:root` (B54.2 requires every stylesheet var
+  to be a palette token or root-declared), and update `tests/browser/b58_probe.py` to read scene pixels through the cover
+  mapping (design coords -> backing pixels) and sample the sun interior at horizon-70 instead of the hill-silhouette edge
+  (the old sample failed B58.12's sun-pixel tolerance at 1360x820 after the cover mapping shifted the design point).
