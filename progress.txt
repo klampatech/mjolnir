@@ -972,3 +972,11 @@ memory of how the last iteration got here.*
   (`80a296c`) fails 5/5 isolated runs with the identical TimeoutError, so it is not B128's change and fixing it
   would rework the dragshot drag mechanics (forbidden: "no assertion weakened"). Scorecard rows 3–4 marked FAIL
   with this reason; the dragshot flake needs its own bead.
+
+- **B128 follow-up: rows 3–4 were re-measured and PASS — the dragshot failure was load-dependent, not a permanent block.**
+  At `0a355cc`, five consecutive isolated `B117.6` runs passed 5/5 in real Chromium (12–14 s each, zero `has no box`),
+  and the full `./scripts/gate.sh` passed 776/776 with table invariants 36/36 and all other stages green. The proof
+  harness is now committed as `tests/browser/b128_rerender_proof.py` (real Chromium; old one-shot read raised
+  `AssertionError: power-track has no box` in 190/200 forced re-render trials, new `wait_for_box` returned 200/200
+  real boxes and the run continued). The earlier "not merged / fails 5/5" note above was the load-dependent B117.6
+  dragshot `power-fill` TimeoutError; it did not reproduce on the re-measurement and no assertion was weakened.
