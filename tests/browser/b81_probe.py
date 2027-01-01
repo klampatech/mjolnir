@@ -10,8 +10,10 @@ real hit:
   1. the opening roster's HP and delay are the server's turn:state values
      (both rows non-zero, 520/480, not a table default);
   2. slot 1 passes with a harmless off-map shot, then slot 0 fires a real
-     hit at (25°, 48%) — inside B83's measured 25 px blast radius — dealing
-     the measured 20 damage to slot 1;
+     hit at (28°, 48–50%) — inside B83's measured 25 px blast radius and
+     inside the measured 48–50 hit band at 28° (B140: the hold-release race
+     can overshoot the 48% target upward, so the shot's band carries two
+     steps of headroom) — dealing the measured 20 damage to slot 1;
   3. after the hit, both clients' roster rows carry the server's exact HP in
      `data-hp`, a whole number in `data-hp-display`/the row's accessible
      text, and a bar whose fraction and rendered fill width fall below full;
@@ -30,7 +32,56 @@ SLOT0_TANK = 0  # Bastion
 SLOT1_TANK = 5  # Sweep
 VIEWPORT = {"width": 1280, "height": 720}
 PASS_SHOT = {"angle": 45, "power": 60}
-HIT_SHOT = {"angle": 25, "power": 48}
+HIT_SHOT = {"angle": 28, "power": 48}
+
+# B140: every wait_for_function predicate that reads window.__mjolnir must
+# null-check it first. Playwright RETRIES a predicate that returns false but
+# ABORTS the call at once when it throws, so an unguarded dereference during
+# the boot window (window.__mjolnir not yet defined) raises a TypeError
+# instead of waiting for the client to come up.
+SHOT_RESULTS_PREDICATE = (
+    "n => { if (!(window.__mjolnir && window.__mjolnir.shell)) return false;"
+    " const s = window.__mjolnir.shell.getState();"
+    " return (s.shotResults || []).length >= n && s.turn >= n; }"
+)
+
+ROSTER_SYNCED_PREDICATE = """() => {
+  if (!(window.__mjolnir && window.__mjolnir.messages)) return false;
+  const ms = window.__mjolnir.messages.filter((m) => m.type === 'turn:state');
+  const st = ms.length ? ms[ms.length - 1] : null;
+  if (!st) return false;
+  const rows = [...document.querySelectorAll('[data-role="roster-player"]')];
+  if (rows.length !== st.players.length) return false;
+  return st.players.every((pl) => {
+    const row = rows.find(
+      (r) => r.getAttribute('data-player-slot') === String(pl.slot)
+    );
+    return (
+      !!row &&
+      row.getAttribute('data-delay') === String(pl.delay) &&
+      row.getAttribute('data-hp') === String(pl.hp)
+    );
+  });
+}"""
+
+PLAYERS_TWO_PREDICATE = (
+    "() => !!(window.__mjolnir && window.__mjolnir.shell) &&"
+    " window.__mjolnir.shell.getState().players.length === 2"
+)
+
+TANK_SELECT_PREDICATE = (
+    "() => { if (!(window.__mjolnir && window.__mjolnir.shell)) return false;"
+    " const ps = window.__mjolnir.shell.getState().players;"
+    f" return ps.some(p => p.slot === 0 && p.typeId === {SLOT0_TANK}) &&"
+    f" ps.some(p => p.slot === 1 && p.typeId === {SLOT1_TANK}); }}"
+)
+
+BATTLE_SCREEN_PREDICATE = (
+    "() => !!(window.__mjolnir && window.__mjolnir.flow) &&"
+    " window.__mjolnir.flow.getState().screen === 'battle' &&"
+    " !!document.querySelector('[data-role=\"fire\"]') &&"
+    " document.querySelectorAll('[data-role=\"roster-player\"]').length === 2;"
+)
 
 
 def attach_events(page, events):
@@ -217,30 +268,13 @@ def fire_and_wait(page, all_pages, expected_count):
     page.keyboard.up("Space")
     for p in all_pages:
         p.wait_for_function(
-            "n => { const s = window.__mjolnir.shell.getState();"
-            " return (s.shotResults || []).length >= n && s.turn >= n; }",
+            SHOT_RESULTS_PREDICATE,
             arg=expected_count,
             timeout=15000,
         )
     for p in all_pages:
         p.wait_for_function(
-            """() => {
-              const ms = window.__mjolnir.messages.filter((m) => m.type === 'turn:state');
-              const st = ms.length ? ms[ms.length - 1] : null;
-              if (!st) return false;
-              const rows = [...document.querySelectorAll('[data-role="roster-player"]')];
-              if (rows.length !== st.players.length) return false;
-              return st.players.every((pl) => {
-                const row = rows.find(
-                  (r) => r.getAttribute('data-player-slot') === String(pl.slot)
-                );
-                return (
-                  !!row &&
-                  row.getAttribute('data-delay') === String(pl.delay) &&
-                  row.getAttribute('data-hp') === String(pl.hp)
-                );
-              });
-            }""",
+            ROSTER_SYNCED_PREDICATE,
             timeout=8000,
         )
     all_pages[0].wait_for_timeout(80)
@@ -282,10 +316,7 @@ def run_scenario(browser, url):
             timeout=15000,
         )
         for page in (page1, page2):
-            page.wait_for_function(
-                "() => window.__mjolnir.shell.getState().players.length === 2",
-                timeout=15000,
-            )
+            page.wait_for_function(PLAYERS_TWO_PREDICATE, timeout=15000)
         page1.locator('[data-menu-item="play"]').click()
         page2.locator('[data-menu-item="play"]').click()
         for page in (page1, page2):
@@ -297,21 +328,11 @@ def run_scenario(browser, url):
         send_intent(page1, "room:tankSelect", {"typeId": SLOT0_TANK})
         send_intent(page2, "room:tankSelect", {"typeId": SLOT1_TANK})
         for page in (page1, page2):
-            page.wait_for_function(
-                f"() => {{ const ps = window.__mjolnir.shell.getState().players;"
-                f" return ps.some(p => p.slot === 0 && p.typeId === {SLOT0_TANK}) &&"
-                f" ps.some(p => p.slot === 1 && p.typeId === {SLOT1_TANK}); }}",
-                timeout=15000,
-            )
+            page.wait_for_function(TANK_SELECT_PREDICATE, timeout=15000)
         send_intent(page1, "room:ready", {"ready": True})
         send_intent(page2, "room:ready", {"ready": True})
         for page in (page1, page2):
-            page.wait_for_function(
-                "() => window.__mjolnir.flow.getState().screen === 'battle' &&"
-                " !!document.querySelector('[data-role=\"fire\"]') &&"
-                " document.querySelectorAll('[data-role=\"roster-player\"]').length === 2;",
-                timeout=15000,
-            )
+            page.wait_for_function(BATTLE_SCREEN_PREDICATE, timeout=15000)
         page1.wait_for_timeout(150)
         pages = {0: page1, 1: page2}
         all_pages = (page1, page2)
@@ -328,8 +349,9 @@ def run_scenario(browser, url):
         if active != 0:
             raise AssertionError(f"after the pass shot active slot was {active}, expected 0")
 
-        # Slot 0 fires a real hit at slot 1 (25°, 48% — inside the 25 px
-        # measured blast radius under B102's ground tilt).
+        # Slot 0 fires a real hit at slot 1 (28°, 48% — inside the 25 px
+        # measured blast radius under B102's ground tilt, and the measured
+        # 48–50 hit band at 28° so the release can overshoot within it).
         drive_aim(page1, HIT_SHOT["angle"], HIT_SHOT["power"])
         fire_and_wait(page1, all_pages, 2)
         events_payload = last_damage_events(page1)
