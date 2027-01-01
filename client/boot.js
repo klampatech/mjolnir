@@ -739,6 +739,127 @@ export async function boot(options = {}) {
     return { mobiles };
   }
 
+  // B132: a mobile's walk playback. The server answers turn:move with a new
+  // x/y (a 20 px step); boot walks the mobile from its previous position to
+  // the server's new one over a short local playback, handing buildRenderState
+  // the frame's x, the previous frame's x and the distance travelled. The
+  // moving flag and the walk-cycle phase are derived from that actual
+  // displacement — no hand-set moving flag, and a short move is a short stride.
+  const MOVE_WALK_SPEED = 40; // design px per second
+  const MOVE_MIN_SECONDS = 0.2;
+  const MOVE_MAX_SECONDS = 0.8;
+  let movePlayback = new Map();
+  let moveTimer = null;
+  function stopMovePlayback() {
+    if (moveTimer !== null) {
+      clearInterval(moveTimer);
+      moveTimer = null;
+    }
+    movePlayback = new Map();
+  }
+  function startMoveTimer() {
+    if (moveTimer !== null) return;
+    moveTimer = setInterval(() => {
+      let anyActive = false;
+      for (const entry of movePlayback.values()) {
+        if (entry.done) continue;
+        entry.elapsed = Math.min(entry.duration, entry.elapsed + 0.03);
+        if (entry.elapsed >= entry.duration) entry.done = true;
+        else anyActive = true;
+      }
+      draw();
+      if (!anyActive) {
+        clearInterval(moveTimer);
+        moveTimer = null;
+      }
+    }, 30);
+    if (moveTimer && typeof moveTimer.unref === "function") moveTimer.unref();
+  }
+  function startMoveAnimations(previousPlayers, nextPlayers) {
+    if (!Array.isArray(previousPlayers) || !Array.isArray(nextPlayers)) return false;
+    const previousById = new Map();
+    for (const player of previousPlayers) {
+      if (!player || !Number.isFinite(player.x)) continue;
+      previousById.set(player.id ?? String(player.slot), player);
+    }
+    let any = false;
+    for (const player of nextPlayers) {
+      if (!player || !Number.isFinite(player.x)) continue;
+      const id = player.id ?? String(player.slot);
+      const previous = previousById.get(id);
+      if (!previous || !Number.isFinite(previous.x)) continue;
+      const previousY = Number.isFinite(previous.y) ? previous.y : player.y;
+      // B132: walking is horizontal displacement (a fall's y-only change is
+      // not a step); the y moves with the x so a step up/down follows ground.
+      if (Math.abs(player.x - previous.x) <= 1e-6) continue;
+      let fromX = previous.x;
+      let fromY = previousY;
+      const existing = movePlayback.get(id);
+      if (existing) {
+        if (existing.done) {
+          fromX = existing.toX;
+          fromY = existing.toY;
+        } else {
+          const t =
+            existing.duration > 0
+              ? Math.min(1, existing.elapsed / existing.duration)
+              : 1;
+          fromX = existing.fromX + (existing.toX - existing.fromX) * t;
+          fromY = existing.fromY + (existing.toY - existing.fromY) * t;
+        }
+      }
+      const toX = player.x;
+      const toY = Number.isFinite(player.y) ? player.y : fromY;
+      const distance = Math.hypot(toX - fromX, toY - fromY);
+      if (!(distance > 0.001)) continue;
+      const duration = Math.max(
+        MOVE_MIN_SECONDS,
+        Math.min(MOVE_MAX_SECONDS, distance / MOVE_WALK_SPEED),
+      );
+      movePlayback.set(id, {
+        fromX,
+        fromY,
+        toX,
+        toY,
+        distance,
+        duration,
+        elapsed: 0,
+        done: false,
+        prevX: fromX,
+        prevY: fromY,
+      });
+      any = true;
+    }
+    if (any) startMoveTimer();
+    return any;
+  }
+  function currentMoveOverrides() {
+    const mobiles = {};
+    for (const [id, entry] of movePlayback) {
+      if (entry.done) {
+        // settled: same position as the previous frame -> still. Do NOT
+        // override x/y here: a later fall/sway override must still apply.
+        mobiles[id] = {
+          previousX: entry.toX,
+          previousY: entry.toY,
+          walkDistance: 0,
+        };
+        continue;
+      }
+      const t = entry.duration > 0 ? Math.min(1, entry.elapsed / entry.duration) : 1;
+      const x = entry.fromX + (entry.toX - entry.fromX) * t;
+      const y = entry.fromY + (entry.toY - entry.fromY) * t;
+      mobiles[id] = {
+        x,
+        y,
+        previousX: Number.isFinite(entry.prevX) ? entry.prevX : entry.fromX,
+        previousY: Number.isFinite(entry.prevY) ? entry.prevY : entry.fromY,
+        walkDistance: Math.hypot(x - entry.fromX, y - entry.fromY),
+      };
+    }
+    return mobiles;
+  }
+
   function stopLocalTickTimer() {
     if (localTickTimer !== null) {
       clearInterval(localTickTimer);
@@ -1476,10 +1597,15 @@ export async function boot(options = {}) {
         localAim.mobile !== null && localAim.angle !== null
           ? { typeId: localAim.mobile, angle: localAim.angle }
           : null;
+      const fallOverrides = currentFallOverrides();
+      const moveMobiles = currentMoveOverrides();
+      const fallMobiles = fallOverrides?.mobiles ?? null;
+      const mobileOverrides =
+        fallMobiles || Object.keys(moveMobiles).length > 0
+          ? { ...(fallMobiles ?? {}), ...moveMobiles }
+          : null;
       lastRendered = buildRenderState(shell.getState(), {
-        // currentFallOverrides() is itself a { mobiles } override map —
-        // spread it so the fall animation's y rides the overrides.
-        ...currentFallOverrides(),
+        ...(mobileOverrides ? { mobiles: mobileOverrides } : {}),
         aim,
         shotFx,
         flight: flightPlayback ? { seconds: flightPlayback.seconds } : null,
@@ -1488,6 +1614,15 @@ export async function boot(options = {}) {
           : null,
       });
       renderer.instance.render(lastRendered);
+      if (lastRendered && Array.isArray(lastRendered.mobiles) && movePlayback.size > 0) {
+        for (const mobile of lastRendered.mobiles) {
+          const entry = movePlayback.get(String(mobile.id));
+          if (entry) {
+            entry.prevX = mobile.x;
+            entry.prevY = mobile.y;
+          }
+        }
+      }
       lastRenderError = null;
     } catch (err) {
       lastRenderError = String(err?.message ?? err);
@@ -1514,8 +1649,16 @@ export async function boot(options = {}) {
       displayName,
       onState: (message) => {
         messages.push(message);
+        const beforePlayers = shell.getState().players;
         shell.receive(message);
+        const afterPlayers = shell.getState().players;
         publishConnection();
+        if (message?.type === "turn:order") {
+          stopMovePlayback();
+        } else if (Array.isArray(beforePlayers) && Array.isArray(afterPlayers)) {
+          // B132: walk any mobile whose server x/y actually changed.
+          startMoveAnimations(beforePlayers, afterPlayers);
+        }
         if (message?.type === "battle:damage" && Array.isArray(message.events)) {
           const falls = message.events
             .filter((event) => event?.type === "fall" && Array.isArray(event.falls))
@@ -1579,6 +1722,7 @@ export async function boot(options = {}) {
         connectionError = String(err?.message ?? err);
         shell.setConnection("disconnected");
         publishConnection();
+        stopMovePlayback();
         connectionNotice = {
           id: "connection-lost",
           severity: "danger",

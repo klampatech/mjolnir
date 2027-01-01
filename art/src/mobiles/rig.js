@@ -9,6 +9,10 @@
 /** The pack's rig constants, in pack units and seconds. Frozen. */
 export const RIG = Object.freeze({
   walkCycle: 1.2,
+  // B132: one full walk cycle per 40 px travelled, so the walk/tread/wheel
+  // phase advances with the distance actually moved (a short move is a
+  // short stride) and stops when the displacement stops.
+  walkStride: 40,
   thighSwing: 12,
   shinSwing: 30,
   bobUnits: 2.5,
