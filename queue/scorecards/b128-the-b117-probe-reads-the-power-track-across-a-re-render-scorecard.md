@@ -13,5 +13,5 @@ bead: B128
 **Decisions taken:** the earlier verdict on this branch (rows 3–4 FAIL, terminal failure) was superseded by re-measurement at `0a355cc`: the probe completed five consecutive real-browser runs and the full gate was green, so rows 3–4 are met and ticked. The failure the earlier note described was the load-dependent B117.6 dragshot `power-fill` timeout, which is not B128's race; nothing in the probe or the game's assertions was weakened.
 
 **PR:** #303
-**Merge sha:** —
-**Verdict:** —
+**Merge sha:** a6cbf66e24f303d98c3d4382e4ca8de4a8d949a2
+**Verdict:** closed
