@@ -2,9 +2,9 @@
 
 **Bead:** `queue/b135-the-levels-carry-the-mocks-animation-particles-and-lighting.md`
 bead: B135
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** #320
+**Merge sha:** a1d9c3af619aedbd8e5974e6bb08c5777115cc43
+**Verdict:** closed — merged with the gate green at 5892298 (local-CI marker written 2027-01-01T02:59:08-06:00); merge commit a1d9c3a
 
 | # | Criterion | Status | Evidence |
 |---|---|---|---|
