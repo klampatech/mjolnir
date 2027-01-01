@@ -105,6 +105,45 @@ test asserts it (`tests/art-pipeline.test.mjs`: `haze.min >= 0.12`,
 `haze.max <= 0.20`). Four of them at those alphas is 45.6 %, which no
 one ever intended.
 
+## The measurement, on the screen, from the repo's own probes
+
+The repo already ships the comparison: `tests/browser/b11*_probe.py` writes
+a **2560×720 side-by-side** — the live capture at x 0–1279, the designer's
+mockup at x 1280–2559. Measured off those images on `main`
+(`dfe6c69`), taking the median sky colour of the band above the horizon
+and scoring each live sky against **every** level's mockup sky:
+
+| live level | live sky (measured) | Sunset dock mock | Moonlit jungle mock | Glacier mock | Lava cavern mock | Toxic swamp mock | Neon dusk mock | closest |
+|---|---|---|---|---|---|---|---|---|
+| Sunset dock | `(216, 152, 95)` | **71** | 293 | 235 | 371 | 275 | 264 | its own ✅ |
+| Moonlit jungle | `(126, 115, 76)` | 115 | **167** | 229 | 225 | 129 | 156 | Sunset dock ❌ |
+| Glacier | `(189, 185, 151)` | 107 | 355 | **131** | 434 | 337 | 309 | Sunset dock ❌ |
+| Lava cavern | `(142, 93, 43)` | 154 | 194 | 272 | **186** | 90 | 183 | Toxic swamp ❌ |
+| Toxic swamp | `(142, 126, 53)` | 121 | 217 | 229 | 229 | **133** | 206 | Sunset dock ❌ |
+| Neon dusk | `(145, 98, 80)` | 109 | 165 | 233 | 231 | 135 | **154** | Sunset dock ❌ |
+
+**Five of the six levels are closest to the Sunset dock mockup.** The six
+themes have collapsed into one. The Glacier's live sky `(189, 185, 151)` is
+a desaturated khaki where its mockup is `(140, 179, 227)` — a blue.
+
+## Why every test passed
+
+`tests/b120-glacier-scene.test.mjs` composes the side-by-side and then
+asserts only that it **exists and is the right size**:
+
+```js
+const side = pngSize(sidePath);
+assert.equal(side.width, 2560);
+assert.equal(side.height, 720);
+assert.ok(side.bytes > 20000);
+```
+
+The mockup half is **pasted in and never opened**. No test in the repo
+compares a live pixel to a mockup pixel — `grep` for `MOCKUP` across
+`tests/*.mjs` returns nothing; the constant only appears in the probe
+scripts that build the image. So the comparison has been *rendered for
+years* and *never asserted*.
+
 ## What the bead must fix
 
 The sky must carry the **theme's own gradient**, so each of the six levels
@@ -119,6 +158,12 @@ reads as the level it is.
   gradient. `tests/b120-glacier-scene.test.mjs` asserts the *scene* is
   selected and the *modules* carry the data; nothing asserts what the
   pixels are.
+- **The mockup half of the side-by-side must be read.** The side-by-side
+  already exists and is already committed as evidence
+  (`docs/playtest/b120-vs-mockup.png`); a test must compare the two halves
+  and fail on a drift, rather than assert the file's byte count.
+- Each level's live sky must be closer to **its own** mockup than to any
+  other level's — the table above is that test, and it fails 5 of 6 today.
 
 ## Also seen, for the record (not this bead)
 

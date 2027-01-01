@@ -11,6 +11,8 @@ bead: B141
 | 4 | the six levels read as six different levels: the rendered sky of each is closer to its own mockup than to any other level's mockup | FAIL | not yet implemented |
 | 5 | the backlight haze is still the theme's **sun** colour from y 340 to y 620, and the mockup's own single wash is not doubled | FAIL | not yet implemented |
 | 6 | the gate is green and the six scene beads' tests stay green and untweaked | FAIL | not yet implemented |
+| 7 | the **mockup half** of the side-by-side is **read** by a test, not just pasted in — the mockup PNG is opened and compared, rather than the test asserting only that the side-by-side file exists and is the right size | FAIL | `tests/b120-glacier-scene.test.mjs` asserts `side.width == 2560`, `side.height == 720`, `side.bytes > 20000`; the mockup half is never opened |
+| 8 | each level's live sky is closer to **its own** mockup than to any other level's | FAIL | measured on `main` `dfe6c69`: 5 of 6 levels are closest to the **Sunset dock** mockup (Moonlit jungle, Glacier, Toxic swamp, Neon dusk) and Lava cavern to Toxic swamp |
 
 **PR:** —
 **Merge sha:** —
