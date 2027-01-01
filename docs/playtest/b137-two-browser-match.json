@@ -1,0 +1,7525 @@
+{
+  "probe": "b137-two-browser-match",
+  "runsRequested": 3,
+  "runs": [
+    {
+      "run": 1,
+      "ok": true,
+      "steps": [
+        {
+          "name": "world",
+          "ok": true,
+          "seconds": 0.57
+        },
+        {
+          "name": "launch_browser",
+          "ok": true,
+          "seconds": 0.15
+        },
+        {
+          "name": "open_clients",
+          "ok": true,
+          "seconds": 1.38
+        },
+        {
+          "name": "join_room",
+          "ok": true,
+          "seconds": 0.38
+        },
+        {
+          "name": "pick_mobiles",
+          "ok": true,
+          "seconds": 0.33
+        },
+        {
+          "name": "both_ready",
+          "ok": true,
+          "seconds": 0.44
+        },
+        {
+          "name": "read_weather_and_moon",
+          "ok": true,
+          "seconds": 0.02
+        },
+        {
+          "name": "first_shot_with_item",
+          "ok": true,
+          "seconds": 2.43
+        },
+        {
+          "name": "second_shot_by_other",
+          "ok": true,
+          "seconds": 2.35
+        },
+        {
+          "name": "turn_timeout",
+          "ok": true,
+          "seconds": 19.82
+        },
+        {
+          "name": "play_to_result",
+          "ok": true,
+          "seconds": 5.69
+        },
+        {
+          "name": "result",
+          "ok": true,
+          "seconds": 0.28
+        },
+        {
+          "name": "compare_server_frames",
+          "ok": true,
+          "seconds": 0.09
+        },
+        {
+          "name": "no_errors",
+          "ok": true,
+          "seconds": 0.01
+        }
+      ],
+      "shots": [
+        {
+          "index": 1,
+          "label": "first-shot-with-item",
+          "slot": 1,
+          "typeId": 5,
+          "planned": {
+            "angle": 86,
+            "percent": 60,
+            "targetCol": 24
+          },
+          "draggedAngle": {
+            "value": 86,
+            "exact": true
+          },
+          "aimBefore": {
+            "angle": 50,
+            "power": 60,
+            "min": 10,
+            "max": 90,
+            "shot": "S1",
+            "typeId": 5,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "aimAfterDrag": {
+            "angle": 86,
+            "power": 60,
+            "min": 10,
+            "max": 90,
+            "shot": "S1",
+            "typeId": 5,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "charge": {
+            "barStart": 0,
+            "barMid": 30,
+            "aimMid": {
+              "angle": 86,
+              "power": 30,
+              "min": 10,
+              "max": 90,
+              "shot": "S1",
+              "typeId": 5,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "barAtRelease": 60,
+            "widgetAtRelease": {
+              "angle": 86,
+              "power": 60,
+              "min": 10,
+              "max": 90,
+              "shot": "S1",
+              "typeId": 5,
+              "itemId": "empower",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "holdSource": "key"
+          },
+          "intent": {
+            "type": "turn:shot",
+            "typeId": 5,
+            "shot": "S1",
+            "angle": 86,
+            "power": 60,
+            "itemId": "empower"
+          },
+          "server": {
+            "events": [
+              "shot",
+              "crater",
+              "damage",
+              "fall"
+            ],
+            "shot": {
+              "typeId": 5,
+              "shot": "S1",
+              "angle": 86,
+              "worldAngle": 115.80140948635182,
+              "power": 60,
+              "nativePower": 279,
+              "itemId": "empower",
+              "landing": {
+                "x": 249.9140625,
+                "y": 433.1015625,
+                "col": 24,
+                "row": 43,
+                "outOfBounds": false
+              },
+              "outOfBounds": false,
+              "pathLength": 53,
+              "ticks": 52,
+              "timeSeconds": 2.6
+            },
+            "craters": [
+              {
+                "col": 24,
+                "row": 43,
+                "radius": 4,
+                "seed": 0,
+                "source": null
+              }
+            ],
+            "damage": [
+              {
+                "id": "c1",
+                "slot": 0,
+                "damage": 12,
+                "hpBefore": 1000,
+                "hpAfter": 988,
+                "shieldBefore": 0,
+                "shieldAfter": 0,
+                "dead": false
+              }
+            ],
+            "fall": [
+              {
+                "id": "c1",
+                "slot": 0,
+                "fromY": 430,
+                "toY": 480,
+                "dead": false
+              }
+            ],
+            "result": null,
+            "warden": null,
+            "terrainChangedCols": [
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28
+            ]
+          },
+          "clientsAgree": {
+            "shot": true,
+            "damage": true,
+            "terrain": true,
+            "turnState": true
+          },
+          "terrainChangedColumns": [
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28
+          ],
+          "hp": {
+            "0": 988,
+            "1": 1000
+          }
+        },
+        {
+          "index": 2,
+          "label": "second-shot-by-other",
+          "slot": 0,
+          "typeId": 0,
+          "planned": {
+            "angle": 30,
+            "percent": 50,
+            "targetCol": 89
+          },
+          "draggedAngle": {
+            "value": 30,
+            "exact": true
+          },
+          "aimBefore": {
+            "angle": 32,
+            "power": 60,
+            "min": 10,
+            "max": 55,
+            "shot": "S1",
+            "typeId": 0,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "aimAfterDrag": {
+            "angle": 30,
+            "power": 60,
+            "min": 10,
+            "max": 55,
+            "shot": "S1",
+            "typeId": 0,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "charge": {
+            "barStart": 0,
+            "barMid": 25,
+            "aimMid": {
+              "angle": 30,
+              "power": 25,
+              "min": 10,
+              "max": 55,
+              "shot": "S1",
+              "typeId": 0,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "barAtRelease": 50,
+            "widgetAtRelease": {
+              "angle": 30,
+              "power": 50,
+              "min": 10,
+              "max": 55,
+              "shot": "S1",
+              "typeId": 0,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "holdSource": "key"
+          },
+          "intent": {
+            "type": "turn:shot",
+            "typeId": 0,
+            "shot": "S1",
+            "angle": 30,
+            "power": 50,
+            "itemId": null
+          },
+          "server": {
+            "events": [
+              "shot",
+              "crater",
+              "damage",
+              "fall"
+            ],
+            "shot": {
+              "typeId": 0,
+              "shot": "S1",
+              "angle": 30,
+              "worldAngle": 49.79887635452493,
+              "power": 50,
+              "nativePower": 230,
+              "itemId": null,
+              "landing": {
+                "x": 890.48046875,
+                "y": 460.5625,
+                "col": 89,
+                "row": 46,
+                "outOfBounds": false
+              },
+              "outOfBounds": false,
+              "pathLength": 40,
+              "ticks": 39,
+              "timeSeconds": 1.95
+            },
+            "craters": [
+              {
+                "col": 89,
+                "row": 46,
+                "radius": 4,
+                "seed": 1,
+                "source": null
+              }
+            ],
+            "damage": [
+              {
+                "id": "c2",
+                "slot": 1,
+                "damage": 20,
+                "hpBefore": 1000,
+                "hpAfter": 980,
+                "shieldBefore": 0,
+                "shieldAfter": 0,
+                "dead": false
+              }
+            ],
+            "fall": [
+              {
+                "id": "c2",
+                "slot": 1,
+                "fromY": 460,
+                "toY": 510,
+                "dead": false
+              }
+            ],
+            "result": null,
+            "warden": null,
+            "terrainChangedCols": [
+              86,
+              87,
+              88,
+              89,
+              90,
+              91,
+              92,
+              93
+            ]
+          },
+          "clientsAgree": {
+            "shot": true,
+            "damage": true,
+            "terrain": true,
+            "turnState": true
+          },
+          "terrainChangedColumns": [
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92,
+            93
+          ],
+          "hp": {
+            "0": 988,
+            "1": 980
+          }
+        },
+        {
+          "index": 3,
+          "label": "drill-shot-3",
+          "slot": 1,
+          "typeId": 5,
+          "planned": {
+            "angle": 82,
+            "percent": 80,
+            "targetCol": 24
+          },
+          "draggedAngle": {
+            "value": 82,
+            "exact": true
+          },
+          "aimBefore": {
+            "angle": 50,
+            "power": 60,
+            "min": 10,
+            "max": 90,
+            "shot": "S1",
+            "typeId": 5,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "aimAfterDrag": {
+            "angle": 82,
+            "power": 60,
+            "min": 10,
+            "max": 90,
+            "shot": "S1",
+            "typeId": 5,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "charge": {
+            "barStart": 0,
+            "barMid": 40,
+            "aimMid": {
+              "angle": 82,
+              "power": 40,
+              "min": 10,
+              "max": 90,
+              "shot": "S1",
+              "typeId": 5,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "barAtRelease": 80,
+            "widgetAtRelease": {
+              "angle": 82,
+              "power": 80,
+              "min": 10,
+              "max": 90,
+              "shot": "S1",
+              "typeId": 5,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "holdSource": "key"
+          },
+          "intent": {
+            "type": "turn:shot",
+            "typeId": 5,
+            "shot": "S1",
+            "angle": 82,
+            "power": 80,
+            "itemId": null
+          },
+          "server": {
+            "events": [
+              "shot",
+              "crater",
+              "damage",
+              "fall"
+            ],
+            "shot": {
+              "typeId": 5,
+              "shot": "S1",
+              "angle": 82,
+              "worldAngle": 115.74467162505687,
+              "power": 80,
+              "nativePower": 280,
+              "itemId": null,
+              "landing": {
+                "x": 247.52734375,
+                "y": 486.1328125,
+                "col": 24,
+                "row": 48,
+                "outOfBounds": false
+              },
+              "outOfBounds": false,
+              "pathLength": 54,
+              "ticks": 53,
+              "timeSeconds": 2.65
+            },
+            "craters": [
+              {
+                "col": 24,
+                "row": 48,
+                "radius": 4,
+                "seed": 3,
+                "source": null
+              }
+            ],
+            "damage": [
+              {
+                "id": "c1",
+                "slot": 0,
+                "damage": 12,
+                "hpBefore": 988,
+                "hpAfter": 976,
+                "shieldBefore": 0,
+                "shieldAfter": 0,
+                "dead": false
+              }
+            ],
+            "fall": [
+              {
+                "id": "c1",
+                "slot": 0,
+                "fromY": 480,
+                "toY": 530,
+                "dead": false
+              }
+            ],
+            "result": null,
+            "warden": null,
+            "terrainChangedCols": [
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28
+            ]
+          },
+          "clientsAgree": {
+            "shot": true,
+            "damage": true,
+            "terrain": true,
+            "turnState": true
+          },
+          "terrainChangedColumns": [
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28
+          ],
+          "hp": {
+            "0": 976,
+            "1": 980
+          }
+        },
+        {
+          "index": 4,
+          "label": "drill-shot-4",
+          "slot": 0,
+          "typeId": 0,
+          "planned": {
+            "angle": 54,
+            "percent": 70,
+            "targetCol": 89
+          },
+          "draggedAngle": {
+            "value": 54,
+            "exact": true
+          },
+          "aimBefore": {
+            "angle": 32,
+            "power": 50,
+            "min": 10,
+            "max": 55,
+            "shot": "S1",
+            "typeId": 0,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "aimAfterDrag": {
+            "angle": 54,
+            "power": 50,
+            "min": 10,
+            "max": 55,
+            "shot": "S1",
+            "typeId": 0,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "charge": {
+            "barStart": 0,
+            "barMid": 35,
+            "aimMid": {
+              "angle": 54,
+              "power": 35,
+              "min": 10,
+              "max": 55,
+              "shot": "S1",
+              "typeId": 0,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "barAtRelease": 70,
+            "widgetAtRelease": {
+              "angle": 54,
+              "power": 70,
+              "min": 10,
+              "max": 55,
+              "shot": "S1",
+              "typeId": 0,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "holdSource": "key"
+          },
+          "intent": {
+            "type": "turn:shot",
+            "typeId": 0,
+            "shot": "S1",
+            "angle": 54,
+            "power": 70,
+            "itemId": null
+          },
+          "server": {
+            "events": [
+              "shot",
+              "crater",
+              "damage",
+              "fall"
+            ],
+            "shot": {
+              "typeId": 0,
+              "shot": "S1",
+              "angle": 54,
+              "worldAngle": 73.79887635452494,
+              "power": 70,
+              "nativePower": 322,
+              "itemId": null,
+              "landing": {
+                "x": 900.56640625,
+                "y": 513.46875,
+                "col": 90,
+                "row": 51,
+                "outOfBounds": false
+              },
+              "outOfBounds": false,
+              "pathLength": 66,
+              "ticks": 65,
+              "timeSeconds": 3.25
+            },
+            "craters": [
+              {
+                "col": 90,
+                "row": 51,
+                "radius": 4,
+                "seed": 4,
+                "source": null
+              }
+            ],
+            "damage": [
+              {
+                "id": "c2",
+                "slot": 1,
+                "damage": 12,
+                "hpBefore": 980,
+                "hpAfter": 968,
+                "shieldBefore": 0,
+                "shieldAfter": 0,
+                "dead": false
+              }
+            ],
+            "fall": [
+              {
+                "id": "c2",
+                "slot": 1,
+                "fromY": 510,
+                "toY": 550,
+                "dead": false
+              }
+            ],
+            "result": null,
+            "warden": null,
+            "terrainChangedCols": [
+              86,
+              87,
+              88,
+              89,
+              90,
+              91,
+              92,
+              93,
+              94
+            ]
+          },
+          "clientsAgree": {
+            "shot": true,
+            "damage": true,
+            "terrain": true,
+            "turnState": true
+          },
+          "terrainChangedColumns": [
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92,
+            93,
+            94
+          ],
+          "hp": {
+            "0": 976,
+            "1": 968
+          }
+        },
+        {
+          "index": 5,
+          "label": "drill-shot-5",
+          "slot": 1,
+          "typeId": 5,
+          "planned": {
+            "angle": 63,
+            "percent": 85,
+            "targetCol": 24
+          },
+          "draggedAngle": {
+            "value": 63,
+            "exact": true
+          },
+          "aimBefore": {
+            "angle": 50,
+            "power": 80,
+            "min": 10,
+            "max": 90,
+            "shot": "S1",
+            "typeId": 5,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "aimAfterDrag": {
+            "angle": 63,
+            "power": 80,
+            "min": 10,
+            "max": 90,
+            "shot": "S1",
+            "typeId": 5,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "charge": {
+            "barStart": 0,
+            "barMid": 42,
+            "aimMid": {
+              "angle": 63,
+              "power": 42,
+              "min": 10,
+              "max": 90,
+              "shot": "S1",
+              "typeId": 5,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "barAtRelease": 85,
+            "widgetAtRelease": {
+              "angle": 63,
+              "power": 85,
+              "min": 10,
+              "max": 90,
+              "shot": "S1",
+              "typeId": 5,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "holdSource": "key"
+          },
+          "intent": {
+            "type": "turn:shot",
+            "typeId": 5,
+            "shot": "S1",
+            "angle": 63,
+            "power": 85,
+            "itemId": null
+          },
+          "server": {
+            "events": [
+              "shot",
+              "crater",
+              "damage",
+              "fall"
+            ],
+            "shot": {
+              "typeId": 5,
+              "shot": "S1",
+              "angle": 63,
+              "worldAngle": 112.42607874009914,
+              "power": 85,
+              "nativePower": 297,
+              "itemId": null,
+              "landing": {
+                "x": 244.13671875,
+                "y": 533.16796875,
+                "col": 24,
+                "row": 53,
+                "outOfBounds": false
+              },
+              "outOfBounds": false,
+              "pathLength": 59,
+              "ticks": 58,
+              "timeSeconds": 2.9
+            },
+            "craters": [
+              {
+                "col": 24,
+                "row": 53,
+                "radius": 4,
+                "seed": 5,
+                "source": null
+              }
+            ],
+            "damage": [
+              {
+                "id": "c1",
+                "slot": 0,
+                "damage": 20,
+                "hpBefore": 976,
+                "hpAfter": 956,
+                "shieldBefore": 0,
+                "shieldAfter": 0,
+                "dead": false
+              }
+            ],
+            "fall": [
+              {
+                "id": "c1",
+                "slot": 0,
+                "fromY": 530,
+                "toY": 580,
+                "dead": false
+              }
+            ],
+            "result": null,
+            "warden": null,
+            "terrainChangedCols": [
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28
+            ]
+          },
+          "clientsAgree": {
+            "shot": true,
+            "damage": true,
+            "terrain": true,
+            "turnState": true
+          },
+          "terrainChangedColumns": [
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28
+          ],
+          "hp": {
+            "0": 1000,
+            "1": 1000
+          }
+        },
+        {
+          "index": 6,
+          "label": "drill-shot-6",
+          "slot": 0,
+          "typeId": 0,
+          "planned": {
+            "angle": 54,
+            "percent": 70,
+            "targetCol": 89
+          },
+          "draggedAngle": {
+            "value": 54,
+            "exact": true
+          },
+          "aimBefore": {
+            "angle": 32,
+            "power": 70,
+            "min": 10,
+            "max": 55,
+            "shot": "S1",
+            "typeId": 0,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "aimAfterDrag": {
+            "angle": 54,
+            "power": 70,
+            "min": 10,
+            "max": 55,
+            "shot": "S1",
+            "typeId": 0,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "charge": {
+            "barStart": 0,
+            "barMid": 35,
+            "aimMid": {
+              "angle": 54,
+              "power": 35,
+              "min": 10,
+              "max": 55,
+              "shot": "S1",
+              "typeId": 0,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "barAtRelease": 70,
+            "widgetAtRelease": {
+              "angle": 54,
+              "power": 70,
+              "min": 10,
+              "max": 55,
+              "shot": "S1",
+              "typeId": 0,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "holdSource": "key"
+          },
+          "intent": {
+            "type": "turn:shot",
+            "typeId": 0,
+            "shot": "S1",
+            "angle": 54,
+            "power": 70,
+            "itemId": null
+          },
+          "server": {
+            "events": [
+              "shot",
+              "crater",
+              "damage",
+              "fall"
+            ],
+            "shot": {
+              "typeId": 0,
+              "shot": "S1",
+              "angle": 54,
+              "worldAngle": 73.79887635452494,
+              "power": 70,
+              "nativePower": 322,
+              "itemId": null,
+              "landing": {
+                "x": 900.56640625,
+                "y": 563.46875,
+                "col": 90,
+                "row": 56,
+                "outOfBounds": false
+              },
+              "outOfBounds": false,
+              "pathLength": 66,
+              "ticks": 65,
+              "timeSeconds": 3.25
+            },
+            "craters": [
+              {
+                "col": 90,
+                "row": 56,
+                "radius": 4,
+                "seed": 6,
+                "source": null
+              }
+            ],
+            "damage": [
+              {
+                "id": "c2",
+                "slot": 1,
+                "damage": 12,
+                "hpBefore": 1000,
+                "hpAfter": 988,
+                "shieldBefore": 0,
+                "shieldAfter": 0,
+                "dead": false
+              }
+            ],
+            "fall": [
+              {
+                "id": "c2",
+                "slot": 1,
+                "fromY": 550,
+                "toY": 600,
+                "dead": false
+              }
+            ],
+            "result": null,
+            "warden": null,
+            "terrainChangedCols": [
+              86,
+              87,
+              88,
+              89,
+              90,
+              91,
+              92,
+              93,
+              94
+            ]
+          },
+          "clientsAgree": {
+            "shot": true,
+            "damage": true,
+            "terrain": true,
+            "turnState": true
+          },
+          "terrainChangedColumns": [
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92,
+            93,
+            94
+          ],
+          "hp": {
+            "0": 1000,
+            "1": 988
+          }
+        },
+        {
+          "index": 7,
+          "label": "drill-shot-7",
+          "slot": 1,
+          "typeId": 5,
+          "planned": {
+            "angle": 71,
+            "percent": 100,
+            "targetCol": 24
+          },
+          "draggedAngle": {
+            "value": 71,
+            "exact": true
+          },
+          "aimBefore": {
+            "angle": 50,
+            "power": 85,
+            "min": 10,
+            "max": 90,
+            "shot": "S1",
+            "typeId": 5,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "aimAfterDrag": {
+            "angle": 71,
+            "power": 85,
+            "min": 10,
+            "max": 90,
+            "shot": "S1",
+            "typeId": 5,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "charge": {
+            "barStart": 0,
+            "barMid": 50,
+            "aimMid": {
+              "angle": 71,
+              "power": 50,
+              "min": 10,
+              "max": 90,
+              "shot": "S1",
+              "typeId": 5,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "barAtRelease": 100,
+            "widgetAtRelease": {
+              "angle": 71,
+              "power": 100,
+              "min": 10,
+              "max": 90,
+              "shot": "S1",
+              "typeId": 5,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "holdSource": "key"
+          },
+          "intent": {
+            "type": "turn:shot",
+            "typeId": 5,
+            "shot": "S1",
+            "angle": 71,
+            "power": 100,
+            "itemId": null
+          },
+          "server": {
+            "events": [
+              "shot",
+              "crater",
+              "damage",
+              "fall"
+            ],
+            "shot": {
+              "typeId": 5,
+              "shot": "S1",
+              "angle": 71,
+              "worldAngle": 104.42607874009914,
+              "power": 100,
+              "nativePower": 350,
+              "itemId": null,
+              "landing": {
+                "x": 247.1953125,
+                "y": 602.48828125,
+                "col": 24,
+                "row": 60,
+                "outOfBounds": false
+              },
+              "outOfBounds": false,
+              "pathLength": 74,
+              "ticks": 73,
+              "timeSeconds": 3.65
+            },
+            "craters": [
+              {
+                "col": 24,
+                "row": 60,
+                "radius": 4,
+                "seed": 7,
+                "source": null
+              }
+            ],
+            "damage": [
+              {
+                "id": "c1",
+                "slot": 0,
+                "damage": 12,
+                "hpBefore": 1000,
+                "hpAfter": 988,
+                "shieldBefore": 0,
+                "shieldAfter": 0,
+                "dead": false
+              }
+            ],
+            "fall": [
+              {
+                "id": "c1",
+                "slot": 0,
+                "fromY": 580,
+                "toY": 650,
+                "dead": false
+              }
+            ],
+            "result": null,
+            "warden": null,
+            "terrainChangedCols": [
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28
+            ]
+          },
+          "clientsAgree": {
+            "shot": true,
+            "damage": true,
+            "terrain": true,
+            "turnState": true
+          },
+          "terrainChangedColumns": [
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28
+          ],
+          "hp": {
+            "0": 988,
+            "1": 988
+          }
+        },
+        {
+          "index": 8,
+          "label": "drill-shot-8",
+          "slot": 0,
+          "typeId": 0,
+          "planned": {
+            "angle": 10,
+            "percent": 100,
+            "targetCol": 89
+          },
+          "draggedAngle": {
+            "value": 10,
+            "exact": true
+          },
+          "aimBefore": {
+            "angle": 32,
+            "power": 70,
+            "min": 10,
+            "max": 55,
+            "shot": "S1",
+            "typeId": 0,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "aimAfterDrag": {
+            "angle": 10,
+            "power": 70,
+            "min": 10,
+            "max": 55,
+            "shot": "S1",
+            "typeId": 0,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "charge": {
+            "barStart": 0,
+            "barMid": 50,
+            "aimMid": {
+              "angle": 10,
+              "power": 50,
+              "min": 10,
+              "max": 55,
+              "shot": "S1",
+              "typeId": 0,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "barAtRelease": 100,
+            "widgetAtRelease": {
+              "angle": 10,
+              "power": 100,
+              "min": 10,
+              "max": 55,
+              "shot": "S1",
+              "typeId": 0,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "holdSource": "key"
+          },
+          "intent": {
+            "type": "turn:shot",
+            "typeId": 0,
+            "shot": "S1",
+            "angle": 10,
+            "power": 100,
+            "itemId": null
+          },
+          "server": {
+            "events": [
+              "shot",
+              "crater"
+            ],
+            "shot": {
+              "typeId": 0,
+              "shot": "S1",
+              "angle": 10,
+              "worldAngle": 29.79887635452493,
+              "power": 100,
+              "nativePower": 460,
+              "itemId": null,
+              "landing": {
+                "x": 341.87890625,
+                "y": 548.86328125,
+                "col": 34,
+                "row": 54,
+                "outOfBounds": false
+              },
+              "outOfBounds": false,
+              "pathLength": 2,
+              "ticks": 1,
+              "timeSeconds": 0.05
+            },
+            "craters": [
+              {
+                "col": 34,
+                "row": 54,
+                "radius": 4,
+                "seed": 8,
+                "source": null
+              }
+            ],
+            "damage": null,
+            "fall": null,
+            "result": null,
+            "warden": null,
+            "terrainChangedCols": [
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38
+            ]
+          },
+          "clientsAgree": {
+            "shot": true,
+            "damage": true,
+            "terrain": true,
+            "turnState": true
+          },
+          "terrainChangedColumns": [
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38
+          ],
+          "hp": {
+            "0": 988,
+            "1": 988
+          }
+        },
+        {
+          "index": 9,
+          "label": "drill-shot-9",
+          "slot": 1,
+          "typeId": 5,
+          "planned": {
+            "angle": 71,
+            "percent": 100,
+            "targetCol": 24
+          },
+          "draggedAngle": {
+            "value": 71,
+            "exact": true
+          },
+          "aimBefore": {
+            "angle": 50,
+            "power": 100,
+            "min": 10,
+            "max": 90,
+            "shot": "S1",
+            "typeId": 5,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "aimAfterDrag": {
+            "angle": 71,
+            "power": 100,
+            "min": 10,
+            "max": 90,
+            "shot": "S1",
+            "typeId": 5,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "charge": {
+            "barStart": 0,
+            "barMid": 50,
+            "aimMid": {
+              "angle": 71,
+              "power": 50,
+              "min": 10,
+              "max": 90,
+              "shot": "S1",
+              "typeId": 5,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "barAtRelease": 100,
+            "widgetAtRelease": {
+              "angle": 71,
+              "power": 100,
+              "min": 10,
+              "max": 90,
+              "shot": "S1",
+              "typeId": 5,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "holdSource": "key"
+          },
+          "intent": {
+            "type": "turn:shot",
+            "typeId": 5,
+            "shot": "S1",
+            "angle": 71,
+            "power": 100,
+            "itemId": null
+          },
+          "server": {
+            "events": [
+              "shot",
+              "crater",
+              "fall"
+            ],
+            "shot": {
+              "typeId": 5,
+              "shot": "S1",
+              "angle": 71,
+              "worldAngle": 104.42607874009914,
+              "power": 100,
+              "nativePower": 350,
+              "itemId": null,
+              "landing": {
+                "x": 230.3984375,
+                "y": 678.24609375,
+                "col": 23,
+                "row": 67,
+                "outOfBounds": false
+              },
+              "outOfBounds": false,
+              "pathLength": 76,
+              "ticks": 75,
+              "timeSeconds": 3.75
+            },
+            "craters": [
+              {
+                "col": 23,
+                "row": 67,
+                "radius": 4,
+                "seed": 9,
+                "source": null
+              }
+            ],
+            "damage": null,
+            "fall": [
+              {
+                "id": "c1",
+                "slot": 0,
+                "fromY": 650,
+                "toY": 710,
+                "dead": false
+              }
+            ],
+            "result": null,
+            "warden": null,
+            "terrainChangedCols": [
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27
+            ]
+          },
+          "clientsAgree": {
+            "shot": true,
+            "damage": true,
+            "terrain": true,
+            "turnState": true
+          },
+          "terrainChangedColumns": [
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27
+          ],
+          "hp": {
+            "0": 988,
+            "1": 988
+          }
+        },
+        {
+          "index": 10,
+          "label": "drill-shot-10",
+          "slot": 0,
+          "typeId": 0,
+          "planned": {
+            "angle": 34,
+            "percent": 90,
+            "targetCol": 89
+          },
+          "draggedAngle": {
+            "value": 34,
+            "exact": true
+          },
+          "aimBefore": {
+            "angle": 32,
+            "power": 100,
+            "min": 10,
+            "max": 55,
+            "shot": "S1",
+            "typeId": 0,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "aimAfterDrag": {
+            "angle": 34,
+            "power": 100,
+            "min": 10,
+            "max": 55,
+            "shot": "S1",
+            "typeId": 0,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "charge": {
+            "barStart": 0,
+            "barMid": 45,
+            "aimMid": {
+              "angle": 34,
+              "power": 45,
+              "min": 10,
+              "max": 55,
+              "shot": "S1",
+              "typeId": 0,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "barAtRelease": 90,
+            "widgetAtRelease": {
+              "angle": 34,
+              "power": 90,
+              "min": 10,
+              "max": 55,
+              "shot": "S1",
+              "typeId": 0,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "holdSource": "key"
+          },
+          "intent": {
+            "type": "turn:shot",
+            "typeId": 0,
+            "shot": "S1",
+            "angle": 34,
+            "power": 90,
+            "itemId": null
+          },
+          "server": {
+            "events": [
+              "shot",
+              "crater",
+              "damage",
+              "fall"
+            ],
+            "shot": {
+              "typeId": 0,
+              "shot": "S1",
+              "angle": 34,
+              "worldAngle": 79.83662361046586,
+              "power": 90,
+              "nativePower": 414,
+              "itemId": null,
+              "landing": {
+                "x": 898.17578125,
+                "y": 602.6015625,
+                "col": 89,
+                "row": 60,
+                "outOfBounds": false
+              },
+              "outOfBounds": false,
+              "pathLength": 85,
+              "ticks": 84,
+              "timeSeconds": 4.2
+            },
+            "craters": [
+              {
+                "col": 89,
+                "row": 60,
+                "radius": 4,
+                "seed": 10,
+                "source": null
+              }
+            ],
+            "damage": [
+              {
+                "id": "c2",
+                "slot": 1,
+                "damage": 20,
+                "hpBefore": 988,
+                "hpAfter": 968,
+                "shieldBefore": 0,
+                "shieldAfter": 0,
+                "dead": false
+              }
+            ],
+            "fall": [
+              {
+                "id": "c2",
+                "slot": 1,
+                "fromY": 600,
+                "toY": 650,
+                "dead": false
+              }
+            ],
+            "result": null,
+            "warden": null,
+            "terrainChangedCols": [
+              85,
+              86,
+              87,
+              88,
+              89,
+              90,
+              91,
+              92,
+              93
+            ]
+          },
+          "clientsAgree": {
+            "shot": true,
+            "damage": true,
+            "terrain": true,
+            "turnState": true
+          },
+          "terrainChangedColumns": [
+            85,
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92,
+            93
+          ],
+          "hp": {
+            "0": 988,
+            "1": 968
+          }
+        },
+        {
+          "index": 11,
+          "label": "drill-shot-11",
+          "slot": 1,
+          "typeId": 5,
+          "planned": {
+            "angle": 13,
+            "percent": 100,
+            "targetCol": 24
+          },
+          "draggedAngle": {
+            "value": 13,
+            "exact": true
+          },
+          "aimBefore": {
+            "angle": 50,
+            "power": 100,
+            "min": 10,
+            "max": 90,
+            "shot": "S1",
+            "typeId": 5,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "aimAfterDrag": {
+            "angle": 13,
+            "power": 100,
+            "min": 10,
+            "max": 90,
+            "shot": "S1",
+            "typeId": 5,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "charge": {
+            "barStart": 0,
+            "barMid": 50,
+            "aimMid": {
+              "angle": 13,
+              "power": 50,
+              "min": 10,
+              "max": 90,
+              "shot": "S1",
+              "typeId": 5,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "barAtRelease": 100,
+            "widgetAtRelease": {
+              "angle": 13,
+              "power": 100,
+              "min": 10,
+              "max": 90,
+              "shot": "S1",
+              "typeId": 5,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "holdSource": "key"
+          },
+          "intent": {
+            "type": "turn:shot",
+            "typeId": 5,
+            "shot": "S1",
+            "angle": 13,
+            "power": 100,
+            "itemId": null
+          },
+          "server": {
+            "events": [
+              "shot",
+              "crater"
+            ],
+            "shot": {
+              "typeId": 5,
+              "shot": "S1",
+              "angle": 13,
+              "worldAngle": 184.74467162505692,
+              "power": 100,
+              "nativePower": 350,
+              "itemId": null,
+              "landing": {
+                "x": 779.9453125,
+                "y": 615.90625,
+                "col": 77,
+                "row": 61,
+                "outOfBounds": false
+              },
+              "outOfBounds": false,
+              "pathLength": 2,
+              "ticks": 1,
+              "timeSeconds": 0.05
+            },
+            "craters": [
+              {
+                "col": 77,
+                "row": 61,
+                "radius": 4,
+                "seed": 11,
+                "source": null
+              }
+            ],
+            "damage": null,
+            "fall": null,
+            "result": null,
+            "warden": null,
+            "terrainChangedCols": [
+              73,
+              74,
+              75,
+              76,
+              77,
+              78,
+              79,
+              80,
+              81
+            ]
+          },
+          "clientsAgree": {
+            "shot": true,
+            "damage": true,
+            "terrain": true,
+            "turnState": true
+          },
+          "terrainChangedColumns": [
+            73,
+            74,
+            75,
+            76,
+            77,
+            78,
+            79,
+            80,
+            81
+          ],
+          "hp": {
+            "0": 988,
+            "1": 968
+          }
+        },
+        {
+          "index": 12,
+          "label": "drill-shot-12",
+          "slot": 0,
+          "typeId": 0,
+          "planned": {
+            "angle": 33,
+            "percent": 85,
+            "targetCol": 89
+          },
+          "draggedAngle": {
+            "value": 33,
+            "exact": true
+          },
+          "aimBefore": {
+            "angle": 32,
+            "power": 90,
+            "min": 10,
+            "max": 55,
+            "shot": "S1",
+            "typeId": 0,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "aimAfterDrag": {
+            "angle": 33,
+            "power": 90,
+            "min": 10,
+            "max": 55,
+            "shot": "S1",
+            "typeId": 0,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "charge": {
+            "barStart": 0,
+            "barMid": 42,
+            "aimMid": {
+              "angle": 33,
+              "power": 42,
+              "min": 10,
+              "max": 55,
+              "shot": "S1",
+              "typeId": 0,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "barAtRelease": 85,
+            "widgetAtRelease": {
+              "angle": 33,
+              "power": 85,
+              "min": 10,
+              "max": 55,
+              "shot": "S1",
+              "typeId": 0,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "holdSource": "key"
+          },
+          "intent": {
+            "type": "turn:shot",
+            "typeId": 0,
+            "shot": "S1",
+            "angle": 33,
+            "power": 85,
+            "itemId": null
+          },
+          "server": {
+            "events": [
+              "shot",
+              "crater",
+              "fall",
+              "result"
+            ],
+            "shot": {
+              "typeId": 0,
+              "shot": "S1",
+              "angle": 33,
+              "worldAngle": 78.83662361046586,
+              "power": 85,
+              "nativePower": 391,
+              "itemId": null,
+              "landing": {
+                "x": 899.97265625,
+                "y": 678.5859375,
+                "col": 89,
+                "row": 67,
+                "outOfBounds": false
+              },
+              "outOfBounds": false,
+              "pathLength": 82,
+              "ticks": 81,
+              "timeSeconds": 4.05
+            },
+            "craters": [
+              {
+                "col": 89,
+                "row": 67,
+                "radius": 4,
+                "seed": 12,
+                "source": null
+              }
+            ],
+            "damage": null,
+            "fall": [
+              {
+                "id": "c2",
+                "slot": 1,
+                "fromY": 650,
+                "toY": 720,
+                "dead": true
+              }
+            ],
+            "result": {
+              "winner": "Alpha",
+              "winnerId": "c1",
+              "scores": [
+                {
+                  "name": "Alpha",
+                  "score": 64
+                },
+                {
+                  "name": "Beta",
+                  "score": 56
+                }
+              ],
+              "goldEarned": 25,
+              "rule": "last-standing"
+            },
+            "warden": null,
+            "terrainChangedCols": [
+              85,
+              86,
+              87,
+              88,
+              89,
+              90,
+              91,
+              92,
+              93
+            ]
+          },
+          "clientsAgree": {
+            "shot": true,
+            "damage": true,
+            "terrain": true,
+            "turnState": true
+          },
+          "terrainChangedColumns": [
+            85,
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92,
+            93
+          ],
+          "hp": {
+            "0": 988,
+            "1": 968
+          }
+        }
+      ],
+      "engine": "chromium",
+      "identity": {
+        "page1": {
+          "selfPlayerId": "c1",
+          "selfSlot": 0,
+          "selfDisplayName": "Alpha",
+          "activeSlot": 1,
+          "roomId": null,
+          "screen": "battle",
+          "slots": [
+            {
+              "id": "c1",
+              "slot": 0,
+              "name": "Alpha",
+              "typeId": 0,
+              "team": "cinder"
+            },
+            {
+              "id": "c2",
+              "slot": 1,
+              "name": "Beta",
+              "typeId": 5,
+              "team": "tide"
+            }
+          ],
+          "lastStateYou": "c1",
+          "yous": [
+            "c1"
+          ],
+          "selfRows": [
+            "0"
+          ],
+          "selfTags": [
+            {
+              "slot": "0",
+              "text": "you"
+            }
+          ]
+        },
+        "page2": {
+          "selfPlayerId": "c2",
+          "selfSlot": 1,
+          "selfDisplayName": "Beta",
+          "activeSlot": 1,
+          "roomId": null,
+          "screen": "battle",
+          "slots": [
+            {
+              "id": "c1",
+              "slot": 0,
+              "name": "Alpha",
+              "typeId": 0,
+              "team": "cinder"
+            },
+            {
+              "id": "c2",
+              "slot": 1,
+              "name": "Beta",
+              "typeId": 5,
+              "team": "tide"
+            }
+          ],
+          "lastStateYou": "c2",
+          "yous": [
+            "c2"
+          ],
+          "selfRows": [
+            "1"
+          ],
+          "selfTags": [
+            {
+              "slot": "1",
+              "text": "you"
+            }
+          ]
+        }
+      },
+      "room": {
+        "roomId": null,
+        "players": [
+          {
+            "id": "c1",
+            "slot": 0,
+            "displayName": "Alpha",
+            "team": "cinder",
+            "typeId": 0,
+            "ready": false,
+            "hp": null,
+            "maxHp": null,
+            "shield": null,
+            "alive": null,
+            "x": null,
+            "y": null,
+            "delay": 0,
+            "facing": null,
+            "ssLock": 0,
+            "items": [],
+            "forecast": null
+          },
+          {
+            "id": "c2",
+            "slot": 1,
+            "displayName": "Beta",
+            "team": "tide",
+            "typeId": 0,
+            "ready": false,
+            "hp": null,
+            "maxHp": null,
+            "shield": null,
+            "alive": null,
+            "x": null,
+            "y": null,
+            "delay": 0,
+            "facing": null,
+            "ssLock": 0,
+            "items": [],
+            "forecast": null
+          }
+        ]
+      },
+      "picks": [
+        {
+          "slot": 0,
+          "typeId": 0,
+          "byClick": true
+        },
+        {
+          "slot": 1,
+          "typeId": 5,
+          "byClick": true
+        }
+      ],
+      "started": {
+        "screen": "battle",
+        "turn": 0,
+        "order": [
+          1,
+          0
+        ],
+        "activeSlot": 1
+      },
+      "weatherAndMoon": {
+        "moon": {
+          "text": "No moon shift",
+          "shifts": "",
+          "turn": "0"
+        },
+        "forecastStrip": {
+          "length": "4",
+          "empty": "false",
+          "entries": [
+            {
+              "index": "0",
+              "effectId": "umbra",
+              "active": "true",
+              "text": "Umbra"
+            },
+            {
+              "index": "1",
+              "effectId": "beacon",
+              "active": "false",
+              "text": "Beacon"
+            },
+            {
+              "index": "2",
+              "effectId": "arc",
+              "active": "false",
+              "text": "Arc"
+            },
+            {
+              "index": "3",
+              "effectId": "nightsong",
+              "active": "false",
+              "text": "Nightsong"
+            }
+          ]
+        },
+        "serverForecast": [
+          "umbra",
+          "beacon",
+          "arc",
+          "nightsong"
+        ],
+        "weatherMask": 524288,
+        "wind": {
+          "force": 5,
+          "angle": 306
+        },
+        "agree": true
+      },
+      "offTurnInert": {
+        "slot": 0,
+        "before": {
+          "widgetFound": true,
+          "widgetMyTurn": "false",
+          "widgetEnabled": "false",
+          "widgetAngle": 50,
+          "widgetPower": 60,
+          "widgetClampMin": 10,
+          "widgetClampMax": 90,
+          "widgetItemId": "",
+          "fireFound": true,
+          "fireDisabled": true,
+          "fireAriaDisabled": "true",
+          "fireEnabled": "false",
+          "fireState": "not-your-turn",
+          "fireLabel": "Fire (not your turn)",
+          "turnOwnerText": "Not your turn",
+          "turnOwner": "other",
+          "fillPower": 60,
+          "fillFound": true,
+          "turn": 0,
+          "activeSlot": 1,
+          "selfSlot": 0,
+          "shotResults": 0,
+          "messages": 12,
+          "holdStartMs": null,
+          "holdSource": null,
+          "localAngle": 50,
+          "localPower": 60,
+          "localItemId": null,
+          "sent": [],
+          "lastShot": null
+        },
+        "duringHold": {
+          "widgetFound": true,
+          "widgetMyTurn": "false",
+          "widgetEnabled": "false",
+          "widgetAngle": 50,
+          "widgetPower": 60,
+          "widgetClampMin": 10,
+          "widgetClampMax": 90,
+          "widgetItemId": "",
+          "fireFound": true,
+          "fireDisabled": true,
+          "fireAriaDisabled": "true",
+          "fireEnabled": "false",
+          "fireState": "not-your-turn",
+          "fireLabel": "Fire (not your turn)",
+          "turnOwnerText": "Not your turn",
+          "turnOwner": "other",
+          "fillPower": 60,
+          "fillFound": true,
+          "turn": 0,
+          "activeSlot": 1,
+          "selfSlot": 0,
+          "shotResults": 0,
+          "messages": 12,
+          "holdStartMs": null,
+          "holdSource": null,
+          "localAngle": 50,
+          "localPower": 60,
+          "localItemId": null,
+          "sent": [],
+          "lastShot": null
+        },
+        "after": {
+          "widgetFound": true,
+          "widgetMyTurn": "false",
+          "widgetEnabled": "false",
+          "widgetAngle": 50,
+          "widgetPower": 60,
+          "widgetClampMin": 10,
+          "widgetClampMax": 90,
+          "widgetItemId": "",
+          "fireFound": true,
+          "fireDisabled": true,
+          "fireAriaDisabled": "true",
+          "fireEnabled": "false",
+          "fireState": "not-your-turn",
+          "fireLabel": "Fire (not your turn)",
+          "turnOwnerText": "Not your turn",
+          "turnOwner": "other",
+          "fillPower": 60,
+          "fillFound": true,
+          "turn": 0,
+          "activeSlot": 1,
+          "selfSlot": 0,
+          "shotResults": 0,
+          "messages": 12,
+          "holdStartMs": null,
+          "holdSource": null,
+          "localAngle": 50,
+          "localPower": 60,
+          "localItemId": null,
+          "sent": [],
+          "lastShot": null
+        },
+        "inert": true
+      },
+      "rolesSwapped": {
+        "newActiveSlot": 0,
+        "oldActiveSlot": 1,
+        "before": {
+          "widgetFound": true,
+          "widgetMyTurn": "false",
+          "widgetEnabled": "false",
+          "widgetAngle": 32,
+          "widgetPower": 60,
+          "widgetClampMin": 10,
+          "widgetClampMax": 55,
+          "widgetItemId": "",
+          "fireFound": true,
+          "fireDisabled": true,
+          "fireAriaDisabled": "true",
+          "fireEnabled": "false",
+          "fireState": "not-your-turn",
+          "fireLabel": "Fire (not your turn)",
+          "turnOwnerText": "Not your turn",
+          "turnOwner": "other",
+          "fillPower": 60,
+          "fillFound": true,
+          "turn": 1,
+          "activeSlot": 0,
+          "selfSlot": 1,
+          "shotResults": 1,
+          "messages": 12,
+          "holdStartMs": null,
+          "holdSource": null,
+          "localAngle": 32,
+          "localPower": 60,
+          "localItemId": null,
+          "sent": [],
+          "lastShot": {
+            "typeId": 5,
+            "shot": "S1",
+            "angle": 86,
+            "power": 60
+          }
+        },
+        "after": {
+          "widgetFound": true,
+          "widgetMyTurn": "false",
+          "widgetEnabled": "false",
+          "widgetAngle": 32,
+          "widgetPower": 60,
+          "widgetClampMin": 10,
+          "widgetClampMax": 55,
+          "widgetItemId": "",
+          "fireFound": true,
+          "fireDisabled": true,
+          "fireAriaDisabled": "true",
+          "fireEnabled": "false",
+          "fireState": "not-your-turn",
+          "fireLabel": "Fire (not your turn)",
+          "turnOwnerText": "Not your turn",
+          "turnOwner": "other",
+          "fillPower": 60,
+          "fillFound": true,
+          "turn": 1,
+          "activeSlot": 0,
+          "selfSlot": 1,
+          "shotResults": 1,
+          "messages": 12,
+          "holdStartMs": null,
+          "holdSource": null,
+          "localAngle": 32,
+          "localPower": 60,
+          "localItemId": null,
+          "sent": [],
+          "lastShot": {
+            "typeId": 5,
+            "shot": "S1",
+            "angle": 86,
+            "power": 60
+          }
+        }
+      },
+      "timeout": {
+        "beforeTurn": 2,
+        "afterTurn": 3,
+        "activeBefore": 0,
+        "activeAfter": 1,
+        "elapsedSeconds": 19.67,
+        "timerTexts": [
+          "0:20",
+          "0:19",
+          "0:18",
+          "0:17",
+          "0:16",
+          "0:15",
+          "0:14",
+          "0:13",
+          "0:12",
+          "0:11",
+          "0:10",
+          "0:09",
+          "0:08",
+          "0:07",
+          "0:06",
+          "0:05",
+          "0:04",
+          "0:03",
+          "0:02",
+          "0:01"
+        ],
+        "sawZero": false,
+        "lastTimer": {
+          "text": "0:01",
+          "remaining": "20",
+          "seconds": "1"
+        },
+        "messagesBefore": 18,
+        "messagesAfter": 20,
+        "intentsSent": 0,
+        "shotResultsBefore": 2,
+        "shotResultsAfter": 2
+      },
+      "playedToResult": {
+        "shotsPlayed": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "turn": 13,
+        "result": {
+          "winner": "Alpha",
+          "winnerId": "c1",
+          "scores": [
+            {
+              "name": "Alpha",
+              "score": 64
+            },
+            {
+              "name": "Beta",
+              "score": 56
+            }
+          ],
+          "goldEarned": 25,
+          "rule": "last-standing"
+        }
+      },
+      "result": {
+        "serverResult": {
+          "winner": "Alpha",
+          "winnerId": "c1",
+          "scores": [
+            {
+              "name": "Alpha",
+              "score": 64
+            },
+            {
+              "name": "Beta",
+              "score": 56
+            }
+          ],
+          "goldEarned": 25,
+          "rule": "last-standing"
+        },
+        "resultsScreen": {
+          "winner": "Alpha",
+          "goldEarned": "25",
+          "hasPayload": "true",
+          "heading": "Alpha wins",
+          "rows": [
+            {
+              "player": "Alpha",
+              "score": "64",
+              "text": "64"
+            },
+            {
+              "player": "Beta",
+              "score": "56",
+              "text": "56"
+            }
+          ],
+          "panel": true
+        },
+        "screen": "results",
+        "agree": true
+      },
+      "frames": {
+        "shots": 12,
+        "shotsCompared": 12,
+        "turnStatesCompared": 12,
+        "saw": {
+          "damage": true,
+          "crater": true,
+          "fall": true,
+          "result": true,
+          "item": true,
+          "timeout": true
+        },
+        "finalTerrainEqual": true,
+        "finalTurnStateEqual": true
+      },
+      "errors": {
+        "console_messages": [],
+        "console_errors": [],
+        "page_errors": [],
+        "bad_responses": [],
+        "failed_requests": [],
+        "unhandled_rejections": []
+      }
+    },
+    {
+      "run": 2,
+      "ok": true,
+      "steps": [
+        {
+          "name": "world",
+          "ok": true,
+          "seconds": 0.52
+        },
+        {
+          "name": "launch_browser",
+          "ok": true,
+          "seconds": 0.09
+        },
+        {
+          "name": "open_clients",
+          "ok": true,
+          "seconds": 0.77
+        },
+        {
+          "name": "join_room",
+          "ok": true,
+          "seconds": 0.24
+        },
+        {
+          "name": "pick_mobiles",
+          "ok": true,
+          "seconds": 0.29
+        },
+        {
+          "name": "both_ready",
+          "ok": true,
+          "seconds": 0.38
+        },
+        {
+          "name": "read_weather_and_moon",
+          "ok": true,
+          "seconds": 0.01
+        },
+        {
+          "name": "first_shot_with_item",
+          "ok": true,
+          "seconds": 1.95
+        },
+        {
+          "name": "second_shot_by_other",
+          "ok": true,
+          "seconds": 1.59
+        },
+        {
+          "name": "turn_timeout",
+          "ok": true,
+          "seconds": 19.87
+        },
+        {
+          "name": "play_to_result",
+          "ok": true,
+          "seconds": 5.39
+        },
+        {
+          "name": "result",
+          "ok": true,
+          "seconds": 0.22
+        },
+        {
+          "name": "compare_server_frames",
+          "ok": true,
+          "seconds": 0.03
+        },
+        {
+          "name": "no_errors",
+          "ok": true,
+          "seconds": 0.01
+        }
+      ],
+      "shots": [
+        {
+          "index": 1,
+          "label": "first-shot-with-item",
+          "slot": 1,
+          "typeId": 5,
+          "planned": {
+            "angle": 86,
+            "percent": 60,
+            "targetCol": 24
+          },
+          "draggedAngle": {
+            "value": 86,
+            "exact": true
+          },
+          "aimBefore": {
+            "angle": 50,
+            "power": 60,
+            "min": 10,
+            "max": 90,
+            "shot": "S1",
+            "typeId": 5,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "aimAfterDrag": {
+            "angle": 86,
+            "power": 60,
+            "min": 10,
+            "max": 90,
+            "shot": "S1",
+            "typeId": 5,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "charge": {
+            "barStart": 0,
+            "barMid": 30,
+            "aimMid": {
+              "angle": 86,
+              "power": 30,
+              "min": 10,
+              "max": 90,
+              "shot": "S1",
+              "typeId": 5,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "barAtRelease": 60,
+            "widgetAtRelease": {
+              "angle": 86,
+              "power": 60,
+              "min": 10,
+              "max": 90,
+              "shot": "S1",
+              "typeId": 5,
+              "itemId": "empower",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "holdSource": "key"
+          },
+          "intent": {
+            "type": "turn:shot",
+            "typeId": 5,
+            "shot": "S1",
+            "angle": 86,
+            "power": 60,
+            "itemId": "empower"
+          },
+          "server": {
+            "events": [
+              "shot",
+              "crater",
+              "damage",
+              "fall"
+            ],
+            "shot": {
+              "typeId": 5,
+              "shot": "S1",
+              "angle": 86,
+              "worldAngle": 115.80140948635182,
+              "power": 60,
+              "nativePower": 279,
+              "itemId": "empower",
+              "landing": {
+                "x": 249.9140625,
+                "y": 433.1015625,
+                "col": 24,
+                "row": 43,
+                "outOfBounds": false
+              },
+              "outOfBounds": false,
+              "pathLength": 53,
+              "ticks": 52,
+              "timeSeconds": 2.6
+            },
+            "craters": [
+              {
+                "col": 24,
+                "row": 43,
+                "radius": 4,
+                "seed": 0,
+                "source": null
+              }
+            ],
+            "damage": [
+              {
+                "id": "c1",
+                "slot": 0,
+                "damage": 12,
+                "hpBefore": 1000,
+                "hpAfter": 988,
+                "shieldBefore": 0,
+                "shieldAfter": 0,
+                "dead": false
+              }
+            ],
+            "fall": [
+              {
+                "id": "c1",
+                "slot": 0,
+                "fromY": 430,
+                "toY": 480,
+                "dead": false
+              }
+            ],
+            "result": null,
+            "warden": null,
+            "terrainChangedCols": [
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28
+            ]
+          },
+          "clientsAgree": {
+            "shot": true,
+            "damage": true,
+            "terrain": true,
+            "turnState": true
+          },
+          "terrainChangedColumns": [
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28
+          ],
+          "hp": {
+            "0": 988,
+            "1": 1000
+          }
+        },
+        {
+          "index": 2,
+          "label": "second-shot-by-other",
+          "slot": 0,
+          "typeId": 0,
+          "planned": {
+            "angle": 30,
+            "percent": 50,
+            "targetCol": 89
+          },
+          "draggedAngle": {
+            "value": 30,
+            "exact": true
+          },
+          "aimBefore": {
+            "angle": 32,
+            "power": 60,
+            "min": 10,
+            "max": 55,
+            "shot": "S1",
+            "typeId": 0,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "aimAfterDrag": {
+            "angle": 30,
+            "power": 60,
+            "min": 10,
+            "max": 55,
+            "shot": "S1",
+            "typeId": 0,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "charge": {
+            "barStart": 0,
+            "barMid": 25,
+            "aimMid": {
+              "angle": 30,
+              "power": 25,
+              "min": 10,
+              "max": 55,
+              "shot": "S1",
+              "typeId": 0,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "barAtRelease": 50,
+            "widgetAtRelease": {
+              "angle": 30,
+              "power": 50,
+              "min": 10,
+              "max": 55,
+              "shot": "S1",
+              "typeId": 0,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "holdSource": "key"
+          },
+          "intent": {
+            "type": "turn:shot",
+            "typeId": 0,
+            "shot": "S1",
+            "angle": 30,
+            "power": 50,
+            "itemId": null
+          },
+          "server": {
+            "events": [
+              "shot",
+              "crater",
+              "damage",
+              "fall"
+            ],
+            "shot": {
+              "typeId": 0,
+              "shot": "S1",
+              "angle": 30,
+              "worldAngle": 49.79887635452493,
+              "power": 50,
+              "nativePower": 230,
+              "itemId": null,
+              "landing": {
+                "x": 890.48046875,
+                "y": 460.5625,
+                "col": 89,
+                "row": 46,
+                "outOfBounds": false
+              },
+              "outOfBounds": false,
+              "pathLength": 40,
+              "ticks": 39,
+              "timeSeconds": 1.95
+            },
+            "craters": [
+              {
+                "col": 89,
+                "row": 46,
+                "radius": 4,
+                "seed": 1,
+                "source": null
+              }
+            ],
+            "damage": [
+              {
+                "id": "c2",
+                "slot": 1,
+                "damage": 20,
+                "hpBefore": 1000,
+                "hpAfter": 980,
+                "shieldBefore": 0,
+                "shieldAfter": 0,
+                "dead": false
+              }
+            ],
+            "fall": [
+              {
+                "id": "c2",
+                "slot": 1,
+                "fromY": 460,
+                "toY": 510,
+                "dead": false
+              }
+            ],
+            "result": null,
+            "warden": null,
+            "terrainChangedCols": [
+              86,
+              87,
+              88,
+              89,
+              90,
+              91,
+              92,
+              93
+            ]
+          },
+          "clientsAgree": {
+            "shot": true,
+            "damage": true,
+            "terrain": true,
+            "turnState": true
+          },
+          "terrainChangedColumns": [
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92,
+            93
+          ],
+          "hp": {
+            "0": 988,
+            "1": 980
+          }
+        },
+        {
+          "index": 3,
+          "label": "drill-shot-3",
+          "slot": 1,
+          "typeId": 5,
+          "planned": {
+            "angle": 82,
+            "percent": 80,
+            "targetCol": 24
+          },
+          "draggedAngle": {
+            "value": 82,
+            "exact": true
+          },
+          "aimBefore": {
+            "angle": 50,
+            "power": 60,
+            "min": 10,
+            "max": 90,
+            "shot": "S1",
+            "typeId": 5,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "aimAfterDrag": {
+            "angle": 82,
+            "power": 60,
+            "min": 10,
+            "max": 90,
+            "shot": "S1",
+            "typeId": 5,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "charge": {
+            "barStart": 0,
+            "barMid": 40,
+            "aimMid": {
+              "angle": 82,
+              "power": 40,
+              "min": 10,
+              "max": 90,
+              "shot": "S1",
+              "typeId": 5,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "barAtRelease": 80,
+            "widgetAtRelease": {
+              "angle": 82,
+              "power": 80,
+              "min": 10,
+              "max": 90,
+              "shot": "S1",
+              "typeId": 5,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "holdSource": "key"
+          },
+          "intent": {
+            "type": "turn:shot",
+            "typeId": 5,
+            "shot": "S1",
+            "angle": 82,
+            "power": 80,
+            "itemId": null
+          },
+          "server": {
+            "events": [
+              "shot",
+              "crater",
+              "damage",
+              "fall"
+            ],
+            "shot": {
+              "typeId": 5,
+              "shot": "S1",
+              "angle": 82,
+              "worldAngle": 115.74467162505687,
+              "power": 80,
+              "nativePower": 280,
+              "itemId": null,
+              "landing": {
+                "x": 247.52734375,
+                "y": 486.1328125,
+                "col": 24,
+                "row": 48,
+                "outOfBounds": false
+              },
+              "outOfBounds": false,
+              "pathLength": 54,
+              "ticks": 53,
+              "timeSeconds": 2.65
+            },
+            "craters": [
+              {
+                "col": 24,
+                "row": 48,
+                "radius": 4,
+                "seed": 3,
+                "source": null
+              }
+            ],
+            "damage": [
+              {
+                "id": "c1",
+                "slot": 0,
+                "damage": 12,
+                "hpBefore": 988,
+                "hpAfter": 976,
+                "shieldBefore": 0,
+                "shieldAfter": 0,
+                "dead": false
+              }
+            ],
+            "fall": [
+              {
+                "id": "c1",
+                "slot": 0,
+                "fromY": 480,
+                "toY": 530,
+                "dead": false
+              }
+            ],
+            "result": null,
+            "warden": null,
+            "terrainChangedCols": [
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28
+            ]
+          },
+          "clientsAgree": {
+            "shot": true,
+            "damage": true,
+            "terrain": true,
+            "turnState": true
+          },
+          "terrainChangedColumns": [
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28
+          ],
+          "hp": {
+            "0": 976,
+            "1": 980
+          }
+        },
+        {
+          "index": 4,
+          "label": "drill-shot-4",
+          "slot": 0,
+          "typeId": 0,
+          "planned": {
+            "angle": 54,
+            "percent": 70,
+            "targetCol": 89
+          },
+          "draggedAngle": {
+            "value": 54,
+            "exact": true
+          },
+          "aimBefore": {
+            "angle": 32,
+            "power": 50,
+            "min": 10,
+            "max": 55,
+            "shot": "S1",
+            "typeId": 0,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "aimAfterDrag": {
+            "angle": 54,
+            "power": 50,
+            "min": 10,
+            "max": 55,
+            "shot": "S1",
+            "typeId": 0,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "charge": {
+            "barStart": 0,
+            "barMid": 35,
+            "aimMid": {
+              "angle": 54,
+              "power": 35,
+              "min": 10,
+              "max": 55,
+              "shot": "S1",
+              "typeId": 0,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "barAtRelease": 70,
+            "widgetAtRelease": {
+              "angle": 54,
+              "power": 70,
+              "min": 10,
+              "max": 55,
+              "shot": "S1",
+              "typeId": 0,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "holdSource": "key"
+          },
+          "intent": {
+            "type": "turn:shot",
+            "typeId": 0,
+            "shot": "S1",
+            "angle": 54,
+            "power": 70,
+            "itemId": null
+          },
+          "server": {
+            "events": [
+              "shot",
+              "crater",
+              "damage",
+              "fall"
+            ],
+            "shot": {
+              "typeId": 0,
+              "shot": "S1",
+              "angle": 54,
+              "worldAngle": 73.79887635452494,
+              "power": 70,
+              "nativePower": 322,
+              "itemId": null,
+              "landing": {
+                "x": 900.56640625,
+                "y": 513.46875,
+                "col": 90,
+                "row": 51,
+                "outOfBounds": false
+              },
+              "outOfBounds": false,
+              "pathLength": 66,
+              "ticks": 65,
+              "timeSeconds": 3.25
+            },
+            "craters": [
+              {
+                "col": 90,
+                "row": 51,
+                "radius": 4,
+                "seed": 4,
+                "source": null
+              }
+            ],
+            "damage": [
+              {
+                "id": "c2",
+                "slot": 1,
+                "damage": 12,
+                "hpBefore": 980,
+                "hpAfter": 968,
+                "shieldBefore": 0,
+                "shieldAfter": 0,
+                "dead": false
+              }
+            ],
+            "fall": [
+              {
+                "id": "c2",
+                "slot": 1,
+                "fromY": 510,
+                "toY": 550,
+                "dead": false
+              }
+            ],
+            "result": null,
+            "warden": null,
+            "terrainChangedCols": [
+              86,
+              87,
+              88,
+              89,
+              90,
+              91,
+              92,
+              93,
+              94
+            ]
+          },
+          "clientsAgree": {
+            "shot": true,
+            "damage": true,
+            "terrain": true,
+            "turnState": true
+          },
+          "terrainChangedColumns": [
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92,
+            93,
+            94
+          ],
+          "hp": {
+            "0": 976,
+            "1": 968
+          }
+        },
+        {
+          "index": 5,
+          "label": "drill-shot-5",
+          "slot": 1,
+          "typeId": 5,
+          "planned": {
+            "angle": 63,
+            "percent": 85,
+            "targetCol": 24
+          },
+          "draggedAngle": {
+            "value": 63,
+            "exact": true
+          },
+          "aimBefore": {
+            "angle": 50,
+            "power": 80,
+            "min": 10,
+            "max": 90,
+            "shot": "S1",
+            "typeId": 5,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "aimAfterDrag": {
+            "angle": 63,
+            "power": 80,
+            "min": 10,
+            "max": 90,
+            "shot": "S1",
+            "typeId": 5,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "charge": {
+            "barStart": 0,
+            "barMid": 42,
+            "aimMid": {
+              "angle": 63,
+              "power": 42,
+              "min": 10,
+              "max": 90,
+              "shot": "S1",
+              "typeId": 5,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "barAtRelease": 85,
+            "widgetAtRelease": {
+              "angle": 63,
+              "power": 85,
+              "min": 10,
+              "max": 90,
+              "shot": "S1",
+              "typeId": 5,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "holdSource": "key"
+          },
+          "intent": {
+            "type": "turn:shot",
+            "typeId": 5,
+            "shot": "S1",
+            "angle": 63,
+            "power": 85,
+            "itemId": null
+          },
+          "server": {
+            "events": [
+              "shot",
+              "crater",
+              "damage",
+              "fall"
+            ],
+            "shot": {
+              "typeId": 5,
+              "shot": "S1",
+              "angle": 63,
+              "worldAngle": 112.42607874009914,
+              "power": 85,
+              "nativePower": 297,
+              "itemId": null,
+              "landing": {
+                "x": 244.13671875,
+                "y": 533.16796875,
+                "col": 24,
+                "row": 53,
+                "outOfBounds": false
+              },
+              "outOfBounds": false,
+              "pathLength": 59,
+              "ticks": 58,
+              "timeSeconds": 2.9
+            },
+            "craters": [
+              {
+                "col": 24,
+                "row": 53,
+                "radius": 4,
+                "seed": 5,
+                "source": null
+              }
+            ],
+            "damage": [
+              {
+                "id": "c1",
+                "slot": 0,
+                "damage": 20,
+                "hpBefore": 976,
+                "hpAfter": 956,
+                "shieldBefore": 0,
+                "shieldAfter": 0,
+                "dead": false
+              }
+            ],
+            "fall": [
+              {
+                "id": "c1",
+                "slot": 0,
+                "fromY": 530,
+                "toY": 580,
+                "dead": false
+              }
+            ],
+            "result": null,
+            "warden": null,
+            "terrainChangedCols": [
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28
+            ]
+          },
+          "clientsAgree": {
+            "shot": true,
+            "damage": true,
+            "terrain": true,
+            "turnState": true
+          },
+          "terrainChangedColumns": [
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28
+          ],
+          "hp": {
+            "0": 1000,
+            "1": 1000
+          }
+        },
+        {
+          "index": 6,
+          "label": "drill-shot-6",
+          "slot": 0,
+          "typeId": 0,
+          "planned": {
+            "angle": 54,
+            "percent": 70,
+            "targetCol": 89
+          },
+          "draggedAngle": {
+            "value": 54,
+            "exact": true
+          },
+          "aimBefore": {
+            "angle": 32,
+            "power": 70,
+            "min": 10,
+            "max": 55,
+            "shot": "S1",
+            "typeId": 0,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "aimAfterDrag": {
+            "angle": 54,
+            "power": 70,
+            "min": 10,
+            "max": 55,
+            "shot": "S1",
+            "typeId": 0,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "charge": {
+            "barStart": 0,
+            "barMid": 35,
+            "aimMid": {
+              "angle": 54,
+              "power": 35,
+              "min": 10,
+              "max": 55,
+              "shot": "S1",
+              "typeId": 0,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "barAtRelease": 70,
+            "widgetAtRelease": {
+              "angle": 54,
+              "power": 70,
+              "min": 10,
+              "max": 55,
+              "shot": "S1",
+              "typeId": 0,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "holdSource": "key"
+          },
+          "intent": {
+            "type": "turn:shot",
+            "typeId": 0,
+            "shot": "S1",
+            "angle": 54,
+            "power": 70,
+            "itemId": null
+          },
+          "server": {
+            "events": [
+              "shot",
+              "crater",
+              "damage",
+              "fall"
+            ],
+            "shot": {
+              "typeId": 0,
+              "shot": "S1",
+              "angle": 54,
+              "worldAngle": 73.79887635452494,
+              "power": 70,
+              "nativePower": 322,
+              "itemId": null,
+              "landing": {
+                "x": 900.56640625,
+                "y": 563.46875,
+                "col": 90,
+                "row": 56,
+                "outOfBounds": false
+              },
+              "outOfBounds": false,
+              "pathLength": 66,
+              "ticks": 65,
+              "timeSeconds": 3.25
+            },
+            "craters": [
+              {
+                "col": 90,
+                "row": 56,
+                "radius": 4,
+                "seed": 6,
+                "source": null
+              }
+            ],
+            "damage": [
+              {
+                "id": "c2",
+                "slot": 1,
+                "damage": 12,
+                "hpBefore": 1000,
+                "hpAfter": 988,
+                "shieldBefore": 0,
+                "shieldAfter": 0,
+                "dead": false
+              }
+            ],
+            "fall": [
+              {
+                "id": "c2",
+                "slot": 1,
+                "fromY": 550,
+                "toY": 600,
+                "dead": false
+              }
+            ],
+            "result": null,
+            "warden": null,
+            "terrainChangedCols": [
+              86,
+              87,
+              88,
+              89,
+              90,
+              91,
+              92,
+              93,
+              94
+            ]
+          },
+          "clientsAgree": {
+            "shot": true,
+            "damage": true,
+            "terrain": true,
+            "turnState": true
+          },
+          "terrainChangedColumns": [
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92,
+            93,
+            94
+          ],
+          "hp": {
+            "0": 1000,
+            "1": 988
+          }
+        },
+        {
+          "index": 7,
+          "label": "drill-shot-7",
+          "slot": 1,
+          "typeId": 5,
+          "planned": {
+            "angle": 71,
+            "percent": 100,
+            "targetCol": 24
+          },
+          "draggedAngle": {
+            "value": 71,
+            "exact": true
+          },
+          "aimBefore": {
+            "angle": 50,
+            "power": 85,
+            "min": 10,
+            "max": 90,
+            "shot": "S1",
+            "typeId": 5,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "aimAfterDrag": {
+            "angle": 71,
+            "power": 85,
+            "min": 10,
+            "max": 90,
+            "shot": "S1",
+            "typeId": 5,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "charge": {
+            "barStart": 0,
+            "barMid": 50,
+            "aimMid": {
+              "angle": 71,
+              "power": 50,
+              "min": 10,
+              "max": 90,
+              "shot": "S1",
+              "typeId": 5,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "barAtRelease": 100,
+            "widgetAtRelease": {
+              "angle": 71,
+              "power": 100,
+              "min": 10,
+              "max": 90,
+              "shot": "S1",
+              "typeId": 5,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "holdSource": "key"
+          },
+          "intent": {
+            "type": "turn:shot",
+            "typeId": 5,
+            "shot": "S1",
+            "angle": 71,
+            "power": 100,
+            "itemId": null
+          },
+          "server": {
+            "events": [
+              "shot",
+              "crater",
+              "damage",
+              "fall"
+            ],
+            "shot": {
+              "typeId": 5,
+              "shot": "S1",
+              "angle": 71,
+              "worldAngle": 104.42607874009914,
+              "power": 100,
+              "nativePower": 350,
+              "itemId": null,
+              "landing": {
+                "x": 247.1953125,
+                "y": 602.48828125,
+                "col": 24,
+                "row": 60,
+                "outOfBounds": false
+              },
+              "outOfBounds": false,
+              "pathLength": 74,
+              "ticks": 73,
+              "timeSeconds": 3.65
+            },
+            "craters": [
+              {
+                "col": 24,
+                "row": 60,
+                "radius": 4,
+                "seed": 7,
+                "source": null
+              }
+            ],
+            "damage": [
+              {
+                "id": "c1",
+                "slot": 0,
+                "damage": 12,
+                "hpBefore": 1000,
+                "hpAfter": 988,
+                "shieldBefore": 0,
+                "shieldAfter": 0,
+                "dead": false
+              }
+            ],
+            "fall": [
+              {
+                "id": "c1",
+                "slot": 0,
+                "fromY": 580,
+                "toY": 650,
+                "dead": false
+              }
+            ],
+            "result": null,
+            "warden": null,
+            "terrainChangedCols": [
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28
+            ]
+          },
+          "clientsAgree": {
+            "shot": true,
+            "damage": true,
+            "terrain": true,
+            "turnState": true
+          },
+          "terrainChangedColumns": [
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28
+          ],
+          "hp": {
+            "0": 988,
+            "1": 988
+          }
+        },
+        {
+          "index": 8,
+          "label": "drill-shot-8",
+          "slot": 0,
+          "typeId": 0,
+          "planned": {
+            "angle": 10,
+            "percent": 100,
+            "targetCol": 89
+          },
+          "draggedAngle": {
+            "value": 10,
+            "exact": true
+          },
+          "aimBefore": {
+            "angle": 32,
+            "power": 70,
+            "min": 10,
+            "max": 55,
+            "shot": "S1",
+            "typeId": 0,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "aimAfterDrag": {
+            "angle": 10,
+            "power": 70,
+            "min": 10,
+            "max": 55,
+            "shot": "S1",
+            "typeId": 0,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "charge": {
+            "barStart": 0,
+            "barMid": 50,
+            "aimMid": {
+              "angle": 10,
+              "power": 50,
+              "min": 10,
+              "max": 55,
+              "shot": "S1",
+              "typeId": 0,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "barAtRelease": 100,
+            "widgetAtRelease": {
+              "angle": 10,
+              "power": 100,
+              "min": 10,
+              "max": 55,
+              "shot": "S1",
+              "typeId": 0,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "holdSource": "key"
+          },
+          "intent": {
+            "type": "turn:shot",
+            "typeId": 0,
+            "shot": "S1",
+            "angle": 10,
+            "power": 100,
+            "itemId": null
+          },
+          "server": {
+            "events": [
+              "shot",
+              "crater"
+            ],
+            "shot": {
+              "typeId": 0,
+              "shot": "S1",
+              "angle": 10,
+              "worldAngle": 29.79887635452493,
+              "power": 100,
+              "nativePower": 460,
+              "itemId": null,
+              "landing": {
+                "x": 341.87890625,
+                "y": 548.86328125,
+                "col": 34,
+                "row": 54,
+                "outOfBounds": false
+              },
+              "outOfBounds": false,
+              "pathLength": 2,
+              "ticks": 1,
+              "timeSeconds": 0.05
+            },
+            "craters": [
+              {
+                "col": 34,
+                "row": 54,
+                "radius": 4,
+                "seed": 8,
+                "source": null
+              }
+            ],
+            "damage": null,
+            "fall": null,
+            "result": null,
+            "warden": null,
+            "terrainChangedCols": [
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38
+            ]
+          },
+          "clientsAgree": {
+            "shot": true,
+            "damage": true,
+            "terrain": true,
+            "turnState": true
+          },
+          "terrainChangedColumns": [
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38
+          ],
+          "hp": {
+            "0": 988,
+            "1": 988
+          }
+        },
+        {
+          "index": 9,
+          "label": "drill-shot-9",
+          "slot": 1,
+          "typeId": 5,
+          "planned": {
+            "angle": 71,
+            "percent": 100,
+            "targetCol": 24
+          },
+          "draggedAngle": {
+            "value": 71,
+            "exact": true
+          },
+          "aimBefore": {
+            "angle": 50,
+            "power": 100,
+            "min": 10,
+            "max": 90,
+            "shot": "S1",
+            "typeId": 5,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "aimAfterDrag": {
+            "angle": 71,
+            "power": 100,
+            "min": 10,
+            "max": 90,
+            "shot": "S1",
+            "typeId": 5,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "charge": {
+            "barStart": 0,
+            "barMid": 50,
+            "aimMid": {
+              "angle": 71,
+              "power": 50,
+              "min": 10,
+              "max": 90,
+              "shot": "S1",
+              "typeId": 5,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "barAtRelease": 100,
+            "widgetAtRelease": {
+              "angle": 71,
+              "power": 100,
+              "min": 10,
+              "max": 90,
+              "shot": "S1",
+              "typeId": 5,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "holdSource": "key"
+          },
+          "intent": {
+            "type": "turn:shot",
+            "typeId": 5,
+            "shot": "S1",
+            "angle": 71,
+            "power": 100,
+            "itemId": null
+          },
+          "server": {
+            "events": [
+              "shot",
+              "crater",
+              "fall"
+            ],
+            "shot": {
+              "typeId": 5,
+              "shot": "S1",
+              "angle": 71,
+              "worldAngle": 104.42607874009914,
+              "power": 100,
+              "nativePower": 350,
+              "itemId": null,
+              "landing": {
+                "x": 230.3984375,
+                "y": 678.24609375,
+                "col": 23,
+                "row": 67,
+                "outOfBounds": false
+              },
+              "outOfBounds": false,
+              "pathLength": 76,
+              "ticks": 75,
+              "timeSeconds": 3.75
+            },
+            "craters": [
+              {
+                "col": 23,
+                "row": 67,
+                "radius": 4,
+                "seed": 9,
+                "source": null
+              }
+            ],
+            "damage": null,
+            "fall": [
+              {
+                "id": "c1",
+                "slot": 0,
+                "fromY": 650,
+                "toY": 710,
+                "dead": false
+              }
+            ],
+            "result": null,
+            "warden": null,
+            "terrainChangedCols": [
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27
+            ]
+          },
+          "clientsAgree": {
+            "shot": true,
+            "damage": true,
+            "terrain": true,
+            "turnState": true
+          },
+          "terrainChangedColumns": [
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27
+          ],
+          "hp": {
+            "0": 988,
+            "1": 988
+          }
+        },
+        {
+          "index": 10,
+          "label": "drill-shot-10",
+          "slot": 0,
+          "typeId": 0,
+          "planned": {
+            "angle": 34,
+            "percent": 90,
+            "targetCol": 89
+          },
+          "draggedAngle": {
+            "value": 34,
+            "exact": true
+          },
+          "aimBefore": {
+            "angle": 32,
+            "power": 100,
+            "min": 10,
+            "max": 55,
+            "shot": "S1",
+            "typeId": 0,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "aimAfterDrag": {
+            "angle": 34,
+            "power": 100,
+            "min": 10,
+            "max": 55,
+            "shot": "S1",
+            "typeId": 0,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "charge": {
+            "barStart": 0,
+            "barMid": 45,
+            "aimMid": {
+              "angle": 34,
+              "power": 45,
+              "min": 10,
+              "max": 55,
+              "shot": "S1",
+              "typeId": 0,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "barAtRelease": 90,
+            "widgetAtRelease": {
+              "angle": 34,
+              "power": 90,
+              "min": 10,
+              "max": 55,
+              "shot": "S1",
+              "typeId": 0,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "holdSource": "key"
+          },
+          "intent": {
+            "type": "turn:shot",
+            "typeId": 0,
+            "shot": "S1",
+            "angle": 34,
+            "power": 90,
+            "itemId": null
+          },
+          "server": {
+            "events": [
+              "shot",
+              "crater",
+              "damage",
+              "fall"
+            ],
+            "shot": {
+              "typeId": 0,
+              "shot": "S1",
+              "angle": 34,
+              "worldAngle": 79.83662361046586,
+              "power": 90,
+              "nativePower": 414,
+              "itemId": null,
+              "landing": {
+                "x": 898.17578125,
+                "y": 602.6015625,
+                "col": 89,
+                "row": 60,
+                "outOfBounds": false
+              },
+              "outOfBounds": false,
+              "pathLength": 85,
+              "ticks": 84,
+              "timeSeconds": 4.2
+            },
+            "craters": [
+              {
+                "col": 89,
+                "row": 60,
+                "radius": 4,
+                "seed": 10,
+                "source": null
+              }
+            ],
+            "damage": [
+              {
+                "id": "c2",
+                "slot": 1,
+                "damage": 20,
+                "hpBefore": 988,
+                "hpAfter": 968,
+                "shieldBefore": 0,
+                "shieldAfter": 0,
+                "dead": false
+              }
+            ],
+            "fall": [
+              {
+                "id": "c2",
+                "slot": 1,
+                "fromY": 600,
+                "toY": 650,
+                "dead": false
+              }
+            ],
+            "result": null,
+            "warden": null,
+            "terrainChangedCols": [
+              85,
+              86,
+              87,
+              88,
+              89,
+              90,
+              91,
+              92,
+              93
+            ]
+          },
+          "clientsAgree": {
+            "shot": true,
+            "damage": true,
+            "terrain": true,
+            "turnState": true
+          },
+          "terrainChangedColumns": [
+            85,
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92,
+            93
+          ],
+          "hp": {
+            "0": 988,
+            "1": 968
+          }
+        },
+        {
+          "index": 11,
+          "label": "drill-shot-11",
+          "slot": 1,
+          "typeId": 5,
+          "planned": {
+            "angle": 13,
+            "percent": 100,
+            "targetCol": 24
+          },
+          "draggedAngle": {
+            "value": 13,
+            "exact": true
+          },
+          "aimBefore": {
+            "angle": 50,
+            "power": 100,
+            "min": 10,
+            "max": 90,
+            "shot": "S1",
+            "typeId": 5,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "aimAfterDrag": {
+            "angle": 13,
+            "power": 100,
+            "min": 10,
+            "max": 90,
+            "shot": "S1",
+            "typeId": 5,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "charge": {
+            "barStart": 0,
+            "barMid": 50,
+            "aimMid": {
+              "angle": 13,
+              "power": 50,
+              "min": 10,
+              "max": 90,
+              "shot": "S1",
+              "typeId": 5,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "barAtRelease": 100,
+            "widgetAtRelease": {
+              "angle": 13,
+              "power": 100,
+              "min": 10,
+              "max": 90,
+              "shot": "S1",
+              "typeId": 5,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "holdSource": "key"
+          },
+          "intent": {
+            "type": "turn:shot",
+            "typeId": 5,
+            "shot": "S1",
+            "angle": 13,
+            "power": 100,
+            "itemId": null
+          },
+          "server": {
+            "events": [
+              "shot",
+              "crater"
+            ],
+            "shot": {
+              "typeId": 5,
+              "shot": "S1",
+              "angle": 13,
+              "worldAngle": 184.74467162505692,
+              "power": 100,
+              "nativePower": 350,
+              "itemId": null,
+              "landing": {
+                "x": 779.9453125,
+                "y": 615.90625,
+                "col": 77,
+                "row": 61,
+                "outOfBounds": false
+              },
+              "outOfBounds": false,
+              "pathLength": 2,
+              "ticks": 1,
+              "timeSeconds": 0.05
+            },
+            "craters": [
+              {
+                "col": 77,
+                "row": 61,
+                "radius": 4,
+                "seed": 11,
+                "source": null
+              }
+            ],
+            "damage": null,
+            "fall": null,
+            "result": null,
+            "warden": null,
+            "terrainChangedCols": [
+              73,
+              74,
+              75,
+              76,
+              77,
+              78,
+              79,
+              80,
+              81
+            ]
+          },
+          "clientsAgree": {
+            "shot": true,
+            "damage": true,
+            "terrain": true,
+            "turnState": true
+          },
+          "terrainChangedColumns": [
+            73,
+            74,
+            75,
+            76,
+            77,
+            78,
+            79,
+            80,
+            81
+          ],
+          "hp": {
+            "0": 988,
+            "1": 968
+          }
+        },
+        {
+          "index": 12,
+          "label": "drill-shot-12",
+          "slot": 0,
+          "typeId": 0,
+          "planned": {
+            "angle": 33,
+            "percent": 85,
+            "targetCol": 89
+          },
+          "draggedAngle": {
+            "value": 33,
+            "exact": true
+          },
+          "aimBefore": {
+            "angle": 32,
+            "power": 90,
+            "min": 10,
+            "max": 55,
+            "shot": "S1",
+            "typeId": 0,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "aimAfterDrag": {
+            "angle": 33,
+            "power": 90,
+            "min": 10,
+            "max": 55,
+            "shot": "S1",
+            "typeId": 0,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "charge": {
+            "barStart": 0,
+            "barMid": 42,
+            "aimMid": {
+              "angle": 33,
+              "power": 42,
+              "min": 10,
+              "max": 55,
+              "shot": "S1",
+              "typeId": 0,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "barAtRelease": 85,
+            "widgetAtRelease": {
+              "angle": 33,
+              "power": 85,
+              "min": 10,
+              "max": 55,
+              "shot": "S1",
+              "typeId": 0,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "holdSource": "key"
+          },
+          "intent": {
+            "type": "turn:shot",
+            "typeId": 0,
+            "shot": "S1",
+            "angle": 33,
+            "power": 85,
+            "itemId": null
+          },
+          "server": {
+            "events": [
+              "shot",
+              "crater",
+              "fall",
+              "result"
+            ],
+            "shot": {
+              "typeId": 0,
+              "shot": "S1",
+              "angle": 33,
+              "worldAngle": 78.83662361046586,
+              "power": 85,
+              "nativePower": 391,
+              "itemId": null,
+              "landing": {
+                "x": 899.97265625,
+                "y": 678.5859375,
+                "col": 89,
+                "row": 67,
+                "outOfBounds": false
+              },
+              "outOfBounds": false,
+              "pathLength": 82,
+              "ticks": 81,
+              "timeSeconds": 4.05
+            },
+            "craters": [
+              {
+                "col": 89,
+                "row": 67,
+                "radius": 4,
+                "seed": 12,
+                "source": null
+              }
+            ],
+            "damage": null,
+            "fall": [
+              {
+                "id": "c2",
+                "slot": 1,
+                "fromY": 650,
+                "toY": 720,
+                "dead": true
+              }
+            ],
+            "result": {
+              "winner": "Alpha",
+              "winnerId": "c1",
+              "scores": [
+                {
+                  "name": "Alpha",
+                  "score": 64
+                },
+                {
+                  "name": "Beta",
+                  "score": 56
+                }
+              ],
+              "goldEarned": 25,
+              "rule": "last-standing"
+            },
+            "warden": null,
+            "terrainChangedCols": [
+              85,
+              86,
+              87,
+              88,
+              89,
+              90,
+              91,
+              92,
+              93
+            ]
+          },
+          "clientsAgree": {
+            "shot": true,
+            "damage": true,
+            "terrain": true,
+            "turnState": true
+          },
+          "terrainChangedColumns": [
+            85,
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92,
+            93
+          ],
+          "hp": {
+            "0": 988,
+            "1": 968
+          }
+        }
+      ],
+      "engine": "chromium",
+      "identity": {
+        "page1": {
+          "selfPlayerId": "c1",
+          "selfSlot": 0,
+          "selfDisplayName": "Alpha",
+          "activeSlot": 1,
+          "roomId": null,
+          "screen": "battle",
+          "slots": [
+            {
+              "id": "c1",
+              "slot": 0,
+              "name": "Alpha",
+              "typeId": 0,
+              "team": "cinder"
+            },
+            {
+              "id": "c2",
+              "slot": 1,
+              "name": "Beta",
+              "typeId": 5,
+              "team": "tide"
+            }
+          ],
+          "lastStateYou": "c1",
+          "yous": [
+            "c1"
+          ],
+          "selfRows": [
+            "0"
+          ],
+          "selfTags": [
+            {
+              "slot": "0",
+              "text": "you"
+            }
+          ]
+        },
+        "page2": {
+          "selfPlayerId": "c2",
+          "selfSlot": 1,
+          "selfDisplayName": "Beta",
+          "activeSlot": 1,
+          "roomId": null,
+          "screen": "battle",
+          "slots": [
+            {
+              "id": "c1",
+              "slot": 0,
+              "name": "Alpha",
+              "typeId": 0,
+              "team": "cinder"
+            },
+            {
+              "id": "c2",
+              "slot": 1,
+              "name": "Beta",
+              "typeId": 5,
+              "team": "tide"
+            }
+          ],
+          "lastStateYou": "c2",
+          "yous": [
+            "c2"
+          ],
+          "selfRows": [
+            "1"
+          ],
+          "selfTags": [
+            {
+              "slot": "1",
+              "text": "you"
+            }
+          ]
+        }
+      },
+      "room": {
+        "roomId": null,
+        "players": [
+          {
+            "id": "c1",
+            "slot": 0,
+            "displayName": "Alpha",
+            "team": "cinder",
+            "typeId": 0,
+            "ready": false,
+            "hp": null,
+            "maxHp": null,
+            "shield": null,
+            "alive": null,
+            "x": null,
+            "y": null,
+            "delay": 0,
+            "facing": null,
+            "ssLock": 0,
+            "items": [],
+            "forecast": null
+          },
+          {
+            "id": "c2",
+            "slot": 1,
+            "displayName": "Beta",
+            "team": "tide",
+            "typeId": 0,
+            "ready": false,
+            "hp": null,
+            "maxHp": null,
+            "shield": null,
+            "alive": null,
+            "x": null,
+            "y": null,
+            "delay": 0,
+            "facing": null,
+            "ssLock": 0,
+            "items": [],
+            "forecast": null
+          }
+        ]
+      },
+      "picks": [
+        {
+          "slot": 0,
+          "typeId": 0,
+          "byClick": true
+        },
+        {
+          "slot": 1,
+          "typeId": 5,
+          "byClick": true
+        }
+      ],
+      "started": {
+        "screen": "battle",
+        "turn": 0,
+        "order": [
+          1,
+          0
+        ],
+        "activeSlot": 1
+      },
+      "weatherAndMoon": {
+        "moon": {
+          "text": "No moon shift",
+          "shifts": "",
+          "turn": "0"
+        },
+        "forecastStrip": {
+          "length": "4",
+          "empty": "false",
+          "entries": [
+            {
+              "index": "0",
+              "effectId": "umbra",
+              "active": "true",
+              "text": "Umbra"
+            },
+            {
+              "index": "1",
+              "effectId": "beacon",
+              "active": "false",
+              "text": "Beacon"
+            },
+            {
+              "index": "2",
+              "effectId": "arc",
+              "active": "false",
+              "text": "Arc"
+            },
+            {
+              "index": "3",
+              "effectId": "nightsong",
+              "active": "false",
+              "text": "Nightsong"
+            }
+          ]
+        },
+        "serverForecast": [
+          "umbra",
+          "beacon",
+          "arc",
+          "nightsong"
+        ],
+        "weatherMask": 524288,
+        "wind": {
+          "force": 5,
+          "angle": 306
+        },
+        "agree": true
+      },
+      "offTurnInert": {
+        "slot": 0,
+        "before": {
+          "widgetFound": true,
+          "widgetMyTurn": "false",
+          "widgetEnabled": "false",
+          "widgetAngle": 50,
+          "widgetPower": 60,
+          "widgetClampMin": 10,
+          "widgetClampMax": 90,
+          "widgetItemId": "",
+          "fireFound": true,
+          "fireDisabled": true,
+          "fireAriaDisabled": "true",
+          "fireEnabled": "false",
+          "fireState": "not-your-turn",
+          "fireLabel": "Fire (not your turn)",
+          "turnOwnerText": "Not your turn",
+          "turnOwner": "other",
+          "fillPower": 60,
+          "fillFound": true,
+          "turn": 0,
+          "activeSlot": 1,
+          "selfSlot": 0,
+          "shotResults": 0,
+          "messages": 12,
+          "holdStartMs": null,
+          "holdSource": null,
+          "localAngle": 50,
+          "localPower": 60,
+          "localItemId": null,
+          "sent": [],
+          "lastShot": null
+        },
+        "duringHold": {
+          "widgetFound": true,
+          "widgetMyTurn": "false",
+          "widgetEnabled": "false",
+          "widgetAngle": 50,
+          "widgetPower": 60,
+          "widgetClampMin": 10,
+          "widgetClampMax": 90,
+          "widgetItemId": "",
+          "fireFound": true,
+          "fireDisabled": true,
+          "fireAriaDisabled": "true",
+          "fireEnabled": "false",
+          "fireState": "not-your-turn",
+          "fireLabel": "Fire (not your turn)",
+          "turnOwnerText": "Not your turn",
+          "turnOwner": "other",
+          "fillPower": 60,
+          "fillFound": true,
+          "turn": 0,
+          "activeSlot": 1,
+          "selfSlot": 0,
+          "shotResults": 0,
+          "messages": 12,
+          "holdStartMs": null,
+          "holdSource": null,
+          "localAngle": 50,
+          "localPower": 60,
+          "localItemId": null,
+          "sent": [],
+          "lastShot": null
+        },
+        "after": {
+          "widgetFound": true,
+          "widgetMyTurn": "false",
+          "widgetEnabled": "false",
+          "widgetAngle": 50,
+          "widgetPower": 60,
+          "widgetClampMin": 10,
+          "widgetClampMax": 90,
+          "widgetItemId": "",
+          "fireFound": true,
+          "fireDisabled": true,
+          "fireAriaDisabled": "true",
+          "fireEnabled": "false",
+          "fireState": "not-your-turn",
+          "fireLabel": "Fire (not your turn)",
+          "turnOwnerText": "Not your turn",
+          "turnOwner": "other",
+          "fillPower": 60,
+          "fillFound": true,
+          "turn": 0,
+          "activeSlot": 1,
+          "selfSlot": 0,
+          "shotResults": 0,
+          "messages": 12,
+          "holdStartMs": null,
+          "holdSource": null,
+          "localAngle": 50,
+          "localPower": 60,
+          "localItemId": null,
+          "sent": [],
+          "lastShot": null
+        },
+        "inert": true
+      },
+      "rolesSwapped": {
+        "newActiveSlot": 0,
+        "oldActiveSlot": 1,
+        "before": {
+          "widgetFound": true,
+          "widgetMyTurn": "false",
+          "widgetEnabled": "false",
+          "widgetAngle": 32,
+          "widgetPower": 60,
+          "widgetClampMin": 10,
+          "widgetClampMax": 55,
+          "widgetItemId": "",
+          "fireFound": true,
+          "fireDisabled": true,
+          "fireAriaDisabled": "true",
+          "fireEnabled": "false",
+          "fireState": "not-your-turn",
+          "fireLabel": "Fire (not your turn)",
+          "turnOwnerText": "Not your turn",
+          "turnOwner": "other",
+          "fillPower": 60,
+          "fillFound": true,
+          "turn": 1,
+          "activeSlot": 0,
+          "selfSlot": 1,
+          "shotResults": 1,
+          "messages": 12,
+          "holdStartMs": null,
+          "holdSource": null,
+          "localAngle": 32,
+          "localPower": 60,
+          "localItemId": null,
+          "sent": [],
+          "lastShot": {
+            "typeId": 5,
+            "shot": "S1",
+            "angle": 86,
+            "power": 60
+          }
+        },
+        "after": {
+          "widgetFound": true,
+          "widgetMyTurn": "false",
+          "widgetEnabled": "false",
+          "widgetAngle": 32,
+          "widgetPower": 60,
+          "widgetClampMin": 10,
+          "widgetClampMax": 55,
+          "widgetItemId": "",
+          "fireFound": true,
+          "fireDisabled": true,
+          "fireAriaDisabled": "true",
+          "fireEnabled": "false",
+          "fireState": "not-your-turn",
+          "fireLabel": "Fire (not your turn)",
+          "turnOwnerText": "Not your turn",
+          "turnOwner": "other",
+          "fillPower": 60,
+          "fillFound": true,
+          "turn": 1,
+          "activeSlot": 0,
+          "selfSlot": 1,
+          "shotResults": 1,
+          "messages": 12,
+          "holdStartMs": null,
+          "holdSource": null,
+          "localAngle": 32,
+          "localPower": 60,
+          "localItemId": null,
+          "sent": [],
+          "lastShot": {
+            "typeId": 5,
+            "shot": "S1",
+            "angle": 86,
+            "power": 60
+          }
+        }
+      },
+      "timeout": {
+        "beforeTurn": 2,
+        "afterTurn": 3,
+        "activeBefore": 0,
+        "activeAfter": 1,
+        "elapsedSeconds": 19.78,
+        "timerTexts": [
+          "0:20",
+          "0:19",
+          "0:18",
+          "0:17",
+          "0:16",
+          "0:15",
+          "0:14",
+          "0:13",
+          "0:12",
+          "0:11",
+          "0:10",
+          "0:09",
+          "0:08",
+          "0:07",
+          "0:06",
+          "0:05",
+          "0:04",
+          "0:03",
+          "0:02",
+          "0:01"
+        ],
+        "sawZero": false,
+        "lastTimer": {
+          "text": "0:01",
+          "remaining": "20",
+          "seconds": "1"
+        },
+        "messagesBefore": 18,
+        "messagesAfter": 20,
+        "intentsSent": 0,
+        "shotResultsBefore": 2,
+        "shotResultsAfter": 2
+      },
+      "playedToResult": {
+        "shotsPlayed": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "turn": 13,
+        "result": {
+          "winner": "Alpha",
+          "winnerId": "c1",
+          "scores": [
+            {
+              "name": "Alpha",
+              "score": 64
+            },
+            {
+              "name": "Beta",
+              "score": 56
+            }
+          ],
+          "goldEarned": 25,
+          "rule": "last-standing"
+        }
+      },
+      "result": {
+        "serverResult": {
+          "winner": "Alpha",
+          "winnerId": "c1",
+          "scores": [
+            {
+              "name": "Alpha",
+              "score": 64
+            },
+            {
+              "name": "Beta",
+              "score": 56
+            }
+          ],
+          "goldEarned": 25,
+          "rule": "last-standing"
+        },
+        "resultsScreen": {
+          "winner": "Alpha",
+          "goldEarned": "25",
+          "hasPayload": "true",
+          "heading": "Alpha wins",
+          "rows": [
+            {
+              "player": "Alpha",
+              "score": "64",
+              "text": "64"
+            },
+            {
+              "player": "Beta",
+              "score": "56",
+              "text": "56"
+            }
+          ],
+          "panel": true
+        },
+        "screen": "results",
+        "agree": true
+      },
+      "frames": {
+        "shots": 12,
+        "shotsCompared": 12,
+        "turnStatesCompared": 12,
+        "saw": {
+          "damage": true,
+          "crater": true,
+          "fall": true,
+          "result": true,
+          "item": true,
+          "timeout": true
+        },
+        "finalTerrainEqual": true,
+        "finalTurnStateEqual": true
+      },
+      "errors": {
+        "console_messages": [],
+        "console_errors": [],
+        "page_errors": [],
+        "bad_responses": [],
+        "failed_requests": [],
+        "unhandled_rejections": []
+      }
+    },
+    {
+      "run": 3,
+      "ok": true,
+      "steps": [
+        {
+          "name": "world",
+          "ok": true,
+          "seconds": 0.51
+        },
+        {
+          "name": "launch_browser",
+          "ok": true,
+          "seconds": 0.06
+        },
+        {
+          "name": "open_clients",
+          "ok": true,
+          "seconds": 0.63
+        },
+        {
+          "name": "join_room",
+          "ok": true,
+          "seconds": 0.19
+        },
+        {
+          "name": "pick_mobiles",
+          "ok": true,
+          "seconds": 0.17
+        },
+        {
+          "name": "both_ready",
+          "ok": true,
+          "seconds": 0.24
+        },
+        {
+          "name": "read_weather_and_moon",
+          "ok": true,
+          "seconds": 0.01
+        },
+        {
+          "name": "first_shot_with_item",
+          "ok": true,
+          "seconds": 1.81
+        },
+        {
+          "name": "second_shot_by_other",
+          "ok": true,
+          "seconds": 1.28
+        },
+        {
+          "name": "turn_timeout",
+          "ok": true,
+          "seconds": 19.9
+        },
+        {
+          "name": "play_to_result",
+          "ok": true,
+          "seconds": 4.49
+        },
+        {
+          "name": "result",
+          "ok": true,
+          "seconds": 0.22
+        },
+        {
+          "name": "compare_server_frames",
+          "ok": true,
+          "seconds": 0.05
+        },
+        {
+          "name": "no_errors",
+          "ok": true,
+          "seconds": 0.01
+        }
+      ],
+      "shots": [
+        {
+          "index": 1,
+          "label": "first-shot-with-item",
+          "slot": 1,
+          "typeId": 5,
+          "planned": {
+            "angle": 86,
+            "percent": 60,
+            "targetCol": 24
+          },
+          "draggedAngle": {
+            "value": 86,
+            "exact": true
+          },
+          "aimBefore": {
+            "angle": 50,
+            "power": 60,
+            "min": 10,
+            "max": 90,
+            "shot": "S1",
+            "typeId": 5,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "aimAfterDrag": {
+            "angle": 86,
+            "power": 60,
+            "min": 10,
+            "max": 90,
+            "shot": "S1",
+            "typeId": 5,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "charge": {
+            "barStart": 0,
+            "barMid": 30,
+            "aimMid": {
+              "angle": 86,
+              "power": 30,
+              "min": 10,
+              "max": 90,
+              "shot": "S1",
+              "typeId": 5,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "barAtRelease": 60,
+            "widgetAtRelease": {
+              "angle": 86,
+              "power": 60,
+              "min": 10,
+              "max": 90,
+              "shot": "S1",
+              "typeId": 5,
+              "itemId": "empower",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "holdSource": "key"
+          },
+          "intent": {
+            "type": "turn:shot",
+            "typeId": 5,
+            "shot": "S1",
+            "angle": 86,
+            "power": 60,
+            "itemId": "empower"
+          },
+          "server": {
+            "events": [
+              "shot",
+              "crater",
+              "damage",
+              "fall"
+            ],
+            "shot": {
+              "typeId": 5,
+              "shot": "S1",
+              "angle": 86,
+              "worldAngle": 115.80140948635182,
+              "power": 60,
+              "nativePower": 279,
+              "itemId": "empower",
+              "landing": {
+                "x": 249.9140625,
+                "y": 433.1015625,
+                "col": 24,
+                "row": 43,
+                "outOfBounds": false
+              },
+              "outOfBounds": false,
+              "pathLength": 53,
+              "ticks": 52,
+              "timeSeconds": 2.6
+            },
+            "craters": [
+              {
+                "col": 24,
+                "row": 43,
+                "radius": 4,
+                "seed": 0,
+                "source": null
+              }
+            ],
+            "damage": [
+              {
+                "id": "c1",
+                "slot": 0,
+                "damage": 12,
+                "hpBefore": 1000,
+                "hpAfter": 988,
+                "shieldBefore": 0,
+                "shieldAfter": 0,
+                "dead": false
+              }
+            ],
+            "fall": [
+              {
+                "id": "c1",
+                "slot": 0,
+                "fromY": 430,
+                "toY": 480,
+                "dead": false
+              }
+            ],
+            "result": null,
+            "warden": null,
+            "terrainChangedCols": [
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28
+            ]
+          },
+          "clientsAgree": {
+            "shot": true,
+            "damage": true,
+            "terrain": true,
+            "turnState": true
+          },
+          "terrainChangedColumns": [
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28
+          ],
+          "hp": {
+            "0": 988,
+            "1": 1000
+          }
+        },
+        {
+          "index": 2,
+          "label": "second-shot-by-other",
+          "slot": 0,
+          "typeId": 0,
+          "planned": {
+            "angle": 30,
+            "percent": 50,
+            "targetCol": 89
+          },
+          "draggedAngle": {
+            "value": 30,
+            "exact": true
+          },
+          "aimBefore": {
+            "angle": 32,
+            "power": 60,
+            "min": 10,
+            "max": 55,
+            "shot": "S1",
+            "typeId": 0,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "aimAfterDrag": {
+            "angle": 30,
+            "power": 60,
+            "min": 10,
+            "max": 55,
+            "shot": "S1",
+            "typeId": 0,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "charge": {
+            "barStart": 0,
+            "barMid": 25,
+            "aimMid": {
+              "angle": 30,
+              "power": 25,
+              "min": 10,
+              "max": 55,
+              "shot": "S1",
+              "typeId": 0,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "barAtRelease": 50,
+            "widgetAtRelease": {
+              "angle": 30,
+              "power": 50,
+              "min": 10,
+              "max": 55,
+              "shot": "S1",
+              "typeId": 0,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "holdSource": "key"
+          },
+          "intent": {
+            "type": "turn:shot",
+            "typeId": 0,
+            "shot": "S1",
+            "angle": 30,
+            "power": 50,
+            "itemId": null
+          },
+          "server": {
+            "events": [
+              "shot",
+              "crater",
+              "damage",
+              "fall"
+            ],
+            "shot": {
+              "typeId": 0,
+              "shot": "S1",
+              "angle": 30,
+              "worldAngle": 49.79887635452493,
+              "power": 50,
+              "nativePower": 230,
+              "itemId": null,
+              "landing": {
+                "x": 890.48046875,
+                "y": 460.5625,
+                "col": 89,
+                "row": 46,
+                "outOfBounds": false
+              },
+              "outOfBounds": false,
+              "pathLength": 40,
+              "ticks": 39,
+              "timeSeconds": 1.95
+            },
+            "craters": [
+              {
+                "col": 89,
+                "row": 46,
+                "radius": 4,
+                "seed": 1,
+                "source": null
+              }
+            ],
+            "damage": [
+              {
+                "id": "c2",
+                "slot": 1,
+                "damage": 20,
+                "hpBefore": 1000,
+                "hpAfter": 980,
+                "shieldBefore": 0,
+                "shieldAfter": 0,
+                "dead": false
+              }
+            ],
+            "fall": [
+              {
+                "id": "c2",
+                "slot": 1,
+                "fromY": 460,
+                "toY": 510,
+                "dead": false
+              }
+            ],
+            "result": null,
+            "warden": null,
+            "terrainChangedCols": [
+              86,
+              87,
+              88,
+              89,
+              90,
+              91,
+              92,
+              93
+            ]
+          },
+          "clientsAgree": {
+            "shot": true,
+            "damage": true,
+            "terrain": true,
+            "turnState": true
+          },
+          "terrainChangedColumns": [
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92,
+            93
+          ],
+          "hp": {
+            "0": 988,
+            "1": 980
+          }
+        },
+        {
+          "index": 3,
+          "label": "drill-shot-3",
+          "slot": 1,
+          "typeId": 5,
+          "planned": {
+            "angle": 82,
+            "percent": 80,
+            "targetCol": 24
+          },
+          "draggedAngle": {
+            "value": 82,
+            "exact": true
+          },
+          "aimBefore": {
+            "angle": 50,
+            "power": 60,
+            "min": 10,
+            "max": 90,
+            "shot": "S1",
+            "typeId": 5,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "aimAfterDrag": {
+            "angle": 82,
+            "power": 60,
+            "min": 10,
+            "max": 90,
+            "shot": "S1",
+            "typeId": 5,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "charge": {
+            "barStart": 0,
+            "barMid": 40,
+            "aimMid": {
+              "angle": 82,
+              "power": 40,
+              "min": 10,
+              "max": 90,
+              "shot": "S1",
+              "typeId": 5,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "barAtRelease": 80,
+            "widgetAtRelease": {
+              "angle": 82,
+              "power": 80,
+              "min": 10,
+              "max": 90,
+              "shot": "S1",
+              "typeId": 5,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "holdSource": "key"
+          },
+          "intent": {
+            "type": "turn:shot",
+            "typeId": 5,
+            "shot": "S1",
+            "angle": 82,
+            "power": 80,
+            "itemId": null
+          },
+          "server": {
+            "events": [
+              "shot",
+              "crater",
+              "damage",
+              "fall"
+            ],
+            "shot": {
+              "typeId": 5,
+              "shot": "S1",
+              "angle": 82,
+              "worldAngle": 115.74467162505687,
+              "power": 80,
+              "nativePower": 280,
+              "itemId": null,
+              "landing": {
+                "x": 247.52734375,
+                "y": 486.1328125,
+                "col": 24,
+                "row": 48,
+                "outOfBounds": false
+              },
+              "outOfBounds": false,
+              "pathLength": 54,
+              "ticks": 53,
+              "timeSeconds": 2.65
+            },
+            "craters": [
+              {
+                "col": 24,
+                "row": 48,
+                "radius": 4,
+                "seed": 3,
+                "source": null
+              }
+            ],
+            "damage": [
+              {
+                "id": "c1",
+                "slot": 0,
+                "damage": 12,
+                "hpBefore": 988,
+                "hpAfter": 976,
+                "shieldBefore": 0,
+                "shieldAfter": 0,
+                "dead": false
+              }
+            ],
+            "fall": [
+              {
+                "id": "c1",
+                "slot": 0,
+                "fromY": 480,
+                "toY": 530,
+                "dead": false
+              }
+            ],
+            "result": null,
+            "warden": null,
+            "terrainChangedCols": [
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28
+            ]
+          },
+          "clientsAgree": {
+            "shot": true,
+            "damage": true,
+            "terrain": true,
+            "turnState": true
+          },
+          "terrainChangedColumns": [
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28
+          ],
+          "hp": {
+            "0": 976,
+            "1": 980
+          }
+        },
+        {
+          "index": 4,
+          "label": "drill-shot-4",
+          "slot": 0,
+          "typeId": 0,
+          "planned": {
+            "angle": 54,
+            "percent": 70,
+            "targetCol": 89
+          },
+          "draggedAngle": {
+            "value": 54,
+            "exact": true
+          },
+          "aimBefore": {
+            "angle": 32,
+            "power": 50,
+            "min": 10,
+            "max": 55,
+            "shot": "S1",
+            "typeId": 0,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "aimAfterDrag": {
+            "angle": 54,
+            "power": 50,
+            "min": 10,
+            "max": 55,
+            "shot": "S1",
+            "typeId": 0,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "charge": {
+            "barStart": 0,
+            "barMid": 35,
+            "aimMid": {
+              "angle": 54,
+              "power": 35,
+              "min": 10,
+              "max": 55,
+              "shot": "S1",
+              "typeId": 0,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "barAtRelease": 70,
+            "widgetAtRelease": {
+              "angle": 54,
+              "power": 70,
+              "min": 10,
+              "max": 55,
+              "shot": "S1",
+              "typeId": 0,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "holdSource": "key"
+          },
+          "intent": {
+            "type": "turn:shot",
+            "typeId": 0,
+            "shot": "S1",
+            "angle": 54,
+            "power": 70,
+            "itemId": null
+          },
+          "server": {
+            "events": [
+              "shot",
+              "crater",
+              "damage",
+              "fall"
+            ],
+            "shot": {
+              "typeId": 0,
+              "shot": "S1",
+              "angle": 54,
+              "worldAngle": 73.79887635452494,
+              "power": 70,
+              "nativePower": 322,
+              "itemId": null,
+              "landing": {
+                "x": 900.56640625,
+                "y": 513.46875,
+                "col": 90,
+                "row": 51,
+                "outOfBounds": false
+              },
+              "outOfBounds": false,
+              "pathLength": 66,
+              "ticks": 65,
+              "timeSeconds": 3.25
+            },
+            "craters": [
+              {
+                "col": 90,
+                "row": 51,
+                "radius": 4,
+                "seed": 4,
+                "source": null
+              }
+            ],
+            "damage": [
+              {
+                "id": "c2",
+                "slot": 1,
+                "damage": 12,
+                "hpBefore": 980,
+                "hpAfter": 968,
+                "shieldBefore": 0,
+                "shieldAfter": 0,
+                "dead": false
+              }
+            ],
+            "fall": [
+              {
+                "id": "c2",
+                "slot": 1,
+                "fromY": 510,
+                "toY": 550,
+                "dead": false
+              }
+            ],
+            "result": null,
+            "warden": null,
+            "terrainChangedCols": [
+              86,
+              87,
+              88,
+              89,
+              90,
+              91,
+              92,
+              93,
+              94
+            ]
+          },
+          "clientsAgree": {
+            "shot": true,
+            "damage": true,
+            "terrain": true,
+            "turnState": true
+          },
+          "terrainChangedColumns": [
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92,
+            93,
+            94
+          ],
+          "hp": {
+            "0": 976,
+            "1": 968
+          }
+        },
+        {
+          "index": 5,
+          "label": "drill-shot-5",
+          "slot": 1,
+          "typeId": 5,
+          "planned": {
+            "angle": 63,
+            "percent": 85,
+            "targetCol": 24
+          },
+          "draggedAngle": {
+            "value": 63,
+            "exact": true
+          },
+          "aimBefore": {
+            "angle": 50,
+            "power": 80,
+            "min": 10,
+            "max": 90,
+            "shot": "S1",
+            "typeId": 5,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "aimAfterDrag": {
+            "angle": 63,
+            "power": 80,
+            "min": 10,
+            "max": 90,
+            "shot": "S1",
+            "typeId": 5,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "charge": {
+            "barStart": 0,
+            "barMid": 42,
+            "aimMid": {
+              "angle": 63,
+              "power": 42,
+              "min": 10,
+              "max": 90,
+              "shot": "S1",
+              "typeId": 5,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "barAtRelease": 85,
+            "widgetAtRelease": {
+              "angle": 63,
+              "power": 85,
+              "min": 10,
+              "max": 90,
+              "shot": "S1",
+              "typeId": 5,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "holdSource": "key"
+          },
+          "intent": {
+            "type": "turn:shot",
+            "typeId": 5,
+            "shot": "S1",
+            "angle": 63,
+            "power": 85,
+            "itemId": null
+          },
+          "server": {
+            "events": [
+              "shot",
+              "crater",
+              "damage",
+              "fall"
+            ],
+            "shot": {
+              "typeId": 5,
+              "shot": "S1",
+              "angle": 63,
+              "worldAngle": 112.42607874009914,
+              "power": 85,
+              "nativePower": 297,
+              "itemId": null,
+              "landing": {
+                "x": 244.13671875,
+                "y": 533.16796875,
+                "col": 24,
+                "row": 53,
+                "outOfBounds": false
+              },
+              "outOfBounds": false,
+              "pathLength": 59,
+              "ticks": 58,
+              "timeSeconds": 2.9
+            },
+            "craters": [
+              {
+                "col": 24,
+                "row": 53,
+                "radius": 4,
+                "seed": 5,
+                "source": null
+              }
+            ],
+            "damage": [
+              {
+                "id": "c1",
+                "slot": 0,
+                "damage": 20,
+                "hpBefore": 976,
+                "hpAfter": 956,
+                "shieldBefore": 0,
+                "shieldAfter": 0,
+                "dead": false
+              }
+            ],
+            "fall": [
+              {
+                "id": "c1",
+                "slot": 0,
+                "fromY": 530,
+                "toY": 580,
+                "dead": false
+              }
+            ],
+            "result": null,
+            "warden": null,
+            "terrainChangedCols": [
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28
+            ]
+          },
+          "clientsAgree": {
+            "shot": true,
+            "damage": true,
+            "terrain": true,
+            "turnState": true
+          },
+          "terrainChangedColumns": [
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28
+          ],
+          "hp": {
+            "0": 1000,
+            "1": 1000
+          }
+        },
+        {
+          "index": 6,
+          "label": "drill-shot-6",
+          "slot": 0,
+          "typeId": 0,
+          "planned": {
+            "angle": 54,
+            "percent": 70,
+            "targetCol": 89
+          },
+          "draggedAngle": {
+            "value": 54,
+            "exact": true
+          },
+          "aimBefore": {
+            "angle": 32,
+            "power": 70,
+            "min": 10,
+            "max": 55,
+            "shot": "S1",
+            "typeId": 0,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "aimAfterDrag": {
+            "angle": 54,
+            "power": 70,
+            "min": 10,
+            "max": 55,
+            "shot": "S1",
+            "typeId": 0,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "charge": {
+            "barStart": 0,
+            "barMid": 35,
+            "aimMid": {
+              "angle": 54,
+              "power": 35,
+              "min": 10,
+              "max": 55,
+              "shot": "S1",
+              "typeId": 0,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "barAtRelease": 70,
+            "widgetAtRelease": {
+              "angle": 54,
+              "power": 70,
+              "min": 10,
+              "max": 55,
+              "shot": "S1",
+              "typeId": 0,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "holdSource": "key"
+          },
+          "intent": {
+            "type": "turn:shot",
+            "typeId": 0,
+            "shot": "S1",
+            "angle": 54,
+            "power": 70,
+            "itemId": null
+          },
+          "server": {
+            "events": [
+              "shot",
+              "crater",
+              "damage",
+              "fall"
+            ],
+            "shot": {
+              "typeId": 0,
+              "shot": "S1",
+              "angle": 54,
+              "worldAngle": 73.79887635452494,
+              "power": 70,
+              "nativePower": 322,
+              "itemId": null,
+              "landing": {
+                "x": 900.56640625,
+                "y": 563.46875,
+                "col": 90,
+                "row": 56,
+                "outOfBounds": false
+              },
+              "outOfBounds": false,
+              "pathLength": 66,
+              "ticks": 65,
+              "timeSeconds": 3.25
+            },
+            "craters": [
+              {
+                "col": 90,
+                "row": 56,
+                "radius": 4,
+                "seed": 6,
+                "source": null
+              }
+            ],
+            "damage": [
+              {
+                "id": "c2",
+                "slot": 1,
+                "damage": 12,
+                "hpBefore": 1000,
+                "hpAfter": 988,
+                "shieldBefore": 0,
+                "shieldAfter": 0,
+                "dead": false
+              }
+            ],
+            "fall": [
+              {
+                "id": "c2",
+                "slot": 1,
+                "fromY": 550,
+                "toY": 600,
+                "dead": false
+              }
+            ],
+            "result": null,
+            "warden": null,
+            "terrainChangedCols": [
+              86,
+              87,
+              88,
+              89,
+              90,
+              91,
+              92,
+              93,
+              94
+            ]
+          },
+          "clientsAgree": {
+            "shot": true,
+            "damage": true,
+            "terrain": true,
+            "turnState": true
+          },
+          "terrainChangedColumns": [
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92,
+            93,
+            94
+          ],
+          "hp": {
+            "0": 1000,
+            "1": 988
+          }
+        },
+        {
+          "index": 7,
+          "label": "drill-shot-7",
+          "slot": 1,
+          "typeId": 5,
+          "planned": {
+            "angle": 71,
+            "percent": 100,
+            "targetCol": 24
+          },
+          "draggedAngle": {
+            "value": 71,
+            "exact": true
+          },
+          "aimBefore": {
+            "angle": 50,
+            "power": 85,
+            "min": 10,
+            "max": 90,
+            "shot": "S1",
+            "typeId": 5,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "aimAfterDrag": {
+            "angle": 71,
+            "power": 85,
+            "min": 10,
+            "max": 90,
+            "shot": "S1",
+            "typeId": 5,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "charge": {
+            "barStart": 0,
+            "barMid": 50,
+            "aimMid": {
+              "angle": 71,
+              "power": 50,
+              "min": 10,
+              "max": 90,
+              "shot": "S1",
+              "typeId": 5,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "barAtRelease": 100,
+            "widgetAtRelease": {
+              "angle": 71,
+              "power": 100,
+              "min": 10,
+              "max": 90,
+              "shot": "S1",
+              "typeId": 5,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "holdSource": "key"
+          },
+          "intent": {
+            "type": "turn:shot",
+            "typeId": 5,
+            "shot": "S1",
+            "angle": 71,
+            "power": 100,
+            "itemId": null
+          },
+          "server": {
+            "events": [
+              "shot",
+              "crater",
+              "damage",
+              "fall"
+            ],
+            "shot": {
+              "typeId": 5,
+              "shot": "S1",
+              "angle": 71,
+              "worldAngle": 104.42607874009914,
+              "power": 100,
+              "nativePower": 350,
+              "itemId": null,
+              "landing": {
+                "x": 247.1953125,
+                "y": 602.48828125,
+                "col": 24,
+                "row": 60,
+                "outOfBounds": false
+              },
+              "outOfBounds": false,
+              "pathLength": 74,
+              "ticks": 73,
+              "timeSeconds": 3.65
+            },
+            "craters": [
+              {
+                "col": 24,
+                "row": 60,
+                "radius": 4,
+                "seed": 7,
+                "source": null
+              }
+            ],
+            "damage": [
+              {
+                "id": "c1",
+                "slot": 0,
+                "damage": 12,
+                "hpBefore": 1000,
+                "hpAfter": 988,
+                "shieldBefore": 0,
+                "shieldAfter": 0,
+                "dead": false
+              }
+            ],
+            "fall": [
+              {
+                "id": "c1",
+                "slot": 0,
+                "fromY": 580,
+                "toY": 650,
+                "dead": false
+              }
+            ],
+            "result": null,
+            "warden": null,
+            "terrainChangedCols": [
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28
+            ]
+          },
+          "clientsAgree": {
+            "shot": true,
+            "damage": true,
+            "terrain": true,
+            "turnState": true
+          },
+          "terrainChangedColumns": [
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28
+          ],
+          "hp": {
+            "0": 988,
+            "1": 988
+          }
+        },
+        {
+          "index": 8,
+          "label": "drill-shot-8",
+          "slot": 0,
+          "typeId": 0,
+          "planned": {
+            "angle": 10,
+            "percent": 100,
+            "targetCol": 89
+          },
+          "draggedAngle": {
+            "value": 10,
+            "exact": true
+          },
+          "aimBefore": {
+            "angle": 32,
+            "power": 70,
+            "min": 10,
+            "max": 55,
+            "shot": "S1",
+            "typeId": 0,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "aimAfterDrag": {
+            "angle": 10,
+            "power": 70,
+            "min": 10,
+            "max": 55,
+            "shot": "S1",
+            "typeId": 0,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "charge": {
+            "barStart": 0,
+            "barMid": 50,
+            "aimMid": {
+              "angle": 10,
+              "power": 50,
+              "min": 10,
+              "max": 55,
+              "shot": "S1",
+              "typeId": 0,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "barAtRelease": 100,
+            "widgetAtRelease": {
+              "angle": 10,
+              "power": 100,
+              "min": 10,
+              "max": 55,
+              "shot": "S1",
+              "typeId": 0,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "holdSource": "key"
+          },
+          "intent": {
+            "type": "turn:shot",
+            "typeId": 0,
+            "shot": "S1",
+            "angle": 10,
+            "power": 100,
+            "itemId": null
+          },
+          "server": {
+            "events": [
+              "shot",
+              "crater"
+            ],
+            "shot": {
+              "typeId": 0,
+              "shot": "S1",
+              "angle": 10,
+              "worldAngle": 29.79887635452493,
+              "power": 100,
+              "nativePower": 460,
+              "itemId": null,
+              "landing": {
+                "x": 341.87890625,
+                "y": 548.86328125,
+                "col": 34,
+                "row": 54,
+                "outOfBounds": false
+              },
+              "outOfBounds": false,
+              "pathLength": 2,
+              "ticks": 1,
+              "timeSeconds": 0.05
+            },
+            "craters": [
+              {
+                "col": 34,
+                "row": 54,
+                "radius": 4,
+                "seed": 8,
+                "source": null
+              }
+            ],
+            "damage": null,
+            "fall": null,
+            "result": null,
+            "warden": null,
+            "terrainChangedCols": [
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38
+            ]
+          },
+          "clientsAgree": {
+            "shot": true,
+            "damage": true,
+            "terrain": true,
+            "turnState": true
+          },
+          "terrainChangedColumns": [
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38
+          ],
+          "hp": {
+            "0": 988,
+            "1": 988
+          }
+        },
+        {
+          "index": 9,
+          "label": "drill-shot-9",
+          "slot": 1,
+          "typeId": 5,
+          "planned": {
+            "angle": 71,
+            "percent": 100,
+            "targetCol": 24
+          },
+          "draggedAngle": {
+            "value": 71,
+            "exact": true
+          },
+          "aimBefore": {
+            "angle": 50,
+            "power": 100,
+            "min": 10,
+            "max": 90,
+            "shot": "S1",
+            "typeId": 5,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "aimAfterDrag": {
+            "angle": 71,
+            "power": 100,
+            "min": 10,
+            "max": 90,
+            "shot": "S1",
+            "typeId": 5,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "charge": {
+            "barStart": 0,
+            "barMid": 50,
+            "aimMid": {
+              "angle": 71,
+              "power": 50,
+              "min": 10,
+              "max": 90,
+              "shot": "S1",
+              "typeId": 5,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "barAtRelease": 100,
+            "widgetAtRelease": {
+              "angle": 71,
+              "power": 100,
+              "min": 10,
+              "max": 90,
+              "shot": "S1",
+              "typeId": 5,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "holdSource": "key"
+          },
+          "intent": {
+            "type": "turn:shot",
+            "typeId": 5,
+            "shot": "S1",
+            "angle": 71,
+            "power": 100,
+            "itemId": null
+          },
+          "server": {
+            "events": [
+              "shot",
+              "crater",
+              "fall"
+            ],
+            "shot": {
+              "typeId": 5,
+              "shot": "S1",
+              "angle": 71,
+              "worldAngle": 104.42607874009914,
+              "power": 100,
+              "nativePower": 350,
+              "itemId": null,
+              "landing": {
+                "x": 230.3984375,
+                "y": 678.24609375,
+                "col": 23,
+                "row": 67,
+                "outOfBounds": false
+              },
+              "outOfBounds": false,
+              "pathLength": 76,
+              "ticks": 75,
+              "timeSeconds": 3.75
+            },
+            "craters": [
+              {
+                "col": 23,
+                "row": 67,
+                "radius": 4,
+                "seed": 9,
+                "source": null
+              }
+            ],
+            "damage": null,
+            "fall": [
+              {
+                "id": "c1",
+                "slot": 0,
+                "fromY": 650,
+                "toY": 710,
+                "dead": false
+              }
+            ],
+            "result": null,
+            "warden": null,
+            "terrainChangedCols": [
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27
+            ]
+          },
+          "clientsAgree": {
+            "shot": true,
+            "damage": true,
+            "terrain": true,
+            "turnState": true
+          },
+          "terrainChangedColumns": [
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27
+          ],
+          "hp": {
+            "0": 988,
+            "1": 988
+          }
+        },
+        {
+          "index": 10,
+          "label": "drill-shot-10",
+          "slot": 0,
+          "typeId": 0,
+          "planned": {
+            "angle": 34,
+            "percent": 90,
+            "targetCol": 89
+          },
+          "draggedAngle": {
+            "value": 34,
+            "exact": true
+          },
+          "aimBefore": {
+            "angle": 32,
+            "power": 100,
+            "min": 10,
+            "max": 55,
+            "shot": "S1",
+            "typeId": 0,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "aimAfterDrag": {
+            "angle": 34,
+            "power": 100,
+            "min": 10,
+            "max": 55,
+            "shot": "S1",
+            "typeId": 0,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "charge": {
+            "barStart": 0,
+            "barMid": 45,
+            "aimMid": {
+              "angle": 34,
+              "power": 45,
+              "min": 10,
+              "max": 55,
+              "shot": "S1",
+              "typeId": 0,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "barAtRelease": 90,
+            "widgetAtRelease": {
+              "angle": 34,
+              "power": 90,
+              "min": 10,
+              "max": 55,
+              "shot": "S1",
+              "typeId": 0,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "holdSource": "key"
+          },
+          "intent": {
+            "type": "turn:shot",
+            "typeId": 0,
+            "shot": "S1",
+            "angle": 34,
+            "power": 90,
+            "itemId": null
+          },
+          "server": {
+            "events": [
+              "shot",
+              "crater",
+              "damage",
+              "fall"
+            ],
+            "shot": {
+              "typeId": 0,
+              "shot": "S1",
+              "angle": 34,
+              "worldAngle": 79.83662361046586,
+              "power": 90,
+              "nativePower": 414,
+              "itemId": null,
+              "landing": {
+                "x": 898.17578125,
+                "y": 602.6015625,
+                "col": 89,
+                "row": 60,
+                "outOfBounds": false
+              },
+              "outOfBounds": false,
+              "pathLength": 85,
+              "ticks": 84,
+              "timeSeconds": 4.2
+            },
+            "craters": [
+              {
+                "col": 89,
+                "row": 60,
+                "radius": 4,
+                "seed": 10,
+                "source": null
+              }
+            ],
+            "damage": [
+              {
+                "id": "c2",
+                "slot": 1,
+                "damage": 20,
+                "hpBefore": 988,
+                "hpAfter": 968,
+                "shieldBefore": 0,
+                "shieldAfter": 0,
+                "dead": false
+              }
+            ],
+            "fall": [
+              {
+                "id": "c2",
+                "slot": 1,
+                "fromY": 600,
+                "toY": 650,
+                "dead": false
+              }
+            ],
+            "result": null,
+            "warden": null,
+            "terrainChangedCols": [
+              85,
+              86,
+              87,
+              88,
+              89,
+              90,
+              91,
+              92,
+              93
+            ]
+          },
+          "clientsAgree": {
+            "shot": true,
+            "damage": true,
+            "terrain": true,
+            "turnState": true
+          },
+          "terrainChangedColumns": [
+            85,
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92,
+            93
+          ],
+          "hp": {
+            "0": 988,
+            "1": 968
+          }
+        },
+        {
+          "index": 11,
+          "label": "drill-shot-11",
+          "slot": 1,
+          "typeId": 5,
+          "planned": {
+            "angle": 13,
+            "percent": 100,
+            "targetCol": 24
+          },
+          "draggedAngle": {
+            "value": 13,
+            "exact": true
+          },
+          "aimBefore": {
+            "angle": 50,
+            "power": 100,
+            "min": 10,
+            "max": 90,
+            "shot": "S1",
+            "typeId": 5,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "aimAfterDrag": {
+            "angle": 13,
+            "power": 100,
+            "min": 10,
+            "max": 90,
+            "shot": "S1",
+            "typeId": 5,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "charge": {
+            "barStart": 0,
+            "barMid": 50,
+            "aimMid": {
+              "angle": 13,
+              "power": 50,
+              "min": 10,
+              "max": 90,
+              "shot": "S1",
+              "typeId": 5,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "barAtRelease": 100,
+            "widgetAtRelease": {
+              "angle": 13,
+              "power": 100,
+              "min": 10,
+              "max": 90,
+              "shot": "S1",
+              "typeId": 5,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "holdSource": "key"
+          },
+          "intent": {
+            "type": "turn:shot",
+            "typeId": 5,
+            "shot": "S1",
+            "angle": 13,
+            "power": 100,
+            "itemId": null
+          },
+          "server": {
+            "events": [
+              "shot",
+              "crater"
+            ],
+            "shot": {
+              "typeId": 5,
+              "shot": "S1",
+              "angle": 13,
+              "worldAngle": 184.74467162505692,
+              "power": 100,
+              "nativePower": 350,
+              "itemId": null,
+              "landing": {
+                "x": 779.9453125,
+                "y": 615.90625,
+                "col": 77,
+                "row": 61,
+                "outOfBounds": false
+              },
+              "outOfBounds": false,
+              "pathLength": 2,
+              "ticks": 1,
+              "timeSeconds": 0.05
+            },
+            "craters": [
+              {
+                "col": 77,
+                "row": 61,
+                "radius": 4,
+                "seed": 11,
+                "source": null
+              }
+            ],
+            "damage": null,
+            "fall": null,
+            "result": null,
+            "warden": null,
+            "terrainChangedCols": [
+              73,
+              74,
+              75,
+              76,
+              77,
+              78,
+              79,
+              80,
+              81
+            ]
+          },
+          "clientsAgree": {
+            "shot": true,
+            "damage": true,
+            "terrain": true,
+            "turnState": true
+          },
+          "terrainChangedColumns": [
+            73,
+            74,
+            75,
+            76,
+            77,
+            78,
+            79,
+            80,
+            81
+          ],
+          "hp": {
+            "0": 988,
+            "1": 968
+          }
+        },
+        {
+          "index": 12,
+          "label": "drill-shot-12",
+          "slot": 0,
+          "typeId": 0,
+          "planned": {
+            "angle": 33,
+            "percent": 85,
+            "targetCol": 89
+          },
+          "draggedAngle": {
+            "value": 33,
+            "exact": true
+          },
+          "aimBefore": {
+            "angle": 32,
+            "power": 90,
+            "min": 10,
+            "max": 55,
+            "shot": "S1",
+            "typeId": 0,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "aimAfterDrag": {
+            "angle": 33,
+            "power": 90,
+            "min": 10,
+            "max": 55,
+            "shot": "S1",
+            "typeId": 0,
+            "itemId": "",
+            "myTurn": "true",
+            "enabled": "true"
+          },
+          "charge": {
+            "barStart": 0,
+            "barMid": 42,
+            "aimMid": {
+              "angle": 33,
+              "power": 42,
+              "min": 10,
+              "max": 55,
+              "shot": "S1",
+              "typeId": 0,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "barAtRelease": 85,
+            "widgetAtRelease": {
+              "angle": 33,
+              "power": 85,
+              "min": 10,
+              "max": 55,
+              "shot": "S1",
+              "typeId": 0,
+              "itemId": "",
+              "myTurn": "true",
+              "enabled": "true"
+            },
+            "holdSource": "key"
+          },
+          "intent": {
+            "type": "turn:shot",
+            "typeId": 0,
+            "shot": "S1",
+            "angle": 33,
+            "power": 85,
+            "itemId": null
+          },
+          "server": {
+            "events": [
+              "shot",
+              "crater",
+              "fall",
+              "result"
+            ],
+            "shot": {
+              "typeId": 0,
+              "shot": "S1",
+              "angle": 33,
+              "worldAngle": 78.83662361046586,
+              "power": 85,
+              "nativePower": 391,
+              "itemId": null,
+              "landing": {
+                "x": 899.97265625,
+                "y": 678.5859375,
+                "col": 89,
+                "row": 67,
+                "outOfBounds": false
+              },
+              "outOfBounds": false,
+              "pathLength": 82,
+              "ticks": 81,
+              "timeSeconds": 4.05
+            },
+            "craters": [
+              {
+                "col": 89,
+                "row": 67,
+                "radius": 4,
+                "seed": 12,
+                "source": null
+              }
+            ],
+            "damage": null,
+            "fall": [
+              {
+                "id": "c2",
+                "slot": 1,
+                "fromY": 650,
+                "toY": 720,
+                "dead": true
+              }
+            ],
+            "result": {
+              "winner": "Alpha",
+              "winnerId": "c1",
+              "scores": [
+                {
+                  "name": "Alpha",
+                  "score": 64
+                },
+                {
+                  "name": "Beta",
+                  "score": 56
+                }
+              ],
+              "goldEarned": 25,
+              "rule": "last-standing"
+            },
+            "warden": null,
+            "terrainChangedCols": [
+              85,
+              86,
+              87,
+              88,
+              89,
+              90,
+              91,
+              92,
+              93
+            ]
+          },
+          "clientsAgree": {
+            "shot": true,
+            "damage": true,
+            "terrain": true,
+            "turnState": true
+          },
+          "terrainChangedColumns": [
+            85,
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92,
+            93
+          ],
+          "hp": {
+            "0": 988,
+            "1": 968
+          }
+        }
+      ],
+      "engine": "chromium",
+      "identity": {
+        "page1": {
+          "selfPlayerId": "c1",
+          "selfSlot": 0,
+          "selfDisplayName": "Alpha",
+          "activeSlot": 1,
+          "roomId": null,
+          "screen": "battle",
+          "slots": [
+            {
+              "id": "c1",
+              "slot": 0,
+              "name": "Alpha",
+              "typeId": 0,
+              "team": "cinder"
+            },
+            {
+              "id": "c2",
+              "slot": 1,
+              "name": "Beta",
+              "typeId": 5,
+              "team": "tide"
+            }
+          ],
+          "lastStateYou": "c1",
+          "yous": [
+            "c1"
+          ],
+          "selfRows": [
+            "0"
+          ],
+          "selfTags": [
+            {
+              "slot": "0",
+              "text": "you"
+            }
+          ]
+        },
+        "page2": {
+          "selfPlayerId": "c2",
+          "selfSlot": 1,
+          "selfDisplayName": "Beta",
+          "activeSlot": 1,
+          "roomId": null,
+          "screen": "battle",
+          "slots": [
+            {
+              "id": "c1",
+              "slot": 0,
+              "name": "Alpha",
+              "typeId": 0,
+              "team": "cinder"
+            },
+            {
+              "id": "c2",
+              "slot": 1,
+              "name": "Beta",
+              "typeId": 5,
+              "team": "tide"
+            }
+          ],
+          "lastStateYou": "c2",
+          "yous": [
+            "c2"
+          ],
+          "selfRows": [
+            "1"
+          ],
+          "selfTags": [
+            {
+              "slot": "1",
+              "text": "you"
+            }
+          ]
+        }
+      },
+      "room": {
+        "roomId": null,
+        "players": [
+          {
+            "id": "c1",
+            "slot": 0,
+            "displayName": "Alpha",
+            "team": "cinder",
+            "typeId": 0,
+            "ready": false,
+            "hp": null,
+            "maxHp": null,
+            "shield": null,
+            "alive": null,
+            "x": null,
+            "y": null,
+            "delay": 0,
+            "facing": null,
+            "ssLock": 0,
+            "items": [],
+            "forecast": null
+          },
+          {
+            "id": "c2",
+            "slot": 1,
+            "displayName": "Beta",
+            "team": "tide",
+            "typeId": 0,
+            "ready": false,
+            "hp": null,
+            "maxHp": null,
+            "shield": null,
+            "alive": null,
+            "x": null,
+            "y": null,
+            "delay": 0,
+            "facing": null,
+            "ssLock": 0,
+            "items": [],
+            "forecast": null
+          }
+        ]
+      },
+      "picks": [
+        {
+          "slot": 0,
+          "typeId": 0,
+          "byClick": true
+        },
+        {
+          "slot": 1,
+          "typeId": 5,
+          "byClick": true
+        }
+      ],
+      "started": {
+        "screen": "battle",
+        "turn": 0,
+        "order": [
+          1,
+          0
+        ],
+        "activeSlot": 1
+      },
+      "weatherAndMoon": {
+        "moon": {
+          "text": "No moon shift",
+          "shifts": "",
+          "turn": "0"
+        },
+        "forecastStrip": {
+          "length": "4",
+          "empty": "false",
+          "entries": [
+            {
+              "index": "0",
+              "effectId": "umbra",
+              "active": "true",
+              "text": "Umbra"
+            },
+            {
+              "index": "1",
+              "effectId": "beacon",
+              "active": "false",
+              "text": "Beacon"
+            },
+            {
+              "index": "2",
+              "effectId": "arc",
+              "active": "false",
+              "text": "Arc"
+            },
+            {
+              "index": "3",
+              "effectId": "nightsong",
+              "active": "false",
+              "text": "Nightsong"
+            }
+          ]
+        },
+        "serverForecast": [
+          "umbra",
+          "beacon",
+          "arc",
+          "nightsong"
+        ],
+        "weatherMask": 524288,
+        "wind": {
+          "force": 5,
+          "angle": 306
+        },
+        "agree": true
+      },
+      "offTurnInert": {
+        "slot": 0,
+        "before": {
+          "widgetFound": true,
+          "widgetMyTurn": "false",
+          "widgetEnabled": "false",
+          "widgetAngle": 50,
+          "widgetPower": 60,
+          "widgetClampMin": 10,
+          "widgetClampMax": 90,
+          "widgetItemId": "",
+          "fireFound": true,
+          "fireDisabled": true,
+          "fireAriaDisabled": "true",
+          "fireEnabled": "false",
+          "fireState": "not-your-turn",
+          "fireLabel": "Fire (not your turn)",
+          "turnOwnerText": "Not your turn",
+          "turnOwner": "other",
+          "fillPower": 60,
+          "fillFound": true,
+          "turn": 0,
+          "activeSlot": 1,
+          "selfSlot": 0,
+          "shotResults": 0,
+          "messages": 12,
+          "holdStartMs": null,
+          "holdSource": null,
+          "localAngle": 50,
+          "localPower": 60,
+          "localItemId": null,
+          "sent": [],
+          "lastShot": null
+        },
+        "duringHold": {
+          "widgetFound": true,
+          "widgetMyTurn": "false",
+          "widgetEnabled": "false",
+          "widgetAngle": 50,
+          "widgetPower": 60,
+          "widgetClampMin": 10,
+          "widgetClampMax": 90,
+          "widgetItemId": "",
+          "fireFound": true,
+          "fireDisabled": true,
+          "fireAriaDisabled": "true",
+          "fireEnabled": "false",
+          "fireState": "not-your-turn",
+          "fireLabel": "Fire (not your turn)",
+          "turnOwnerText": "Not your turn",
+          "turnOwner": "other",
+          "fillPower": 60,
+          "fillFound": true,
+          "turn": 0,
+          "activeSlot": 1,
+          "selfSlot": 0,
+          "shotResults": 0,
+          "messages": 12,
+          "holdStartMs": null,
+          "holdSource": null,
+          "localAngle": 50,
+          "localPower": 60,
+          "localItemId": null,
+          "sent": [],
+          "lastShot": null
+        },
+        "after": {
+          "widgetFound": true,
+          "widgetMyTurn": "false",
+          "widgetEnabled": "false",
+          "widgetAngle": 50,
+          "widgetPower": 60,
+          "widgetClampMin": 10,
+          "widgetClampMax": 90,
+          "widgetItemId": "",
+          "fireFound": true,
+          "fireDisabled": true,
+          "fireAriaDisabled": "true",
+          "fireEnabled": "false",
+          "fireState": "not-your-turn",
+          "fireLabel": "Fire (not your turn)",
+          "turnOwnerText": "Not your turn",
+          "turnOwner": "other",
+          "fillPower": 60,
+          "fillFound": true,
+          "turn": 0,
+          "activeSlot": 1,
+          "selfSlot": 0,
+          "shotResults": 0,
+          "messages": 12,
+          "holdStartMs": null,
+          "holdSource": null,
+          "localAngle": 50,
+          "localPower": 60,
+          "localItemId": null,
+          "sent": [],
+          "lastShot": null
+        },
+        "inert": true
+      },
+      "rolesSwapped": {
+        "newActiveSlot": 0,
+        "oldActiveSlot": 1,
+        "before": {
+          "widgetFound": true,
+          "widgetMyTurn": "false",
+          "widgetEnabled": "false",
+          "widgetAngle": 32,
+          "widgetPower": 60,
+          "widgetClampMin": 10,
+          "widgetClampMax": 55,
+          "widgetItemId": "",
+          "fireFound": true,
+          "fireDisabled": true,
+          "fireAriaDisabled": "true",
+          "fireEnabled": "false",
+          "fireState": "not-your-turn",
+          "fireLabel": "Fire (not your turn)",
+          "turnOwnerText": "Not your turn",
+          "turnOwner": "other",
+          "fillPower": 60,
+          "fillFound": true,
+          "turn": 1,
+          "activeSlot": 0,
+          "selfSlot": 1,
+          "shotResults": 1,
+          "messages": 12,
+          "holdStartMs": null,
+          "holdSource": null,
+          "localAngle": 32,
+          "localPower": 60,
+          "localItemId": null,
+          "sent": [],
+          "lastShot": {
+            "typeId": 5,
+            "shot": "S1",
+            "angle": 86,
+            "power": 60
+          }
+        },
+        "after": {
+          "widgetFound": true,
+          "widgetMyTurn": "false",
+          "widgetEnabled": "false",
+          "widgetAngle": 32,
+          "widgetPower": 60,
+          "widgetClampMin": 10,
+          "widgetClampMax": 55,
+          "widgetItemId": "",
+          "fireFound": true,
+          "fireDisabled": true,
+          "fireAriaDisabled": "true",
+          "fireEnabled": "false",
+          "fireState": "not-your-turn",
+          "fireLabel": "Fire (not your turn)",
+          "turnOwnerText": "Not your turn",
+          "turnOwner": "other",
+          "fillPower": 60,
+          "fillFound": true,
+          "turn": 1,
+          "activeSlot": 0,
+          "selfSlot": 1,
+          "shotResults": 1,
+          "messages": 12,
+          "holdStartMs": null,
+          "holdSource": null,
+          "localAngle": 32,
+          "localPower": 60,
+          "localItemId": null,
+          "sent": [],
+          "lastShot": {
+            "typeId": 5,
+            "shot": "S1",
+            "angle": 86,
+            "power": 60
+          }
+        }
+      },
+      "timeout": {
+        "beforeTurn": 2,
+        "afterTurn": 3,
+        "activeBefore": 0,
+        "activeAfter": 1,
+        "elapsedSeconds": 19.84,
+        "timerTexts": [
+          "0:20",
+          "0:19",
+          "0:18",
+          "0:17",
+          "0:16",
+          "0:15",
+          "0:14",
+          "0:13",
+          "0:12",
+          "0:11",
+          "0:10",
+          "0:09",
+          "0:08",
+          "0:07",
+          "0:06",
+          "0:05",
+          "0:04",
+          "0:03",
+          "0:02",
+          "0:01"
+        ],
+        "sawZero": false,
+        "lastTimer": {
+          "text": "0:01",
+          "remaining": "20",
+          "seconds": "1"
+        },
+        "messagesBefore": 18,
+        "messagesAfter": 20,
+        "intentsSent": 0,
+        "shotResultsBefore": 2,
+        "shotResultsAfter": 2
+      },
+      "playedToResult": {
+        "shotsPlayed": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "turn": 13,
+        "result": {
+          "winner": "Alpha",
+          "winnerId": "c1",
+          "scores": [
+            {
+              "name": "Alpha",
+              "score": 64
+            },
+            {
+              "name": "Beta",
+              "score": 56
+            }
+          ],
+          "goldEarned": 25,
+          "rule": "last-standing"
+        }
+      },
+      "result": {
+        "serverResult": {
+          "winner": "Alpha",
+          "winnerId": "c1",
+          "scores": [
+            {
+              "name": "Alpha",
+              "score": 64
+            },
+            {
+              "name": "Beta",
+              "score": 56
+            }
+          ],
+          "goldEarned": 25,
+          "rule": "last-standing"
+        },
+        "resultsScreen": {
+          "winner": "Alpha",
+          "goldEarned": "25",
+          "hasPayload": "true",
+          "heading": "Alpha wins",
+          "rows": [
+            {
+              "player": "Alpha",
+              "score": "64",
+              "text": "64"
+            },
+            {
+              "player": "Beta",
+              "score": "56",
+              "text": "56"
+            }
+          ],
+          "panel": true
+        },
+        "screen": "results",
+        "agree": true
+      },
+      "frames": {
+        "shots": 12,
+        "shotsCompared": 12,
+        "turnStatesCompared": 12,
+        "saw": {
+          "damage": true,
+          "crater": true,
+          "fall": true,
+          "result": true,
+          "item": true,
+          "timeout": true
+        },
+        "finalTerrainEqual": true,
+        "finalTurnStateEqual": true
+      },
+      "errors": {
+        "console_messages": [],
+        "console_errors": [],
+        "page_errors": [],
+        "bad_responses": [],
+        "failed_requests": [],
+        "unhandled_rejections": []
+      }
+    }
+  ],
+  "runsCompleted": 3,
+  "consecutiveRuns": 3,
+  "allRunsOk": true,
+  "ok": true
+}

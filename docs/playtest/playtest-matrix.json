@@ -1,5 +1,5 @@
 {
- "sha": "210bc3b1be0b2609f85385e2c89e8157d10cc73e",
+ "sha": "6d58dc82399fa1c774a023bd4990b5f95f7d236f",
  "engine": "chromium",
  "phases": {
   "long": {
@@ -4462,12 +4462,237 @@
     "P39": "toxic-swamp",
     "P40": "neon-dusk"
    }
+  },
+  "twoBrowser": {
+   "probe": "tests/browser/b137_probe.py",
+   "runs": 3,
+   "consecutiveRuns": 3,
+   "allRunsOk": true,
+   "evidenceFile": "docs/playtest/b137-two-browser-match.json",
+   "runsSummary": [
+    {
+     "run": 1,
+     "ok": true,
+     "shots": 12,
+     "winner": "Alpha",
+     "scores": [
+      {
+       "name": "Alpha",
+       "score": 64
+      },
+      {
+       "name": "Beta",
+       "score": 56
+      }
+     ],
+     "goldEarned": 25,
+     "rule": "last-standing",
+     "timeoutSeconds": 19.67,
+     "timeoutTurns": [
+      2,
+      3
+     ],
+     "weatherMask": 524288,
+     "serverForecast": [
+      "umbra",
+      "beacon",
+      "arc",
+      "nightsong"
+     ],
+     "moonText": "No moon shift",
+     "offTurnInert": true,
+     "resultsAgree": true,
+     "frames": {
+      "shots": 12,
+      "shotsCompared": 12,
+      "turnStatesCompared": 12,
+      "saw": {
+       "damage": true,
+       "crater": true,
+       "fall": true,
+       "result": true,
+       "item": true,
+       "timeout": true
+      },
+      "finalTerrainEqual": true,
+      "finalTurnStateEqual": true
+     },
+     "errors": {
+      "console_messages": [],
+      "console_errors": [],
+      "page_errors": [],
+      "bad_responses": [],
+      "failed_requests": [],
+      "unhandled_rejections": []
+     },
+     "steps": [
+      "world",
+      "launch_browser",
+      "open_clients",
+      "join_room",
+      "pick_mobiles",
+      "both_ready",
+      "read_weather_and_moon",
+      "first_shot_with_item",
+      "second_shot_by_other",
+      "turn_timeout",
+      "play_to_result",
+      "result",
+      "compare_server_frames",
+      "no_errors"
+     ]
+    },
+    {
+     "run": 2,
+     "ok": true,
+     "shots": 12,
+     "winner": "Alpha",
+     "scores": [
+      {
+       "name": "Alpha",
+       "score": 64
+      },
+      {
+       "name": "Beta",
+       "score": 56
+      }
+     ],
+     "goldEarned": 25,
+     "rule": "last-standing",
+     "timeoutSeconds": 19.78,
+     "timeoutTurns": [
+      2,
+      3
+     ],
+     "weatherMask": 524288,
+     "serverForecast": [
+      "umbra",
+      "beacon",
+      "arc",
+      "nightsong"
+     ],
+     "moonText": "No moon shift",
+     "offTurnInert": true,
+     "resultsAgree": true,
+     "frames": {
+      "shots": 12,
+      "shotsCompared": 12,
+      "turnStatesCompared": 12,
+      "saw": {
+       "damage": true,
+       "crater": true,
+       "fall": true,
+       "result": true,
+       "item": true,
+       "timeout": true
+      },
+      "finalTerrainEqual": true,
+      "finalTurnStateEqual": true
+     },
+     "errors": {
+      "console_messages": [],
+      "console_errors": [],
+      "page_errors": [],
+      "bad_responses": [],
+      "failed_requests": [],
+      "unhandled_rejections": []
+     },
+     "steps": [
+      "world",
+      "launch_browser",
+      "open_clients",
+      "join_room",
+      "pick_mobiles",
+      "both_ready",
+      "read_weather_and_moon",
+      "first_shot_with_item",
+      "second_shot_by_other",
+      "turn_timeout",
+      "play_to_result",
+      "result",
+      "compare_server_frames",
+      "no_errors"
+     ]
+    },
+    {
+     "run": 3,
+     "ok": true,
+     "shots": 12,
+     "winner": "Alpha",
+     "scores": [
+      {
+       "name": "Alpha",
+       "score": 64
+      },
+      {
+       "name": "Beta",
+       "score": 56
+      }
+     ],
+     "goldEarned": 25,
+     "rule": "last-standing",
+     "timeoutSeconds": 19.84,
+     "timeoutTurns": [
+      2,
+      3
+     ],
+     "weatherMask": 524288,
+     "serverForecast": [
+      "umbra",
+      "beacon",
+      "arc",
+      "nightsong"
+     ],
+     "moonText": "No moon shift",
+     "offTurnInert": true,
+     "resultsAgree": true,
+     "frames": {
+      "shots": 12,
+      "shotsCompared": 12,
+      "turnStatesCompared": 12,
+      "saw": {
+       "damage": true,
+       "crater": true,
+       "fall": true,
+       "result": true,
+       "item": true,
+       "timeout": true
+      },
+      "finalTerrainEqual": true,
+      "finalTurnStateEqual": true
+     },
+     "errors": {
+      "console_messages": [],
+      "console_errors": [],
+      "page_errors": [],
+      "bad_responses": [],
+      "failed_requests": [],
+      "unhandled_rejections": []
+     },
+     "steps": [
+      "world",
+      "launch_browser",
+      "open_clients",
+      "join_room",
+      "pick_mobiles",
+      "both_ready",
+      "read_weather_and_moon",
+      "first_shot_with_item",
+      "second_shot_by_other",
+      "turn_timeout",
+      "play_to_result",
+      "result",
+      "compare_server_frames",
+      "no_errors"
+     ]
+    }
+   ]
   }
  },
  "seconds": 133.2,
  "counts": {
-  "propositions": 45,
-  "true": 43,
+  "propositions": 46,
+  "true": 44,
   "false": 0,
   "notEstablished": 2
  },
@@ -4741,6 +4966,12 @@
    "proposition": "Dragshot follows the drag and fires on the release",
    "verdict": "TRUE",
    "evidence": "Dragshot: Space starts no hold (True); the drag to 50% sent 50% and the server resolved 50%; a full drag fired before release at 100% and the later release did not fire again (doubleFired=False)"
+  },
+  {
+   "id": "P46",
+   "proposition": "a real two-browser match plays the whole flow: two clients in one room, each drives its own mobile, both players aim and fire a charged shot, a turn times out on its own, an item is used, the weather and moon panel are read, and the match reaches a result",
+   "verdict": "TRUE",
+   "evidence": "a real two-browser match (tests/browser/b137_probe.py, two independent Chromium contexts in one room, fail closed): both clients joined room 'room-1', picked different mobiles (typeIds [(0, 0), (1, 5)]), readied and started the match; the whole flow was played in 12 shots \u2014 both players aimed with the pointer and fired a Space charge/release (shot 1: aimed 86\u00b0, charged 60%, server 86\u00b0/60\u00b0; shot 2: 30\u00b0/50%, server 30\u00b0/50\u00b0), Empower was used on shot 1 (intent and server itemId 'empower', consumed from both inventories, 12 damage), the off-turn client was inert to a real pointer drag, arrow keys, Space hold and Fire click (zero intents, aim/power/turn unchanged) and the roles swapped on the next turn; a turn timed out on its own after 19.67 s (turn 2 -> 3, active slot 0 -> 1, timer 0:20 -> 0:01, zero intents, zero shots); the moon panel read 'No moon shift' and the forecast strip showed ['Umbra', 'Beacon', 'Arc', 'Nightsong'] matching the server forecast ['umbra', 'beacon', 'arc', 'nightsong'] (weatherMask 524288); the match reached a result on shot 12 (a fall out of the world) \u2014 winner 'Alpha', scores [Alpha 64, Beta 56], goldEarned 25, rule 'last-standing' \u2014 and both clients' results screens carry it; both clients agreed on all 12 server shot frames (landing and path, damage hits, crater-carved terrain matching shared carveCrater, falls, result), with zero console/page errors; the same 12-shot sequence repeated across three consecutive runs (--runs 3, all ok)."
   }
  ]
 }

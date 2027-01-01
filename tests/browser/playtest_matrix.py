@@ -145,6 +145,7 @@ PROPOSITIONS = [
     ("P43", "Slice charges while the shot key is held and fires on the release"),
     ("P44", "Sniper centres on the grey slider mark and still charges"),
     ("P45", "Dragshot follows the drag and fires on the release"),
+    ("P46", "a real two-browser match plays the whole flow: two clients in one room, each drives its own mobile, both players aim and fire a charged shot, a turn times out on its own, an item is used, the weather and moon panel are read, and the match reaches a result"),
 ]
 
 TRUE, FALSE, UNKNOWN = "TRUE", "FALSE", "NOT ESTABLISHED"
@@ -2737,6 +2738,83 @@ def phase_design(browser, world):
 # ── the report ──────────────────────────────────────────────────────────────
 
 
+def phase_two_browser():
+    """B137 — a real two-browser match proves the whole flow.
+
+    Runs the two-client probe (tests/browser/b137_probe.py) as a subprocess:
+    two independent Chromium contexts into one room, different mobiles, both
+    ready, the whole match played with real input, the server's frames read,
+    and a result. A failed probe is a FALSE proposition with the failing step
+    as its evidence — never a skip.
+    """
+    print("\n== phase 9: a real two-browser match proves the whole flow (B137) ==")
+    probe = os.path.join(ROOT, "tests", "browser", "b137_probe.py")
+    if not os.path.exists(probe):
+        REC.establish("P46", False, "tests/browser/b137_probe.py is missing")
+        return {"ok": False, "error": "probe missing"}
+    try:
+        proc = subprocess.run(
+            [sys.executable, probe, "--runs", "1"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            timeout=240,
+        )
+    except Exception as err:  # noqa: BLE001
+        REC.establish("P46", False, f"the two-browser probe could not run: {err}")
+        return {"ok": False, "error": str(err)}
+    if proc.returncode != 0:
+        tail = (proc.stderr or proc.stdout or "").strip()[-600:]
+        REC.establish("P46", False, f"the two-browser probe failed (exit {proc.returncode}): {tail}")
+        return {"ok": False, "returncode": proc.returncode, "stderr": tail}
+    try:
+        report = json.loads(proc.stdout)
+    except Exception as err:  # noqa: BLE001
+        REC.establish("P46", False, f"the two-browser probe printed no JSON: {err}")
+        return {"ok": False, "error": str(err)}
+    run = (report.get("runs") or [{}])[0]
+    frames = run.get("frames") or {}
+    saw = frames.get("saw") or {}
+    result = (run.get("result") or {}).get("serverResult") or {}
+    timeout = run.get("timeout") or {}
+    weather = run.get("weatherAndMoon") or {}
+    ok = (
+        bool(report.get("ok"))
+        and bool(run.get("ok"))
+        and len(run.get("shots") or []) >= 2
+        and all(saw.get(k) for k in ("damage", "crater", "fall", "item", "timeout", "result"))
+        and bool(weather.get("agree"))
+        and bool((run.get("result") or {}).get("agree"))
+        and (run.get("offTurnInert") or {}).get("inert") is True
+    )
+    evidence = (
+        f"a real two-browser match (tests/browser/b137_probe.py, two independent Chromium "
+        f"contexts in one room, fail closed): both clients joined room {run.get('room', {}).get('roomId')!r}, "
+        f"picked different mobiles (typeIds {[(p['slot'], p['typeId']) for p in run.get('picks', [])]}), "
+        f"readied and started the match; played the whole flow in {len(run.get('shots') or [])} shots — "
+        f"both players aimed with the pointer and fired a Space charge/release, an item was used "
+        f"(Empower on shot 1), the off-turn client was inert to real input and the roles swapped, "
+        f"a turn timed out on its own after {timeout.get('elapsedSeconds')} s (turn {timeout.get('beforeTurn')} -> "
+        f"{timeout.get('afterTurn')}, zero intents, zero shots), the moon panel read "
+        f"{(weather.get('moon') or {}).get('text')!r} and the forecast strip matched the server's "
+        f"{weather.get('serverForecast')} (weatherMask {weather.get('weatherMask')}); the match reached a "
+        f"result — winner {result.get('winner')!r}, scores {result.get('scores')}, gold {result.get('goldEarned')}, "
+        f"rule {result.get('rule')!r} — and both clients' results screens carry it; both clients agreed on "
+        f"all {frames.get('shotsCompared')} server shot frames (landing, path, damage hits, crater-carved "
+        f"terrain, falls, result) with the terrain matching the server's crater frames through the shared "
+        f"carveCrater; zero console/page errors"
+    )
+    REC.establish("P46", ok, evidence)
+    return {
+        "ok": ok,
+        "shots": len(run.get("shots") or []),
+        "winner": result.get("winner"),
+        "elapsedSeconds": timeout.get("elapsedSeconds"),
+        "frames": frames,
+        "weather": weather,
+    }
+
+
 def git_sha():
     try:
         out = subprocess.run(
@@ -2986,6 +3064,10 @@ NOTES_BY_PROP = {
            "order the other does not, and the HUDs drift apart.",
     "P31": "The wind never changes. The gauge reads the same thing all match, so "
            "the player has nothing to plan around.",
+    "P46": "Two players cannot play a whole match against each other. One of "
+           "them ends up driving the other's mobile, or the match never reaches "
+           "a result through both players' turns, the charge, an item, a timeout "
+           "and the weather.",
 }
 
 
@@ -3067,6 +3149,7 @@ def main():
                 data["phases"]["timeout"] = phase_timeout(browser, world)
                 data["phases"]["hud"] = phase_hud_audit(browser, world)
                 data["phases"]["design"] = phase_design(browser, world)
+                data["phases"]["twoBrowser"] = phase_two_browser()
                 # P28 — the verb aggregate, decided from the final verb map
                 # once every phase that measures a verb has run (S2/SS from
                 # the shot-type sweep, the timeout verb from P09).

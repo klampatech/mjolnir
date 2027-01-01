@@ -392,17 +392,22 @@ PYDESIGN
 )" || mark_unmet
 
 # ── every gameplay bead closed ─────────────────────────────────────────────
+# The scorecard snapshot is a PRIVATE temp file per invocation: two watchers
+# can run at once (every lane's gate runs the test suite), and a shared
+# /tmp/mjolnir-bar-card let one process's scorecard overwrite another's
+# between the git show and the check — a random red gate for whatever lane
+# happened to line up.
+BAR_CARD="$(mktemp "${TMPDIR:-/tmp}/mjolnir-bar-card.XXXXXX")" || exit 0
+trap 'rm -f "$BAR_CARD"' EXIT
 for bead in "${BEADS[@]}"; do
   card="queue/scorecards/${bead}-scorecard.md"
-  if ! git show "origin/main:$card" >/tmp/mjolnir-bar-card 2>/dev/null; then
+  if ! git show "origin/main:$card" >"$BAR_CARD" 2>/dev/null; then
     mark_unmet
   fi
-  if ! "$SCORE_DONE" </tmp/mjolnir-bar-card >/dev/null 2>&1; then
-    rm -f /tmp/mjolnir-bar-card
+  if ! "$SCORE_DONE" <"$BAR_CARD" >/dev/null 2>&1; then
     mark_unmet
   fi
 done
-rm -f /tmp/mjolnir-bar-card
 
 # ── fire on the TRANSITION only ───────────────────────────────────────────
 mkdir -p "$STATE" 2>/dev/null || exit 0
