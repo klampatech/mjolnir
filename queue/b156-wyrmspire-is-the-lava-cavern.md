@@ -1,6 +1,6 @@
 # B156 — Wyrmspire is the lava cavern
 
-**Lane:** art · **Tier:** 2 · **Depends on:** B144, B146, B147, B148, B149
+**Lane:** art · **Tier:** 2 · **Depends on:** B144, B146, B147, B148, B149, B161
 **Scorecard:** `queue/scorecards/b156-wyrmspire-is-the-lava-cavern-scorecard.md`
 **Filed by:** Evo, 2027-01-01, from the newest level mock-ups
 (`docs/design/mockups/2027-01-01-level-mockups.html`).
