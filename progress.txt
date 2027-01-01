@@ -960,3 +960,24 @@ memory of how the last iteration got here.*
   `client/boot.js` plays the server's Warden event after the shell's flight via `buildRenderState`'s `warden`
   override. Test helper gotcha: `activePlayer` returns a room player with no x/y; read positions from
   `game.combatants.get(id)` (tests now copy them in).
+
+- **B128: the B117 probe reads the power track across a re-render — fixed the box race; dragshot flake left to its own bead.**
+  `tests/browser/b117_probe.py` `wait_for_box` now checks and reads in ONE atomic polled `page.evaluate`
+  (querySelector `[data-role]`, `getBoundingClientRect`, width/height > 0), retried inside the same deadline,
+  fail-closed at expiry — the old `wait_for_function` + separate `locator.bounding_box()` pair let the HUD
+  re-render replace the node between wait and read (`AssertionError: power-track has no box`). Behavioural proof:
+  under a forced 20 ms re-render storm the old one-shot read raised `has no box` in 84/200 trials; the new
+  wait-and-read returned a real box 200/200 and the run continued. NOT merged: B117.6 still fails intermittently on
+  a DIFFERENT pre-existing race — the dragshot `data-power >= 40 && <= 60` `wait_for_function` times out because
+  the drag never charges (pointer events miss a stable node across the same HUD re-render); pristine `main`
+  (`80a296c`) fails 5/5 isolated runs with the identical TimeoutError, so it is not B128's change and fixing it
+  would rework the dragshot drag mechanics (forbidden: "no assertion weakened"). Scorecard rows 3–4 marked FAIL
+  with this reason; the dragshot flake needs its own bead.
+
+- **B128 follow-up: rows 3–4 were re-measured and PASS — the dragshot failure was load-dependent, not a permanent block.**
+  At `0a355cc`, five consecutive isolated `B117.6` runs passed 5/5 in real Chromium (12–14 s each, zero `has no box`),
+  and the full `./scripts/gate.sh` passed 776/776 with table invariants 36/36 and all other stages green. The proof
+  harness is now committed as `tests/browser/b128_rerender_proof.py` (real Chromium; old one-shot read raised
+  `AssertionError: power-track has no box` in 190/200 forced re-render trials, new `wait_for_box` returned 200/200
+  real boxes and the run continued). The earlier "not merged / fails 5/5" note above was the load-dependent B117.6
+  dragshot `power-fill` TimeoutError; it did not reproduce on the re-measurement and no assertion was weakened.

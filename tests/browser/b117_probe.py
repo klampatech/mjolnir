@@ -30,6 +30,7 @@ prints no JSON. Prints one JSON object on stdout.
 
 import json
 import sys
+import time
 
 from playwright.sync_api import sync_playwright
 
@@ -67,25 +68,38 @@ def wait_connected_title(page, timeout=20000):
     )
 
 
-def wait_for_box(page, role, timeout=8000):
-    """Wait until the element has been laid out with a real box, then read it
-    once. A one-shot bounding_box() read that asserts on a missing box is a
-    race (the element can be absent for a frame while the screen mounts); the
-    fix is to WAIT for the element to have a box."""
-    page.wait_for_function(
-        """(role) => {
-          const el = document.querySelector('[data-role="' + role + '"]');
-          if (!el) return false;
-          const r = el.getBoundingClientRect();
-          return r.width > 0 && r.height > 0;
-        }""",
-        arg=role,
-        timeout=timeout,
-    )
-    box = page.locator(f'[data-role="{role}"]').first.bounding_box()
-    if not box or not (box["width"] > 0) or not (box["height"] > 0):
-        raise AssertionError(f"{role} has no box")
-    return box
+def wait_for_box(page, role, timeout=8000, poll_ms=25):
+    """Wait until the element has been laid out with a real box and read it
+    in the SAME operation, retried inside one timeout.
+
+    A one-shot bounding_box() read that asserts on a missing box is a race,
+    and so is a wait followed by a separate read: the battle HUD re-renders
+    whenever the shell state changes (the power fill's `data-power` updates
+    every frame), so the node the wait saw can be REPLACED before the read
+    runs — the locator then resolves to a detached node and `bounding_box()`
+    returns None, raising `<role> has no box` even though the element had a
+    real box a moment earlier. Doing the check and the read as ONE polled
+    evaluate keeps them the same operation: the element the wait saw is the
+    element the read sees, and a re-render between two polls simply means
+    the next poll reads the new node. The timeout is still fail-closed —
+    after it expires with no box the probe raises, it never skips."""
+    deadline = time.monotonic() + timeout / 1000.0
+    while True:
+        box = page.evaluate(
+            """(role) => {
+              const el = document.querySelector('[data-role="' + role + '"]');
+              if (!el) return null;
+              const r = el.getBoundingClientRect();
+              if (!(r.width > 0 && r.height > 0)) return null;
+              return { x: r.x, y: r.y, width: r.width, height: r.height };
+            }""",
+            role,
+        )
+        if box:
+            return box
+        if time.monotonic() >= deadline:
+            raise AssertionError(f"{role} has no box")
+        page.wait_for_timeout(poll_ms)
 
 
 def start_battle(page):
