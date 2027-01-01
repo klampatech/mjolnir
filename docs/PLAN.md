@@ -445,7 +445,7 @@ that does it.
 | B142 | the B137 probe survives the turn swap | infra | 2 | closed (merged) |
 | B143 | the lane's log says which harness it runs on | infra | 2 | closed (merged) |
 | B144 | each level has its own sun | art | 2 | open |
-| B145 | the mock-up is the design of record | art | 2 | open |
+| B145 | the mock-up is the design of record | art | 2 | closed (merged) |
 | B146 | the mock-up and the game are compared | infra | 2 | open |
 | B147 | the five new palettes | art | 2 | open |
 | B148 | eleven maps, eleven themes | infra | 2 | open |
