@@ -431,7 +431,7 @@ that does it.
 | B128 | the B117 probe reads the power track across a re-render | art | 2 | closed (merged) |
 | B129 | the client knows which player it is, and the controls are live only on your turn | logic | 2 | closed (merged) |
 | B130 | the in-game menu covers the game screen — no HUD behind the settings | art | 2 | closed (merged) |
-| B131 | the in-game screen fills the window — no gradient padding, and it scales | art | 2 | open |
+| B131 | the in-game screen fills the window — no gradient padding, and it scales | art | 2 | closed (merged) |
 | B132 | the mobile animates while it moves — legs, treads and wheels | art | 2 | open |
 | B133 | the angle readout is coloured by the optimal band | art | 2 | open |
 | B134 | the character select's background tint is the mobile's own accent colour | art | 2 | open |

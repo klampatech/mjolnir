@@ -1001,3 +1001,18 @@ memory of how the last iteration got here.*
   tracks `pointerHeld` from window pointerdown/up/cancel (capture) and defers the tick's re-render while a pointer is down, flushing it on
   release. `tests/browser/b117_probe.py` now holds the partial Dragshot press across one tick (1100 ms) before dragging, so B117.6
   deterministically fails without the fix and passes 5/5 with it (no assertion weakened).
+
+- **B131: the in-game screen fills the viewport — battle stage full-window with a cover canvas, HUD frame stays on the contain fit.**
+  `client/stage.js` now tracks `battleMode` (`setBattleMode` called by `client/boot.js` on screen change); in battle `#stage[data-battle="true"]` is
+  full-viewport (`width/height:100%; transform:none`), `#battle-stage`/`#battle-overlay`/`#game-canvas` fill it, and `#menu-backdrop[data-mode="battle"]`
+  is `visibility:hidden`. The canvas backing store is the frame × dpr (`frameBackingStoreSize`), and `client/render/canvas2d.js` maps the 1280×720
+  design space with a uniform COVER transform (`coverTransform`, scale `max(w/1280,h/720)` + centred crop offsets, clearing under identity first),
+  so non-16:9 viewports crop scene edges rather than letterbox/stretch. The HUD frame (`[data-screen="battle"]`) and `#hud-mount` are scaled by
+  `--mjolnir-fit-scale/x/y` (the contain fit) so outer panels stay inside the frame and on screen. Probe `tests/browser/b131_probe.py` (real
+  Chromium, five sizes 1024×768…1920×1080) measures stage/canvas fill, hidden backdrop, HUD frame/panel boxes, 53 HUD text rects (0 outside,
+  0 overlaps), backing store/sample pixels, and Settings toggles (Reduce motion sets html attr + stops gradient animation; Animated backgrounds
+  persists) at every size. `tests/b94-full-screen.test.mjs` battle assertions updated to the new B131 contract (menus keep the contained stage).
+  Follow-up fixes on the same branch: declare `--mjolnir-fit-scale/x/y` in `:root` (B54.2 requires every stylesheet var
+  to be a palette token or root-declared), and update `tests/browser/b58_probe.py` to read scene pixels through the cover
+  mapping (design coords -> backing pixels) and sample the sun interior at horizon-70 instead of the hill-silhouette edge
+  (the old sample failed B58.12's sun-pixel tolerance at 1360x820 after the cover mapping shifted the design point).
