@@ -43,9 +43,9 @@ herdr() {
     agent)
       if [ "\${2:-}" = "list" ]; then
         if [ -n "\$SIM_SESSION" ]; then
-          printf '{"result":{"agents":[{"pane_id":"wXE:p1","workspace_id":"ws1","agent_status":"%s","agent_session":{"value":"%s"}}]}}\\n' "\$SIM_STATUS" "\$SIM_SESSION"
+          printf '{"result":{"agents":[{"pane_id":"wXE:p1","workspace_id":"ws1","agent":"%s","agent_status":"%s","agent_session":{"value":"%s"}}]}}\\n' "\$SIM_AGENT" "\$SIM_STATUS" "\$SIM_SESSION"
         else
-          printf '{"result":{"agents":[{"pane_id":"wXE:p1","workspace_id":"ws1","agent_status":"%s"}]}}\\n' "\$SIM_STATUS"
+          printf '{"result":{"agents":[{"pane_id":"wXE:p1","workspace_id":"ws1","agent":"%s","agent_status":"%s"}]}}\\n' "\$SIM_AGENT" "\$SIM_STATUS"
         fi
       fi
       if [ "\${2:-}" = "prompt" ]; then
@@ -142,6 +142,7 @@ export function decide({
   pending = 0,
   status = "working",
   harness = "claude",
+  running = null,
   pairings = null,
   pin = null,
   piTurn = null,
@@ -195,6 +196,10 @@ export function decide({
       BASH_ENV: envFile,
       SIM_STATUS: status,
       SIM_SESSION: simSession,
+      // WHICH harness is running in the pane. It defaults to the harness
+      // under test; set it to the other one to simulate a policy change
+      // landing under a live agent.
+      SIM_AGENT: running || harness,
       MJOLNIR_LANE: "art",
       MJOLNIR_TONE_WINDOW: String(window),
     };

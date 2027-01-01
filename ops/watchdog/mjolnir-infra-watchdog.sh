@@ -9,4 +9,10 @@
 #     └─ this wrapper  ->  MJOLNIR_LANE=infra  mjolnir-watchdog.sh
 set -uo pipefail
 export MJOLNIR_LANE="infra"
+
+# CANARY (2027-01-01): this lane is the CANARY for the house policy's
+# pairing - it takes its harness and model from
+# ~/.hermes/harness-pairings.yaml (an autonomous lane is Pi on
+# DeepSeek-Flash) with no pin, while the art and logic lanes are pinned to
+# Claude Code until the canary has carried a bead end to end.
 exec "$(dirname "${BASH_SOURCE[0]}")/mjolnir-watchdog.sh" "$@"
