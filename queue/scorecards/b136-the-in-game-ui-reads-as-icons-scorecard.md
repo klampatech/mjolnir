@@ -2,9 +2,9 @@
 
 **Bead:** `queue/b136-the-in-game-ui-reads-as-icons.md`
 bead: B136
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** #322
+**Merge sha:** fe6610dcc97840004a2d2001a44f5873393aabc3
+**Verdict:** closed — merged with the gate green at 1a9b52f (local-CI marker written 2027-01-01T04:23:34-06:00; the first two runs were parallel-probe load flakes on B137.3/B96.6, re-run green); merge commit fe6610d
 
 | # | Criterion | Status | Evidence |
 |---|---|---|---|
