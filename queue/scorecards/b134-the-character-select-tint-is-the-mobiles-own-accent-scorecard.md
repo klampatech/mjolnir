@@ -2,9 +2,9 @@
 
 **Bead:** `queue/b134-the-character-select-tint-is-the-mobiles-own-accent.md`
 bead: B134
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** #318
+**Merge sha:** ed78130c57c2020b441e4eed8f0b4f522d6dd117
+**Verdict:** closed — merged with the gate green at e2663f3 (local-CI marker written 2027-01-01T02:34:53-06:00); merge commit ed78130
 
 | # | Criterion | Status | Evidence |
 |---|---|---|---|
