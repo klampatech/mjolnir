@@ -500,6 +500,10 @@ def run_scenario(browser, url):
         py = pbox["y"] + pbox["height"] / 2.0
         page.mouse.move(start_x, py)
         page.mouse.down()
+        # Hold the button down across one turn-timer tick (1 s): the HUD
+        # re-renders on that tick, and the Dragshot drag must survive it —
+        # the widget that received pointerdown keeps the drag state.
+        page.wait_for_timeout(1100)
         page.mouse.move(start_x + pbox["width"] * 0.5, py, steps=5)
         page.wait_for_function(
             "() => { const el = document.querySelector('[data-role=\"power-fill\"]');"
