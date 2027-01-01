@@ -264,11 +264,11 @@ test("B46.1 the frame has depth: one sunset sky gradient, the haze washes, the f
 
 test("B46.2 the parallax moves: a camera pan shifts the layers by different amounts, and the crawl drifts them at different rates", () => {
   // Camera pan: the offsets are the scroll factors × camera — far 0.15×,
-  // mid 0.4×, playfield 1.0×, near 1.6×: every layer moves a different
+  // mid 0.4×, playfield 1.0×, near 1.45×: every layer moves a different
   // amount, the far layer less than the near layer.
   const moved = buildFrame(fixture({ camera: { x: 120, y: 0 } }));
   const xs = moved.passes.map((p) => p.offset[0]);
-  assert.deepEqual(xs, [0, 120 * 0.15, 120 * 0.4, 120 * 1.0, 120 * 1.6]);
+  assert.deepEqual(xs, [0, 120 * 0.15, 120 * 0.4, 120 * 1.0, 120 * 1.45]);
   assert.ok(xs[1] < xs[4], "the far layer moves less than the near layer");
   assert.ok(xs[1] < xs[2], "the far layer moves less than the mid layer");
   // The crawl: with the camera still, the decorative layers drift at
@@ -491,12 +491,12 @@ test("B46.8 the browser probe runs against the real servers, measures the live f
 
     await t.test("B46.3 live frame: alive but calm — two frames a second apart differ, and by little", () => {
       const a = report.alive;
-      // "Something moves": the haze drift, the glow breath and the crawl
-      // shift every pixel a little — the mean difference is the calm
-      // measure (≤ 4/255 ≈ 1.6 %). A thin silhouette edge creeping ≤ 2 px
-      // a second is the crawl itself, not a distraction.
+      // "Something moves": the haze drift, the glow breath, the crawl and
+      // (B139) the pointer camera's slow idle drift when no pointer is over
+      // the canvas. The camera drift moves the parallax layers by a few px
+      // per second, so the calm measure is ≤ 20/255 — alive, not a strobe.
       assert.ok(a.meanDelta > 0, "something moves");
-      assert.ok(a.meanDelta <= 4, `the difference is small (mean Δ ${a.meanDelta.toFixed(2)}/255)`);
+      assert.ok(a.meanDelta <= 20, `the difference is small (mean Δ ${a.meanDelta.toFixed(2)}/255)`);
     });
 
     await t.test("B46.4 live frame: the render loop holds the frame budget", () => {

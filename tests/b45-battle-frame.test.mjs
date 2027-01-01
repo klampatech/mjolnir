@@ -385,7 +385,7 @@ test("B45.1 the scene uses the level theme's composition: parsed gradient sky, s
   assert.notDeepEqual(offsetsAfter[4], offsetsBefore[4], "the near layer moves");
   assert.equal(offsetsAfter[1][0], 120 * 0.15);
   assert.equal(offsetsAfter[2][0], 120 * 0.4);
-  assert.equal(offsetsAfter[4][0], 120 * 1.6);
+  assert.equal(offsetsAfter[4][0], 120 * 1.45);
   const pathsOf = (f) =>
     f.passes.map((p) => p.commands.map((c) => c.path).join("|"));
   assert.deepEqual(pathsOf(moved), pathsOf(frame), "parallax geometry is static");

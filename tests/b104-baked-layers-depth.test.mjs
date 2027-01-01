@@ -372,8 +372,8 @@ test("B104.3 layer geometry is 1760×720 with a 240 px left offset; the world st
   assert.equal(LAYER_WIDTH, 1760);
   assert.equal(LAYER_HEIGHT, 720);
   assert.equal(LAYER_LEFT_OFFSET, 240);
-  // 1.60× scroll × ±90 px camera travel = ±144 px < the 240 px margin.
-  assert.ok(240 >= 1.6 * 90, "slides the full camera travel without a gap");
+  // 1.45× scroll × ±90 px camera travel = ±130.5 px < the 240 px margin.
+  assert.ok(240 >= 1.45 * 90, "slides the full camera travel without a gap");
   const stack = buildLayerStack({ camera: { x: 0, y: 0 }, palette: {}, theme: THEMES[0] });
   for (const layer of stack.layers) {
     assert.equal(layer.geometry.width, 1760);

@@ -65,9 +65,9 @@ function fixtureState(overrides = {}) {
 }
 
 // ------------------------------------------------------- 1. five layers
-test("exactly five parallax layers, scroll factors 0.00/0.15/0.40/1.00/1.60, indices 0–4 back to front", () => {
+test("exactly five parallax layers, scroll factors 0.00/0.15/0.40/1.00/1.45, indices 0–4 back to front", () => {
   assert.equal(LAYER_COUNT, 5);
-  assert.deepEqual([...SCROLL_FACTORS], [0.0, 0.15, 0.4, 1.0, 1.6]);
+  assert.deepEqual([...SCROLL_FACTORS], [0.0, 0.15, 0.4, 1.0, 1.45]);
   const stack = buildLayerStack({ camera: { x: 0, y: 0 }, palette: {} });
   assert.equal(stack.layers.length, 5);
   assert.deepEqual(stack.layers.map((l) => l.index), [0, 1, 2, 3, 4]);

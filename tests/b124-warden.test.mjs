@@ -687,7 +687,7 @@ test("B124.6 the Warden is drawn at parallax 1 on the playfield, after the terra
     assert.equal(cmd.layer, 3);
   }
   assert.deepEqual(frame.passes[3].offset, [30, -10], "the playfield layer shifts by camera*1");
-  assert.equal(frame.passes[4].scroll, 1.6);
+  assert.equal(frame.passes[4].scroll, 1.45);
   // The command content does not derive from the camera: camera 0 vs 30
   // give identical Warden paths (the pass offset moves the layer).
   const still = buildFrame(fixture({ camera: { x: 0, y: 0 } }));

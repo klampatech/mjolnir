@@ -7,7 +7,7 @@
 //
 // Layer geometry is 1760×720 with a 240 px left offset (the world stays
 // 1280×720). The 240 px margin on each side lets a layer slide the full ±90
-// px of camera travel (1.60× scroll × 90 px = 144 px < 240 px) without ever
+// px of camera travel (1.45× scroll × 90 px = 130.5 px < 240 px) without ever
 // showing a gap.
 //
 // The bake is a module-level cache keyed by the theme id: the levels are

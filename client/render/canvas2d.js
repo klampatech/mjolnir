@@ -67,6 +67,10 @@ import {
   HAZE_BANDS,
   PLAYFIELD_INDEX,
   NEAR_INDEX,
+  pointerAimFor,
+  cameraTargetAim,
+  stepCamera,
+  cameraOffsetForCam,
 } from "./parallax.js";
 import {
   LAYER_WIDTH,
@@ -1292,6 +1296,28 @@ export function init(canvas, { context, animate, createCanvas } = {}) {
   const canAnimate = animate ?? /(?:^|[?&])anim=1(?:&|$)/.test(search);
   let lastState = null;
   let t0 = 0;
+  // B139: the pointer camera. The pointer's x maps to aim = x/640 - 1 (the
+  // mockup's own mapping); no pointer (or pointerleave) leaves aim 0, which
+  // hands the camera to the mockup's slow idle drift. `cam` is the eased
+  // value from the mockup's 0.05 lerp, stepped once per frame.
+  let pointerAim = 0;
+  let cam = 0;
+  if (canvas && typeof canvas.addEventListener === "function") {
+    const aimFromPointer = (event) => {
+      let designX = Number.isFinite(event?.clientX) ? event.clientX : 0;
+      if (typeof canvas.getBoundingClientRect === "function") {
+        const rect = canvas.getBoundingClientRect();
+        if (rect && rect.width > 0) {
+          designX = ((designX - rect.left) / rect.width) * 1280;
+        }
+      }
+      pointerAim = pointerAimFor(designX, 1280);
+    };
+    canvas.addEventListener("pointermove", aimFromPointer);
+    canvas.addEventListener("pointerleave", () => {
+      pointerAim = 0;
+    });
+  }
   // B104: the reduced bakes are upscaled ONCE per theme into full-size
   // 1760×720 layer caches (smoothing on for the soft depth-of-field
   // look). Those full-size layers are then blitted 1:1 with smoothing
@@ -1395,7 +1421,17 @@ export function init(canvas, { context, animate, createCanvas } = {}) {
     lastState = state;
     const reduceMotion =
       state.reduceMotion !== undefined ? Boolean(state.reduceMotion) : readReduceMotion();
-    const frame = buildFrame({ ...state, reduceMotion });
+    // B139: the camera offset is added on top of any explicit state camera,
+    // so the renderer's pointer camera only ever shifts where layers are
+    // drawn and never touches the simulation's coordinates.
+    const baseCamera =
+      state.camera && typeof state.camera === "object" ? state.camera : { x: 0, y: 0 };
+    const pan = cameraOffsetForCam(cam);
+    const camera = {
+      x: (Number.isFinite(baseCamera.x) ? baseCamera.x : 0) + pan.x,
+      y: (Number.isFinite(baseCamera.y) ? baseCamera.y : 0) + pan.y,
+    };
+    const frame = buildFrame({ ...state, reduceMotion, camera });
     lastFrame = frame;
     // B94: the backing store is cssWidth × devicePixelRatio, so it can be
     // larger (or smaller) than the 1280 × 720 design space. B131: the design
@@ -1500,7 +1536,20 @@ export function init(canvas, { context, animate, createCanvas } = {}) {
     return frame;
   }
   function tick(ts) {
-    if (lastState) render({ ...lastState, time: (ts - t0) / 1000 });
+    if (lastState) {
+      const time = (ts - t0) / 1000;
+      const reduceMotion =
+        lastState.reduceMotion !== undefined
+          ? Boolean(lastState.reduceMotion)
+          : readReduceMotion();
+      // B139: one step of the mockup's 0.05 camera lerp toward the pointer's
+      // aim (or the slow idle drift when no pointer is over the canvas;
+      // Reduce motion stops the drift at once — the camera settles to 0
+      // rather than easing out, so the reduced frame is still immediately).
+      const target = cameraTargetAim({ pointerAim, time, reduceMotion });
+      cam = reduceMotion && !pointerAim ? 0 : stepCamera(cam, target);
+      render({ ...lastState, time });
+    }
     requestAnimationFrame(tick);
   }
   if (canAnimate) {
