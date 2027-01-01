@@ -319,7 +319,8 @@ test("B57.6 the power panel carries the original's bar (section marks + last-pow
   const root = createHud(hudState({ shot: "SS", power: 73, items: [VOLLEY, SURGE] })).render(makeFakeDocument());
   const power = findByAttr(root, "data-panel", "power");
   assert.match(allText(power), /Power/);
-  assert.match(allText(power), /0 · 100 · 200 · 300 · 400/);
+  // B136: the scale marks are the game's own range, not the original's.
+  assert.match(allText(power), /0 · 25 · 50 · 75 · 100/);
   const fill = findByAttr(power, "data-role", "power-fill");
   assert.equal(fill.attributes["data-power"], "73");
   assert.equal(fill.style.width, "73%");

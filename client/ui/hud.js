@@ -42,6 +42,8 @@ import { weatherEffect } from "../../shared/weather.js";
 import { BY_TYPE_ID } from "../../art/src/mobiles/index.js";
 import { renderMobileRig } from "../../art/src/mobiles/rig.js";
 import { resolve } from "../../art/src/palette.js";
+import { UI_ICON_BY_ID } from "../../art/src/ui-icons/index.js";
+import { renderIcon } from "./icon.js";
 import { createValueBar, VALUE_BAR_PRESETS } from "../../art/src/ui/valueBar.js";
 import { createItemSlot } from "../../art/src/ui/itemSlot.js";
 import {
@@ -1497,7 +1499,10 @@ export function createHud(state = {}, handlers = {}) {
       }
       const powerScale = makeElement(target, "div", instance.id("power-scale"));
       setAttrs(powerScale, { "data-role": "power-scale" });
-      const scaleLabels = ["0", "·", "100", "·", "200", "·", "300", "·", "400"];
+      // B136: the scale marks belong to the game's own power range
+      // (0..100, sections at 25/50/75) — the original's 0..400 scale is
+      // not ours (recorded in the scorecard).
+      const scaleLabels = ["0", "·", "25", "·", "50", "·", "75", "·", "100"];
       scaleLabels.forEach((label, index) => {
         const span = makeElement(
           target,
@@ -1622,8 +1627,17 @@ export function createHud(state = {}, handlers = {}) {
         itemButtons.appendChild(btn);
       });
       powerPanel.appendChild(itemButtons);
-      const skipButton = makeElement(target, "button", instance.id("skip"), "Skip");
-      setAttrs(skipButton, { type: "button", tabindex: "0", "data-role": "skip" });
+      // B136: Skip is an icon, not a word — the glyph carries the drawn
+      // chevrons and the accessible name / binding ride with it.
+      const skipButton = makeElement(target, "button", instance.id("skip"), "");
+      skipButton.appendChild(renderIcon(UI_ICON_BY_ID.skip, target));
+      setAttrs(skipButton, {
+        type: "button",
+        tabindex: "0",
+        "data-role": "skip",
+        "aria-label": "Skip",
+        title: "Skip",
+      });
       setStyle(skipButton, "position", "absolute");
       setStyle(skipButton, "right", "80px");
       setStyle(skipButton, "top", "124px");

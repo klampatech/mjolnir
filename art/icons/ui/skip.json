@@ -1,0 +1,25 @@
+{
+  "header": "B136 UI icon drawn for the art lane from the palette tokens only; not derived from any external image or asset.",
+  "id": "skip",
+  "source": "original",
+  "name": "chevrons",
+  "viewBox": [
+    0,
+    0,
+    24,
+    24
+  ],
+  "slotPx": 24,
+  "shapes": [
+    {
+      "tag": "chevron-a",
+      "path": "M4 6 L12 12 L4 18 Z",
+      "fill": "accent.neutral"
+    },
+    {
+      "tag": "chevron-b",
+      "path": "M12 6 L20 12 L12 18 Z",
+      "fill": "accent.neutral"
+    }
+  ]
+}

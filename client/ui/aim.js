@@ -76,6 +76,8 @@ import {
   setStyle,
   setTokenStyle,
 } from "../../art/src/ui/base.js";
+import { UI_ICON_BY_ID } from "../../art/src/ui-icons/index.js";
+import { renderIcon } from "./icon.js";
 
 const FULL_RANGE = 180; // the aim axis is 0..180 degrees (spec.md §3)
 export const POWER_RANGE = Object.freeze({ min: 0, max: 100 });
@@ -545,6 +547,11 @@ export function createAimWidget(options = {}) {
       const track = makeElement(target, "div", instance.id("track"));
       setAttrs(track, {
         "data-role": "clamp-track",
+        // B136: the arrow bindings ride in the track's tooltip and
+        // accessible name instead of a printed keycap.
+        "aria-label": "Aim (arrow keys)",
+        "aria-keyshortcuts": "ArrowUp ArrowDown ArrowLeft ArrowRight",
+        title: "Aim (arrow keys)",
         "data-arc-min": "0",
         "data-arc-max": "180",
       });
@@ -765,6 +772,19 @@ export function createAimWidget(options = {}) {
       setAttrs(powerReadout, { "data-role": "power-readout" });
       setTokenStyle(powerReadout, "color", tokens.text);
 
+      // B136: the gauge is styled to the design's language — an inverted
+      // drop shadow (a sun-coloured copy behind the track, offset 3 px)
+      // and the named motion on the fill's width.
+      const powerShadow = makeElement(target, "div", instance.id("power-shadow"));
+      setAttrs(powerShadow, { "data-role": "power-shadow" });
+      setTokenStyle(powerShadow, "backgroundColor", "design.sun");
+      setStyle(powerShadow, "position", "absolute");
+      setStyle(powerShadow, "left", "3px");
+      setStyle(powerShadow, "top", "4px");
+      setStyle(powerShadow, "width", `${ARC_GEOMETRY.width}px`);
+      setStyle(powerShadow, "height", "28px");
+      setStyle(powerShadow, "pointerEvents", "none");
+
       const powerTrack = makeElement(target, "div", instance.id("power-track"));
       setAttrs(powerTrack, {
         "data-role": "power-track",
@@ -788,6 +808,7 @@ export function createAimWidget(options = {}) {
         "data-width": `${currentPower}%`,
       });
       setTokenStyle(powerFill, "backgroundColor", tokens.band);
+      setStyle(powerFill, "transition", "width var(--mjolnir-motion-power, 0.2s) ease");
       setStyle(powerFill, "position", "absolute");
       setStyle(powerFill, "left", "0");
       setStyle(powerFill, "top", "4px");
@@ -908,12 +929,15 @@ export function createAimWidget(options = {}) {
         powerTrack.addEventListener("pointercancel", dragEnd);
       }
 
+      // B136: Fire is an icon, not a word — the glyph carries the drawn
+      // burst and the accessible name / Space binding ride with it.
       const fireButton = makeElement(
         target,
         "button",
         instance.id("fire"),
-        "Fire",
+        "",
       );
+      fireButton.appendChild(renderIcon(UI_ICON_BY_ID.fire, target));
       setAttrs(fireButton, {
         type: "button",
         tabindex: "0",
@@ -924,9 +948,9 @@ export function createAimWidget(options = {}) {
         "data-is-my-turn": String(myTurn),
         "data-state": myTurn ? "ready" : "not-your-turn",
         "aria-disabled": String(!myTurn),
-        "aria-label": myTurn ? "Fire" : "Fire (not your turn)",
+        "aria-label": myTurn ? "Fire (Space)" : "Fire (not your turn)",
         disabled: myTurn ? undefined : "",
-        title: myTurn ? undefined : "Not your turn",
+        title: myTurn ? "Fire (Space)" : "Not your turn",
       });
       setTokenStyle(fireButton, "backgroundColor", tokens.track);
       setTokenStyle(fireButton, "borderColor", tokens.clamp);
@@ -993,6 +1017,7 @@ export function createAimWidget(options = {}) {
       root.appendChild(bandState);
       root.appendChild(track);
       root.appendChild(powerReadout);
+      root.appendChild(powerShadow);
       root.appendChild(powerTrack);
       root.appendChild(modeLabel);
       root.appendChild(fireButton);

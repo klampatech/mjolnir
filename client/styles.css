@@ -128,6 +128,8 @@
   /* B96: the ready room's character tint (transparent until it sets these). */
   --mjolnir-tint-color: transparent;
   --mjolnir-tint-strength: 0;
+  /* B136: the named motion for the power gauge's fill. */
+  --mjolnir-motion-power: 0.2s;
   --mjolnir-motion-mobile-idle-bob: 2.8s;
   --mjolnir-motion-aim-arc: 1.6s;
   --mjolnir-motion-satellite-hover: 4s;
