@@ -318,7 +318,7 @@ layer 3.
 | 1 | Far | 0.15× | mountain / city / canopy silhouettes | lowest contrast |
 | 2 | Mid | 0.40× | trees, structures, distant figures | the "place" layer |
 | 3 | **Playfield** | 1.00× | **terrain, mobiles, projectiles** | the only layer with crisp edges |
-| 4 | Near | 1.60× | foreground foliage, vines, grass, rain | frames the action; must not hide a mobile |
+| 4 | Near | 1.45× | foreground foliage, vines, grass, rain | frames the action; must not hide a mobile |
 
 **Rules**
 

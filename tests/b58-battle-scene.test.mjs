@@ -276,11 +276,11 @@ test("B58.2 the stage has a place: horizon, water, and three parallax layers (hi
     "front-cable": findRole(frame, "front-cable").pass.index,
   };
   assert.deepEqual(layers, { hills: 1, "dock-boat": 2, "front-cable": 4 }, "three distinct parallax layers");
-  // B24's parallax offsets still scale with the camera: 0 / .15 / .40 / 1.0 / 1.6.
+  // B24's parallax offsets still scale with the camera: 0 / .15 / .40 / 1.0 / 1.45.
   const moved = buildFrame(fixture({ camera: { x: 120, y: 0 } }));
   assert.deepEqual(
     moved.passes.map((p) => p.offset[0]),
-    [0, 120 * 0.15, 120 * 0.4, 120 * 1.0, 120 * 1.6],
+    [0, 120 * 0.15, 120 * 0.4, 120 * 1.0, 120 * 1.45],
   );
   // Geometry is static: a camera pan changes only the layer offsets.
   const pathsOf = (f) =>
@@ -707,8 +707,10 @@ test("B58.12 the browser probe renders the live sunset, measures the mobile rims
 
     await t.test("B58.3/5 live: motion runs and Reduce motion stops it", () => {
       const m = report.motion;
+      // B139: the pointer camera's idle drift adds a slow layer pan, so the
+      // calm bound carries it (still a slow drift, not a strobe).
       assert.ok(m.meanDelta > 0, "something moves");
-      assert.ok(m.meanDelta <= 4, `the difference is small (mean Δ ${m.meanDelta.toFixed(2)}/255)`);
+      assert.ok(m.meanDelta <= 20, `the difference is small (mean Δ ${m.meanDelta.toFixed(2)}/255)`);
       assert.equal(m.reducedEqual, true, "Reduce motion stops every loop (two frames identical)");
     });
 

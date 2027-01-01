@@ -43,8 +43,10 @@ export {
   BAKE_DIMENSIONS,
 };
 
-/** The five scroll factors, back to front (style-bible §4's table). */
-export const SCROLL_FACTORS = Object.freeze([0.0, 0.15, 0.4, 1.0, 1.6]);
+/** The five scroll factors, back to front (style-bible §4's table). B139:
+ * the front frame moves to the mockup's 1.45 so the depth separation is
+ * exactly the mockup's (p = f => -cam * 90 * f). */
+export const SCROLL_FACTORS = Object.freeze([0.0, 0.15, 0.4, 1.0, 1.45]);
 export const LAYER_COUNT = SCROLL_FACTORS.length; // exactly five
 export const PLAYFIELD_INDEX = 3;
 export const NEAR_INDEX = 4;
@@ -62,6 +64,50 @@ export const FRONT_FRAME_NEAR_RIGHT = 1100;
 
 /** Four haze bands, between every pair of layers, stronger toward the
  * back (style-bible §4): opacities non-increasing 0–1 → 3–4. */
+/** B139: the mockup's pointer-driven camera (20-level-scenes-reference.js
+ * `c.onpointermove` / `frame`):
+ *
+ *   aim = pointerX / 640 - 1 || .01
+ *   cam += ((aim || (still ? 0 : Math.sin(t * .25) * .6)) - cam) * .05
+ *   p(f) = -cam * 90 * f
+ *
+ * The camera is render decoration: its offset only shifts WHERE a layer is
+ * drawn, never what it contains (style-bible §4, B24 criterion 3). */
+export const CAMERA_PAN_PX = 90;
+export const CAMERA_EASE = 0.05;
+export const CAMERA_IDLE_AMPLITUDE = 0.6;
+export const CAMERA_IDLE_RATE = 0.25;
+export const CAMERA_POINTER_CENTER_EPSILON = 0.01;
+
+/** The mockup's pointer-to-aim mapping: design x 0..1280 → -1..1, with the
+ * centre (0) nudged to 0.01 so a centre pointer is never mistaken for the
+ * no-pointer idle drift. */
+export function pointerAimFor(pointerX, width = WORLD_WIDTH) {
+  const aim = pointerX / (width / 2) - 1;
+  return aim || CAMERA_POINTER_CENTER_EPSILON;
+}
+
+/** The next aim the camera eases toward: the pointer's aim when one is
+ * present, otherwise the mockup's slow idle drift (zero under Reduce
+ * motion, which stops the camera drift). */
+export function cameraTargetAim({ pointerAim = 0, time = 0, reduceMotion = false } = {}) {
+  if (pointerAim) return pointerAim;
+  if (reduceMotion) return 0;
+  return Math.sin(time * CAMERA_IDLE_RATE) * CAMERA_IDLE_AMPLITUDE;
+}
+
+/** One frame of the mockup's 0.05 camera lerp. */
+export function stepCamera(cam, targetAim) {
+  return cam + (targetAim - cam) * CAMERA_EASE;
+}
+
+/** The camera's x offset in the game's world pixels: p(1) = -cam * 90.
+ * buildLayerStack multiplies this by each layer's own scroll factor, so
+ * every layer lands on the mockup's p(f) = -cam * 90 * f. */
+export function cameraOffsetForCam(cam) {
+  return Object.freeze({ x: -cam * CAMERA_PAN_PX, y: 0 });
+}
+
 export const HAZE_BANDS = Object.freeze([
   Object.freeze({ between: Object.freeze([0, 1]), opacity: 0.2 }),
   Object.freeze({ between: Object.freeze([1, 2]), opacity: 0.16 }),

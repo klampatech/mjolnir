@@ -192,7 +192,7 @@ is in `20-level-scenes-reference.js`, object `L`. That file is the
 | A smooth fake terrain profile in pixels | the real seeded heightmap | **The game's heightmap stands.** The smoothing is visual only, and craters must still read true against the real profile. |
 | Four mobiles (Bastion, Wyrm, Marshal, Hoarfrost) | sixteen | **All sixteen tilt and aim.** |
 | Illustrative barrel, ballistics, crater size, shot speed | the game's own | **The game's rules stand.** The mockup is a picture, not a ruleset. |
-| Front frame at 1.45× | the repo's layer 4 is 1.60× (style-bible §4, pinned by B24's tests) | **The repo's 1.60 stands.** The difference is not visible at the frame's edges, and the repo's value is the one with a test behind it. |
+| Front frame at 1.45× | the repo's layer 4 was 1.60× (style-bible §4, pinned by B24's tests) | **B139: the mockup's 1.45 stands.** B139 explicitly names the front frame at 1.45 so the pointer pan separates depths exactly as the mockup's `p = f => -cam * 90 * f` does; the B24/B45/B46/B58/B104/B124 tests were updated with it. |
 | Fonts and controls | the game's own UI | **The game's UI stands.** The mockup is not a UI design. |
 
 ---
