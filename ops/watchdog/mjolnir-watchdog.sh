@@ -1160,6 +1160,26 @@ for brief in $(git -c core.quotePath=false ls-tree -r --name-only "$BRIEF_REF" q
   NEXT_BRIEF="$brief"; NEXT_SC="$sc"; NEXT_BEAD="$bead"; NEXT_BNAME="$bname"; NEXT_BRANCH="$branch"; break
 done
 
+# B143: EVERY `decision:` line names the pairing - the harness, the model,
+# the effort and the route - and a harness mismatch is visible on every tick.
+#
+# The early exits are the states an operator reads MOST (a lane that is idle
+# with an empty queue), and they were the ones that said nothing about what
+# the lane was actually running. The pairing is policy-driven, so the harness
+# can move under a live agent; a lane that is quietly on the wrong one and
+# says nothing is a lane whose first sign of trouble is a rotation that
+# kills its agent at the moment a bead lands.
+#
+# The ROTATION itself still waits for work: a lane with no bead has nothing
+# to spend a model spin-up on. But the DIFFERENCE must never be invisible.
+pairing_note() {
+  local note="harness=$AGENT_KIND model=$PAIR_MODEL effort=$PAIR_EFFORT route=$CUR_ROUTE"
+  if [ -n "$AGENT_RUNNING" ] && [ "$AGENT_RUNNING" != "$AGENT_KIND" ]; then
+    note="$note | the pane is running a $AGENT_RUNNING agent and the lane wants $AGENT_KIND — rotating onto it when a bead lands"
+  fi
+  printf '%s' "$note"
+}
+
 if [ -z "$NEXT_BRIEF" ]; then
   # Nothing to prompt for: this lane will not talk to the local model, so it
   # must not hold the lease against a lane that does have work.
@@ -1169,14 +1189,14 @@ if [ -z "$NEXT_BRIEF" ]; then
   # sends a human looking for work that is already done, and hides the real
   # blocker: the lane the beads are waiting on.
   if [ -n "$BLOCKED_BY" ]; then
-    log "decision: status=${STATUS:-none} age=${AGE}s busy=${BUSY} action=queue-blocked pane=$PANE blocked=[$BLOCKED_BY]"
+    log "decision: status=${STATUS:-none} age=${AGE}s busy=${BUSY} action=queue-blocked pane=$PANE blocked=[$BLOCKED_BY] $(pairing_note)"
     printf '%s' "$(now)" >"$STATE_DIR/queue_empty_since"
     if [ -f "$STATE_DIR/reported_queue_blocked" ]; then exit 0; fi
     printf '%s' "$(now)" >"$STATE_DIR/reported_queue_blocked"
     esc "queue-blocked" "the mjolnir $LANE lane has no runnable bead: every $LANE bead is waiting on another lane's work — blocked beads:$BLOCKED_BY, and what they wait for:$BLOCKED_DEPS. It resumes by itself when those land."
     exit 0
   fi
-  log "decision: status=${STATUS:-none} age=${AGE}s busy=${BUSY} action=queue-empty pane=$PANE"
+  log "decision: status=${STATUS:-none} age=${AGE}s busy=${BUSY} action=queue-empty pane=$PANE $(pairing_note)"
   printf '%s' "$(now)" >"$STATE_DIR/queue_empty_since"
   # 3 consecutive empty ticks (3 minutes) => report once, then stay quiet
   if [ -f "$STATE_DIR/reported_queue_empty" ]; then exit 0; fi
