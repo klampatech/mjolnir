@@ -982,3 +982,14 @@ memory of how the last iteration got here.*
   `AssertionError: power-track has no box` in 190/200 forced re-render trials, new `wait_for_box` returned 200/200
   real boxes and the run continued). The earlier "not merged / fails 5/5" note above was the load-dependent B117.6
   dragshot `power-fill` TimeoutError; it did not reproduce on the re-measurement and no assertion was weakened.
+
+- **B130: the in-game menu hides the HUD and is opaque — the settings screen was transparent because its menu background was hoisted behind the stage.**
+  `client/boot.js` now tracks `mounted.inGameSettings` (settings entered from `battle`) and skips `adoptMenuBackground()`
+  for it, so the in-game settings root keeps its opaque `fill.near` background and its own menu background; the pause
+  overlay root was already opaque. When an in-game menu is open (pause overlay or in-game settings) the battle HUD
+  (`#battle-overlay`) is hidden from layout (`display: none`, `data-hud-hidden="true"`, `aria-hidden="true"`) and
+  restored on resume. Probe `tests/browser/b130_probe.py` (real Chromium, fail-closed) measures both menus: opaque
+  background (alpha 1), HUD overlay `display: none`, every HUD `[data-panel]`/`[data-element]`/`[data-role]` has no
+  rendered box (`visibleHud: []`), and the five settings panels/buttons are inside the 1280×720 root with
+  `panelOverlaps: []`. Test `tests/b130-in-game-menu.test.mjs` (B130.1) passes on the fix and fails on pre-fix
+  `efd0ddc` (`expected: 'none', actual: 'block'`).

@@ -539,7 +539,7 @@ export async function boot(options = {}) {
   // player dismisses it.
   let connectionNotice = null;
   let connectionError = null;
-  const mounted = { screen: null, overlay: null, titleCreditsOpen: false, titleExited: false, battleScreen: null };
+  const mounted = { screen: null, overlay: null, titleCreditsOpen: false, titleExited: false, battleScreen: null, inGameSettings: false };
 
   // ── the battle frame: the canvas with the HUD layered on top ──────────────
   //
@@ -1224,7 +1224,17 @@ export async function boot(options = {}) {
       // B94: the menu background (design §5.6) covers the WHOLE viewport,
       // not only the frame — hoist it to the viewport-level backdrop and let
       // the frame's own root stay transparent so the one scene shows through.
-      if (containerId === "room-mount" && id !== "battle" && id !== "notice" && element) {
+      // B130: EXCEPT the settings screen opened over a live match: there the
+      // menu must be opaque over the game screen, so its background stays
+      // owned by the screen root (fill.near) instead of being hoisted behind
+      // the stage where the battle HUD used to show through it.
+      if (
+        containerId === "room-mount" &&
+        id !== "battle" &&
+        id !== "notice" &&
+        element &&
+        !(id === "settings" && mounted.inGameSettings)
+      ) {
         if (adoptMenuBackground(doc, element) && typeof stage?.fit === "function") stage.fit();
       }
       if (id === "battle" && element?.style) {
@@ -1290,7 +1300,14 @@ export async function boot(options = {}) {
     const flowState = flow.getState();
     const screenChanged = flowState.screen !== mounted.screen;
     if (screenChanged) {
+      const previousScreen = mounted.screen;
       mounted.screen = flowState.screen;
+      // B130: the settings screen opened from the battle's pause menu is an
+      // IN-GAME menu: the HUD must be hidden and the menu opaque over the
+      // game screen. Leaving settings (or entering it from the title) clears
+      // the flag.
+      mounted.inGameSettings =
+        flowState.screen === "settings" && previousScreen === "battle";
       if (flowState.screen !== "title") {
         titleCreditsOpen = false;
         mounted.titleCreditsOpen = false;
@@ -1312,6 +1329,23 @@ export async function boot(options = {}) {
       // otherwise the player sees the waiting room UNDER the battle.
       if (flowState.screen === "battle" && doc?.getElementById) {
         doc.getElementById("room-mount")?.replaceChildren();
+      }
+    }
+    // B130: the battle HUD is HIDDEN — removed from layout, not merely
+    // covered — while an in-game menu is open: the pause/option overlay over
+    // the battle, or the settings screen opened from it. The battle overlay
+    // stays mounted so resume restores the same match, but it cannot bleed
+    // through an opaque (or even translucent) menu.
+    const hideBattleHud =
+      flowState.screen !== "battle" || flowState.overlay === "pause";
+    if (battleOverlay) {
+      if (battleOverlay.style) battleOverlay.style.display = hideBattleHud ? "none" : "";
+      if (hideBattleHud) {
+        battleOverlay.setAttribute?.("data-hud-hidden", "true");
+        battleOverlay.setAttribute?.("aria-hidden", "true");
+      } else {
+        battleOverlay.removeAttribute?.("data-hud-hidden");
+        battleOverlay.removeAttribute?.("aria-hidden");
       }
     }
     const titleCreditsChanged =
