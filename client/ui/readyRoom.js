@@ -47,8 +47,19 @@ export { ROOM_FEATURES };
 
 export const BACKGROUND_ICON = "flag";
 
-/** B96: the tint treatment's opacity over the menu background. */
-export const TINT_STRENGTH = "0.32";
+/**
+ * B96/B134: the tint treatment's opacity over the menu background.
+ *
+ * B134: the character select's background tint is the picked mobile's
+ * OWN accent colour, not a slight wash — the strength is chosen from the
+ * measurement: 0.75 puts the accent at three quarters of the backdrop
+ * (3× the gradient's share), so the gradient reads as the mobile's own
+ * colour. The B96 legibility suite (recomputed with this constant) still
+ * passes ≥ 4.5 contrast for every panel's text over the tint, and the
+ * B134 probe measures the rendered backdrop as closer to the accent
+ * than to any gradient stop, with all 16 tints distinct.
+ */
+export const TINT_STRENGTH = "0.75";
 
 const SLOT_POSITIONS = Object.freeze(
   [96, 292].flatMap((top) =>
