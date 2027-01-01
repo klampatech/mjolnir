@@ -24,6 +24,6 @@ verify, not proof. A row that names a tool is checked WITH that tool.
 - **Criterion 5 is decided, not deferred into an open FAIL row.** B137 depends on B129 and is the downstream full-match proof; B129 closes on its own two-browser session (criterion 4) and does not claim any single-client simulation. The watchdog's `scorecard-done.sh` treats a bare FAIL row as unfinished, so the decision is recorded here as PASS with the reason.
 - **The HUD's `isMyTurn` defaults to true when a caller supplies no turn ownership** (direct HUD/aim fixtures that predate B129 keep their live behaviour); `client/boot.js` always passes the computed boolean, so the real client is fail-closed (unknown identity => `null` self slot => not my turn).
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** #304 (merged 2026-12-31)
+**Merge sha:** `79314983bb40445d2da465f211ff9cf74e218616`
+**Verdict:** CLOSED — all five rows PASS; `./scripts/gate.sh` green at the PR head `55eb537` (local-CI green marker written: unit suite 782/782, 36/36 table invariants, spec layout/provenance/layout, every bead has a scorecard, watchdog drift, law and syntax all green). The server addresses each client's `turn:state` with its own player id (`you`) from the room/join state; the client resolves itself by that id, gates aim and Fire on its own turn (disabled + visibly marked "Your turn"/"Not your turn"), and marks the local roster row with a visible "you". Proved by the fail-closed real two-browser probe `tests/browser/b129_probe.py`. Criterion 5 decision: B137 (infra, depends on B129) carries the full-match end-to-end proof; B129 closes on its own real two-browser session, not a single-client simulation.
