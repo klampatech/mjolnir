@@ -959,3 +959,16 @@ memory of how the last iteration got here.*
   `client/boot.js` plays the server's Warden event after the shell's flight via `buildRenderState`'s `warden`
   override. Test helper gotcha: `activePlayer` returns a room player with no x/y; read positions from
   `game.combatants.get(id)` (tests now copy them in).
+
+- **B128: the B117 probe reads the power track across a re-render — fixed the box race; dragshot flake left to its own bead.**
+  `tests/browser/b117_probe.py` `wait_for_box` now checks and reads in ONE atomic polled `page.evaluate`
+  (querySelector `[data-role]`, `getBoundingClientRect`, width/height > 0), retried inside the same deadline,
+  fail-closed at expiry — the old `wait_for_function` + separate `locator.bounding_box()` pair let the HUD
+  re-render replace the node between wait and read (`AssertionError: power-track has no box`). Behavioural proof:
+  under a forced 20 ms re-render storm the old one-shot read raised `has no box` in 84/200 trials; the new
+  wait-and-read returned a real box 200/200 and the run continued. NOT merged: B117.6 still fails intermittently on
+  a DIFFERENT pre-existing race — the dragshot `data-power >= 40 && <= 60` `wait_for_function` times out because
+  the drag never charges (pointer events miss a stable node across the same HUD re-render); pristine `main`
+  (`80a296c`) fails 5/5 isolated runs with the identical TimeoutError, so it is not B128's change and fixing it
+  would rework the dragshot drag mechanics (forbidden: "no assertion weakened"). Scorecard rows 3–4 marked FAIL
+  with this reason; the dragshot flake needs its own bead.
