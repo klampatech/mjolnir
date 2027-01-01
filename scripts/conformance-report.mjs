@@ -39,6 +39,7 @@ import {
   getAimClamp,
   getTrueAngleBand,
   hasNoFalseAnglePenalty,
+  isFalseAngle,
   isRearFacing,
   penaltyFor,
   quantiseAngle,
@@ -145,6 +146,20 @@ import {
   SHOOTING_MODE_LABELS,
 } from "../art/src/ui/preferences.js";
 import { THEME_BY_ID } from "../art/src/themes/index.js";
+import { resolve as resolveToken } from "../art/src/palette.js";
+import { createAimWidget } from "../client/ui/aim.js";
+import {
+  TINT_STRENGTH,
+  createReadyRoomScreen,
+} from "../client/ui/readyRoom.js";
+import { MOBILES } from "../art/src/mobiles/index.js";
+import {
+  DESIGN_HEIGHT,
+  DESIGN_WIDTH,
+  coverTransform,
+  fitStage,
+  frameBackingStoreSize,
+} from "../client/stage.js";
 import * as stageModule from "../shared/stage.js";
 import * as damageModule from "../shared/damage.js";
 import {
@@ -275,6 +290,53 @@ const fmt = (value) => {
 };
 
 const band = (b) => `${b.min}..${b.max}`;
+
+/** A minimal fake document so the client UI modules can render headlessly
+ *  for the interface cells (same shape the unit tests' fake documents use). */
+function makeFakeDocument() {
+  return {
+    createElement(tag) {
+      return {
+        tagName: String(tag).toUpperCase(),
+        id: "",
+        textContent: "",
+        attributes: {},
+        children: [],
+        listeners: {},
+        style: {},
+        hidden: false,
+        setAttribute(name, value) {
+          this.attributes[name] = String(value);
+          if (name === "id") this.id = String(value);
+        },
+        getAttribute(name) {
+          return this.attributes[name];
+        },
+        addEventListener(type, fn) {
+          if (!this.listeners[type]) this.listeners[type] = [];
+          this.listeners[type].push(fn);
+        },
+        appendChild(child) {
+          this.children.push(child);
+          return child;
+        },
+        replaceChildren() {
+          this.children.length = 0;
+        },
+      };
+    },
+  };
+}
+
+function allNodes(node, out = []) {
+  out.push(node);
+  for (const child of node.children || []) allNodes(child, out);
+  return out;
+}
+
+function findByAttr(root, name, value) {
+  return allNodes(root).find((n) => n.attributes?.[name] === value) ?? null;
+}
 
 /** A cell: what the spec says, what the simulation does, and the verdict. */
 function makeCell({ family, subject, expected, observed, verdict, spec, note }) {
@@ -588,6 +650,221 @@ export function buildMatrix() {
       observed: observedKeys.join(", "),
       specKey: "the in-match keys",
     });
+  }
+
+  // ══════════════════════════════════════════════════════ 2d. interface — band colour
+  {
+    const F = "Interface — the angle readout's band colour (B133)";
+    const inBandColour = resolveToken("accent.heal");
+    const outsideColour = resolveToken("accent.danger");
+    const mountAim = (typeId, shot, angle) => {
+      const doc = makeFakeDocument();
+      const widget = createAimWidget({
+        mobile: typeId,
+        shot,
+        angle,
+        power: 60,
+        measure: () => ({ left: 0, width: 320 }),
+      });
+      const root = widget.render(doc);
+      const readout = findByAttr(root, "data-role", "angle");
+      const label = findByAttr(root, "data-role", "band-state");
+      return {
+        color: readout.style.color,
+        labelColor: label.style.color,
+        text: readout.textContent,
+        labelText: label.textContent,
+        state: root.attributes["data-state"],
+      };
+    };
+    for (const m of diskMobiles) {
+      for (const shot of SHOTS) {
+        const trueBand = getTrueAngleBand(m.typeId, shot);
+        const clamp = getAimClamp(m.typeId, shot);
+        const inAngle = Math.round((trueBand.min + trueBand.max) / 2);
+        const outsideAngles = [clamp.min, clamp.max].filter(
+          (a) =>
+            a >= trueBand.min && a <= trueBand.max
+              ? false
+              : isFalseAngle(m.typeId, shot, a),
+        );
+        const inRead = mountAim(m.typeId, shot, inAngle);
+        const inOk =
+          !isFalseAngle(m.typeId, shot, inAngle) &&
+          inRead.state === "in-band" &&
+          inRead.color === inBandColour &&
+          inRead.labelColor === inBandColour;
+        let outOk = true;
+        const outObserved = [];
+        if (outsideAngles.length === 0) {
+          outObserved.push("band = clamp (no false-angle state)");
+        }
+        for (const a of outsideAngles) {
+          const outRead = mountAim(m.typeId, shot, a);
+          const ok =
+            isFalseAngle(m.typeId, shot, a) &&
+            outRead.state === "out-of-band" &&
+            outRead.color === outsideColour &&
+            outRead.labelColor === outsideColour;
+          if (!ok) outOk = false;
+          outObserved.push(
+            `${a}°: ${outRead.color} (${outRead.state}, ${outRead.labelText})`,
+          );
+        }
+        (inOk && outOk ? pass : fail)({
+          family: F,
+          subject: `${mobileName(m.typeId)} ${shot} angle readout colour follows the band`,
+          expected:
+            `in band ${inAngle}°: ${inBandColour} (accent.heal); ` +
+            (outsideAngles.length === 0
+              ? "no out-of-band angle inside the clamp (band = clamp)"
+              : `outside ${outsideAngles.join("°/")}°: ${outsideColour} (accent.danger)`),
+          observed:
+            `in band ${inAngle}°: ${inRead.color} (${inRead.state}, ${inRead.labelText}); ` +
+            `outside: ${outObserved.join("; ")}`,
+          specKey: "coloured by the true-angle band",
+        });
+        const bandText = `${inAngle}° (${trueBand.min}-${trueBand.max})`;
+        (inRead.text === bandText ? pass : fail)({
+          family: F,
+          subject: `${mobileName(m.typeId)} ${shot} angle readout prints the true-angle band`,
+          expected: bandText,
+          observed: inRead.text,
+          specKey: "shows the true-angle band",
+        });
+      }
+    }
+  }
+
+  // ══════════════════════════════════════════════════════ 2e. interface — character-select tint
+  {
+    const F = "Interface — the character-select tint (B134)";
+    const readyState = (players, localSlot = 0) => ({
+      roomId: 14,
+      roomName: "Room 14: Driftwood",
+      players,
+      localSlot,
+      mapId: "serenity",
+      turnTime: 20,
+      items: [],
+      chat: [],
+    });
+    const renderReady = (typeId) => {
+      const screen = createReadyRoomScreen({
+        language: "en",
+        roomState: readyState([
+          { slot: 0, name: "P", team: "cinder", ready: false, typeId },
+        ]),
+      });
+      const doc = makeFakeDocument();
+      return screen.render(doc);
+    };
+    (TINT_STRENGTH === "0.75" ? pass : fail)({
+      family: F,
+      subject: "the character-select tint strength is the measured 0.75",
+      expected: "0.75",
+      observed: TINT_STRENGTH,
+      specKey: "tinted by the picked mobile's own accent",
+    });
+    const seen = new Map();
+    for (const mobile of MOBILES) {
+      const root = renderReady(mobile.typeId);
+      const token = root.attributes["data-tint-token"];
+      const colour = root.style["--mjolnir-tint-color"];
+      const strength = root.style["--mjolnir-tint-strength"];
+      const expected = resolveToken(mobile.accentToken);
+      const ok =
+        token === mobile.accentToken &&
+        colour === expected &&
+        strength === TINT_STRENGTH;
+      (ok ? pass : fail)({
+        family: F,
+        subject: `${mobileName(mobile.typeId)} tints the character select with its own accent`,
+        expected: `${mobile.accentToken} = ${expected} at strength ${TINT_STRENGTH}`,
+        observed: `${token} = ${colour} at strength ${strength}`,
+        specKey: "tinted by the picked mobile's own accent",
+      });
+      seen.set(mobile.id, colour);
+    }
+    (seen.size === 16 && new Set(seen.values()).size === 16 ? pass : fail)({
+      family: F,
+      subject: "the sixteen character-select tints are distinct",
+      expected: "16 distinct accent colours",
+      observed: `${seen.size} mobiles, ${new Set(seen.values()).size} distinct colours`,
+      specKey: "sixteen character-select tints are distinct",
+    });
+    const none = renderReady(null);
+    const neutralOk =
+      none.style["--mjolnir-tint-color"] === "transparent" &&
+      none.style["--mjolnir-tint-strength"] === "0";
+    (neutralOk ? pass : fail)({
+      family: F,
+      subject: "no pick is the neutral character-select gradient",
+      expected: "transparent tint at strength 0",
+      observed: `tint ${none.style["--mjolnir-tint-color"]} at strength ${none.style["--mjolnir-tint-strength"]}`,
+      specKey: "tinted by the picked mobile's own accent",
+    });
+  }
+
+  // ══════════════════════════════════════════════════════ 2f. interface — battle frame geometry
+  {
+    const F = "Interface — the battle frame's geometry (B131)";
+    const sizes = [
+      [1024, 768],
+      [1280, 720],
+      [1440, 900],
+      [1550, 1150],
+      [1920, 1080],
+    ];
+    for (const [w, h] of sizes) {
+      const fit = fitStage(w, h);
+      const expectedScale = Math.min(w / DESIGN_WIDTH, h / DESIGN_HEIGHT);
+      const containOk =
+        Math.abs(fit.scale - expectedScale) < 1e-9 &&
+        fit.width <= w + 1e-9 &&
+        fit.height <= h + 1e-9 &&
+        (Math.abs(fit.width - w) < 1e-9 || Math.abs(fit.height - h) < 1e-9) &&
+        Math.abs(fit.x - (w - fit.width) / 2) < 1e-9 &&
+        Math.abs(fit.y - (h - fit.height) / 2) < 1e-9;
+      (containOk ? pass : fail)({
+        family: F,
+        subject: `${w}x${h} HUD frame scales on the contain fit`,
+        expected: `contain box inside ${w}x${h}, centred, scale ${expectedScale.toFixed(6)}`,
+        observed: `${fit.width.toFixed(3)}x${fit.height.toFixed(3)} at scale ${fit.scale.toFixed(6)}, at (${fit.x.toFixed(3)}, ${fit.y.toFixed(3)})`,
+        specKey: "scales on the contain fit",
+      });
+      const cover = coverTransform(w, h);
+      const coverOk =
+        cover.width >= w - 1e-9 &&
+        cover.height >= h - 1e-9 &&
+        Math.abs(cover.width / cover.height - DESIGN_WIDTH / DESIGN_HEIGHT) < 1e-9 &&
+        (Math.abs(cover.width - w) < 1e-9 || Math.abs(cover.height - h) < 1e-9) &&
+        cover.offsetX <= 1e-9 &&
+        cover.offsetY <= 1e-9;
+      (coverOk ? pass : fail)({
+        family: F,
+        subject: `${w}x${h} scene covers the frame with the uniform cover transform`,
+        expected: `uniform cover >= ${w}x${h} at aspect ${DESIGN_WIDTH}:${DESIGN_HEIGHT}, centred crop`,
+        observed: `${cover.width.toFixed(3)}x${cover.height.toFixed(3)} at scale ${cover.scale.toFixed(6)}, offsets (${cover.offsetX.toFixed(3)}, ${cover.offsetY.toFixed(3)})`,
+        specKey: "scales on the contain fit",
+      });
+      for (const dpr of [1, 2]) {
+        const backing = frameBackingStoreSize(w, h, dpr);
+        const backingOk =
+          backing.width === Math.round(w * dpr) &&
+          backing.height === Math.round(h * dpr) &&
+          backing.cssWidth === w &&
+          backing.cssHeight === h &&
+          backing.dpr === dpr;
+        (backingOk ? pass : fail)({
+          family: F,
+          subject: `${w}x${h} canvas backing store follows the frame at dpr ${dpr}`,
+          expected: `${Math.round(w * dpr)}x${Math.round(h * dpr)} (${w}x${h} CSS x dpr ${dpr})`,
+          observed: `${backing.width}x${backing.height} (${backing.cssWidth}x${backing.cssHeight} CSS, dpr ${backing.dpr})`,
+          specKey: "backing store follows the frame",
+        });
+      }
+    }
   }
 
   // ══════════════════════════════════════════════════════ 3. angle quantiser
