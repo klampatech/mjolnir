@@ -434,7 +434,7 @@ that does it.
 | B131 | the in-game screen fills the window — no gradient padding, and it scales | art | 2 | closed (merged) |
 | B132 | the mobile animates while it moves — legs, treads and wheels | art | 2 | closed (merged) |
 | B133 | the angle readout is coloured by the optimal band | art | 2 | closed |
-| B134 | the character select's background tint is the mobile's own accent colour | art | 2 | open |
+| B134 | the character select's background tint is the mobile's own accent colour | art | 2 | closed |
 | B135 | the levels carry the mock's animation, particles and lighting | art | 2 | open |
 | B136 | the in-game UI reads as icons, and the power gauge is styled to the aesthetic | art | 2 | open |
 | B137 | a real two-browser match proves the whole flow | infra | 2 | closed (merged) |
