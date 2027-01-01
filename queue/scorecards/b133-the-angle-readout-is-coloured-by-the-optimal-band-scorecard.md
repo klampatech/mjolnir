@@ -2,9 +2,9 @@
 
 **Bead:** `queue/b133-the-angle-readout-is-coloured-by-the-optimal-band.md`
 bead: B133
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** #316
+**Merge sha:** f517d76eacf1211d780ad6d479fed6d522f1a82f
+**Verdict:** closed — merged with the gate green at d1f537b (local-CI marker written 2027-01-01T02:14:15-06:00; first run was a parallel-probe load flake on B137.3/B81.4, re-run green); merge commit f517d76
 
 | # | Criterion | Status | Evidence |
 |---|---|---|---|
