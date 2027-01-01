@@ -107,6 +107,7 @@ BEADS=(
   b136-the-in-game-ui-reads-as-icons
   b137-a-real-two-browser-match-proves-the-whole-flow
   b138-the-matrices-carry-a-row-for-each-new-bar
+  b139-the-camera-pans-with-the-mouse
 )
 
 # B114: the range is DERIVED from the watcher's own BEADS list (the first and

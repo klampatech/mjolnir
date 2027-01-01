@@ -110,6 +110,7 @@ const BEADS = [
   "b136-the-in-game-ui-reads-as-icons",
   "b137-a-real-two-browser-match-proves-the-whole-flow",
   "b138-the-matrices-carry-a-row-for-each-new-bar",
+  "b139-the-camera-pans-with-the-mouse",
 ];
 
 const ALL_VERBS = {
@@ -509,7 +510,7 @@ test("B78.6: the notification says plainly what was played and by what", async (
     assert.ok(flat.includes(`**Live:** ${fx.url}/`), "the live URL is stated");
     assert.ok(flat.includes(`\`${fx.deployed}\``), "the deployed sha is stated");
     // B114: the notification names what to look at, and the bead range is derived.
-    assert.match(flat, /every gameplay bead is closed \(B68–B138\)/);
+    assert.match(flat, /every gameplay bead is closed \(B68–B139\)/);
     assert.match(flat, /six level scenes\*\* — sunset dock, moonlit jungle, glacier, lava cavern, toxic swamp, neon dusk/);
     assert.match(flat, /ground tilt\*\* — a mobile stands tilted on the slope/);
     assert.match(flat, /Warden\*\* — the satellite is in the battle; a hit fires the beam, the beam digs a hole, and the beam lands on the shooter's own team/);
@@ -560,8 +561,8 @@ test("B78.9: the notification's bead range is derived from BEADS, and a report w
     await withFixture({}, async (fx) => {
       const src = readFileSync(BAR_WATCH, "utf8");
       const modified = src.replace(
-        /  b138-the-matrices-carry-a-row-for-each-new-bar\n\)/,
-        "  b138-the-matrices-carry-a-row-for-each-new-bar\n  b200-the-added-bead\n)",
+        /  b139-the-camera-pans-with-the-mouse\n\)/,
+        "  b139-the-camera-pans-with-the-mouse\n  b200-the-added-bead\n)",
       );
       assert.notEqual(modified, src, "the fixture copy adds a bead to BEADS");
       writeFileSync(custom, modified);

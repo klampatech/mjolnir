@@ -1,6 +1,6 @@
 # B138 — the matrices carry a row for each of Kyle's new bars
 
-**Lane:** infra · **Tier:** 2 · **Depends on:** B129, B130, B131, B132, B133, B134, B135, B136, B137
+**Lane:** infra · **Tier:** 2 · **Depends on:** B129, B130, B131, B132, B133, B134, B135, B136, B137, B139
 **Scorecard:** `queue/scorecards/b138-the-matrices-carry-a-row-for-each-new-bar-scorecard.md`
 **Filed by:** Evo, 2026-12-31, from Kyle's playtest of the deployed build.
 
@@ -24,7 +24,7 @@ for the ones a player sees (the walk animation, the menu's backdrop, the paralla
 
 ## The criteria
 
-1. the **browser playtest matrix** carries a measured row for each new player-visible bar: the walk animation, the menu covering the game screen, the in-game screen filling the window, the angle readout's band colour, the character-select tint, the parallax, and the level animation/particles/lighting
+1. the **browser playtest matrix** carries a measured row for each new player-visible bar: the walk animation, the menu covering the game screen, the in-game screen filling the window, the angle readout's band colour, the character-select tint, the parallax (B139), and the level animation/particles/lighting
 2. the **conformance matrix** carries a cell for each new rule-like bar, with a Prov and a Verdict like every other row
 3. every new row is measured **against the deployed tree**, and the report's `sha` is the commit that carries it
 4. the rows are **not** satisfied by a flag or a class name — a row that names something a player sees is measured with the thing a player uses (a real browser, real pixels, the server's own frames)

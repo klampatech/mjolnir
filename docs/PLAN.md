@@ -439,6 +439,7 @@ that does it.
 | B136 | the in-game UI reads as icons, and the power gauge is styled to the aesthetic | art | 2 | closed |
 | B137 | a real two-browser match proves the whole flow | infra | 2 | closed (merged) |
 | B138 | the matrices carry a row for each of Kyle's new bars | infra | 2 | closed (merged) |
+| B139 | the camera pans with the mouse, as the mockup does | art | 2 | open |
 
 **B94–B97 are Kyle's 2026-12-29 bars** (GOAL.md §12a, *"the frame and the
 feel"*): the game is a full screen instead of a card floating in a page
