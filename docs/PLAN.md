@@ -429,6 +429,16 @@ that does it.
 | B126 | the battle HUD's controls do not print on top of the turn timer | art | 2 | closed (merged) |
 | B127 | the bar's currency rule tolerates the bead bookkeeping | infra | 1 | closed (merged) |
 | B128 | the B117 probe reads the power track across a re-render | art | 2 | open |
+| B129 | the client knows which player it is, and the controls are live only on your turn | logic | 2 | open |
+| B130 | the in-game menu covers the game screen — no HUD behind the settings | art | 2 | open |
+| B131 | the in-game screen fills the window — no gradient padding, and it scales | art | 2 | open |
+| B132 | the mobile animates while it moves — legs, treads and wheels | art | 2 | open |
+| B133 | the angle readout is coloured by the optimal band | art | 2 | open |
+| B134 | the character select's background tint is the mobile's own accent colour | art | 2 | open |
+| B135 | the levels carry the mock's animation, particles and lighting | art | 2 | open |
+| B136 | the in-game UI reads as icons, and the power gauge is styled to the aesthetic | art | 2 | open |
+| B137 | a real two-browser match proves the whole flow | infra | 2 | open |
+| B138 | the matrices carry a row for each of Kyle's new bars | infra | 2 | open |
 
 **B94–B97 are Kyle's 2026-12-29 bars** (GOAL.md §12a, *"the frame and the
 feel"*): the game is a full screen instead of a card floating in a page

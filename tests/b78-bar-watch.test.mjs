@@ -100,6 +100,16 @@ const BEADS = [
   "b125-the-playtest-harness-measures-the-game-not-its-assumptions",
   "b126-the-battle-huds-controls-do-not-print-on-top-of-the-turn-timer",
   "b127-the-bars-currency-rule-tolerates-the-bead-bookkeeping",
+  "b129-the-client-knows-which-player-it-is",
+  "b130-the-in-game-menu-covers-the-game-screen",
+  "b131-the-in-game-screen-fills-the-window",
+  "b132-the-mobile-animates-while-it-moves",
+  "b133-the-angle-readout-is-coloured-by-the-optimal-band",
+  "b134-the-character-select-tint-is-the-mobiles-own-accent",
+  "b135-the-levels-carry-the-mocks-animation-particles-and-lighting",
+  "b136-the-in-game-ui-reads-as-icons",
+  "b137-a-real-two-browser-match-proves-the-whole-flow",
+  "b138-the-matrices-carry-a-row-for-each-new-bar",
 ];
 
 const ALL_VERBS = {
@@ -477,7 +487,7 @@ test("B78.6: the notification says plainly what was played and by what", async (
     assert.ok(flat.includes(`**Live:** ${fx.url}/`), "the live URL is stated");
     assert.ok(flat.includes(`\`${fx.deployed}\``), "the deployed sha is stated");
     // B114: the notification names what to look at, and the bead range is derived.
-    assert.match(flat, /every gameplay bead is closed \(B68–B127\)/);
+    assert.match(flat, /every gameplay bead is closed \(B68–B138\)/);
     assert.match(flat, /six level scenes\*\* — sunset dock, moonlit jungle, glacier, lava cavern, toxic swamp, neon dusk/);
     assert.match(flat, /ground tilt\*\* — a mobile stands tilted on the slope/);
     assert.match(flat, /Warden\*\* — the satellite is in the battle; a hit fires the beam, the beam digs a hole, and the beam lands on the shooter's own team/);
@@ -494,8 +504,8 @@ test("B78.9: the notification's bead range is derived from BEADS, and a report w
     await withFixture({}, async (fx) => {
       const src = readFileSync(BAR_WATCH, "utf8");
       const modified = src.replace(
-        /  b127-the-bars-currency-rule-tolerates-the-bead-bookkeeping\n\)/,
-        "  b127-the-bars-currency-rule-tolerates-the-bead-bookkeeping\n  b200-the-added-bead\n)",
+        /  b138-the-matrices-carry-a-row-for-each-new-bar\n\)/,
+        "  b138-the-matrices-carry-a-row-for-each-new-bar\n  b200-the-added-bead\n)",
       );
       assert.notEqual(modified, src, "the fixture copy adds a bead to BEADS");
       writeFileSync(custom, modified);

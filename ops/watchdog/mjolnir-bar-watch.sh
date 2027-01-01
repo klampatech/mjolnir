@@ -97,6 +97,16 @@ BEADS=(
   b125-the-playtest-harness-measures-the-game-not-its-assumptions
   b126-the-battle-huds-controls-do-not-print-on-top-of-the-turn-timer
   b127-the-bars-currency-rule-tolerates-the-bead-bookkeeping
+  b129-the-client-knows-which-player-it-is
+  b130-the-in-game-menu-covers-the-game-screen
+  b131-the-in-game-screen-fills-the-window
+  b132-the-mobile-animates-while-it-moves
+  b133-the-angle-readout-is-coloured-by-the-optimal-band
+  b134-the-character-select-tint-is-the-mobiles-own-accent
+  b135-the-levels-carry-the-mocks-animation-particles-and-lighting
+  b136-the-in-game-ui-reads-as-icons
+  b137-a-real-two-browser-match-proves-the-whole-flow
+  b138-the-matrices-carry-a-row-for-each-new-bar
 )
 
 # B114: the range is DERIVED from the watcher's own BEADS list (the first and
