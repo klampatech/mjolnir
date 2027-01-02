@@ -13,9 +13,9 @@ bead: B150
 | 6 | the mock-up's four design notes for this level are recorded in this scorecard and in the scene's comment | PASS | The four notes are recorded verbatim in the scene's header comment (`art/src/scenes/moonlit-jungle.js`) and below in this scorecard: **Setting** — Moonlit canopy with a half-buried stone idol. **Animation** — The idol's eyes wake and dim, vines sway, fireflies pulse and a pair of eyes blinks in the brush. **Front frame** — Oversized fern fronds in all four corners give the deepest sense of looking through the jungle. **Lighting and risk** — Cyan drop shadow against deep teal. Fireflies stay above the ground line and well below shot brightness. B150.6 asserts the notes in both files. |
 | 7 | nothing outside this level changes: no other theme, map, scorecard or bar membership moves | PASS | The level's art is confined to `art/src/scenes/moonlit-jungle.js`, one prop shape in `art/src/scenes/props.js`, one scene token (`scene.jungleBackdrop`) in `art/palette.json` (art-pipeline's scene-token count updated 29→30), and this level's own tests/evidence. No other theme, map, scene art, scorecard or bar membership is touched. The B146 threshold (18.44, calibrated by level 7) is unchanged; B146's red-proof row moved from the now-green level 1 to the still-unlanded level 8. The B90/B141 sky probes sample the revised moonlit-jungle at a clear column (x=750; B141 only) and B90 skips the canopy-covered y=20 row that B141 already treated as scene art; the other themes' samples are untouched. |
 
-**PR:**
-**Merge sha:**
-**Verdict:**
+**PR:** #376
+**Merge sha:** b56ce9bad914a1fe7ff9d8cd725ae99981195d05
+**Verdict:** closed — all 7 criteria PASS; gate green at b754c96 (899/899 tests); merged with merge commit b56ce9b.
 
 **Decisions taken**
 
