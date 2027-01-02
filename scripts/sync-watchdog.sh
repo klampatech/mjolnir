@@ -20,6 +20,14 @@
 # Nobody deploys an unmerged watchdog - the cron runs what has been merged,
 # which is exactly what it should run.
 #
+# B162: when origin/main cannot be resolved, NEVER fall back to the working
+# tree of a branch. The old fallback installed a lane's in-progress watchdog
+# into ~/.hermes/scripts/ (where cron runs it) and made the gate disagree
+# with the script that was supposed to fix it. The only working-tree
+# fallback left is a local repository that has NO origin at all and is on
+# main (the fresh-local-clone case); a branch that is not main is refused
+# loudly, naming the branch.
+#
 #   ./scripts/sync-watchdog.sh          push main's copies out
 #   ./scripts/sync-watchdog.sh --check  check only (what the gate does)
 set -uo pipefail
@@ -35,29 +43,53 @@ trap 'rm -rf "$TMP"' EXIT
 
 rc=0
 
-# The canonical copy of one watchdog: main's, when main is reachable. Falls
-# back to the working tree when there is no origin/main (a fresh clone, a
-# network-less box) - the check then still means something.
-canonical() {
-  local name="$1" out="$TMP/$1"
-  if git -C "$ROOT" show "origin/main:ops/watchdog/$name" >"$out" 2>/dev/null; then
-    echo "$out"
-  else
-    echo "$SRC/$name"
-  fi
+die() {
+  printf 'sync-watchdog: %s\n' "$*" >&2
+  exit 2
 }
+
+branch_name() {
+  git -C "$ROOT" symbolic-ref --quiet --short HEAD 2>/dev/null || echo "detached HEAD"
+}
+
+# Resolve where the canonical copies come from ONCE, before touching the
+# deployed path: origin/main when it resolves, else only a local repo with
+# no origin that is on main. Anything else refuses before writing a byte.
+MODE=""
+if git -C "$ROOT" rev-parse --verify --quiet "origin/main^{commit}" >/dev/null 2>&1; then
+  MODE="origin"
+else
+  branch="$(branch_name)"
+  if git -C "$ROOT" remote 2>/dev/null | grep -qx "origin"; then
+    die "origin/main cannot be resolved (branch '$branch'): refusing to install the working tree's copy; fetch origin/main or run from main"
+  fi
+  if [ "$branch" != "main" ]; then
+    die "origin/main cannot be resolved and the working tree is on branch '$branch', not main: refusing to install the working tree's copy"
+  fi
+  MODE="worktree"
+fi
+
+if [ "$CHECK" -eq 0 ]; then
+  mkdir -p "$DST" || die "cannot create $DST"
+fi
 
 for f in "$SRC"/*.sh; do
   name="$(basename "$f")"
   target="$DST/$name"
-  want="$(canonical "$name")"
+  if [ "$MODE" = "origin" ]; then
+    want="$TMP/$name"
+    git -C "$ROOT" show "origin/main:ops/watchdog/$name" >"$want" 2>/dev/null \
+      || die "origin/main has no ops/watchdog/$name: refusing to install the working tree's copy"
+  else
+    want="$f"
+  fi
   if [ "$CHECK" -eq 1 ]; then
     if ! cmp -s "$want" "$target"; then
       echo "DRIFT: $name differs from main's copy ($target)"
       rc=1
     fi
   else
-    install -m 755 "$want" "$target"
+    install -m 755 "$want" "$target" || die "cannot install $target"
     echo "synced $name -> $target"
   fi
 done
