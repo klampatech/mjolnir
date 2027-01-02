@@ -10,9 +10,9 @@ bead: B164
 | 3 | a session NEWER than the epoch is still resolved — the fix must not blind the watchdog to the agent it is running | PASS | B164.2 puts the epoch BEHIND the harness's session file (which the harness writes ten minutes in the past so the settle window does not hold the lane) and asserts the next tick still reports `the prompt is N tokens`. So the resolver reads a live session and ignores only an abandoned one. |
 | 4 | the regression test drives the real script, hermetically, and the shared harness still supports the old one-shot use | PASS | `tests/b164-stale-session.test.mjs` runs the real `ops/watchdog/mjolnir-watchdog.sh` through `tests/watchdog-sim-harness.mjs`, whose `herdr` and `curl` are shadowed by bash FUNCTIONS injected through BASH_ENV and whose `$HOME` is a `mkdtemp` sandbox — the real lanes, the real herdr server and the real pool are never touched. The harness gained two additive, optional changes: `decide({ sandbox })` reuses a sandbox so two ticks can share state, and `makeLaneRepo()` is idempotent so a reused sandbox's "origin" remote is not re-added. Every other caller of `decide()` is unaffected — they pass no sandbox and still get a fresh one. |
 
-**PR:**
-**Merge sha:**
-**Verdict:**
+**PR:** #367 — https://github.com/klampatech/mjolnir/pull/367
+**Merge sha:** f3d13505b822393f08a312c9bc2c6f346c7dd2b3
+**Verdict:** PASS — a rotation now leaves the stale session behind, and the infra lane delivered a prompt for B148 for the first time in nine hours.
 
 **Decisions taken**
 
