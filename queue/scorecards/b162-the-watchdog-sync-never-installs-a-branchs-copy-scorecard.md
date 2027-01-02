@@ -13,9 +13,9 @@ bead: B162
 | 6 | the gate's watchdog drift stage still exists and still fails when the deployed copy really does differ from main | PASS | `scripts/gate.sh` is unchanged: it still has `step "watchdog drift"` and runs `./scripts/sync-watchdog.sh --check`, failing the gate on a non-zero result. B162.2 proves `--check` returns non-zero with `DRIFT: mjolnir-watchdog.sh` when the deployed file is tampered with, and asserts the gate source still contains both the stage and the `--check` invocation (so the gate's stage is the same check that fails, not a divergent one). |
 | 7 | the art and logic wrappers keep their Claude Code pin and the infra wrapper stays policy-driven — only how the copies are installed changes | PASS | Only `scripts/sync-watchdog.sh` changed (plus this scorecard and the new regression test); `git diff` touches no file under `ops/watchdog/`. B162.4 asserts the three lane wrappers still export their lane and exec `mjolnir-watchdog.sh`, the infra wrapper carries its HOUSE POLICY comment (policy-driven), and the sync script contains no `MJOLNIR_HARNESS`/`MJOLNIR_MODEL`/`MJOLNIR_LANE` logic. Decision recorded below: at this base main's wrappers are all policy-driven after the house-policy commit, so the brief's "art and logic keep their Claude Code pin" premise is stale; leaving every wrapper byte-identical satisfies the constraint that only installation changed. |
 
-**PR:**
-**Merge sha:**
-**Verdict:**
+**PR:** #357
+**Merge sha:** 8f8223659091f844ee5b938fcaad3529b25c58d7
+**Verdict:** closed — all 7 criteria PASS; gate green at 1ce6c59, merged with a merge commit.
 
 **Decisions taken**
 
