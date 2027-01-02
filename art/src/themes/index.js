@@ -6,6 +6,11 @@ import glacier from "./glacier.js";
 import lavaCavern from "./lava-cavern.js";
 import toxicSwamp from "./toxic-swamp.js";
 import neonDusk from "./neon-dusk.js";
+import rosewreckShore from "./rosewreck-shore.js";
+import terracottaNoon from "./terracotta-noon.js";
+import windmillMeadow from "./windmill-meadow.js";
+import starfallCrater from "./starfall-crater.js";
+import ironHeadframe from "./iron-headframe.js";
 
 export const THEMES = Object.freeze([
   sunsetDock,
@@ -14,6 +19,11 @@ export const THEMES = Object.freeze([
   lavaCavern,
   toxicSwamp,
   neonDusk,
+  rosewreckShore,
+  terracottaNoon,
+  windmillMeadow,
+  starfallCrater,
+  ironHeadframe,
 ]);
 
 export const THEME_BY_ID = Object.freeze({
@@ -23,6 +33,11 @@ export const THEME_BY_ID = Object.freeze({
   "lava-cavern": lavaCavern,
   "toxic-swamp": toxicSwamp,
   "neon-dusk": neonDusk,
+  "rosewreck-shore": rosewreckShore,
+  "terracotta-noon": terracottaNoon,
+  "windmill-meadow": windmillMeadow,
+  "starfall-crater": starfallCrater,
+  "iron-headframe": ironHeadframe,
 });
 
 export const THEME_BY_NAME = Object.freeze({
@@ -32,6 +47,11 @@ export const THEME_BY_NAME = Object.freeze({
   "Lava cavern": lavaCavern,
   "Toxic swamp": toxicSwamp,
   "Neon dusk": neonDusk,
+  "Rosewreck shore": rosewreckShore,
+  "Terracotta noon": terracottaNoon,
+  "Windmill meadow": windmillMeadow,
+  "Starfall crater": starfallCrater,
+  "Iron headframe": ironHeadframe,
 });
 
 export const DEFAULT_THEME = THEMES[0];

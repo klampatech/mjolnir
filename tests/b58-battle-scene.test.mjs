@@ -598,7 +598,8 @@ test("B58.9 the stage is per level: the eleven stages come from the map data, th
     assert.equal(frame.theme, theme.id, `${map.id}: paints the map's theme`);
     skies.add(frame.sky.stops.map((s) => s.color).join(","));
   }
-  assert.equal(skies.size, THEMES.length, "all six themes are painted across the eleven maps");
+  const mappedThemes = new Set(MAPS.map((m) => m.theme));
+  assert.equal(skies.size, mappedThemes.size, "every mapped theme is painted across the eleven maps");
   assert.equal(buildRenderState({ mapId: "harbour-town", terrain: null }).stage, "harbour-town");
   assert.equal(buildRenderState({ mapId: "harbour-town", terrain: null }).theme.id, "moonlit-jungle");
 });
