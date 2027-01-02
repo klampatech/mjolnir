@@ -13,9 +13,9 @@ bead: B153
 | 6 | the mock-up's four design notes for this level are recorded in this scorecard and in the scene's comment | PASS | PASS | The four notes, verbatim: **Setting** — Rooftops against a striped retro sun. **Animation** — Windows switch on and off, a monorail crosses, a billboard sign stutters and a star falls. **Front frame** — Sagging cables, a fire-escape mast and a street lamp. **Lighting and risk** — Magenta shadow. Pink and cyan scenery competes with Sable, Vesper and Zephyr, so dim the windows if playtests confuse them. All four are recorded in the scene's header comment (`art/src/scenes/neon-dusk.js`) and here; B153.6 asserts both. The risk note is honoured by dimming the windows to 55% alpha (B123's existing rule). |
 | 7 | nothing outside this level changes: no other theme, map, scorecard or bar membership moves | PASS | PASS | Changes are confined to this level: its art (`art/src/scenes/neon-dusk.js`), its aerial prop shape (`art/src/scenes/props.js`), Skyline's own map profile in `shared/terrain.js` aligned to the repo's real generated map profile (`art/terrain/maps/skyline.js` terrainProfile, the same profile the mock-up uses), the Skyline-only hash row in `tests/b148-eleven-maps-eleven-themes.test.mjs`, this level's tests (`tests/b153-…`, `tests/b123-…`, `tests/b146-…` enabled-level list), the neon-dusk sky-sample column in the B141/B90 probes (x=1270 clear of the sun halo; the other themes unchanged), `tests/browser/b146_thresholds.json` `enabledLevels += 4` (threshold 18.44 unchanged; level 8 stays the red proof) and the committed side-by-side PNG. No other theme, map, scene art, scorecard or bar membership is touched. |
 
-**PR:**
-**Merge sha:**
-**Verdict:**
+**PR:** #385
+**Merge sha:** bdf6bbf75e88d428425a9ef17a52306796a16be0
+**Verdict:** closed — all 7 criteria PASS; gate green at ea7cd0f (923/923); hosted `gate` check passed; merged with merge commit bdf6bbf.
 
 **Decisions taken**
 
