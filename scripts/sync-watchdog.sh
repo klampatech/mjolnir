@@ -73,15 +73,16 @@ if [ "$CHECK" -eq 0 ]; then
   mkdir -p "$DST" || die "cannot create $DST"
 fi
 
-for f in "$SRC"/*.sh; do
-  name="$(basename "$f")"
+# One file, one decision: is the deployed copy main's, or is it drifted?
+sync_one() {
+  name="$1"
   target="$DST/$name"
   if [ "$MODE" = "origin" ]; then
     want="$TMP/$name"
     git -C "$ROOT" show "origin/main:ops/watchdog/$name" >"$want" 2>/dev/null \
       || die "origin/main has no ops/watchdog/$name: refusing to install the working tree's copy"
   else
-    want="$f"
+    want="$SRC/$name"
   fi
   if [ "$CHECK" -eq 1 ]; then
     if ! cmp -s "$want" "$target"; then
@@ -92,7 +93,29 @@ for f in "$SRC"/*.sh; do
     install -m 755 "$want" "$target" || die "cannot install $target"
     echo "synced $name -> $target"
   fi
-done
+}
+
+if [ "$MODE" = "origin" ]; then
+  # The FILE SET comes from the canonical source too, not from the working
+  # tree. A branch that ADDS a watchdog file must not make --check call that
+  # file drift (it is not deployed, so there is nothing to drift from) and
+  # must not install it (nobody deploys an unmerged watchdog). Main's own
+  # ops/watchdog/ listing makes both true by construction: the deployed set
+  # is exactly main's set, whichever worktree this is run from.
+  names="$(git -C "$ROOT" ls-tree --name-only origin/main ops/watchdog/ 2>/dev/null \
+            | sed 's|^ops/watchdog/||' | grep '\.sh$' || true)"
+  [ -n "$names" ] || die "origin/main has no ops/watchdog/*.sh to deploy"
+  for name in $names; do
+    sync_one "$name"
+  done
+else
+  # The only fallback left is a local repo with NO origin that is on main.
+  # There the working tree IS main, so the working tree's own files are the
+  # canonical set.
+  for f in "$SRC"/*.sh; do
+    sync_one "$(basename "$f")"
+  done
+fi
 
 [ "$CHECK" -eq 1 ] && [ "$rc" -eq 0 ] && echo "every deployed watchdog matches main's copy"
 exit $rc
