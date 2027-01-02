@@ -58,24 +58,29 @@ const PROFILE_VALLEY_DEPTH = 7;
  * @param {number} seed
  * @returns {number[]} 128 integer surface rows
  */
-// B152: Serenity's real map profile from the art lane's generated map
-// (art/terrain/maps/serenity.json terrainProfile — the mock-up uses the
-// same profile). Sample the 33 control points onto the 128-column grid.
+// B152/B153: the real map profiles from the art lane's generated maps
+// (art/terrain/maps/*.js terrainProfile — the mock-up uses the same
+// profiles). Sample the 33 control points onto the 128-column grid.
 const SERENITY_REAL_PROFILE = [
   556, 552, 499, 483, 490, 495, 437, 414, 436, 426, 444, 483, 521, 555, 550,
   538, 523, 503, 481, 456, 472, 435, 436, 440, 421, 475, 473, 504, 506, 504,
   552, 584, 546,
 ];
+const SKYLINE_REAL_PROFILE = [
+  608, 586, 571, 571, 554, 558, 574, 596, 586, 576, 563, 554, 554, 580, 588,
+  602, 606, 591, 578, 552, 561, 585, 586, 597, 594, 594, 582, 558, 564, 566,
+  599, 615, 602,
+];
 
 export function generateHeights(seed) {
-  if (seed === 155921) {
+  if (seed === 155921 || seed === 181081) {
+    const profile = seed === 155921 ? SERENITY_REAL_PROFILE : SKYLINE_REAL_PROFILE;
     const heights = new Array(GRID_COLS);
     for (let col = 0; col < GRID_COLS; col += 1) {
       const x = Math.max(0, Math.min(1280, col * 10));
       const u = x / 40;
       const i = Math.min(31, Math.floor(u));
-      const y = SERENITY_REAL_PROFILE[i] +
-        (SERENITY_REAL_PROFILE[i + 1] - SERENITY_REAL_PROFILE[i]) * (u - i);
+      const y = profile[i] + (profile[i + 1] - profile[i]) * (u - i);
       heights[col] = Math.round(y / 10);
     }
     return heights;

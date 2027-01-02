@@ -298,12 +298,12 @@ def run_scenario(browser, url, shot_path, side_path):
 
         car_a = signature(frame_a, "monorail-car") or {}
         car_b = signature(frame_b, "monorail-car") or {}
-        ring = signature(frame_a, "neon-ring") or {}
+        ring = signature(frame_a, "billboard-sign", "ring") or {}
         moved = {
             "window": windowSignature(frame_a) != windowSignature(frame_b),
             "monorail-car": car_a.get("path") != car_b.get("path"),
-            "neon-ring": (signature(frame_a, "neon-ring") or {}).get("alpha")
-            != (signature(frame_b, "neon-ring") or {}).get("alpha"),
+            "billboard-sign": (signature(frame_a, "billboard-sign", "ring") or {}).get("alpha")
+            != (signature(frame_b, "billboard-sign", "ring") or {}).get("alpha"),
         }
         return {
             "errors": events,

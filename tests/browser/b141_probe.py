@@ -57,7 +57,7 @@ SCENES = [
     {"map": "serenity", "scene": "glacier", "name": "Glacier", "hazeAlpha": 0.13},
     {"map": "wyrmspire", "scene": "lava-cavern", "name": "Lava cavern", "hazeAlpha": 0.28},
     {"map": "deeproot", "scene": "toxic-swamp", "name": "Toxic swamp", "hazeAlpha": 0.28},
-    {"map": "skyline", "scene": "neon-dusk", "name": "Neon dusk", "hazeAlpha": 0.28},
+    {"map": "skyline", "scene": "neon-dusk", "name": "Neon dusk", "hazeAlpha": 0.28, "sampleX": 1270},
 ]
 
 SCENE_IDS = [s["scene"] for s in SCENES]

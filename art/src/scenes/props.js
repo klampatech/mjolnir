@@ -64,7 +64,7 @@ export const PROP_SHAPES = Object.freeze({
   // B123: the Neon dusk's surface props — rooftop aerials (a thin mast
   // with a round tip) and short rails (a low horizontal bar).
   aerial: Object.freeze({
-    path: "M-1.5 0 V-25 H1.5 V0 Z M-3.5 -25 A3.5 3.5 0 1 1 3.5 -25 A3.5 3.5 0 1 1 -3.5 -25 Z",
+    path: "M0 -22 H3 V3 H0 Z M-2 -22 A3 3 0 1 1 4 -22 A3 3 0 1 1 -2 -22 Z",
     fill: "fill.near",
   }),
   rail: Object.freeze({

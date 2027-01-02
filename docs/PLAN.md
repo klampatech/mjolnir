@@ -453,7 +453,7 @@ that does it.
 | B150 | Hollow is the moonlit jungle | art | 2 | closed (merged) |
 | B151 | Harbour Town is the sunset dock | art | 2 | closed (merged) |
 | B152 | Serenity is the glacier | art | 2 | closed (merged) |
-| B153 | Skyline is the neon dusk | art | 2 | open |
+| B153 | Skyline is the neon dusk | art | 2 | closed (merged) |
 | B154 | Hero's Shore is the rosewreck shore | art | 2 | open |
 | B155 | Deeproot is the toxic swamp | art | 2 | open |
 | B156 | Wyrmspire is the lava cavern | art | 2 | open |
@@ -1339,6 +1339,26 @@ with margin 27.30; the side-by-side is committed at
 `tests/b152-serenity-is-the-glacier.test.mjs` (6/6), B120's updated scene
 suite and the B146 harness row; the B141/B90 sky probes check glacier's
 clear y=20 row because the revised aurora/berg cover the old x=400 rows.
+
+**B153 (Skyline is the neon dusk) is closed**
+(2027-01-02): `art/src/scenes/neon-dusk.js` now ports the revised
+2027-01-01 mock-up level #4 (object L[5] with the V3 Skyline live wrapper):
+the 28-tower far skyline with 13 aerials, the painted sun halo, the 14
+nearer rooftop blocks with steps, the rooftop billboard replacing the
+floating ring (posts, board, stuttering pink circle and cyan zigzag), the
+skyline washes, the 110 switching windows (dimmed 55%), the four-car
+monorail, the falling star, the four sagging front cables and right
+mast/street lamp, the 21 aerial props on the i%6 == 0 grid, the 28 pink
+air motes and the sun at [640, 470, 130]. The layers carry the reference
+frame's camera-pan offsets and Skyline's terrain uses the repo's real
+generated map profile (`art/terrain/maps/skyline.js`); the B148.6 Skyline
+hash follows it while the other ten maps stay unchanged. The B146 harness
+enables level 4 and measures its frame distance **17.4582** against the
+calibrated 18.44, own mock-up nearest with margin 16.42; the side-by-side
+is committed at `docs/playtest/b146-level-4-vs-mockup.png`. Proved by
+`tests/b153-skyline-is-the-neon-dusk.test.mjs` (6/6), B123's updated scene
+suite and the B146 harness row; the B141/B90 probes sample neon-dusk at
+x=1270 clear of the painted sun halo.
 
 **B162 (the watchdog sync never installs a branch's copy) is closed**
 (2027-01-02): `scripts/sync-watchdog.sh` now resolves its canonical source

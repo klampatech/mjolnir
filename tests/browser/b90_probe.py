@@ -117,7 +117,7 @@ async () => {
   // reaches it. Compare each row against what is painted.
   const shadowAt = (y) =>
     y < 340 ? hexRgb(theme.shadow) : wash(hexRgb(theme.shadow), [0.08]);
-  const sampleX = theme.id === 'moonlit-jungle' ? 750 : 400;
+  const sampleX = theme.id === 'moonlit-jungle' ? 750 : theme.id === 'neon-dusk' ? 1270 : 400;
   // B150: the revised Moonlit jungle's canopy band fills the top of the
   // frame (B141 already exempts its y=20 sample as scene art, not sky), so
   // its gradient is sampled at the three sky rows below the canopy.

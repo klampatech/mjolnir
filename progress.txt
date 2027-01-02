@@ -1158,3 +1158,25 @@ memory of how the last iteration got here.*
   (and B90 expects 1 sample for glacier). B120's glint sweep is only visible
   in a 1.5 s window of its 6 s cycle, so the browser probe waits for the
   window before comparing two frames (otherwise it is clock-flaky).
+
+## B153 pattern (appended 2027-01-02)
+
+- **The shared `generateHeights` vs art map profile mismatch is now fixed
+  for Serenity and Skyline** (B152/B153): each level's seed samples the
+  art lane's real 33-point `terrainProfile` from
+  `art/terrain/maps/<map>.js` (the same profile the mock-up's `PROF`
+  carries). Only the moved map's B148.6 hash changes; the other nine stay
+  byte-identical. With the real profile, level 4's frame distance dropped
+  from a failing baseline to 16.53-17.46 (ridge + halo), well under 18.44.
+- **The neon-dusk mock's V3 wrapper replaces the floating ring with a
+  rooftop billboard but leaves the old glow: mute only the ring arc.**
+  The port keeps the old glow as painted discs behind the new board, adds
+  the two posts + 150×105 board + stuttering pink circle (`alpha .3` in
+  the first 0.12 s of its 5 s cycle, else 1) + cyan zigzag, and keeps the
+  original five vertical washes and five horizontal wrapper washes. The
+  v3 mock's front frame is only the four cables + right mast/lamp; the v1
+  left fire-escape mass is not in the code or the committed reference.
+- **The sun halo (r×4, α .5) covers the old x=400 sky sample on neon-dusk.**
+  B90/B141 now sample neon-dusk at x=1270 (clear of halo and cables) while
+  the other themes keep x=400/750. The mock's surface props are all
+  aerials on the i%6 == 0 grid (21 visible columns 2+6k), not rails.
