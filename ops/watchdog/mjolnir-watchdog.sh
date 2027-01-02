@@ -29,6 +29,14 @@ set -uo pipefail
 
 export PATH="/home/kyle/.local/bin:/home/kyle/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
 
+# The agent inherits this script's environment, and the repo's browser probes
+# spawn a bare "python3". If a PYTHONPATH from some other interpreter (a
+# cp314 venv's site-packages) is on it, the system python loads foreign
+# binaries and every probe dies on "cannot import name '_imaging'". The lane
+# then cannot get a green gate, and cannot merge. Drop it: the interpreter
+# finds its own packages.
+unset PYTHONPATH
+
 # MJOLNIR LANE. One script, three lanes: logic, art, infra. Each lane has
 # its own worktree, its own state dir, its own herdr agent and its own cron.
 #

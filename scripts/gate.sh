@@ -52,7 +52,13 @@ step "unit tests (node --test tests/)"
 # gate that says "the unit suite failed" without a name costs the next agent
 # a full re-run to find out why.
 TEST_OUT="$(mktemp "${TMPDIR:-/tmp}/mjolnir-tests.XXXXXX")"
-if node --test tests/ >"$TEST_OUT" 2>&1; then
+# The suite must not inherit the caller's PYTHONPATH. A foreign site-packages
+# on the path shadows the system python's own packages with binaries built for a
+# different ABI (e.g. a cp314 PIL under a 3.13 interpreter), and every browser
+# probe then dies on "cannot import name '_imaging'" instead of failing for a
+# real reason. The gate is hermetic: it runs against the packages the interpreter
+# would have found on its own.
+if env -u PYTHONPATH node --test tests/ >"$TEST_OUT" 2>&1; then
   tail -20 "$TEST_OUT"
   pass "the unit suite"
 else
@@ -174,7 +180,7 @@ if [ "$QUICK" -eq 0 ]; then
   done < <(git ls-files '*.mjs' '*.js' 2>/dev/null)
   while IFS= read -r f; do
     case "$f" in
-      *.py) python3 -m py_compile "$f" 2>/dev/null || { echo "        syntax error: $f"; syntax_fail=1; } ;;
+      *.py) env -u PYTHONPATH python3 -m py_compile "$f" 2>/dev/null || { echo "        syntax error: $f"; syntax_fail=1; } ;;
     esac
   done < <(git ls-files '*.py' 2>/dev/null)
   if [ "$syntax_fail" -eq 0 ]; then
