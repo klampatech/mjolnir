@@ -13,9 +13,9 @@ bead: B151
 | 6 | the mock-up's four design notes for this level are recorded in this scorecard and in the scene's comment | PASS | The four notes are recorded verbatim in the scene's header comment (`art/src/scenes/sunset-dock.js`) and here: **Setting** — Harbor at golden hour: two depths of cranes and moored boats. **Animation** — The reflection shimmers, a cargo crate swings and gulls cross. **Front frame** — Ropes and a piling frame the view; lanterns sway from the cables. **Lighting and risk** — The warm gold drop shadow and the low sun make this the clearest read. Use it as the baseline map. B151.6 asserts the notes in both files. |
 | 7 | nothing outside this level changes: no other theme, map, scorecard or bar membership moves | PASS | The level's art is confined to `art/src/scenes/sunset-dock.js`, the two Sunset-dock prop shapes in `art/src/scenes/props.js`, three Sunset-dock scene tokens (`dockSky`, `dockQuayLow`, `dockInkLow`) in `art/palette.json` (plus B150's `jungleBackdrop`, art-pipeline/B46 scene-token count 29→33), this level's own tests/evidence, and one renderer bug fix that preserves a front command's own intrinsic alpha (the lantern glow was being flattened to opaque; only sunset-dock's front-live commands carry a per-command alpha, so no other scene's rendering changes). No other theme, map, scene art, scorecard or bar membership is touched. B146's threshold is unchanged; B146's red-proof row stays on level 8. |
 
-**PR:**
-**Merge sha:**
-**Verdict:**
+**PR:** #378
+**Merge sha:** 1089be6d12a701a289331322dda19661132d2483
+**Verdict:** closed — all 7 criteria PASS; gate green at 461ea36 (905/905 tests); merged with merge commit 1089be6.
 
 **Decisions taken**
 
