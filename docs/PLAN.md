@@ -449,7 +449,7 @@ that does it.
 | B146 | the mock-up and the game are compared | infra | 2 | open |
 | B147 | the five new palettes | art | 2 | closed (merged) |
 | B148 | eleven maps, eleven themes | infra | 2 | open |
-| B149 | the levels have their own particles | art | 2 | open |
+| B149 | the levels have their own particles | art | 2 | closed (merged) |
 | B150 | Hollow is the moonlit jungle | art | 2 | open |
 | B151 | Harbour Town is the sunset dock | art | 2 | open |
 | B152 | Serenity is the glacier | art | 2 | open |
