@@ -79,3 +79,5 @@ docs/playtest/*
 # evidence.
 !docs/playtest/b124-warden-strike.png
 !docs/playtest/b124-warden-dressings.png
+# B146: each mock-vs-game comparison writes its side-by-side evidence PNG.
+!docs/playtest/b146-level-*-vs-mockup.png

@@ -1,0 +1,236 @@
+// tests/b146-mock-vs-game.test.mjs — B146: the mock-up and the game are
+// compared.
+//
+// The harness is tests/browser/b146_compare.py. It renders the committed
+// mock-up at #level-N (prefers-reduced-motion emulated BEFORE navigation,
+// screenshot before canvas read, deterministic frame) and the real game at
+// that level's map at 1280x720, computes the identity matrix against all
+// eleven committed reference frames, the frame distance against the
+// calibrated threshold, and the sky-band row medians read off the image
+// pixels, writes the side-by-side PNG, and prints human-readable numbers.
+//
+// This test runs the harness in the gate for the enabled/calibrated level
+// (#7 Wyrmspire — the threshold's calibration level), checks the red
+// comparison names the level and how far off it is (level 1 is currently
+// the sunset-dock scene, nearest mock-up #2), and proves the fail-closed
+// path when Chromium cannot launch. A comparison never skips silently.
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = join(HERE, "..");
+const HARNESS = join(ROOT, "tests", "browser", "b146_compare.py");
+const CONFIG = join(ROOT, "tests", "browser", "b146_thresholds.json");
+const SCORECARD = join(
+  ROOT,
+  "queue",
+  "scorecards",
+  "b146-the-mock-up-and-the-game-are-compared-scorecard.md",
+);
+const SIDE_BY_SIDE = join(ROOT, "docs", "playtest", "b146-level-7-vs-mockup.png");
+
+function runHarness(args, { env = process.env, timeoutMs = 120000 } = {}) {
+  return new Promise((resolvePromise, reject) => {
+    const child = spawn("python3", [HARNESS, ...args], {
+      cwd: ROOT,
+      env,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    let stdout = "";
+    let stderr = "";
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      try {
+        child.kill("SIGKILL");
+      } catch {
+        /* gone */
+      }
+      reject(new Error(`b146 harness timed out\n${stdout}\n${stderr}`));
+    }, timeoutMs);
+    child.stdout.on("data", (chunk) => {
+      stdout += chunk.toString();
+    });
+    child.stderr.on("data", (chunk) => {
+      stderr += chunk.toString();
+    });
+    child.on("error", (err) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      reject(err);
+    });
+    child.on("exit", (status) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      let report = null;
+      const lines = stdout.trim().split("\n").filter(Boolean);
+      if (lines.length) {
+        try {
+          report = JSON.parse(lines[lines.length - 1]);
+        } catch {
+          report = null;
+        }
+      }
+      resolvePromise({ status, stdout, stderr, report });
+    });
+  });
+}
+
+function pngSize(path) {
+  const buf = readFileSync(path);
+  assert.equal(buf.subarray(1, 4).toString("ascii"), "PNG", `${path} is a PNG`);
+  return {
+    width: buf.readUInt32BE(16),
+    height: buf.readUInt32BE(20),
+  };
+}
+
+// B146.1 (green calibrated level) and B146.2 (a red wrong level) share ONE
+// harness invocation so the gate launches Chromium and the servers once.
+let combinedRun = null;
+let combinedCleanup = null;
+function runCombined() {
+  if (!combinedRun) {
+    combinedRun = runHarness(["--level", "7", "--level", "1"]).then((run) => {
+      combinedCleanup = join(ROOT, "docs", "playtest", "b146-level-1-vs-mockup.png");
+      return run;
+    });
+  }
+  return combinedRun;
+}
+
+test.after(async () => {
+  // The red comparison writes its side-by-side too; keep the calibrated
+  // level's committed evidence and clean up the temporary red one.
+  if (combinedCleanup) {
+    const { rmSync: rm } = await import("node:fs");
+    rm(combinedCleanup, { force: true });
+  }
+});
+
+test("B146.1 real browser: the harness renders the mock-up and the game at 1280x720, computes the identity matrix against all eleven frames, the calibrated frame distance and the sky row medians, writes the side-by-side and prints numbers", async () => {
+  assert.ok(existsSync(HARNESS), "tests/browser/b146_compare.py exists");
+  assert.ok(existsSync(CONFIG), "tests/browser/b146_thresholds.json exists");
+  const config = JSON.parse(readFileSync(CONFIG, "utf8"));
+  assert.ok(Number.isFinite(config.frameDistanceThreshold), "threshold is calibrated");
+  assert.ok(config.frameDistanceThreshold > 0);
+  assert.equal(config.calibratedBy.level, 7, "the threshold is calibrated by level 7");
+  assert.equal(config.calibratedBy.map, "wyrmspire");
+  assert.ok(
+    config.frameDistanceThreshold < config.calibratedBy.nearestWrongLevelDistance,
+    "threshold is not wide enough to let the nearest wrong level through",
+  );
+  assert.ok(
+    config.enabledLevels.includes(7),
+    "the calibrated level is enabled for the gate comparison",
+  );
+  // Criterion 4: the calibrated number is written into the scorecard too.
+  const scorecard = readFileSync(SCORECARD, "utf8");
+  assert.match(scorecard, /18\.44/, "B146's scorecard records the calibrated threshold");
+  assert.match(scorecard, /Wyrmspire|level 7|#7/i, "B146's scorecard names the calibration level");
+
+  const run = await runCombined();
+  assert.ok(run.report, `harness printed a JSON report:\n${run.stdout}\n${run.stderr}`);
+  assert.equal(run.report.probe, "b146-mock-vs-game");
+  // The combined run also carries the intentionally red level 1: the
+  // harness's overall verdict is therefore false, while level 7's row is
+  // green (a green-only run exits 0 — the fail-closed path is separately
+  // proved by B146.3 and the red row by B146.2).
+  assert.equal(run.report.ok, false, "the combined run includes the intentionally red level 1");
+  assert.equal(run.report.comparisons.length, 2);
+  const level = run.report.comparisons.find((c) => c.level === 7);
+  assert.equal(level.level, 7);
+  assert.equal(level.map, "wyrmspire");
+  assert.equal(level.theme, "lava-cavern");
+  assert.equal(level.ok, true);
+  assert.equal(level.verdict, "PASS");
+
+  // Criterion 1: both frames rendered live at 1280x720, reduced motion.
+  assert.deepEqual(level.mockLive.size, [1280, 720], "mock-up canvas captured at 1280x720");
+  assert.equal(level.mockLive.heading, "Lava cavern", "the mock-up notes name this level");
+  assert.equal(level.mockLive.nearestReference, 7, "the live mock-up rendered this level, not the previous one");
+  assert.deepEqual(level.game.size, [1280, 720], "game canvas captured at 1280x720");
+  assert.equal(level.game.mapId, "wyrmspire");
+
+  // Criterion 2: identity matrix over all eleven mock-up frames, own nearest.
+  assert.equal(level.matrix.length, 11, "the identity matrix has all eleven mock-up frames");
+  assert.deepEqual(
+    level.matrix.map((row) => row.level),
+    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+  );
+  assert.equal(level.identity.nearest, 7, "level 7 is nearest to its own mock-up");
+  assert.equal(level.identity.ok, true);
+  assert.ok(level.identity.margin > 0, "own mock-up is strictly nearest");
+  assert.ok(
+    level.identity.otherNearest > level.threshold,
+    "no other level's frame is inside the threshold",
+  );
+
+  // Criterion 3: frame distance and sky row medians read off the images.
+  assert.equal(level.frameOk, true);
+  assert.ok(level.frameDistance <= level.threshold);
+  assert.equal(level.skyBands.rows["140"].mock.length, 3, "sky medians are read off the mock-up image");
+  assert.equal(level.skyBands.ok, true);
+  assert.ok(level.skyBands.maxDistance <= level.skyBands.tolerance);
+  for (const y of ["40", "100", "140", "180", "260"]) {
+    assert.ok(level.skyBands.rows[y], `sky row ${y} is compared`);
+  }
+
+  // Criterion 5: the side-by-side PNG exists in docs/playtest at 2560x720.
+  assert.equal(level.sideBySide, "docs/playtest/b146-level-7-vs-mockup.png");
+  assert.ok(existsSync(SIDE_BY_SIDE), "the side-by-side PNG was written to docs/playtest/");
+  assert.ok(statSync(SIDE_BY_SIDE).size > 20000, "the side-by-side PNG has real image bytes");
+  assert.deepEqual(pngSize(SIDE_BY_SIDE), { width: 2560, height: 720 });
+  // The harness's numbers are printed in human-readable form.
+  assert.match(run.stdout, /identity matrix/);
+  assert.match(run.stdout, /nearest mock-up: #7/);
+  assert.match(run.stdout, /frame distance: 18\.43/);
+  assert.match(run.stdout, /sky band row medians/);
+  assert.match(run.stdout, /side-by-side: docs\/playtest\/b146-level-7-vs-mockup\.png/);
+  assert.match(run.stdout, /verdict: PASS/);
+});
+
+test("B146.2 real browser: a red comparison names the level and how far off it is", async () => {
+  const run = await runCombined();
+  assert.notEqual(run.status, 0, "a wrong level fails the comparison");
+  assert.ok(run.report, "the red comparison prints its JSON report");
+  assert.equal(run.report.ok, false);
+  const level = run.report.comparisons.find((c) => c.level === 1);
+  assert.ok(level, "level 1 is in the combined report");
+  assert.equal(level.level, 1);
+  assert.equal(level.ok, false);
+  assert.equal(level.verdict, "FAIL");
+  assert.notEqual(level.identity.nearest, 1, "level 1 is not nearest to its own mock-up");
+  assert.ok(
+    level.identity.own > level.identity.nearestDistance,
+    "the wrong nearest mock-up is closer than its own",
+  );
+  const errors = level.errors.join("\n");
+  assert.match(errors, /level 1/, "the failure names the level");
+  assert.match(errors, /nearest mock-up is #2/, "the failure names the wrong nearest mock-up");
+  assert.match(errors, /off by [0-9]+\.[0-9]{2}/, "the failure says how far off it is");
+  assert.match(errors, /frame distance [0-9]+\.[0-9]{2} is outside the calibrated threshold/);
+  assert.match(run.stdout, /verdict: FAIL/);
+  assert.match(run.stdout, /ERROR: level 1/);
+});
+
+test("B146.3 real browser: the harness fails closed (no JSON, non-zero) when Chromium cannot launch", async () => {
+  const run = await runHarness(["--level", "7"], {
+    env: {
+      ...process.env,
+      PLAYWRIGHT_BROWSERS_PATH: "/nonexistent-b146-browsers",
+    },
+  });
+  assert.notEqual(run.status, 0, "missing Chromium is a non-zero exit, never a skip");
+  assert.equal(run.stdout.trim(), "", "no JSON report is printed when the browser cannot launch");
+  assert.match(run.stderr, /chromium could not launch/i);
+});
