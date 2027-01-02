@@ -94,7 +94,9 @@ async () => {
     return stops[stops.length - 1].rgb;
   };
   // Sky pixels: x=400 is clear of the palm, the sun disc (sunX>=560) and
-  // the satellite; sample four heights above the hills.
+  // the satellite; sample four heights above the hills. B150: the revised
+  // Moonlit jungle's canopy and painted sun halo cover x=400, so its sky
+  // is sampled at the clear column x=750 (the other ten stay at x=400).
   // B141: the haze bands are clipped to the terrain side of the horizon
   // (y 340..720), so everything above y 340 carries NO band wash — the
   // samples (y 20..260) and the sun scan (y 215..336) are the pure theme
@@ -115,9 +117,14 @@ async () => {
   // reaches it. Compare each row against what is painted.
   const shadowAt = (y) =>
     y < 340 ? hexRgb(theme.shadow) : wash(hexRgb(theme.shadow), [0.08]);
-  const skySamples = [20, 100, 180, 260].map((y) => {
+  const sampleX = theme.id === 'moonlit-jungle' ? 750 : 400;
+  // B150: the revised Moonlit jungle's canopy band fills the top of the
+  // frame (B141 already exempts its y=20 sample as scene art, not sky), so
+  // its gradient is sampled at the three sky rows below the canopy.
+  const skyRows = theme.id === 'moonlit-jungle' ? [100, 180, 260] : [20, 100, 180, 260];
+  const skySamples = skyRows.map((y) => {
     const expected = wash(darken(gradientAt(y / 720), progress * 0.45), skyWash);
-    const actual = px(400, y);
+    const actual = px(sampleX, y);
     return { y, actual, expected, dist: Number(dist(actual, expected).toFixed(2)) };
   });
   const stage = stageMod.stageFor(rendered.stage);

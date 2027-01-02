@@ -292,15 +292,18 @@ test("B119.2 the level's data lives in art/src/scenes/moonlit-jungle.js (no hex 
   const theme = THEME_BY_ID["moonlit-jungle"];
   const far = buildFar({ theme });
   const hills = far.find((c) => c.sceneRole === "hills");
-  assert.equal(hills.fill, theme.hills, "the ridge is the theme's hills colour");
+  assert.equal(hills.fill, theme.hills, "the ridge is the theme's hills colour (B90)");
   assert.equal(far.filter((c) => c.sceneRole === "tree-crowns").length, 20, "the crown band is twenty crowns");
+  assert.equal(far.filter((c) => c.sceneRole === "sun-halo").length, 10, "the painted sky halo is concentric discs");
+  assert.equal(far.filter((c) => c.sceneRole === "jungle-backdrop").length, 1, "the level's deep-teal backdrop");
   const mid = buildMidStatic({ theme });
-  assert.equal(mid.filter((c) => c.sceneRole === "jungle-trunk" && c.trunk === "body").length, 3, "three great trunks");
-  assert.equal(mid.filter((c) => c.sceneRole === "jungle-trunk" && c.trunk === "branch").length, 3);
-  // 38 crowns on the grid, 2 skipped so B90's x=400 sky-sample line stays clear.
-  assert.equal(mid.filter((c) => c.sceneRole === "canopy-leaves").length, 36);
-  assert.equal(mid.filter((c) => c.sceneRole === "stone-idol" && c.idol === "body").length, 1, "the half-buried idol");
-  assert.equal(mid.filter((c) => c.sceneRole === "undergrowth" && c.under === "fleck").length, 14);
+  assert.equal(mid.filter((c) => c.sceneRole === "jungle-trunk" && c.trunk === "body").length, 3, "three rooted trunks");
+  assert.equal(mid.filter((c) => c.sceneRole === "jungle-trunk" && c.trunk === "branch").length, 6, "two branches each");
+  assert.equal(mid.filter((c) => c.sceneRole === "canopy-leaves").length, 43, "the revised canopy band");
+  assert.equal(mid.filter((c) => c.sceneRole === "temple-step").length, 3, "three temple steps");
+  assert.equal(mid.filter((c) => c.sceneRole === "stone-idol" && c.idol === "body").length, 1, "the carved head");
+  assert.equal(mid.filter((c) => c.sceneRole === "undergrowth" && c.under === "fleck").length, 20, "twenty moss flecks");
+  assert.equal(mid.filter((c) => c.sceneRole === "undergrowth" && c.under === "vine").length, 2, "two cheek vines");
   const front = buildFrontStatic({ theme });
   assert.equal(front.filter((c) => c.sceneRole === "fern-frond" && c.part === "stem").length, 6, "six fern fronds");
   assert.equal(front.every((c) => c.sceneRole === "fern-frond"), true, "the front frame is ferns and nothing else");
@@ -328,7 +331,7 @@ test("B119.3 the far and middle static layers bake through B104; the live layer 
       assert.equal(Boolean(cmd.live), false, `the far ${role} is static (baked)`);
     }
   }
-  for (const role of ["jungle-trunk", "canopy-leaves", "stone-idol", "undergrowth"]) {
+  for (const role of ["jungle-trunk", "canopy-leaves", "temple-step", "stone-idol", "undergrowth"]) {
     for (const { pass, cmd } of commandsWithRole(frame, role)) {
       assert.equal(pass.index, 2);
       assert.equal(Boolean(cmd.live), false, `${role} is in the baked middle static part`);
@@ -387,10 +390,11 @@ test("B119.4 the idol's eyes wake and dim and the pair blinks — the live layer
   assert.equal(open.cmd.alpha, 0.9, "the eyes are open at t=0");
   assert.equal(shut.cmd.alpha, 0, "the eyes are shut at t=6");
 
-  // The live layer's shape: 4 idol-eye commands, 2 brush eyes, 11 vines,
-  // 68 firefly commands (34 glows + 34 cores).
+  // The live layer's shape: 8 idol-eye commands (2 eyes x 3 painted glow
+  // discs + bar), 2 brush eyes, 11 vines, 68 firefly commands (34 glows +
+  // 34 cores), plus the 8 painted live sun-halo discs.
   const frame = buildFrame(fixture());
-  assert.equal(commandsWithRole(frame, "idol-eyes").length, 4);
+  assert.equal(commandsWithRole(frame, "idol-eyes").length, 8);
   assert.equal(commandsWithRole(frame, "brush-eyes").length, 2);
   assert.equal(commandsWithRole(frame, "vine").length, 11);
   assert.equal(commandsWithRole(frame, "firefly").length, 68);
@@ -467,9 +471,14 @@ test("B119.6 the fern fronds frame all four corners and nothing else", () => {
 
 test("B119.7 the props belong to columns and vanish when carved; the scenery is never solid", () => {
   assert.equal(moonlitJungle.solid, false);
-  assert.equal(moonlitJungle.props.length, 6);
+  assert.equal(moonlitJungle.props.length, 42, "a tuft on every third column");
+  assert.deepEqual(
+    moonlitJungle.props.map((p) => p.column),
+    Array.from({ length: 42 }, (_, i) => 2 + i * 3),
+    "columns 2, 5, ... 125 (the mock-up's x = 25 mod 30)",
+  );
   for (const prop of moonlitJungle.props) {
-    assert.equal(prop.shape, "tuft", `${prop.id} shape`);
+    assert.equal(prop.shape, "jungle-tuft", `${prop.id} shape`);
     assert.ok(PROP_SHAPES[prop.shape], `${prop.shape} is a known prop shape`);
     assert.equal(PROP_SHAPES[prop.shape].fill, "fill.near");
   }
@@ -480,7 +489,7 @@ test("B119.7 the props belong to columns and vanish when carved; the scenery is 
   const before = buildFrame(
     fixture({ terrain: { heights: [...terrain.heights] }, surfaceProps: placed }),
   );
-  assert.equal(commandsWithRole(before, "surface-prop").length, 6);
+  assert.equal(commandsWithRole(before, "surface-prop").length, 42);
   for (const { cmd } of commandsWithRole(before, "surface-prop")) {
     assert.equal(cmd.solid, false);
     assert.equal(cmd.gameplay, false);
@@ -488,13 +497,13 @@ test("B119.7 the props belong to columns and vanish when carved; the scenery is 
     assert.equal(cmd.fill, resolve("fill.near"));
   }
   const col = placed[0].column;
-  carveCrater(terrain, { col, row: terrain.heights[col] }, 4, 1193);
+  carveCrater(terrain, { col, row: terrain.heights[col] }, 1, 1193);
   assert.ok(!activeSurfaceProps(placed, terrain.heights).some((p) => p.column === col));
   const after = buildFrame(
     fixture({ terrain: { heights: [...terrain.heights] }, surfaceProps: placed }),
   );
   const remaining = commandsWithRole(after, "surface-prop");
-  assert.equal(remaining.length, 5, "the carved prop vanished");
+  assert.equal(remaining.length, 41, "the carved prop vanished");
   assert.ok(!remaining.some(({ cmd }) => cmd.column === col));
   for (const pass of after.passes) {
     assert.equal(pass.solid, false);
@@ -506,7 +515,7 @@ test("B119.7 the props belong to columns and vanish when carved; the scenery is 
     }
   }
   const render = buildRenderState({ mapId: "hollow" });
-  assert.ok(Array.isArray(render.surfaceProps) && render.surfaceProps.length === 6);
+  assert.ok(Array.isArray(render.surfaceProps) && render.surfaceProps.length === 42);
 });
 
 test("B119.8 Reduce motion stops the level's loops; shots still fly and the front frame still fades", () => {

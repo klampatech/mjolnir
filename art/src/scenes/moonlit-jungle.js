@@ -1,25 +1,45 @@
-// art/src/scenes/moonlit-jungle.js — the Moonlit jungle level scene (B119).
+// art/src/scenes/moonlit-jungle.js — the Moonlit jungle level scene (B119, revised by B150).
 //
-// The designer's recipe is docs/design/mockups/20-level-scenes-reference.js
-// object L[1] (Moonlit jungle); the rule is docs/design/2026-12-30-level-scenes.md.
-// This module is the scene's own home: its shapes, positions and timings
-// live HERE, and the renderer only draws the commands these builders
-// return. Colours are palette tokens (the scene.* jungle tokens, fill.near)
-// or the map's generated theme colours (never a hex literal in the
-// renderer). Nothing here is solid.
+// The design of record is docs/design/mockups/2027-01-01-level-mockups.html
+// level #1 — the fourth version of the mock-up, which revised the jungle:
+// "rooted trees and a carved head seated on temple steps" (object L[1]
+// with the V2 Hollow override). The v1 reference
+// (20-level-scenes-reference.js) is superseded. This module is the scene's
+// own home: its shapes, positions and timings live HERE, and the renderer
+// only draws the commands these builders return. Colours are palette
+// tokens (the scene.* jungle tokens, fill.near, theme.hills) or the map's
+// generated theme colours (never a hex literal in the renderer). Nothing
+// here is solid.
 //
-// The far layer is the ridge and the band of tree crowns (the theme's
-// hills colour, B90's rule); the middle layer is three great tree trunks
-// with branches, the canopy leaf band, the half-buried stone idol with its
-// moss and the undergrowth; the live layer adds the idol's waking eyes
-// (a glow that pulses in the theme's shadow cyan), the swaying vines, the
-// blinking pair of eyes in the brush and the 34 drifting, pulsing
-// fireflies; the front frame is the oversized fern fronds in all four
-// corners (fill.near); the surface props are grass tufts.
+// The mock-up's four design notes for this level:
+//   Setting:  Moonlit canopy with a half-buried stone idol.
+//   Animation: The idol's eyes wake and dim, vines sway, fireflies pulse
+//             and a pair of eyes blinks in the brush.
+//   Front frame: Oversized fern fronds in all four corners give the
+//             deepest sense of looking through the jungle.
+//   Lighting and risk: Cyan drop shadow against deep teal. Fireflies stay
+//             above the ground line and well below shot brightness.
 //
-// The fireflies stay ABOVE the ground line (their band never dips below
-// the real surface row) and BELOW shot brightness (every firefly pixel's
-// effective luminance stays under the shot light's).
+// The far layer is the deep teal ridge and the low bushes (the theme's own
+// far band, scene.jungleFar); the middle layer is three rooted trees (flared
+// trunks with two branches each), the canopy leaf band, the three-band
+// temple stair and the carved head seated on it with vines down its cheeks
+// and moss flecks; the live layer adds the idol's waking eyes (painted
+// concentric cyan discs and the bright eye bars), the swaying vines, the
+// blinking pair of eyes in the brush and the 34 pulsing fireflies; the
+// front frame is the oversized fern fronds in all four corners (fill.near);
+// the surface props are the mock-up's five-blade grass tufts, one on every
+// third column. The sun is the mock-up's own [330, 190, 70] (B144's theme
+// sunDisc).
+//
+// The mock-up's y values are adapted to the game's real heightmap (the
+// B119 rule): the idol eyes sit above the Hollow surface at their columns
+// (y 432 over ground rows 450/480), the blinking pair sits above the ground
+// at x 200/218 (y 420), and the fireflies' band (90..339) stays above the
+// 350-pixel minimum surface row. The mock-up's sun halo is not painted: the
+// game's B90 sky disc stands and B141 keeps the sample line pure gradient.
+// Light is painted, not glowed (B58): concentric discs and flat fills, no
+// radial gradient, no shadow blur.
 
 import { resolve } from "../palette.js";
 import { MOTION_TIMINGS } from "../ui/motion.js";
@@ -50,9 +70,14 @@ function dotPath(cx, cy, r) {
   return `M${cx - r} ${cy} A${r} ${r} 0 1 0 ${cx + r} ${cy} A${r} ${r} 0 1 0 ${cx - r} ${cy} Z`;
 }
 
+/** The mock-up's line() for a 3-point quadratic [x0,y0, cx,cy, x1,y1]. */
+function quadPath(p) {
+  return `M${p[0]} ${p[1]} Q${p[2]} ${p[3]} ${p[4]} ${p[5]}`;
+}
+
 /** The seeded generator the recipe's shapes are drawn with — the same
- * LCG the mockup's R() runs, reseeded per build so the baked layers are
- * identical at every moment. */
+ * LCG the mockup's R() runs, reseeded per build (seed 11+n far, 23+n mid
+ * for level n = 1) so the baked layers match the reference frame. */
 function seeded(seed) {
   let s = seed;
   return () => {
@@ -61,15 +86,57 @@ function seeded(seed) {
   };
 }
 
-/** The far layer — the low ridge and the band of tree crowns, both in
- * the theme's hills colour (B90: the hills silhouette is the theme's own
- * hills colour, as B118's dock ridge). */
+/** A painted halo for the mock-up's radial-gradient glow() (B58's rule:
+ * light is painted, not glowed). `steps` concentric discs of the same
+ * colour whose alphas solve the cumulative opacity to a linear falloff
+ * A*(1 - r/R) — no radial gradient, no blur, no filter. */
+function paintedGlow(cx, cy, radius, maxAlpha, fill, steps = 8) {
+  let nextProduct = 1;
+  const layers = [];
+  for (let m = steps; m >= 1; m -= 1) {
+    const cumulative = (maxAlpha * (steps - m + 1)) / steps;
+    const product = 1 - cumulative;
+    const alpha = 1 - product / nextProduct;
+    nextProduct = product;
+    layers.push([radius * (m / steps), alpha]);
+  }
+  layers.reverse();
+  return layers.map(([r, alpha]) => ({
+    kind: "fill",
+    sceneRole: "sun-halo",
+    radius: r,
+    path: dotPath(cx, cy, r),
+    fill,
+    alpha,
+  }));
+}
+
+/** The far layer — the deep teal ridge (y 500, amplitude 130, step 70) and
+ * the low bushes / crown band (a = -200..<1500 step 85; y 470 + rnd*50,
+ * r 40 + rnd*40) in the mock-up's far colour. */
 export function buildFar({ theme }) {
-  const rnd = seeded(119);
-  const hills = colorOf("theme.hills", theme);
+  const rnd = seeded(12);
+  const far = colorOf("theme.hills", theme);
+  const sun = colorOf("theme.sun", theme);
   const commands = [];
-  // The ridge: the mockup's profile (y 500, amplitude 130, step 70) over
-  // the 1760-wide layer.
+  // The level's deep-teal backdrop under the global amber haze bands: the
+  // renderer washes everything below the horizon anchor y 340 with the
+  // four style-bible haze bands, which turns the mock-up's night sky warm.
+  // The scene paints its own deep-teal sky backdrop on the far layer (drawn
+  // before the ridge, with the ridge/crowns/mid shapes on top) so the
+  // moonlit jungle stays cyan against deep teal at runtime (the mock's
+  // lighting and risk note).
+  commands.push({
+    kind: "fill",
+    sceneRole: "jungle-backdrop",
+    path: rectPath(LEFT, 340, FULL_W, 380),
+    fill: colorOf("scene.jungleBackdrop", theme),
+  });
+  // The mock-up's sky glow around the sun (the frame's glow(sun, r*4, .5)),
+  // painted as concentric discs behind the far ridge (B58).
+  for (const cmd of paintedGlow(330, 190, 280, 0.5, sun, 10)) {
+    commands.push(cmd);
+  }
   const ridge = [[LEFT, 720]];
   for (let a = -240; a <= 1520; a += 70) ridge.push([a, 500 - rnd() * 130]);
   ridge.push([1520, 720]);
@@ -77,44 +144,50 @@ export function buildFar({ theme }) {
     kind: "fill",
     sceneRole: "hills",
     path: polyPath(ridge),
-    fill: hills,
+    fill: far,
   });
-  // The band of tree crowns: round crowns along the ridge line.
   for (let a = -200; a < 1500; a += 85) {
+    const y = 470 + rnd() * 50;
+    const r = 40 + rnd() * 40;
     commands.push({
       kind: "fill",
       sceneRole: "tree-crowns",
       crown: a,
-      path: dotPath(a, 470 + rnd() * 50, 40 + rnd() * 40),
-      fill: hills,
+      path: dotPath(a, y, r),
+      fill: far,
     });
   }
   return commands;
 }
 
-/** The middle layer's static part — three great tree trunks with one
- * branch each, the canopy leaf band, the half-buried stone idol with its
- * moss and the undergrowth flecks (baked at 1/2 by B104). */
+/** The middle layer's static part — three rooted trees (flared trunk, two
+ * branches each), the canopy leaf band (step 40), the three temple steps
+ * and the carved head seated on them: head body, moss brow, moss nose,
+ * mouth, creeper, two cheek vines and twenty moss flecks (baked at 1/2 by
+ * B104, seeded 24 as the mock-up's bake(23+n) for level n=1). */
 export function buildMidStatic({ theme }) {
-  const rnd = seeded(120);
+  const rnd = seeded(24);
   const dark = colorOf("scene.jungleDark", theme);
   const moss = colorOf("scene.jungleMoss", theme);
   const fleck = colorOf("scene.jungleMossDot", theme);
+  const stair = colorOf("theme.hills", theme);
   const commands = [];
-  // The three great trunks (the recipe's positions: 90, 540, 1140) with
-  // one branch each; their feet run down behind the playfield — scenery.
-  for (const a of [90, 540, 1140]) {
+
+  // The three rooted trees (the mock-up's positions: 90, 520, 1190):
+  // flared root-trunk body and two branches (width 18 and 14).
+  for (const a of [90, 520, 1190]) {
     commands.push({
       kind: "fill",
       sceneRole: "jungle-trunk",
       trunk: "body",
+      tree: a,
       path: polyPath([
-        [a - 70, 640],
-        [a - 5, 520],
-        [a + 5, 60],
-        [a + 45, 60],
-        [a + 55, 520],
-        [a + 130, 640],
+        [a - 75, 660],
+        [a - 8, 520],
+        [a, 40],
+        [a + 44, 40],
+        [a + 56, 520],
+        [a + 125, 660],
       ]),
       fill: dark,
     });
@@ -122,69 +195,79 @@ export function buildMidStatic({ theme }) {
       kind: "stroke",
       sceneRole: "jungle-trunk",
       trunk: "branch",
-      path: `M${a + 20} 230 Q${a + 80} 180 ${a + 150} 150`,
+      tree: a,
+      branch: 1,
+      path: quadPath([a + 20, 240, a + 90, 170, a + 170, 165]),
+      stroke: dark,
+      width: 18,
+    });
+    commands.push({
+      kind: "stroke",
+      sceneRole: "jungle-trunk",
+      trunk: "branch",
+      tree: a,
+      branch: 2,
+      path: quadPath([a + 15, 170, a - 50, 110, a - 130, 115]),
       stroke: dark,
       width: 14,
     });
   }
-  // The canopy leaf band along the top of the frame. B90's sky-sample
-  // line (x=400 at y 20/100/180/260) stays clear — a crown that would
-  // cover a sample point is skipped, as B118's cranes sit off the
-  // sample line.
-  const SAMPLE_Y = [20, 100, 180, 260];
-  for (let a = -220; a < 1500; a += 46) {
-    const y0 = rnd() * 70;
-    const r = 45 + rnd() * 50;
-    if (SAMPLE_Y.some((y) => (a - 400) ** 2 + (y0 - y) ** 2 <= r * r)) {
-      continue;
-    }
+
+  // The canopy leaf band: 43 round crowns (a -220..<1500 step 40, rnd y 0..55,
+  // r 40..95) in the scene's dark silhouette.
+  for (let a = -220; a < 1500; a += 40) {
+    const y = rnd() * 55;
+    const r = 40 + rnd() * 55;
     commands.push({
       kind: "fill",
       sceneRole: "canopy-leaves",
       leaf: a,
-      path: dotPath(a, y0, r),
+      path: dotPath(a, y, r),
       fill: dark,
     });
   }
-  // The half-buried stone idol (the recipe's 13-point silhouette).
+
+  // The temple stair: three wide bands stepping down toward the viewer
+  // (i%2 alternates dark and the theme's hills teal).
+  for (let i = 0; i < 3; i += 1) {
+    commands.push({
+      kind: "fill",
+      sceneRole: "temple-step",
+      step: i,
+      path: rectPath(740 - i * 30, 515 + i * 40, 290 + i * 60, 45),
+      fill: i % 2 ? dark : stair,
+    });
+  }
+
+  // The carved head seated on the stair.
   commands.push({
     kind: "fill",
     sceneRole: "stone-idol",
     idol: "body",
     path: polyPath([
-      [760, 650],
-      [775, 400],
-      [800, 385],
-      [800, 330],
-      [835, 345],
-      [860, 300],
-      [885, 335],
-      [910, 300],
-      [935, 345],
-      [970, 330],
-      [970, 385],
-      [995, 400],
-      [1010, 650],
+      [800, 520],
+      [780, 380],
+      [815, 305],
+      [885, 285],
+      [955, 305],
+      [990, 380],
+      [970, 520],
     ]),
     fill: dark,
   });
-  // The idol's moss: the lintel, the skirt, the shelf and the creeper.
+  // The moss brow, the nose and the mouth.
   commands.push({
     kind: "fill",
     sceneRole: "undergrowth",
     under: "moss",
-    path: rectPath(795, 392, 180, 16),
-    fill: moss,
-  });
-  commands.push({
-    kind: "fill",
-    sceneRole: "undergrowth",
-    under: "moss",
+    part: "brow",
     path: polyPath([
-      [872, 408],
-      [898, 408],
-      [912, 482],
-      [858, 482],
+      [802, 372],
+      [885, 358],
+      [968, 372],
+      [962, 392],
+      [885, 380],
+      [808, 392],
     ]),
     fill: moss,
   });
@@ -192,35 +275,73 @@ export function buildMidStatic({ theme }) {
     kind: "fill",
     sceneRole: "undergrowth",
     under: "moss",
-    path: rectPath(830, 505, 110, 13),
+    part: "nose",
+    path: polyPath([
+      [870, 385],
+      [900, 385],
+      [912, 455],
+      [858, 455],
+    ]),
     fill: moss,
   });
   commands.push({
     kind: "stroke",
     sceneRole: "undergrowth",
     under: "moss",
-    path: "M960 340 Q940 370 968 390",
+    part: "mouth",
+    path: quadPath([835, 482, 885, 470, 935, 482]),
+    stroke: moss,
+    width: 9,
+  });
+  commands.push({
+    kind: "stroke",
+    sceneRole: "undergrowth",
+    under: "moss",
+    part: "creeper",
+    path: quadPath([915, 290, 900, 330, 935, 365]),
     stroke: moss,
     width: 3,
   });
-  // The undergrowth flecks around the idol's base.
-  for (let i = 0; i < 14; i += 1) {
+  // The two vines down the cheek (the moss-dot green).
+  commands.push({
+    kind: "stroke",
+    sceneRole: "undergrowth",
+    under: "vine",
+    vine: 0,
+    path: quadPath([800, 340, 830, 300, 880, 300]),
+    stroke: fleck,
+    width: 7,
+  });
+  commands.push({
+    kind: "stroke",
+    sceneRole: "undergrowth",
+    under: "vine",
+    vine: 1,
+    path: quadPath([830, 300, 815, 350, 825, 440]),
+    stroke: fleck,
+    width: 5,
+  });
+  // The twenty moss flecks around the crown.
+  for (let i = 0; i < 20; i += 1) {
+    const x = 800 + rnd() * 110;
+    const y = 300 + rnd() * 30;
+    const r = 4 + rnd() * 7;
     commands.push({
       kind: "fill",
       sceneRole: "undergrowth",
       under: "fleck",
       fleck: i,
-      path: dotPath(780 + rnd() * 220, 382 + rnd() * 10, 4 + rnd() * 7),
+      path: dotPath(x, y, r),
       fill: fleck,
     });
   }
   return commands;
 }
 
-/** The live layer — the idol's eyes wake and dim (a glow that pulses in
- * the theme's shadow cyan), the pair of eyes blinks in the brush, the
- * vines sway and the 34 fireflies drift and pulse. All periods are the
- * named timings in motion.js (no invented duration here). */
+/** The live layer — the idol's eyes wake and dim (painted concentric cyan
+ * discs plus the bright eye bars), the vines sway, the pair of eyes blinks
+ * in the brush and the 34 fireflies pulse. All periods are the named
+ * timings in motion.js (no invented duration here). */
 export function buildLive({ motionTime = 0, theme }) {
   const t = motionTime;
   const tau = Math.PI * 2;
@@ -228,32 +349,40 @@ export function buildLive({ motionTime = 0, theme }) {
   const eye = colorOf("scene.jungleEye", theme);
   const glowColor = colorOf("theme.shadow", theme);
   const blink = colorOf("scene.jungleBlink", theme);
-  const flyGlow = colorOf("scene.fireflyGlow", theme);
-  const flyCore = colorOf("scene.fireflyCore", theme);
   const commands = [];
 
-  // The idol's eyes: a soft cyan glow that pulses (wake and dim) over
-  // each eye bar. The eyes sit on the idol's crown, above the ground
-  // line, so they read against the sky.
+  // The idol's eyes (at 840/930, y 432 — above the real surface row):
+  // three concentric painted discs (no radial gradient, B58) and the eye
+  // bar. The glow pulses (wake and dim) on the idolGlow timing.
   const glowOmega = tau / MOTION_TIMINGS.idolGlow;
+  const glowBase = 0.45 + 0.3 * Math.sin(glowOmega * t);
   for (const [a, b] of [
-    [840, 330],
-    [930, 330],
+    [840, 432],
+    [930, 432],
   ]) {
-    commands.push({
-      kind: "fill",
-      sceneRole: "idol-eyes",
-      part: "glow",
-      path: dotPath(a, b, 40),
-      fill: glowColor,
-      alpha: 0.45 + 0.3 * Math.sin(glowOmega * t),
-      live: true,
-      motion: { loop: "idolGlow", duration: MOTION_TIMINGS.idolGlow },
-    });
+    for (const [radius, weight] of [
+      [40, 0.1],
+      [28, 0.3],
+      [16, 0.6],
+    ]) {
+      commands.push({
+        kind: "fill",
+        sceneRole: "idol-eyes",
+        part: "glow",
+        eye: a,
+        glow: radius,
+        path: dotPath(a, b, radius),
+        fill: glowColor,
+        alpha: glowBase * weight,
+        live: true,
+        motion: { loop: "idolGlow", duration: MOTION_TIMINGS.idolGlow },
+      });
+    }
     commands.push({
       kind: "fill",
       sceneRole: "idol-eyes",
       part: "bar",
+      eye: a,
       path: rectPath(a - 17, b - 5, 34, 9),
       fill: eye,
       live: true,
@@ -261,17 +390,17 @@ export function buildLive({ motionTime = 0, theme }) {
     });
   }
 
-  // The pair of eyes in the brush: they blink — open for the first
-  // 5.5 s of the 7 s cycle, shut for the last 1.5 s. The commands always
-  // exist (the alpha toggles), so the live layer never drops a role.
-  const blinkOmega = tau / MOTION_TIMINGS.eyeBlink;
+  // The pair of eyes in the brush (x 200/218, above the ground line at
+  // those columns): open for the first 5.5 s of the 7 s cycle, shut for
+  // the last 1.5 s. The commands always exist (the alpha toggles), so the
+  // live layer never drops a role.
   const open = (t % MOTION_TIMINGS.eyeBlink) < MOTION_TIMINGS.eyeBlinkOpen;
   for (const a of [200, 218]) {
     commands.push({
       kind: "fill",
       sceneRole: "brush-eyes",
       eye: a,
-      path: dotPath(a, 330, 3),
+      path: dotPath(a, 420, 3),
       fill: blink,
       alpha: open ? 0.9 : 0,
       live: true,
@@ -295,6 +424,13 @@ export function buildLive({ motionTime = 0, theme }) {
       live: true,
       motion: { loop: "vineSway", duration: MOTION_TIMINGS.vineSway },
     });
+  }
+
+  // The mock-up's live sun halo (glow 330,190,r 220, alpha .25), painted
+  // as concentric discs over the middle layer (B58; static like the recipe).
+  const sun = colorOf("theme.sun", theme);
+  for (const cmd of paintedGlow(330, 190, 220, 0.25, sun, 8)) {
+    commands.push({ ...cmd, live: true });
   }
 
   return commands;
@@ -377,9 +513,19 @@ export function buildFrontLive() {
 }
 
 /** B149: the level's own air particles (moved out of the live layer) —
- * the mock-up's motes() recipe, seeded and deterministic. */
+ * the mock-up's 34 pulsing fireflies, seeded and deterministic. */
 export function buildAir({ theme, motionTime = 0 } = {}) {
   return buildAirFor(theme, motionTime);
+}
+
+/** B150: the mock-up's prop is a five-blade grass tuft on every third
+ * terrain column, at the mock-up's own x positions (x = col*10 + 5 ≡ 25
+ * mod 30, i.e. columns 2, 5, 8, ... 125). Each prop belongs to its column
+ * and vanishes when that column is carved. */
+function propColumns() {
+  const columns = [];
+  for (let col = 2; col < 128; col += 3) columns.push(col);
+  return columns;
 }
 
 export const scene = Object.freeze({
@@ -394,14 +540,15 @@ export const scene = Object.freeze({
   buildAir,
   buildFrontStatic,
   buildFrontLive,
-  props: Object.freeze([
-    Object.freeze({ id: "moonlit-jungle-prop-1", column: 26, shape: "tuft" }),
-    Object.freeze({ id: "moonlit-jungle-prop-2", column: 41, shape: "tuft" }),
-    Object.freeze({ id: "moonlit-jungle-prop-3", column: 55, shape: "tuft" }),
-    Object.freeze({ id: "moonlit-jungle-prop-4", column: 70, shape: "tuft" }),
-    Object.freeze({ id: "moonlit-jungle-prop-5", column: 85, shape: "tuft" }),
-    Object.freeze({ id: "moonlit-jungle-prop-6", column: 100, shape: "tuft" }),
-  ]),
+  props: Object.freeze(
+    propColumns().map((column, i) =>
+      Object.freeze({
+        id: `moonlit-jungle-prop-${i + 1}`,
+        column,
+        shape: "jungle-tuft",
+      }),
+    ),
+  ),
 });
 
 export default scene;

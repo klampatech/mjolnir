@@ -450,7 +450,7 @@ that does it.
 | B147 | the five new palettes | art | 2 | closed (merged) |
 | B148 | eleven maps, eleven themes | infra | 2 | closed (merged) |
 | B149 | the levels have their own particles | art | 2 | closed (merged) |
-| B150 | Hollow is the moonlit jungle | art | 2 | open |
+| B150 | Hollow is the moonlit jungle | art | 2 | closed (merged) |
 | B151 | Harbour Town is the sunset dock | art | 2 | open |
 | B152 | Serenity is the glacier | art | 2 | open |
 | B153 | Skyline is the neon dusk | art | 2 | open |
@@ -1273,9 +1273,29 @@ wrong-level 18.77), and the sky-band row medians read off both images. Each
 comparison writes a 2560x720 side-by-side PNG to `docs/playtest/` and prints
 the numbers; a red comparison names the level and how far off it is, and a
 missing Chromium exits non-zero with no JSON. The harness is in the gate via
-`tests/b146-mock-vs-game.test.mjs` (green calibrated level + red level 1 +
-fail-closed launch); the level beads add their level to `enabledLevels` and
-must meet the calibrated threshold.
+`tests/b146-mock-vs-game.test.mjs` (green calibrated level 7 + landed level
+1 + red level 8 + fail-closed launch); the level beads add their level to
+`enabledLevels` and must meet the calibrated threshold.
+
+**B150 (Hollow is the moonlit jungle) is closed**
+(2027-01-02): `art/src/scenes/moonlit-jungle.js` now ports the revised
+2027-01-01 mock-up level #1 (object L[1] with the V2 Hollow override): the
+deep teal ridge and low bushes, three rooted trees, the canopy band, the
+three temple steps and carved head with vines down its cheeks, the idol's
+waking eyes, swaying vines, blinking brush eyes, the mock-up's 34 pulsing
+fireflies, the six oversized fern fronds in all four corners, the sun at
+[330, 190, 70], and the five-blade grass-tuft props on every third column
+(42 columns, each vanishing when its column is carved). The mock-up's
+radial glows are painted as concentric discs (B58), the sky halo as ten
+and eight discs and the sun-backed night backdrop as one `scene.jungleBackdrop`
+token under the global amber haze. The B146 harness enables level 1 and
+measures its frame distance **17.7492** against the calibrated 18.44, own
+mock-up nearest with margin 15.27; the side-by-side is committed at
+`docs/playtest/b146-level-1-vs-mockup.png`. Proved by
+`tests/b150-hollow-is-the-moonlit-jungle.test.mjs` (6/6), B119's updated
+scene suite and the B146 harness row; the B90/B141 sky probes sample the
+revised canopy's clear column (x=750) and B90 samples the three sky rows
+below the canopy.
 
 **B162 (the watchdog sync never installs a branch's copy) is closed**
 (2027-01-02): `scripts/sync-watchdog.sh` now resolves its canonical source

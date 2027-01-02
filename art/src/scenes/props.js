@@ -25,6 +25,17 @@ export const PROP_SHAPES = Object.freeze({
     path: "M-5 0 Q-4 -6 0 -7 Q4 -6 5 0 Z",
     fill: "fill.near",
   }),
+  // B150: the Moonlit jungle's surface props — the mock-up's five-blade
+  // grass tuft (prop() fans five quadratic blades from the column, fill.near).
+  "jungle-tuft": Object.freeze({
+    path:
+      "M-1.2 3 Q-10 -12 -22 -10 Q-10 -9 1.2 3 Z " +
+      "M-1.2 3 Q-5 -12 -11 -10.6 Q-5 -9 1.2 3 Z " +
+      "M-1.2 3 Q0 -12 0 -10.5 Q0 -9 1.2 3 Z " +
+      "M-1.2 3 Q5 -12 11 -18 Q5 -9 1.2 3 Z " +
+      "M-1.2 3 Q10 -12 22 -13.1 Q10 -9 1.2 3 Z",
+    fill: "fill.near",
+  }),
   // B118: the Sunset dock's surface props — pilings with a lamp on the head
   // and short mooring posts.
   "piling-lamp": Object.freeze({

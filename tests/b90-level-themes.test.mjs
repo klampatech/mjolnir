@@ -617,7 +617,10 @@ test("B90.7 real browser: live two-client matches — one per theme, all eleven 
       assert.deepEqual(row.client1.theme, row.client2.theme, `${theme.id}: both clients paint the same theme`);
       assert.equal(row.client1.theme.id, row.client2.theme.id);
       const scene = row.scene;
-      assert.equal(scene.skySamples.length, 4);
+      // B150: the revised Moonlit jungle's canopy fills y=20 (B141 already
+      // exempts that row as scene art), so its gradient is sampled at the
+      // three rows below the canopy; the other ten themes sample four rows.
+      assert.equal(scene.skySamples.length, theme.id === "moonlit-jungle" ? 3 : 4);
       for (const sample of scene.skySamples) {
         assert.ok(
           sample.dist <= 20,
