@@ -293,7 +293,7 @@ def run_scene(browser, url, scene, mockups, events):
         first = hexrgb(stops[0]["color"])
         assert dist(top, AMBER) >= 100, \
             f"{scene['name']}: the top band {top} is washed toward #FFC24B"
-        if scene["scene"] != "moonlit-jungle":
+        if scene["scene"] not in ("moonlit-jungle", "toxic-swamp"):
             assert max(abs(a - b) for a, b in zip(top, first)) <= TOP_TOL, \
                 f"{scene['name']}: top band {top} is not the theme's first sky stop {first}"
 
@@ -304,7 +304,7 @@ def run_scene(browser, url, scene, mockups, events):
         # sample is the scene's own canopy band, checked unwashed above.)
         drifts = []
         for y, px in zip(SAMPLE_Y, samples):
-            if scene["scene"] == "moonlit-jungle" and y == 20:
+            if scene["scene"] in ("moonlit-jungle", "toxic-swamp") and y == 20:
                 continue
             # B152: the revised Glacier paints aurora ribbons across y=100
             # and the berg at y=180/260 on the x=400 line; those are scene

@@ -61,10 +61,17 @@ export const PROP_SHAPES = Object.freeze({
     path: "M-9 3 L-2 -9 L10 3 Z",
     fill: "fill.near",
   }),
-  // B122: the Toxic swamp's surface props — reeds standing on the
-  // surface (a thin stem with a seed head on top).
-  reed: Object.freeze({
-    path: "M-1 0 V-26 H1 V0 Z M-3 -34 H3 V-26 H-3 Z",
+  // B155: the Toxic swamp's revised surface props — the mock-up's bent
+  // reed blade (a 2.5 px quadratic reed) and the taller variant with a
+  // 6×14 seed head (drawn on every eighth mock column).
+  "swamp-reed": Object.freeze({
+    path: "M-1.2 3 Q-1.2 -12 1 -29 L3.4 -28.4 Q1.4 -12 1.3 3 Z",
+    fill: "fill.near",
+  }),
+  "swamp-reed-head": Object.freeze({
+    path:
+      "M-1.2 3 Q-1.2 -12 1 -29 L3.4 -28.4 Q1.4 -12 1.3 3 Z " +
+      "M-3 -34 H3 V-20 H-3 Z",
     fill: "fill.near",
   }),
   // B123: the Neon dusk's surface props — rooftop aerials (a thin mast

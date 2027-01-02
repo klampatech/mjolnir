@@ -35,6 +35,7 @@ import { DEFAULT_MAP, MAPS, MAP_BY_ID } from "../shared/terrain.js";
 import { applyServerMessage, buildRenderState, createShellState } from "../client/app.js";
 import { buildFrame } from "../client/render/canvas2d.js";
 import { buildLayerStack } from "../client/render/parallax.js";
+import { resolve as resolveToken } from "../art/src/palette.js";
 import * as stageArt from "../art/src/stage-art.js";
 import {
   DEFAULT_THEME,
@@ -245,7 +246,11 @@ test("B90.3 the battle scene draws the theme's parsed sky gradient, sun, hills a
     assert.ok(hills, `${map.id}: hills silhouette drawn`);
     assert.equal(hills.pass.index, 1, `${map.id}: hills on the far layer`);
     assert.equal(hills.cmd.kind, "fill");
-    assert.equal(hills.cmd.fill, theme.hills, `${map.id}: hills is the theme's hills colour`);
+    // B155: the revised Toxic swamp's far ridge is the mock's moss green
+    // (scene.swampMoss); its mid canopy/mangroves/tank paint theme.hills.
+    const expectedHillsFill =
+      map.theme === "toxic-swamp" ? resolveToken("scene.swampMoss") : theme.hills;
+    assert.equal(hills.cmd.fill, expectedHillsFill, `${map.id}: hills silhouette colour`);
     const shadows = frame.passes[3].commands.filter((c) => c.sceneRole === "mobile-shadow");
     assert.ok(shadows.length > 0, `${map.id}: mobile drop shadow drawn`);
     for (const shadow of shadows) {
@@ -623,7 +628,9 @@ test("B90.7 real browser: live two-client matches — one per theme, all eleven 
       // ribbons and berg cover y=100/180/260 at x=400, so its gradient is
       // sampled at the clear y=20 row; the other nine sample four rows.
       const expectedSkyRows =
-        theme.id === "moonlit-jungle" ? 3 : theme.id === "glacier" ? 1 : 4;
+        theme.id === "moonlit-jungle" || theme.id === "toxic-swamp"
+          ? 3
+          : theme.id === "glacier" ? 1 : 4;
       assert.equal(scene.skySamples.length, expectedSkyRows);
       for (const sample of scene.skySamples) {
         assert.ok(

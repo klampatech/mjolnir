@@ -455,7 +455,7 @@ that does it.
 | B152 | Serenity is the glacier | art | 2 | closed (merged) |
 | B153 | Skyline is the neon dusk | art | 2 | closed (merged) |
 | B154 | Hero's Shore is the rosewreck shore | art | 2 | closed (merged) |
-| B155 | Deeproot is the toxic swamp | art | 2 | open |
+| B155 | Deeproot is the toxic swamp | art | 2 | closed (merged) |
 | B156 | Wyrmspire is the lava cavern | art | 2 | open |
 | B157 | Warmtower is the terracotta noon | art | 2 | open |
 | B158 | Practice Slope is the windmill meadow | art | 2 | open |
@@ -1376,6 +1376,24 @@ against 18.44, own mock-up nearest with margin 35.28, side-by-side at
 y=140 is the mock's always-drawn Warden and is recorded expected-false.
 Proved by `tests/b154-heros-shore-is-the-rosewreck-shore.test.mjs` (6/6)
 and the B146 harness row.
+
+**B155 (Deeproot is the toxic swamp) is closed**
+(2027-01-02): `art/src/scenes/toxic-swamp.js` ports the 2027-01-01
+mock-up level #6 (object L[4] with the V2 Deeproot override): the moss
+ridge and drowned trunks with the painted sun halo, the two lantern
+mangroves with the boughs and three hanging lantern pods, the stilted
+tank with the outflow pipe draining it, the 29 canopy dots, the static
+pour and pool glow, the 27 fog glows at three depths behind the terrain,
+the twisted roots-and-reeds front frame leaving the top centre open, the
+32 bent-reed props on the i%4 == 0 grid, the 30 acid-green air motes and
+the sun at [880, 230, 60]. The layers carry the reference frame's
+camera-pan offsets and Deeproot's terrain uses the repo's real generated
+map profile; the B148.6 Deeproot hash follows it while the other ten maps
+stay unchanged. The B146 harness enables level 6: frame distance
+**12.1355** against 18.44, own mock-up nearest with margin 25.68,
+side-by-side at `docs/playtest/b146-level-6-vs-mockup.png`. Proved by
+`tests/b155-deeproot-is-the-toxic-swamp.test.mjs` (6/6) and the B146
+harness row.
 
 **B162 (the watchdog sync never installs a branch's copy) is closed**
 (2027-01-02): `scripts/sync-watchdog.sh` now resolves its canonical source

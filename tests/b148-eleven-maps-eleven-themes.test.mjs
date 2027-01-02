@@ -79,7 +79,7 @@ const MAP_IDENTITY = [
   ["serenity", "Serenity", 2, 155921, "4df439b015c22a429cbb8e0f21b0812658f84e3e2c2bbb1cbb8d9d02224f2b52"],
   ["skyline", "Skyline", 3, 181081, "9de1d1abca67df2f5f645d0d1deec3c5edfb022b447bcd68a7613be4ebfc526c"],
   ["heros-shore", "Hero's Shore", 4, 206369, "278b9385b40e11ea07fa43a7d229c71a2a3d5b8801ae7cd4d55ce9c5f92591df"],
-  ["deeproot", "Deeproot", 5, 231701, "584e3523fe1570df10216e6fb1f10d786a10165ab60d6afb6dd4c3d6953f89c7"],
+  ["deeproot", "Deeproot", 5, 231701, "9dc0104e489fe1164461d6afc99a561b33aa0b72feecea5927c73cee8fd235dd"],
   ["wyrmspire", "Wyrmspire", 6, 257053, "3245abb5c89edd80d5d5a8695d99c59ae8de2984f64191a4b53132f24dc542d3"],
   ["warmtower", "Warmtower", 7, 282407, "3c0df4c5a4b1bdbedbd2853c27562afafad1512f9a223fa48e0f3ffdad2fda8b"],
   ["practice-slope", "Practice Slope", 8, 307759, "c333b27af0399fcd1b8dc9beb680c7d154f091ea51e5b07e717f1436ca68b416"],

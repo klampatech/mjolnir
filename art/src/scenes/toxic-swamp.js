@@ -1,46 +1,69 @@
-// art/src/scenes/toxic-swamp.js — the Toxic swamp level scene (B122).
+// art/src/scenes/toxic-swamp.js — the Toxic swamp level scene (B122, revised
+// by B155 to the 2027-01-01 mock-up's level #6, object L[4] with the V2
+// Deeproot override).
 //
-// The designer's recipe is docs/design/mockups/20-level-scenes-reference.js
-// object L[4] (Toxic swamp); the rule is docs/design/2026-12-30-level-scenes.md.
-// This module is the scene's own home: its shapes, positions and timings
-// live HERE, and the renderer only draws the commands these builders
-// return. Colours are palette tokens (the scene.* swamp tokens) or the
-// map's generated theme colours (never a hex literal in the renderer).
-// Nothing here is solid.
+// The design of record is docs/design/mockups/2027-01-01-level-mockups.html
+// level #6 (its own #level-6 hash, object L[4]): the theme is toxic-swamp
+// and the map is Deeproot. This module is the scene's own home: its shapes,
+// positions, colours and timings live HERE, and the renderer only draws the
+// commands these builders return. Colours are palette tokens or the map's
+// generated theme colours (never a hex literal in the renderer). Nothing
+// here is solid.
 //
-// The setting is drowned mangroves and a rusted outflow pipe under an
-// acid-green sky. The far layer is the ridge (the theme's hills colour)
-// and the drowned trunks standing in the water. The middle layer is the
-// drowned mangroves with their roots and branches, the rusted outflow
-// pipe on its trestles with the acid stream pouring from its mouth, and
-// the canopy dots along the top. The live layer adds the pipe drips
-// falling along the stream, the three fog bands drifting at three
-// depths, the gas bubbles rising and the slow green air motes; the
-// lantern pods bob on their cords and glow. The front frame is the
-// twisted roots and reeds down both sides with the top centre left open.
-// The surface props are reeds.
+// The mock-up's four design notes for this level:
+//   Setting:  Drowned mangroves and a rusted outflow pipe.
+//   Animation: Lantern pods bob and glow, the pipe pours and fog drifts.
+//   Front frame: Twisted roots and reeds frame the sides and leave the top center open.
+//   Lighting and risk: Acid-green shadow. Keep fog behind the terrain so it never hides a mobile. Ironshaft could push the pipework further.
 //
-// B90's sky-sample line (x=400 at y 20/100/180/260) stays CLEAR SKY:
-// the ridge sits below y=440, the drowned trunks below y=300, the
-// mangroves' branches away from x=400, the canopy dots whose band
-// contains x=400 are skipped, and every rolling/drifting band (fog,
-// bubbles, motes, glows) sits below y=260 or away from x=400 — so B90's
-// theme tests stay green untweaked. The fog stays BEHIND the terrain:
-// its bands live in the middle layer, drawn before the playfield pass,
-// so no mobile's pixels are ever covered by a fog pixel.
+// The revised (fourth) art pass: "Swamp: lanterns hang from boughs; the
+// pipe drains a tank." The far layer is the ridge (y 500, amplitude 60,
+// step 40, seeded 15 = bake(11+n) for L index 4) and the drowned trunks
+// standing in the water, plus the mock's sun halo (r×4 = 240, α .5) painted
+// as concentric discs (B58: light is painted, not glowed). The middle layer
+// is two drowned mangroves whose boughs carry the hanging lantern pods (at
+// 140 and 640, seeded 27 = bake(23+n)), the rusted outflow pipe draining a
+// stilted tank at 1040..1260 on three legs with two moss bands, the pipe
+// body and two supports, and the canopy dots across the top. The live layer
+// is the acid stream pouring from the pipe into the pool glow, three lantern
+// pods bobbing on their cords from the boughs and glowing (painted discs),
+// and the twenty-seven fog glows drifting at three depths (540/590/640) in
+// the middle layer — BEFORE the playfield, so no fog pixel ever covers a
+// mobile. The front frame is the twisted roots and reeds down both sides
+// with the top centre left open. The surface props are the mock's bent
+// reeds (a seed head on every eighth column). The committed reference
+// frame's camera pan is applied per layer (far −2, mid/live −4, front −15).
+//
+// B90's sky-sample line (x=400 at y 100/180/260) stays clear sky; the
+// revised mock's canopy dots fill the very top row (y=20), so that row is
+// the level's own canopy art, exactly as Moonlit jungle's canopy is.
 
 import { resolve } from "../palette.js";
 import { MOTION_TIMINGS } from "../ui/motion.js";
 import { buildAirFor } from "./air.js";
 
 const LEFT = -240;
-const SAMPLE_X = 400;
+// The committed reference frame was captured with the mock's eased camera
+// pan at cam ≈ 0.12: p(.15) ≈ −2 px, p(.4) ≈ −4 px, p(1.45) ≈ −15 px.
+const FAR_PAN = -2;
+const MID_PAN = -4;
+const FRONT_PAN = -15;
+const HALO_PAN = -1;
 
 function colorOf(token, theme) {
   if (token === "theme.hills") return theme.hills;
   if (token === "theme.sun") return theme.sun;
   if (token === "theme.shadow") return theme.shadow;
   return resolve(token);
+}
+
+/** Shift a layer's command stream horizontally (the committed reference
+ * frame's camera pan). */
+function shifted(commands, dx) {
+  return commands.map((cmd) => {
+    const t = Array.isArray(cmd.translate) ? cmd.translate : [0, 0];
+    return Object.freeze({ ...cmd, translate: [t[0] + dx, t[1]] });
+  });
 }
 
 function rectPath(x, y, w, h) {
@@ -58,6 +81,30 @@ function dotPath(cx, cy, r) {
   return `M${cx - r} ${cy} A${r} ${r} 0 1 0 ${cx + r} ${cy} A${r} ${r} 0 1 0 ${cx - r} ${cy} Z`;
 }
 
+/** A painted halo for the mock-up's radial-gradient glow() (B58's rule:
+ * light is painted, not glowed): concentric discs whose cumulative
+ * opacity solves a linear falloff A*(1 - r/R) — no radial gradient. */
+function paintedGlow(cx, cy, radius, maxAlpha, fill, steps, sceneRole = "scene-glow") {
+  let nextProduct = 1;
+  const layers = [];
+  for (let m = steps; m >= 1; m -= 1) {
+    const cumulative = (maxAlpha * (steps - m + 1)) / steps;
+    const product = 1 - cumulative;
+    const alpha = 1 - product / nextProduct;
+    nextProduct = product;
+    layers.push([radius * (m / steps), alpha]);
+  }
+  layers.reverse();
+  return layers.map(([r, alpha]) => ({
+    kind: "fill",
+    sceneRole,
+    radius: r,
+    path: dotPath(cx, cy, r),
+    fill,
+    alpha,
+  }));
+}
+
 /** The seeded generator the recipe's shapes are drawn with — the same
  * LCG the mockup's R() runs, reseeded per build so the baked layers are
  * identical at every moment. */
@@ -69,16 +116,14 @@ function seeded(seed) {
   };
 }
 
-/** The far layer — the ridge in the theme's hills colour (B90: the hills
- * silhouette is the theme's own hills colour) and the drowned trunks
- * standing in the water. Both sit below y=300, so B90's sky-sample line
- * (x=400, y 20/100/180/260) stays clear sky. */
+/** The far layer — the ridge (y 500, amplitude 60, step 40) and the
+ * drowned trunks standing in the water, seeded 15, in the mock's moss
+ * green, plus the painted sun halo (r×4 = 240, α .5) behind them. */
 export function buildFar({ theme }) {
-  const rnd = seeded(130);
-  const hills = colorOf("theme.hills", theme);
+  const rnd = seeded(15);
+  const moss = colorOf("scene.swampMoss", theme);
+  const sun = colorOf("theme.sun", theme);
   const commands = [];
-  // The recipe's ridge (y 500, amplitude 60, step 40) over the
-  // 1760-wide layer — its crest never rises above y=440.
   const ridge = [[LEFT, 720]];
   for (let a = LEFT; a <= 1520; a += 40) {
     ridge.push([a, 500 - rnd() * 60]);
@@ -88,45 +133,46 @@ export function buildFar({ theme }) {
     kind: "fill",
     sceneRole: "hills",
     path: polyPath(ridge),
-    fill: hills,
+    fill: moss,
   });
-  // The drowned trunks (the recipe's every-110 stand, y 300 + R()*100
-  // down 300) — below the sample line and away from x=400.
   for (let a = -180; a < 1500; a += 110) {
     commands.push({
       kind: "fill",
       sceneRole: "drowned-trunk",
       trunk: a,
       path: rectPath(a, 300 + rnd() * 100, 14, 300),
-      fill: hills,
+      fill: moss,
     });
   }
-  return commands;
+  const disc = theme.sunDisc;
+  const halo = disc
+    ? paintedGlow(disc.x, disc.y, disc.r * 4, 0.5, sun, 10, "sun-halo")
+    : [];
+  return [...shifted(halo, HALO_PAN), ...shifted(commands, FAR_PAN)];
 }
 
-/** The middle layer's static part — the drowned mangroves with their
- * roots and branches, the rusted outflow pipe on its trestles with the
- * acid stream pouring from its mouth, and the canopy dots along the top
- * (baked at 1/2 by B104). The canopy dots whose band contains B90's
- * sample x (400) are skipped so the sample line stays clear sky. */
+/** The middle layer's static part — the two drowned mangroves with their
+ * roots and boughs, the rusted outflow pipe draining the stilted tank, and
+ * the canopy dots across the top, seeded 27. The V2 art pass replaced the
+ * third mangrove and the old pipe mouth with the lantern boughs and the
+ * tank. */
 export function buildMidStatic({ theme }) {
-  const rnd = seeded(131);
+  const rnd = seeded(27);
   const dark = colorOf("theme.hills", theme);
-  const acid = colorOf("scene.swampAcid", theme);
+  const moss = colorOf("scene.swampMoss", theme);
   const commands = [];
-  // The drowned mangroves (the recipe's 140 / 640 / 1100): the trunk,
-  // the seven root legs and the five branches. None of their bands
-  // contains x=400.
-  for (const a of [140, 640, 1100]) {
+  // The two lantern mangroves at 140 and 640: trunk, seven root legs each,
+  // and the two boughs the lantern pods hang from.
+  for (const a of [140, 640]) {
     commands.push({
       kind: "fill",
       sceneRole: "mangrove",
       mangrove: a,
       path: polyPath([
-        [a - 20, 520],
-        [a, 200],
-        [a + 22, 200],
-        [a + 50, 520],
+        [a - 20, 560],
+        [a, 120],
+        [a + 22, 120],
+        [a + 50, 560],
       ]),
       fill: dark,
     });
@@ -141,80 +187,80 @@ export function buildMidStatic({ theme }) {
         width: 12,
       });
     }
-    for (let i = 0; i < 5; i += 1) {
-      const side = i % 2 ? 90 : -90;
-      const tipSide = i % 2 ? 150 : -140;
-      commands.push({
-        kind: "stroke",
-        sceneRole: "mangrove-branch",
-        mangrove: a,
-        branch: i,
-        path: `M${a + 10} ${230 + i * 30} Q${a + side} ${200 + i * 20} ${a + tipSide} ${110 + i * 40}`,
-        stroke: dark,
-        width: 8,
-      });
-    }
   }
-  // The rusted outflow pipe on its trestles: the mouth mass at the right
-  // end, the body, the three flanges and the two trestle legs. All away
-  // from x=400.
+  // The boughs the lantern pods hang from.
+  commands.push({
+    kind: "stroke",
+    sceneRole: "mangrove-bough",
+    bough: "left",
+    path: "M150 200 Q320 130 470 175",
+    stroke: dark,
+    width: 16,
+  });
+  commands.push({
+    kind: "stroke",
+    sceneRole: "mangrove-bough",
+    bough: "right",
+    path: "M650 210 Q560 150 430 180",
+    stroke: dark,
+    width: 14,
+  });
+  // The stilted tank the pipe drains: tank body, roof, three legs and the
+  // two moss bands.
   commands.push({
     kind: "fill",
-    sceneRole: "pipe-mouth",
+    sceneRole: "pipe-tank",
+    path: rectPath(1040, 230, 220, 170),
+    fill: dark,
+  });
+  commands.push({
+    kind: "fill",
+    sceneRole: "pipe-tank-roof",
     path: polyPath([
-      [1150, 640],
-      [1170, 330],
-      [1260, 300],
-      [1500, 320],
-      [1500, 640],
+      [1030, 232],
+      [1150, 190],
+      [1270, 232],
     ]),
     fill: dark,
   });
+  for (const a of [1055, 1140, 1230]) {
+    commands.push({
+      kind: "fill",
+      sceneRole: "pipe-tank-leg",
+      leg: a,
+      path: rectPath(a, 390, 14, 270),
+      fill: dark,
+    });
+  }
+  for (const y of [265, 340]) {
+    commands.push({
+      kind: "fill",
+      sceneRole: "pipe-tank-band",
+      band: y,
+      path: rectPath(1036, y, 228, 7),
+      fill: moss,
+    });
+  }
+  // The outflow pipe body and its two supports.
   commands.push({
     kind: "fill",
     sceneRole: "pipe-body",
-    path: rectPath(850, 385, 330, 46),
+    path: rectPath(880, 345, 170, 40),
     fill: dark,
   });
-  for (const a of [850, 960, 1090]) {
+  for (const a of [885, 960]) {
     commands.push({
       kind: "fill",
-      sceneRole: "pipe-flange",
-      flange: a,
-      path: rectPath(a, 378, 18, 60),
+      sceneRole: "pipe-support",
+      support: a,
+      path: rectPath(a, 338, 16, 54),
       fill: dark,
     });
   }
-  for (const a of [965, 1095]) {
-    commands.push({
-      kind: "fill",
-      sceneRole: "pipe-trestle",
-      trestle: a,
-      path: rectPath(a + 3, 430, 10, 220),
-      fill: dark,
-    });
-  }
-  // The acid stream pouring from the pipe mouth down to the pool — the
-  // recipe's static alpha .7 pour body.
-  commands.push({
-    kind: "fill",
-    sceneRole: "acid-stream",
-    path: polyPath([
-      [852, 398],
-      [864, 398],
-      [842, 610],
-      [822, 610],
-    ]),
-    fill: acid,
-    alpha: 0.7,
-  });
-  // The canopy dots along the top (the recipe's every-60 hang). The two
-  // whose band contains x=400 are skipped so B90's sample line stays
-  // clear sky.
+  // The canopy dots along the top (the mock's every-60 hang).
   for (let a = -220; a < 1500; a += 60) {
     const y = rnd() * 30;
     const r = 30 + rnd() * 40;
-    if (a - r <= SAMPLE_X && a + r >= SAMPLE_X) continue;
     commands.push({
       kind: "fill",
       sceneRole: "canopy",
@@ -223,20 +269,16 @@ export function buildMidStatic({ theme }) {
       fill: dark,
     });
   }
-  return commands;
+  return shifted(commands, MID_PAN);
 }
 
-/** The live layer — the pipe drips fall along the acid stream, the fog
- * drifts in THREE bands at three depths, the gas bubbles rise and the
- * slow green air motes drift; the lantern pods bob on their cords and
- * glow. All periods are the named timings in motion.js (no invented
- * duration here). The fog bands sit in this middle layer BEFORE the
- * playfield, so the terrain and the mobiles are never covered by fog;
- * every band sits below y=260 or away from x=400, so B90's sample line
- * stays clear sky. */
+/** The live layer — the acid stream pours from the pipe into the pool
+ * glow, three lantern pods hang from the boughs and bob and glow, and the
+ * twenty-seven fog glows drift at three depths. The fog lives in this
+ * middle layer BEFORE the playfield, so the terrain and mobiles are never
+ * covered by a fog pixel. All periods are the named timings in motion.js. */
 export function buildLive({ motionTime = 0, theme }) {
   const t = motionTime;
-  const tau = Math.PI * 2;
   const acid = colorOf("scene.swampAcid", theme);
   const fog = colorOf("scene.swampFog", theme);
   const sun = colorOf("theme.sun", theme);
@@ -244,74 +286,65 @@ export function buildLive({ motionTime = 0, theme }) {
   const dark = colorOf("theme.hills", theme);
   const commands = [];
 
-  // The pipe drips: five drops falling along the stream on the t*0.8
-  // cycle (wrap 1 -> pipeDrip).
-  const dripPeriod = MOTION_TIMINGS.pipeDrip;
-  for (let i = 0; i < 5; i += 1) {
-    const u = ((t % dripPeriod) / dripPeriod + i * 0.2) % 1;
-    commands.push({
-      kind: "fill",
-      sceneRole: "acid-drip",
-      drip: i,
-      path: dotPath(852 - u * 24, 398 + u * 210, 4),
-      fill: sun,
-      live: true,
-      motion: { loop: "pipeDrip", duration: dripPeriod },
-    });
-  }
-  // The glow pool at the foot of the stream (the recipe's glow in the
-  // theme's shadow colour) — below the sample line.
+  // The acid stream pouring from the pipe mouth into the pool.
   commands.push({
     kind: "fill",
-    sceneRole: "pool-glow",
-    path: dotPath(832, 560, 70),
-    fill: shadow,
-    alpha: 0.6,
+    sceneRole: "acid-stream",
+    path: polyPath([
+      [882, 375],
+      [896, 375],
+      [872, 620],
+      [848, 620],
+    ]),
+    fill: acid,
     live: true,
-    motion: { loop: "pipeDrip", duration: dripPeriod },
+    motion: { loop: "pipeDrip", duration: MOTION_TIMINGS.pipeDrip },
   });
+  // The painted glow at the foot of the pour (r 80, α .6).
+  for (const cmd of paintedGlow(860, 590, 80, 0.6, shadow, 8, "pool-glow")) {
+    commands.push({
+      ...cmd,
+      live: true,
+      motion: { loop: "pipeDrip", duration: MOTION_TIMINGS.pipeDrip },
+    });
+  }
 
-  // The lantern pods: the cord from the top edge, the pod bobbing on
-  // the t*1 cycle (2 pi -> lanternBob), the glow breathing on the t*2
-  // cycle (2 pi / 2 -> lanternGlow) and the bright core. The pods hang
-  // at x 330 / 510 / 60 — away from B90's sample x.
-  const bobOmega = tau / MOTION_TIMINGS.lanternBob;
-  const glowOmega = tau / MOTION_TIMINGS.lanternGlow;
-  for (const [a, b, n] of [
-    [330, 330, 0],
-    [510, 420, 2],
-    [60, 390, 4],
+  // The lantern pods hanging from the boughs: the cord, the painted glow
+  // (r 55, α .5), the pod and its core. Each bob is sin(t + a) * 8 (the
+  // named lanternBob 6.28 s period).
+  for (const [a, b, y] of [
+    [260, 158, 300],
+    [360, 140, 360],
+    [500, 165, 280],
   ]) {
-    const y = b + Math.sin(bobOmega * t + n) * 12;
+    const s = Math.sin(t + a) * 8;
     commands.push({
       kind: "stroke",
       sceneRole: "lantern-cord",
       lantern: a,
-      path: `M${a} 0 Q${a - 30} ${b / 2} ${a} ${y}`,
+      path: `M${a} ${b} Q${a} ${(b + y) / 2} ${a + s} ${y}`,
       stroke: dark,
       width: 3,
       live: true,
       motion: { loop: "lanternBob", duration: MOTION_TIMINGS.lanternBob },
     });
-    commands.push({
-      kind: "fill",
-      sceneRole: "lantern-glow",
-      lantern: a,
-      path: dotPath(a, y + 18, 60),
-      fill: shadow,
-      alpha: 0.35 + 0.2 * Math.sin(glowOmega * t + n),
-      live: true,
-      motion: { loop: "lanternGlow", duration: MOTION_TIMINGS.lanternGlow },
-    });
+    for (const cmd of paintedGlow(a + s, y + 16, 55, 0.5, shadow, 8, "lantern-glow")) {
+      commands.push({
+        ...cmd,
+        lantern: a,
+        live: true,
+        motion: { loop: "lanternBob", duration: MOTION_TIMINGS.lanternBob },
+      });
+    }
     commands.push({
       kind: "fill",
       sceneRole: "lantern",
       lantern: a,
       path: polyPath([
-        [a - 14, y],
-        [a + 14, y],
-        [a + 8, y + 34],
-        [a - 8, y + 34],
+        [a + s - 13, y],
+        [a + s + 13, y],
+        [a + s + 8, y + 32],
+        [a + s - 8, y + 32],
       ]),
       fill: dark,
       live: true,
@@ -321,68 +354,41 @@ export function buildLive({ motionTime = 0, theme }) {
       kind: "fill",
       sceneRole: "lantern-core",
       lantern: a,
-      path: dotPath(a, y + 15, 5),
+      path: dotPath(a + s, y + 14, 5),
       fill: sun,
       live: true,
       motion: { loop: "lanternBob", duration: MOTION_TIMINGS.lanternBob },
     });
   }
 
-  // The fog: THREE bands at three depths (y 540 / 590 / 640) drifting
-  // at the recipe's speeds (12 / 21 / 30, wrap 1700). Drawn in this
-  // middle layer BEFORE the playfield, so the terrain and the mobiles
-  // are never covered by a fog pixel.
-  const fogLoops = ["fogDriftFar", "fogDriftMid", "fogDriftNear"];
-  for (let j = 0; j < 3; j += 1) {
-    const loop = fogLoops[j];
-    const speed = 1700 / MOTION_TIMINGS[loop];
-    for (let i = 0; i < 9; i += 1) {
-      const x = ((i * 190 + t * speed) % 1700) - 200;
+  // The fog: twenty-seven painted glows (r 90, α .12) drifting at
+  // three depths (y 540 / 590 / 640) on the mock's t*14 wrap 1700.
+  const fogPeriod = MOTION_TIMINGS.fogDriftFar;
+  for (let i = 0; i < 27; i += 1) {
+    const x = ((i * 190 + t * 14) % 1700) - 200;
+    const y = 540 + (i % 3) * 50;
+    for (const cmd of paintedGlow(x, y, 90, 0.12, fog, 6, "fog-band")) {
       commands.push({
-        kind: "fill",
-        sceneRole: "fog-band",
-        fogBand: j,
-        path: dotPath(x, 540 + j * 50, 90),
-        fill: fog,
-        alpha: 0.07,
+        ...cmd,
+        fog: i,
+        fogRow: y,
         live: true,
-        motion: { loop, duration: MOTION_TIMINGS[loop] },
+        motion: { loop: "fogDriftFar", duration: fogPeriod },
       });
     }
   }
-
-  // The gas bubbles rising from the swamp water on the t*0.25 cycle
-  // (wrap 1 -> bubbleRise) — a band below the sample line.
-  const bubblePeriod = MOTION_TIMINGS.bubbleRise;
-  for (let i = 0; i < 8; i += 1) {
-    const u = ((t % bubblePeriod) / bubblePeriod + i * 0.2) % 1;
-    const x = (i * 167) % 1280;
-    commands.push({
-      kind: "fill",
-      sceneRole: "bubble",
-      bubble: i,
-      path: dotPath(x, 660 - u * 220, 2 + 4 * u),
-      fill: fog,
-      alpha: 1 - u,
-      live: true,
-      motion: { loop: "bubbleRise", duration: bubblePeriod },
-    });
-  }
-
-  return commands;
+  return shifted(commands, MID_PAN);
 }
 
 /** The front frame's static part — the twisted roots and reeds down both
- * sides (the recipe's mirrored side masses, branches, root hooks and
- * surface reeds) with the top centre left OPEN (B90's sample line stays
- * clear sky). */
+ * sides (the mock's mirrored side masses, branch hooks, root hooks and
+ * surface reeds) with the top centre left OPEN, seeded 41 = bake(37+n). */
 export function buildFrontStatic({ theme }) {
-  const rnd = seeded(133);
+  const rnd = seeded(41);
   const near = colorOf("fill.near", theme);
   const commands = [];
   for (const d of [1, -1]) {
     const mx = (x) => (d > 0 ? x : 1280 - x);
-    // The side mass closing the corner from the top edge down.
     commands.push({
       kind: "fill",
       sceneRole: "front-mass",
@@ -399,7 +405,6 @@ export function buildFrontStatic({ theme }) {
       ]),
       fill: near,
     });
-    // The twisted branch hooking up towards the open top centre.
     commands.push({
       kind: "stroke",
       sceneRole: "front-branch",
@@ -416,7 +421,6 @@ export function buildFrontStatic({ theme }) {
       stroke: near,
       width: 9,
     });
-    // The root hooks along the side.
     for (const a of [90, 200, 260]) {
       commands.push({
         kind: "stroke",
@@ -428,7 +432,6 @@ export function buildFrontStatic({ theme }) {
         width: 3,
       });
     }
-    // The reeds standing up from the bottom edge.
     for (let a = 60; a < 230; a += 17) {
       const tip = a + rnd() * 50 - 25;
       const top = 590 + rnd() * 70;
@@ -443,7 +446,7 @@ export function buildFrontStatic({ theme }) {
       });
     }
   }
-  return commands;
+  return shifted(commands, FRONT_PAN);
 }
 
 /** The front frame's live part — the Toxic swamp's front frame is
@@ -453,8 +456,9 @@ export function buildFrontLive() {
   return [];
 }
 
-/** B149: the level's own air particles (moved out of the live layer) —
- * the mock-up's motes() recipe, seeded and deterministic. */
+/** B149: the level's own air particles — the mock-up's 30 acid-green motes
+ * (motes(t, 30, the theme shadow colour, 5, -22, 2.6, .45)),
+ * seeded and deterministic. */
 export function buildAir({ theme, motionTime = 0 } = {}) {
   return buildAirFor(theme, motionTime);
 }
@@ -471,16 +475,19 @@ export const scene = Object.freeze({
   buildAir,
   buildFrontStatic,
   buildFrontLive,
-  props: Object.freeze([
-    Object.freeze({ id: "toxic-swamp-prop-1", column: 10, shape: "reed" }),
-    Object.freeze({ id: "toxic-swamp-prop-2", column: 20, shape: "reed" }),
-    Object.freeze({ id: "toxic-swamp-prop-3", column: 30, shape: "reed" }),
-    Object.freeze({ id: "toxic-swamp-prop-4", column: 40, shape: "reed" }),
-    Object.freeze({ id: "toxic-swamp-prop-5", column: 50, shape: "reed" }),
-    Object.freeze({ id: "toxic-swamp-prop-6", column: 60, shape: "reed" }),
-    Object.freeze({ id: "toxic-swamp-prop-7", column: 70, shape: "reed" }),
-    Object.freeze({ id: "toxic-swamp-prop-8", column: 80, shape: "reed" }),
-  ]),
+  // The mock-up's surface props: a bent reed on every fourth column
+  // (i%4 == 0, i ≈ col+16 against the mock-up's own grid) and the seed
+  // head on every eighth (i%8 == 0), fill.near.
+  props: Object.freeze(
+    Array.from({ length: 32 }, (_, k) => {
+      const column = k * 4;
+      return Object.freeze({
+        id: `toxic-swamp-prop-${k + 1}`,
+        column,
+        shape: column % 8 === 0 ? "swamp-reed-head" : "swamp-reed",
+      });
+    }),
+  ),
 });
 
 export default scene;

@@ -1201,3 +1201,30 @@ memory of how the last iteration got here.*
   33→34. When a new level scene lands, move its theme from
   B161's `PENDING_THEMES` to `SCENE_THEMES` and regenerate the
   conformance reports after changing the shared map profile.
+
+## B155 pattern (appended 2027-01-02)
+
+- **The revised Deeproot scene (`L[4]` with the V2 override) replaces the
+  V1 mangroves/pipe mouth with two lantern mangroves (boughs at `M150 200
+  Q320 130 470 175` and `M650 210 Q560 150 430 180`), the stilted tank
+  (1040..1260, three legs, two moss bands) and pipe body (880..1050);
+  its live layer is the static pour + pool glow, three bobbing lantern
+  pods with painted glows, and 27 fog glows at y 540/590/640 on one
+  `t*14` wrap 1700 drift. The V1 drips and bubbles are gone; update B122
+  and B135's toxic-swamp role lists rather than keeping dead V1 art.
+- **The revised mock's canopy dots fill the top row (y=20).** Treat
+  toxic-swamp like Moonlit jungle in the B90/B141 sky probes: y=20 is the
+  level's canopy art and the theme gradient is sampled at the clear
+  x=400 rows 100/180/260. B90.3 also expects the far ridge in
+  scene.swampMoss (`#46602c`) for this level instead of theme.hills.
+- **Deeproot's terrain profile is now its real generated 33-point map
+  profile** (baseY 460, amplitude 95) — only the Deeproot B148.6 hash
+  moves, and the conformance reports' Deeproot crater count changes
+  37→32; regenerate `node scripts/conformance-report.mjs`.
+- **Deeproot's reference frame pan is cam ≈ 0.12** (far −2, mid/live −4,
+  front −15), measured by cross-correlating the live reduced-motion mock
+  against `level-6.png`. With the real profile and this pan the frame
+  distance is **12.1355** (threshold 18.44, own mock-up nearest margin
+  25.68) — the best of the eleven so far. The mock's bent-reed props are
+  `i%4 == 0` (32 visible columns 0+4k), with the seed head every
+  `i%8 == 0`.

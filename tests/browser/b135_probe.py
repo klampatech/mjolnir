@@ -47,7 +47,7 @@ SCENES = [
     {"map": "wyrmspire", "scene": "lava-cavern", "name": "Lava cavern", "hazeAlpha": 0.28,
      "particles": ["bubble", "ember"]},
     {"map": "deeproot", "scene": "toxic-swamp", "name": "Toxic swamp", "hazeAlpha": 0.28,
-     "particles": ["fog-band", "bubble", "mote"]},
+     "particles": ["fog-band", "lantern", "mote"]},
     {"map": "skyline", "scene": "neon-dusk", "name": "Neon dusk", "hazeAlpha": 0.28,
      "particles": ["mote"]},
 ]
