@@ -352,6 +352,38 @@
       "hex": "#1b0710",
       "role": "hanging cage and cave mouths (B121)"
     },
+    "lavaRidge": {
+      "hex": "#4a1014",
+      "role": "the Wyrmspire far ridge (B156)"
+    },
+    "lavaSpire": {
+      "hex": "#5e1a16",
+      "role": "the coiled spire behind the ridge (B156)"
+    },
+    "lavaLake": {
+      "hex": "#c8400f",
+      "role": "the lake the lava sheets pour into (B156)"
+    },
+    "lavaSheetTop": {
+      "hex": "#ffd45a",
+      "role": "top wash of the poured lava sheet (B156)"
+    },
+    "lavaSheetMid": {
+      "hex": "#ff8a1c",
+      "role": "middle wash of the poured lava sheet (B156)"
+    },
+    "lavaSheetBase": {
+      "hex": "#e8560f",
+      "role": "bottom wash of the poured lava sheet (B156)"
+    },
+    "lavaFallStreak": {
+      "hex": "#ffe9a0",
+      "role": "bright streaks travelling down the poured sheets (B156)"
+    },
+    "lavaMawLip": {
+      "hex": "#ff8a2a",
+      "role": "the lit lip of the rock maw (B156)"
+    },
     "swampAcid": {
       "hex": "#b9e03a",
       "role": "acid pour stream at the pipe mouth (B122)"

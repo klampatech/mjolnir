@@ -74,6 +74,12 @@ export const PROP_SHAPES = Object.freeze({
       "M-3 -34 H3 V-20 H-3 Z",
     fill: "fill.near",
   }),
+  // B156: the Wyrmspire's revised surface props — the mock-up's rock
+  // spike on every fifth column (a 16×~22 triangle, fill.near).
+  "lava-spike": Object.freeze({
+    path: "M-6 4 L0 -18 L10 4 Z",
+    fill: "fill.near",
+  }),
   // B123: the Neon dusk's surface props — rooftop aerials (a thin mast
   // with a round tip) and short rails (a low horizontal bar).
   aerial: Object.freeze({

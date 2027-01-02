@@ -7,9 +7,9 @@
 //   renderer carries no hex literal for it (colours from theme/palette);
 // 3 the far and middle static layers bake through B104; the live layer runs
 //   at the named timings in art/src/ui/motion.js;
-// 4 the two lavafalls pour, the bubbles swell and the cage swings between
-//   moments; the mobile's silhouette against the sky behind it reads at or
-//   above the 2.5:1 floor;
+// 4 the two lava sheets pour, the lake shimmer drifts and the cage swings
+//   between moments; the mobile's silhouette against the sky behind it
+//   reads at or above the 2.5:1 floor;
 // 5 the cavern ceiling is SCENERY ONLY: a high-angle shot's flight path
 //   passes through the ceiling band unobstructed and lands beyond it;
 // 6 the front frame closes the top and the bottom corners (the tightest
@@ -327,20 +327,35 @@ test("B121.2 the level's data lives in art/src/scenes/lava-cavern.js (no hex lit
   const theme = THEME_BY_ID["lava-cavern"];
   const far = buildFar({ theme });
   const hills = far.find((c) => c.sceneRole === "hills");
-  assert.equal(hills.fill, theme.hills, "the ridge is the theme's hills colour");
-  assert.equal(far.filter((c) => c.sceneRole === "lava-column").length, 2, "two glowing lava columns");
+  assert.equal(hills.fill, resolve("scene.lavaRidge"), "the ridge is the mock's dark maroon");
+  assert.equal(far.filter((c) => c.sceneRole === "spire").length, 2, "the coiled spire body and cap");
+  assert.equal(far.filter((c) => c.sceneRole === "spire-coil").length, 5, "the five coils");
+  assert.equal(far.filter((c) => c.sceneRole === "sun-halo").length, 10, "the painted sun halo");
+  assert.equal(far.some((c) => c.radial !== undefined || c.stops !== undefined), false, "no gradient light");
   const mid = buildMidStatic({ theme });
-  assert.equal(mid.filter((c) => c.sceneRole === "stalactite").length, 11, "the ceiling stalactites (the one over the sample x skipped)");
-  assert.equal(mid.filter((c) => c.sceneRole === "furnace").length, 8, "four furnace structures, body + cap");
-  assert.equal(mid.filter((c) => c.sceneRole === "forge-beam").length, 1, "the forge beam");
-  assert.equal(mid.filter((c) => c.sceneRole === "cave-mouth").length, 2, "two cave mouths");
+  assert.equal(mid.filter((c) => c.sceneRole === "stalactite").length, 12, "the ceiling stalactites");
+  assert.equal(mid.filter((c) => c.sceneRole === "hanging-rock").length, 1, "the hanging rock");
+  assert.equal(mid.filter((c) => c.sceneRole === "rock-spire").length, 4, "the four jagged rock spires");
+  assert.equal(mid.filter((c) => c.sceneRole === "rock-maw").length, 2, "the two rock maws the sheets pour from");
+  const live = buildLive({ motionTime: 0, theme });
+  assert.equal(live.filter((c) => c.sceneRole === "lake").length, 1, "the lake band");
+  assert.equal(live.filter((c) => c.sceneRole === "spout-glow").length, 16, "two painted mouth glows");
+  assert.equal(live.filter((c) => c.sceneRole === "lava-sheet").length, 6, "two sheets of three painted washes");
+  assert.equal(live.filter((c) => c.sceneRole === "fall-streak").length, 18, "nine falling streaks per spout");
+  assert.equal(live.filter((c) => c.sceneRole === "spout-maw").length, 2, "the maw overlays");
+  assert.equal(live.filter((c) => c.sceneRole === "spout-lip").length, 2, "the lit maw lips");
+  assert.equal(live.filter((c) => c.sceneRole === "pool-glow").length, 16, "two painted pool glows");
+  assert.equal(live.filter((c) => c.sceneRole === "lake-shimmer").length, 12, "the lake shimmer bars");
+  assert.equal(live.filter((c) => c.sceneRole === "cage").length, 7, "the chain, five bars and base");
+  assert.equal(live.some((c) => c.sceneRole === "bubble" || c.sceneRole === "under-glow"), false, "the V1 bubbles/under-glow are gone");
+  assert.equal(live.some((c) => c.radial !== undefined || c.stops !== undefined), false, "no gradient light");
   const front = buildFrontStatic({ theme });
   assert.equal(front.filter((c) => c.sceneRole === "front-stalactite").length, 6, "heavy stalactites across the top");
   assert.equal(front.filter((c) => c.sceneRole === "boulder").length, 2, "boulders close the bottom corners");
 
   const frame = buildFrame(fixture());
   assert.ok(commandsWithRole(frame, "hills").length >= 1);
-  assert.ok(commandsWithRole(frame, "lavafall").length >= 1);
+  assert.ok(commandsWithRole(frame, "fall-streak").length >= 1);
   assert.ok(commandsWithRole(frame, "front-stalactite").length > 0);
 });
 
@@ -354,9 +369,12 @@ test("B121.3 the far and middle static layers bake through B104; the live layer 
       [4, "front", 3],
     ],
   );
-  for (const role of ["hills", "lava-column", "stalactite", "furnace", "forge-beam", "cave-mouth"]) {
+  for (const role of [
+    "hills", "spire", "spire-coil", "sun-halo", "stalactite", "hanging-rock",
+    "rock-spire", "rock-maw",
+  ]) {
     for (const { pass, cmd } of commandsWithRole(frame, role)) {
-      assert.equal(pass.index, role === "hills" || role === "lava-column" ? 1 : 2);
+      assert.equal(pass.index, role === "hills" || role === "spire" || role === "spire-coil" || role === "sun-halo" ? 1 : 2);
       assert.equal(Boolean(cmd.live), false, `the far/mid ${role} is static (baked)`);
     }
   }
@@ -366,13 +384,16 @@ test("B121.3 the far and middle static layers bake through B104; the live layer 
   }
 
   const expectedTimings = {
-    lavafall: ["lavafallPour", MOTION_TIMINGS.lavafallPour],
-    "lavafall-streak": ["lavafallPour", MOTION_TIMINGS.lavafallPour],
-    "lavafall-glow": ["lavafallPour", MOTION_TIMINGS.lavafallPour],
-    bubble: ["bubbleSwell", MOTION_TIMINGS.bubbleSwell],
+    lake: ["lakeShimmer", MOTION_TIMINGS.lakeShimmer],
+    "spout-glow": ["lavafallPour", MOTION_TIMINGS.lavafallPour],
+    "lava-sheet": ["lavafallPour", MOTION_TIMINGS.lavafallPour],
+    "fall-streak": ["lavaSheetPour", MOTION_TIMINGS.lavaSheetPour],
+    "spout-maw": ["lavaSheetPour", MOTION_TIMINGS.lavaSheetPour],
+    "spout-lip": ["lavaSheetPour", MOTION_TIMINGS.lavaSheetPour],
+    "pool-glow": ["lavafallPour", MOTION_TIMINGS.lavafallPour],
+    "lake-shimmer": ["lakeShimmer", MOTION_TIMINGS.lakeShimmer],
     cage: ["cageSwing", MOTION_TIMINGS.cageSwing],
     ember: ["emberRise", MOTION_TIMINGS.emberRise],
-    "under-glow": ["underGlow", MOTION_TIMINGS.underGlow],
   };
   for (const [role, [loop, duration]] of Object.entries(expectedTimings)) {
     const found = commandsWithRole(frame, role);
@@ -384,26 +405,25 @@ test("B121.3 the far and middle static layers bake through B104; the live layer 
     }
   }
   assert.equal(MOTION_TIMINGS.lavafallPour, 2.64);
-  assert.equal(MOTION_TIMINGS.bubbleSwell, 2.86);
+  assert.equal(MOTION_TIMINGS.lavaSheetPour, 1.82);
+  assert.equal(MOTION_TIMINGS.lakeShimmer, 70);
   assert.equal(MOTION_TIMINGS.cageSwing, 8.98);
   assert.equal(MOTION_TIMINGS.emberRise, 13.82);
-  assert.equal(MOTION_TIMINGS.underGlow, 3.14);
   const sceneSrc = read("art/src/scenes/lava-cavern.js");
   assert.doesNotMatch(sceneSrc, /duration:\s*\d/, "the scene invents no duration literal");
 });
 
-test("B121.4 the lavafalls pour, the bubbles swell and the cage swings between moments; the mobile reads against the sky", () => {
+test("B121.4 the lava sheets pour, the lake shimmer drifts and the cage swings between moments; the mobile reads against the sky", () => {
   const a = buildFrame(fixture({ time: 0 }));
   const b = buildFrame(fixture({ time: 1 }));
-  const streakA = commandsWithRole(a, "lavafall-streak");
-  const streakB = commandsWithRole(b, "lavafall-streak");
+  const streakA = commandsWithRole(a, "fall-streak");
+  const streakB = commandsWithRole(b, "fall-streak");
   assert.ok(streakA.length >= 1 && streakB.length >= 1);
-  assert.notEqual(streakA[0].cmd.path, streakB[0].cmd.path, "the lavafall streaks rose");
-  const bubbleA = findCmd(a, "bubble");
-  const bubbleB = findCmd(b, "bubble");
-  assert.ok(bubbleA && bubbleB, "the bubble exists at both moments");
-  assert.notEqual(bubbleA.cmd.path, bubbleB.cmd.path, "the bubble swelled and rose");
-  assert.notEqual(bubbleA.cmd.alpha, bubbleB.cmd.alpha, "the bubble faded as it swelled");
+  assert.notEqual(streakA[0].cmd.path, streakB[0].cmd.path, "the sheet streaks travel down");
+  const shimmerA = commandsWithRole(a, "lake-shimmer");
+  const shimmerB = commandsWithRole(b, "lake-shimmer");
+  assert.ok(shimmerA.length >= 1 && shimmerB.length >= 1);
+  assert.notEqual(shimmerA[0].cmd.path, shimmerB[0].cmd.path, "the lake shimmer drifts");
   const cageA = findCmd(a, "cage");
   const cageB = findCmd(b, "cage");
   assert.ok(cageA && cageB, "the cage exists at both moments");
@@ -425,9 +445,9 @@ test("B121.4 the lavafalls pour, the bubbles swell and the cage swings between m
 
 test("B121.5 the cavern ceiling is scenery only: a high-angle shot passes through the band unobstructed", () => {
   const frame = buildFrame(fixture());
-  // The ceiling band's scenery (stalactites, cave mouths, far columns,
+  // The ceiling band's scenery (stalactites, rock maws, far spire,
   // front stalactites) is never solid and never gameplay.
-  for (const role of ["stalactite", "cave-mouth", "lava-column", "front-stalactite"]) {
+  for (const role of ["stalactite", "rock-maw", "spire", "front-stalactite"]) {
     for (const { cmd } of commandsWithRole(frame, role)) {
       assert.equal(cmd.solid, false, `${role} is scenery, never solid`);
       assert.equal(cmd.gameplay, false, `${role} is scenery, never gameplay`);
@@ -451,7 +471,7 @@ test("B121.5 the cavern ceiling is scenery only: a high-angle shot passes throug
   const groundY = terrain.heights[startCol] * cell;
   const projectile = {
     position: { x: startX, y: groundY },
-    velocity: { x: 30, y: -140 },
+    velocity: { x: 30, y: -185 },
     acceleration: { x: 0, y: 60 },
     ticks: 0,
     timeSeconds: 0,
@@ -520,9 +540,10 @@ test("B121.6 the front frame closes the top and the bottom corners — the tight
 
 test("B121.7 the props belong to columns and vanish when carved; the scenery is never solid", () => {
   assert.equal(lavaCavern.solid, false);
-  assert.equal(lavaCavern.props.length, 6);
+  assert.equal(lavaCavern.props.length, 26);
   for (const prop of lavaCavern.props) {
-    assert.equal(prop.shape, "rock", `${prop.id} shape`);
+    assert.equal(prop.shape, "lava-spike", `${prop.id} shape`);
+    assert.equal(prop.column % 5, 0, "the mock-up's i%5 == 0 grid");
     assert.ok(PROP_SHAPES[prop.shape], `${prop.shape} is a known prop shape`);
     assert.equal(PROP_SHAPES[prop.shape].fill, "fill.near");
   }
@@ -533,7 +554,7 @@ test("B121.7 the props belong to columns and vanish when carved; the scenery is 
   const before = buildFrame(
     fixture({ terrain: { heights: [...terrain.heights] }, surfaceProps: placed }),
   );
-  assert.equal(commandsWithRole(before, "surface-prop").length, 6);
+  assert.equal(commandsWithRole(before, "surface-prop").length, 26);
   for (const { cmd } of commandsWithRole(before, "surface-prop")) {
     assert.equal(cmd.solid, false);
     assert.equal(cmd.gameplay, false);
@@ -547,7 +568,7 @@ test("B121.7 the props belong to columns and vanish when carved; the scenery is 
     fixture({ terrain: { heights: [...terrain.heights] }, surfaceProps: placed }),
   );
   const remaining = commandsWithRole(after, "surface-prop");
-  assert.equal(remaining.length, 5, "the carved prop vanished");
+  assert.equal(remaining.length, 25, "the carved prop vanished");
   assert.ok(!remaining.some(({ cmd }) => cmd.column === col));
   for (const pass of after.passes) {
     assert.equal(pass.solid, false);
@@ -559,7 +580,7 @@ test("B121.7 the props belong to columns and vanish when carved; the scenery is 
     }
   }
   const render = buildRenderState({ mapId: "wyrmspire" });
-  assert.ok(Array.isArray(render.surfaceProps) && render.surfaceProps.length === 6);
+  assert.ok(Array.isArray(render.surfaceProps) && render.surfaceProps.length === 26);
 });
 
 test("B121.8 Reduce motion stops the level's loops; shots still fly and the front frame still fades", () => {
@@ -568,14 +589,14 @@ test("B121.8 Reduce motion stops the level's loops; shots still fly and the fron
   assert.deepEqual(reducedAt5, reducedAt0, "Reduce motion freezes every lava-cavern loop");
   const moving = buildFrame(fixture({ time: 5 }));
   assert.notEqual(
-    findCmd(reducedAt5, "lavafall-streak").cmd.path,
-    findCmd(moving, "lavafall-streak").cmd.path,
-    "without Reduce motion the lavafall streaks rise",
+    findCmd(reducedAt5, "fall-streak").cmd.path,
+    findCmd(moving, "fall-streak").cmd.path,
+    "without Reduce motion the sheet streaks travel down",
   );
   assert.notEqual(
-    findCmd(reducedAt5, "bubble").cmd.path,
-    findCmd(moving, "bubble").cmd.path,
-    "without Reduce motion the bubbles swell",
+    findCmd(reducedAt5, "lake-shimmer").cmd.path,
+    findCmd(moving, "lake-shimmer").cmd.path,
+    "without Reduce motion the lake shimmer drifts",
   );
   assert.notEqual(
     findCmd(reducedAt5, "cage").cmd.path,
@@ -586,11 +607,6 @@ test("B121.8 Reduce motion stops the level's loops; shots still fly and the fron
     findCmd(reducedAt5, "ember").cmd.path,
     findCmd(moving, "ember").cmd.path,
     "without Reduce motion the embers rise",
-  );
-  assert.notEqual(
-    findCmd(reducedAt5, "under-glow").cmd.alpha,
-    findCmd(moving, "under-glow").cmd.alpha,
-    "without Reduce motion the under-glow breathes",
   );
 
   const shotState = {
@@ -649,17 +665,17 @@ test("B121.9 real browser: the live Lava cavern scene runs its timings on Wyrmsp
     assert.equal(report.frameA.scene, "lava-cavern");
     assert.equal(report.frameA.theme, "lava-cavern");
     assert.equal(report.frameA.stage, "wyrmspire");
-    for (const role of ["lavafall", "lavafall-streak", "bubble", "cage", "ember", "under-glow"]) {
+    for (const role of ["lake", "fall-streak", "cage", "ember", "lake-shimmer"]) {
       assert.ok(report.frameA.liveRoles.includes(role), `live layer has ${role}`);
     }
-    assert.equal(report.moved.lavafall, true, "the lavafall poured in the live frame");
-    assert.equal(report.moved.bubble, true, "the bubbles swelled in the live frame");
+    assert.equal(report.moved["fall-streak"], true, "the sheet streaks travelled down in the live frame");
+    assert.equal(report.moved["lake-shimmer"], true, "the lake shimmer drifted in the live frame");
     assert.equal(report.moved.cage, true, "the cage swung in the live frame");
     assert.equal(report.timings.lavafallPour, MOTION_TIMINGS.lavafallPour);
-    assert.equal(report.timings.bubbleSwell, MOTION_TIMINGS.bubbleSwell);
+    assert.equal(report.timings.lavaSheetPour, MOTION_TIMINGS.lavaSheetPour);
     assert.equal(report.timings.cageSwing, MOTION_TIMINGS.cageSwing);
     assert.equal(report.timings.emberRise, MOTION_TIMINGS.emberRise);
-    assert.equal(report.timings.underGlow, MOTION_TIMINGS.underGlow);
+    assert.equal(report.timings.lakeShimmer, MOTION_TIMINGS.lakeShimmer);
 
     const shot = pngSize(shotPath);
     assert.equal(shot.width, 1280);

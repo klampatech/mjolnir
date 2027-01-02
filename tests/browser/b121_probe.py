@@ -167,13 +167,13 @@ def run_scenario(browser, url, shot_path, side_path):
                 ),
             },
             "moved": {
-                "lavafall": (
-                    (signature(frame_a, "lavafall-streak") or {}).get("path")
-                    != (signature(frame_b, "lavafall-streak") or {}).get("path")
+                "fall-streak": (
+                    (signature(frame_a, "fall-streak") or {}).get("path")
+                    != (signature(frame_b, "fall-streak") or {}).get("path")
                 ),
-                "bubble": (
-                    (signature(frame_a, "bubble") or {}).get("path")
-                    != (signature(frame_b, "bubble") or {}).get("path")
+                "lake-shimmer": (
+                    (signature(frame_a, "lake-shimmer") or {}).get("path")
+                    != (signature(frame_b, "lake-shimmer") or {}).get("path")
                 ),
                 "cage": (
                     (signature(frame_a, "cage") or {}).get("path")
@@ -181,11 +181,11 @@ def run_scenario(browser, url, shot_path, side_path):
                 ),
             },
             "timings": {
-                "lavafallPour": (signature(frame_a, "lavafall") or {}).get("duration"),
-                "bubbleSwell": (signature(frame_a, "bubble") or {}).get("duration"),
+                "lavafallPour": (signature(frame_a, "pool-glow") or {}).get("duration"),
+                "lavaSheetPour": (signature(frame_a, "fall-streak") or {}).get("duration"),
                 "cageSwing": (signature(frame_a, "cage") or {}).get("duration"),
                 "emberRise": (signature(frame_a, "ember") or {}).get("duration"),
-                "underGlow": (signature(frame_a, "under-glow") or {}).get("duration"),
+                "lakeShimmer": (signature(frame_a, "lake-shimmer") or {}).get("duration"),
             },
         }
     finally:

@@ -248,8 +248,14 @@ test("B90.3 the battle scene draws the theme's parsed sky gradient, sun, hills a
     assert.equal(hills.cmd.kind, "fill");
     // B155: the revised Toxic swamp's far ridge is the mock's moss green
     // (scene.swampMoss); its mid canopy/mangroves/tank paint theme.hills.
+    // B156: the revised Wyrmspire's far ridge is the mock's dark maroon
+    // (scene.lavaRidge); its mid stalactites/spires/maws paint theme.hills.
     const expectedHillsFill =
-      map.theme === "toxic-swamp" ? resolveToken("scene.swampMoss") : theme.hills;
+      map.theme === "toxic-swamp"
+        ? resolveToken("scene.swampMoss")
+        : map.theme === "lava-cavern"
+          ? resolveToken("scene.lavaRidge")
+          : theme.hills;
     assert.equal(hills.cmd.fill, expectedHillsFill, `${map.id}: hills silhouette colour`);
     const shadows = frame.passes[3].commands.filter((c) => c.sceneRole === "mobile-shadow");
     assert.ok(shadows.length > 0, `${map.id}: mobile drop shadow drawn`);

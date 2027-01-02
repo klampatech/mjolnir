@@ -162,6 +162,9 @@
   --mjolnir-motion-cage-swing: 8.98s;
   --mjolnir-motion-ember-rise: 13.82s;
   --mjolnir-motion-under-glow: 3.14s;
+  /* B156: the revised Wyrmspire live loops. */
+  --mjolnir-motion-lava-sheet-pour: 1.82s;
+  --mjolnir-motion-lake-shimmer: 70s;
   /* B122: the Toxic swamp live loops. */
   --mjolnir-motion-lantern-bob: 6.28s;
   --mjolnir-motion-lantern-glow: 3.14s;
