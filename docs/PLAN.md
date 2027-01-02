@@ -464,7 +464,7 @@ that does it.
 | B161 | the ground is the level's own | art | 2 | closed (merged) |
 | B162 | the watchdog sync never installs a branch's copy | infra | 2 | open |
 | B163 | the loop says when it stops moving | infra | 2 | closed (merged) |
-| B164 | the rotation must leave the stale session behind | infra | 2 | open |
+| B164 | the rotation must leave the stale session behind | infra | 2 | closed (merged) |
 | B165 | the tools must not inherit a foreign Python's site-packages | infra | 1 | closed (merged) |
 | B166 | the gate runs on GitHub Actions | infra | 2 | open |
 
