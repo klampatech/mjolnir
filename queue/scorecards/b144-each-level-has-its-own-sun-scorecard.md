@@ -12,9 +12,9 @@ bead: B144
 | 5 | **no glow** — the sun is a painted disc, not a radial gradient (`client/render/canvas2d.js`: "Light is painted, not glowed") | PASS | The probe asserts the sun command is a flat `fill` with no `stops`/`radial` fields in all six scenes; the renderer adds no radial gradient to the sun (the mockup's `glow(...)` is deliberately not ported — the repo's rule stands). |
 | 6 | **B141's fix does not regress**: the sky still carries the theme's own gradient, the haze still clips at the horizon, and the six levels still read as six levels | PASS | `tests/b141-sky-carries-theme.test.mjs` stays green and untweaked in the same suite (the gate runs it). The six sun colours are six distinct colours (`#ffe27a`, `#e8fbff`, `#ffffff`, `#ffb020`, `#efff9a`, `#ff9ad5`) — asserted distinct in the node test, so the six levels still read as six. The haze bands still clip at y 340 (B141's clip untouched). |
 
-**PR:** —
-**Merge sha:** —
-**Verdict:** —
+**PR:** #359
+**Merge sha:** bc7bfea82705f23c9eb07f66c858ee592ab183b9
+**Verdict:** closed — all 6 criteria PASS; gate green at d6a86a8 (853/853 tests), merged with merge commit bc7bfea.
 
 **Decisions taken**
 
