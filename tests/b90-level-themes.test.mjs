@@ -242,7 +242,11 @@ test("B90.3 the battle scene draws the theme's parsed sky gradient, sun, hills a
     assert.ok(sun, `${map.id}: sun disc drawn`);
     assert.equal(sun.pass.index, 0, `${map.id}: sun on the sky layer`);
     assert.equal(sun.cmd.fill, theme.sun, `${map.id}: sun is the theme's sun colour`);
-    const hills = findCommand(frame, "hills");
+    // B157: the revised Warmtower's far layer is layered mesas (no ridge);
+    // the first mesa wash is the theme's hills colour (#b9604c).
+    const hills =
+      findCommand(frame, "hills") ??
+      (map.theme === "terracotta-noon" ? findCommand(frame, "mesa") : undefined);
     assert.ok(hills, `${map.id}: hills silhouette drawn`);
     assert.equal(hills.pass.index, 1, `${map.id}: hills on the far layer`);
     assert.equal(hills.cmd.kind, "fill");
@@ -250,6 +254,7 @@ test("B90.3 the battle scene draws the theme's parsed sky gradient, sun, hills a
     // (scene.swampMoss); its mid canopy/mangroves/tank paint theme.hills.
     // B156: the revised Wyrmspire's far ridge is the mock's dark maroon
     // (scene.lavaRidge); its mid stalactites/spires/maws paint theme.hills.
+    // B157: the revised Warmtower's first mesa wash is theme.hills.
     const expectedHillsFill =
       map.theme === "toxic-swamp"
         ? resolveToken("scene.swampMoss")

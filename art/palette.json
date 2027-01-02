@@ -423,6 +423,62 @@
     "rosewreckHull": {
       "hex": "#4d2a48",
       "role": "wrecked sailing ship hull, ribs and mast (B154)"
+    },
+    "terracottaHalo": {
+      "hex": "#ffd9a0",
+      "role": "the sun halo and drifting fog glows (B157)"
+    },
+    "terracottaSun": {
+      "hex": "#fff0c4",
+      "role": "the painted sun disc at 960,210,105 (B157)"
+    },
+    "terracottaMesaLight": {
+      "hex": "#e3a676",
+      "role": "the sunlit foot of the mesa gradient (B157)"
+    },
+    "terracottaStripe": {
+      "hex": "#f6c994",
+      "role": "the ochre strata bands across the mesas (B157)"
+    },
+    "terracottaAdobe": {
+      "hex": "#7a3f28",
+      "role": "adobe town blocks, domed towers, arch trim and birds (B157)"
+    },
+    "terracottaHighlight": {
+      "hex": "#f2b476",
+      "role": "the adobe roof rims, highlights and balloon seams (B157)"
+    },
+    "terracottaWindow": {
+      "hex": "#ffd98a",
+      "role": "the arched adobe windows and town glows (B157)"
+    },
+    "terracottaBeacon": {
+      "hex": "#ffb45a",
+      "role": "the beacon glow at the watchtower crown (B157)"
+    },
+    "terracottaFlame": {
+      "hex": "#ff8a3d",
+      "role": "the beacon flame (B157)"
+    },
+    "terracottaBalloon": {
+      "hex": "#c9573a",
+      "role": "the drifting cargo balloon and the beacon flag (B157)"
+    },
+    "terracottaCloud": {
+      "hex": "#dff4e8",
+      "role": "the high cloud bars (B157)"
+    },
+    "terracottaSpark": {
+      "hex": "#ffd04a",
+      "role": "the sparks rising from the beacon (B157)"
+    },
+    "terracottaRay": {
+      "hex": "#ffe9b0",
+      "role": "the painted sun rays (B157)"
+    },
+    "terracottaMote": {
+      "hex": "#fff0c8",
+      "role": "the warm air motes over the town (B157)"
     }
   }
 }

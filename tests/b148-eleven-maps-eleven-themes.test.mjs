@@ -81,7 +81,7 @@ const MAP_IDENTITY = [
   ["heros-shore", "Hero's Shore", 4, 206369, "278b9385b40e11ea07fa43a7d229c71a2a3d5b8801ae7cd4d55ce9c5f92591df"],
   ["deeproot", "Deeproot", 5, 231701, "9dc0104e489fe1164461d6afc99a561b33aa0b72feecea5927c73cee8fd235dd"],
   ["wyrmspire", "Wyrmspire", 6, 257053, "2cff4a52b4e7beda69afd2745b2f9e9dacde21a96b51164ff3cbbde18bef32f1"],
-  ["warmtower", "Warmtower", 7, 282407, "3c0df4c5a4b1bdbedbd2853c27562afafad1512f9a223fa48e0f3ffdad2fda8b"],
+  ["warmtower", "Warmtower", 7, 282407, "71babef0311e9ed62e8a43a23476efa14542055c5df48a5e746d604a39c31499"],
   ["practice-slope", "Practice Slope", 8, 307759, "c333b27af0399fcd1b8dc9beb680c7d154f091ea51e5b07e717f1436ca68b416"],
   ["starfall", "Starfall", 9, 333113, "4507be17a1ec05771c1c0cb468223c909f0ea77f9cf2c1867ee0d2e316b55e6c"],
   ["ironshaft", "Ironshaft", 10, 358471, "c435eca5d9a005556d52d368d6130a61f690ffc847c2f81d9b3082b25e138ac8"],
@@ -225,7 +225,9 @@ test("B148.4 the scene registry has a slot for each of the five new themes, and 
     // The slot keeps B90's hills silhouette in the theme's own colour and
     // B149's air — no dock boats / old dock art pretending it is sunset dock.
     const far = scene.buildFar({ theme });
-    const hills = far.find((c) => c.sceneRole === "hills");
+    const hills =
+      far.find((c) => c.sceneRole === "hills") ??
+      (id === "terracotta-noon" ? far.find((c) => c.sceneRole === "mesa") : undefined);
     assert.ok(hills, `${id}: the theme's hills silhouette is drawn`);
     assert.equal(hills.fill, theme.hills, `${id}: hills use the theme's own hills colour`);
     assert.equal(far.some((c) => /dock|crane/.test(c.sceneRole)), false, `${id}: no dock/crane fallback art`);

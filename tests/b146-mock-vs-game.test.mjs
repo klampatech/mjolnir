@@ -12,9 +12,10 @@
 // This test runs the harness in the gate for the enabled/calibrated level
 // (#7 Wyrmspire — the threshold's calibration level), the landed levels 1
 // (B150 Moonlit jungle), 2 (B151 Sunset dock), 3 (B152 Glacier) and 4
-// (B153 Neon dusk) and 5 (B154 Rosewreck shore), and a still-red level (#8, whose art has not landed yet) to prove the
-// red report names the level and how far off it is; B155 adds level 6
-// (Deeproot / Toxic swamp); it also proves the fail-closed path when Chromium
+// (B153 Neon dusk) and 5 (B154 Rosewreck shore), B155 adds level 6
+// (Deeproot / Toxic swamp), B157 adds level 8 (Warmtower / Terracotta
+// noon), and a still-red level (#9, whose art has not landed yet) proves
+// the red report names the level and how far off it is; it also proves the fail-closed path when Chromium
 // cannot launch. A comparison never skips silently.
 
 import { test } from "node:test";
@@ -102,8 +103,8 @@ let combinedRun = null;
 let combinedCleanup = null;
 function runCombined() {
   if (!combinedRun) {
-    combinedRun = runHarness(["--level", "7", "--level", "1", "--level", "2", "--level", "3", "--level", "4", "--level", "5", "--level", "6", "--level", "8"]).then((run) => {
-      combinedCleanup = join(ROOT, "docs", "playtest", "b146-level-8-vs-mockup.png");
+    combinedRun = runHarness(["--level", "7", "--level", "1", "--level", "2", "--level", "3", "--level", "4", "--level", "5", "--level", "6", "--level", "8", "--level", "9"]).then((run) => {
+      combinedCleanup = join(ROOT, "docs", "playtest", "b146-level-9-vs-mockup.png");
       return run;
     });
   }
@@ -113,7 +114,7 @@ function runCombined() {
 test.after(async () => {
   // The red comparison writes its side-by-side too; keep the committed
   // evidence (level 7 calibrated, level 1 landed by B150) and clean up the
-  // temporary red one (level 8).
+  // temporary red one (level 9).
   if (combinedCleanup) {
     const { rmSync: rm } = await import("node:fs");
     rm(combinedCleanup, { force: true });
@@ -148,8 +149,8 @@ test("B146.1 real browser: the harness renders the mock-up and the game at 1280x
   // harness's overall verdict is therefore false, while level 7's row is
   // green (a green-only run exits 0 — the fail-closed path is separately
   // proved by B146.3 and the red row by B146.2).
-  assert.equal(run.report.ok, false, "the combined run includes the intentionally red level 8");
-  assert.equal(run.report.comparisons.length, 8);
+  assert.equal(run.report.ok, false, "the combined run includes the intentionally red level 9");
+  assert.equal(run.report.comparisons.length, 9);
   const level = run.report.comparisons.find((c) => c.level === 7);
   assert.equal(level.level, 7);
   assert.equal(level.map, "wyrmspire");
@@ -315,6 +316,32 @@ test("B146.1 real browser: the harness renders the mock-up and the game at 1280x
     height: 720,
   });
 
+  // B157: level 8 (Warmtower / Terracotta noon) is nearest its own mock-up
+  // and inside the calibrated frame-distance threshold. Its auxiliary
+  // sky-band row 140 is the reference frame's mid-animation balloon/cloud
+  // band (the committed frame is a snapshot of the animated mock; the game
+  // under reduce motion is the t=0 still) and stays outside tolerance, the
+  // same auxiliary-row treatment B154 recorded for level 5's Warden band;
+  // the identity and frame-distance claims are the bead's criterion 5 and
+  // pass.
+  const level8 = run.report.comparisons.find((c) => c.level === 8);
+  assert.ok(level8, "level 8 is in the combined report");
+  assert.equal(level8.map, "warmtower");
+  assert.equal(level8.theme, "terracotta-noon");
+  assert.equal(level8.identity.nearest, 8, "level 8 is nearest its own mock-up");
+  assert.equal(level8.identity.ok, true);
+  assert.ok(level8.identity.margin > 0, "own mock-up is strictly nearest");
+  assert.equal(level8.frameOk, true);
+  assert.ok(level8.frameDistance <= level8.threshold, "level 8 is inside the calibrated threshold");
+  assert.equal(level8.skyBands.ok, false, "sky row 140 is the reference's animated balloon band");
+  assert.ok(level8.skyBands.rows["140"].distance > level8.threshold);
+  assert.equal(level8.sideBySide, "docs/playtest/b146-level-8-vs-mockup.png");
+  assert.ok(existsSync(join(ROOT, "docs", "playtest", "b146-level-8-vs-mockup.png")));
+  assert.deepEqual(pngSize(join(ROOT, "docs", "playtest", "b146-level-8-vs-mockup.png")), {
+    width: 2560,
+    height: 720,
+  });
+
   // Criterion 5: the side-by-side PNG exists in docs/playtest at 2560x720.
   assert.equal(level.sideBySide, "docs/playtest/b146-level-7-vs-mockup.png");
   assert.ok(existsSync(SIDE_BY_SIDE), "the side-by-side PNG was written to docs/playtest/");
@@ -339,21 +366,21 @@ test("B146.2 real browser: a red comparison names the level and how far off it i
   assert.notEqual(run.status, 0, "a wrong level fails the comparison");
   assert.ok(run.report, "the red comparison prints its JSON report");
   assert.equal(run.report.ok, false);
-  const level = run.report.comparisons.find((c) => c.level === 8);
-  assert.ok(level, "level 8 is in the combined report");
-  assert.equal(level.level, 8);
+  const level = run.report.comparisons.find((c) => c.level === 9);
+  assert.ok(level, "level 9 is in the combined report");
+  assert.equal(level.level, 9);
   assert.equal(level.ok, false);
   assert.equal(level.verdict, "FAIL");
-  // Level 8 (Terracotta noon) has not had its level bead yet: its own
+  // Level 9 (Windmill meadow) has not had its level bead yet: its own
   // mock-up is nearest but its frame is outside the calibrated threshold.
   assert.equal(level.frameOk, false, "the frame distance is outside the calibrated threshold");
   assert.ok(level.frameDistance > level.threshold, "the red reason is the frame distance");
   const errors = level.errors.join("\n");
-  assert.match(errors, /level 8/, "the failure names the level");
+  assert.match(errors, /level 9/, "the failure names the level");
   assert.match(errors, /frame distance [0-9]+\.[0-9]{2} is outside the calibrated threshold/);
   assert.match(errors, /off by [0-9]+\.[0-9]{2}/, "the failure says how far off it is");
   assert.match(run.stdout, /verdict: FAIL/);
-  assert.match(run.stdout, /ERROR: level 8/);
+  assert.match(run.stdout, /ERROR: level 9/);
 });
 
 test("B146.3 real browser: the harness fails closed (no JSON, non-zero) when Chromium cannot launch", async () => {

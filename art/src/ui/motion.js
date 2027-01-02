@@ -69,6 +69,24 @@ export const MOTION_TIMINGS = Object.freeze({
   // 0.55) and the lake shimmer drifts on the t*20 wrap 1400.
   lavaSheetPour: 1.82,
   lakeShimmer: 70,
+  // B157: the Warmtower live layer (2027-01-01 mock-up L[7] V3+V4): the
+  // beacon glow flickers on t*5, its flame leaps on t*9, the balloon
+  // drifts on a t*9 wrap 1500 and bobs on t*0.5, the painted sun rays
+  // turn on t*0.03, birds cross on t*22 wrap 1700, the nine fog glows
+  // slide on t*26 with the 1 / 1.4 / 1.8 depth multipliers, the beacon
+  // sparks cycle on t*0.4 wrap 1, and the twelve town glows + flag sway
+  // on t*3.
+  beaconFlicker: 1.26,
+  beaconTongue: 0.7,
+  balloonBob: 12.57,
+  balloonDrift: 166.67,
+  sunRayTurn: 209.44,
+  terracottaBirds: 77.27,
+  terracottaFogFar: 73.08,
+  terracottaFogMid: 52.2,
+  terracottaFogNear: 40.6,
+  beaconSparks: 2.5,
+  terracottaGlow: 2.09,
   // B122: the Toxic swamp live layer, taken from the designer's recipe
   // (20-level-scenes-reference.js L[4]): the lantern pods' t*1 bob
   // (2 pi / 1) and t*2 glow (2 pi / 2), the pipe drips' t*0.8 fall
@@ -148,6 +166,17 @@ export const MOTION_CSS_VARS = Object.freeze({
   lavafallPour: "--mjolnir-motion-lavafall-pour",
   lavaSheetPour: "--mjolnir-motion-lava-sheet-pour",
   lakeShimmer: "--mjolnir-motion-lake-shimmer",
+  beaconFlicker: "--mjolnir-motion-beacon-flicker",
+  beaconTongue: "--mjolnir-motion-beacon-tongue",
+  balloonBob: "--mjolnir-motion-balloon-bob",
+  balloonDrift: "--mjolnir-motion-balloon-drift",
+  sunRayTurn: "--mjolnir-motion-sun-ray-turn",
+  terracottaBirds: "--mjolnir-motion-terracotta-birds",
+  terracottaFogFar: "--mjolnir-motion-terracotta-fog-far",
+  terracottaFogMid: "--mjolnir-motion-terracotta-fog-mid",
+  terracottaFogNear: "--mjolnir-motion-terracotta-fog-near",
+  beaconSparks: "--mjolnir-motion-beacon-sparks",
+  terracottaGlow: "--mjolnir-motion-terracotta-glow",
   bubbleSwell: "--mjolnir-motion-bubble-swell",
   cageSwing: "--mjolnir-motion-cage-swing",
   emberRise: "--mjolnir-motion-ember-rise",
