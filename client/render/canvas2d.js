@@ -1038,19 +1038,10 @@ export function buildFrame(state) {
     // layer's offset via `at`, while a recipe may declare parallax 0.4 to
     // drift with the middle layer.
     if (layer.index === 2) {
-      const passOffsetX = layer.offset[0] + CRAWL[layer.index] * motionTime;
-      const passOffsetY = layer.offset[1];
       for (const cmd of buildAirFor(theme, motionTime)) {
-        const parallax = Number.isFinite(cmd.parallax) ? cmd.parallax : 0;
-        const desired = parallax / 0.4;
-        const at = [
-          -passOffsetX * (1 - desired),
-          -passOffsetY * (1 - desired),
-        ];
         commands.push(
           Object.freeze({
             ...cmd,
-            at,
             gameplay: false,
             layer: layer.index,
             solid: false,
@@ -1372,6 +1363,25 @@ export function init(canvas, { context, animate, createCanvas } = {}) {
   const upscaledCache = new Map();
   let lastFrame = null;
 
+  // B149: air particles keep their command geometry independent of the
+  // camera (B139: the pan shifts where layers draw, never what they
+  // contain). A frame-pinned air recipe (parallax 0) cancels the pass
+  // offset here, at draw time; parallax 0.4 rides the middle layer.
+  function paintPassCommand(target, cmd, pass) {
+    if (cmd.air && Number.isFinite(cmd.parallax)) {
+      const scroll = Number.isFinite(pass.scroll) ? pass.scroll : 0;
+      const k = scroll > 0 ? cmd.parallax / scroll : 0;
+      if (Math.abs(k - 1) > 1e-9) {
+        target.save();
+        target.translate(-pass.offset[0] * (1 - k), -pass.offset[1] * (1 - k));
+        drawCommand(target, cmd);
+        target.restore();
+        return;
+      }
+    }
+    drawCommand(target, cmd);
+  }
+
   function paintPass(target, pass, makeCanvas, withAlpha = true) {
     target.save();
     target.translate(pass.offset[0], pass.offset[1]);
@@ -1422,10 +1432,10 @@ export function init(canvas, { context, animate, createCanvas } = {}) {
         target.drawImage(baked, -LAYER_LEFT_OFFSET, 0, LAYER_WIDTH, LAYER_HEIGHT);
       }
       for (const cmd of pass.commands) {
-        if (cmd.live) drawCommand(target, cmd);
+        if (cmd.live) paintPassCommand(target, cmd, pass);
       }
     } else {
-      for (const cmd of pass.commands) drawCommand(target, cmd);
+      for (const cmd of pass.commands) paintPassCommand(target, cmd, pass);
     }
     target.restore();
   }

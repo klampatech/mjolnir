@@ -104,10 +104,11 @@ test("B149.2 the renderer draws air between the live scene and the front frame a
       assert.equal(cmd.layer, 2, `${theme.id}: air is layer 2 (never the fight's layer 3)`);
       assert.equal(cmd.gameplay, false, `${theme.id}: air is decoration`);
       assert.equal(cmd.solid, false, `${theme.id}: air is not solid`);
-      // The mock-up's l.air(t) is screen-space pinned (parallax 0): the
-      // command's `at` cancels the middle layer's camera offset.
+      // The mock-up's l.air(t) is screen-space pinned (parallax 0); the
+      // renderer cancels the middle layer's camera offset at draw time so
+      // the command content itself stays pan-independent (B139).
       if (cmd.parallax === 0) {
-        assert.equal(pass.offset[0] + cmd.at[0], 0, `${theme.id}: air pinned to the frame`);
+        assert.equal(cmd.at, undefined, `${theme.id}: air stays screen-pinned without pan-baked at`);
       }
     }
     const pass2 = frame.passes[2].commands;
