@@ -230,10 +230,14 @@ test("B163.1 a lane that rotates and never prompts is livelocked, while a done l
       blocked(agoStamp(2)),
     ]);
     // The shape of the 2027-01-02 stall: rotation after rotation, no prompt.
+    // Two rotation REASONS, to prove they are joined with a comma and
+    // ordered, not run together: the live lane rotates for BOTH prompt
+    // bloat and a route change.
     writeLog(fx, "infra", [
       rotating(agoStamp(20), 284364),
       rotating(agoStamp(15), 284364),
       rotating(agoStamp(10), 284364),
+      routeRotating(agoStamp(7)),
       rotating(agoStamp(5), 284364),
     ]);
     const r = runHealth(fx);
@@ -243,6 +247,11 @@ test("B163.1 a lane that rotates and never prompts is livelocked, while a done l
     assert.match(out, /rotated its session \d+ times/, "the count is reported");
     assert.match(out, /delivered no prompt at all/, "the absence of prompts is reported");
     assert.match(out, /prompt bloat \(284364 tokens\)/, "the reason is reported");
+    assert.match(
+      out,
+      /for these reasons: prompt bloat \(284364 tokens\), a model route change/,
+      "two reasons are joined with a comma, in a fixed order",
+    );
     assert.match(out, /the lane is done/, "a lane with every bead closed is DONE");
     assert.match(out, /waiting on another lane/, "a lane waiting on a real bead is WAITING");
     assert.doesNotMatch(out, /never filed/, "a real dependency is not 'never filed'");

@@ -14,9 +14,9 @@ bead: B163
 | 7 | it says it once, not on every tick: it speaks on the transition, re-arms for a problem that persists, and empty stdout means silence | PASS | B163.4 runs the identical state three times and asserts the first run reports the livelock and the second and third print nothing. The script keeps its state in `$HEALTH_STATE/state.txt` and speaks when a lane's status changes, when a problem has not been spoken for `MJOLNIR_HEALTH_REANNOUNCE_H` (default 6) hours, or when the loop's no-progress flag flips. |
 | 8 | a NEW watchdog file can be added without the gate's own drift stage going red, and the file set that gets deployed is main's set — never a branch's | PASS | `scripts/sync-watchdog.sh` now resolves the canonical FILE SET as well as the canonical CONTENT: in `origin` mode it enumerates `git ls-tree --name-only origin/main ops/watchdog/` instead of the working tree's `*.sh`, so a branch-only file is neither reported as drift nor installed. Verified on this branch: with `ops/watchdog/mjolnir-lane-health.sh` present and not on main, `./scripts/sync-watchdog.sh --check` prints `every deployed watchdog matches main's copy` and exits 0, and the file is NOT present in `~/.hermes/scripts/`. B162's own contract is unchanged: the deployed content is still `git show origin/main:ops/watchdog/<name>` and a branch that changes `ops/watchdog/` is still refused when `origin/main` cannot be resolved (`tests/b162-watchdog-sync.test.mjs` stays green). B78.8, which pins that the sync covers `ops/watchdog/`, stays green unchanged: the working-tree loop is still literally there, as the genuine fallback for the fresh-local-clone case, and the origin path enumerates main's own listing. |
 
-**PR:**
-**Merge sha:**
-**Verdict:**
+**PR:** #365 — https://github.com/klampatech/mjolnir/pull/365
+**Merge sha:** 621bfc5d77907513f435a08b597991c8f20432e2
+**Verdict:** PASS — the loop now says when it stops moving.
 
 **Decisions taken**
 

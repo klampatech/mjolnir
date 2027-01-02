@@ -229,19 +229,24 @@ read_lane() {
   done
   LANE_ROTS="$n_rot"; LANE_PROMPTS="$n_prompt"
 
-  reason_list=""
+  # The reasons, in a FIXED order (bloat, then route, then a bare rotation)
+  # and joined with ", " — an assoc array iterates in no particular order,
+  # so an unordered list would make the same state read differently from
+  # one tick to the next.
+  local -a reasons=()
   for r in "${!ROT_REASONS[@]}"; do
     case "$r" in
-      bloat:*) reason_list="$reason_list prompt bloat (${r#bloat:} tokens)" ;;
-      route) reason_list="$reason_list a model route change" ;;
-      *) reason_list="$reason_list a session rotation" ;;
+      bloat:*) reasons+=("prompt bloat (${r#bloat:} tokens)") ;;
     esac
   done
-  reason_count="${#ROT_REASONS[@]}"
+  [ -n "${ROT_REASONS[route]:-}" ] && reasons+=("a model route change")
+  [ -n "${ROT_REASONS[rotation]:-}" ] && reasons+=("a session rotation")
+  reason_count="${#reasons[@]}"
+  reason_list="$(printf '%s, ' "${reasons[@]}" 2>/dev/null | sed 's/, $//')"
   if [ "$reason_count" = "1" ]; then
-    LANE_ROT_REASONS="every time for the same reason: $(printf '%s' "$reason_list" | sed 's/^ *//')"
+    LANE_ROT_REASONS="every time for the same reason: $reason_list"
   elif [ "$reason_count" -gt 1 ]; then
-    LANE_ROT_REASONS="for these reasons: $(printf '%s' "$reason_list" | sed 's/^ *//')"
+    LANE_ROT_REASONS="for these reasons: $reason_list"
   else
     LANE_ROT_REASONS=""
   fi
