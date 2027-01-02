@@ -24,6 +24,7 @@
 
 import { resolve } from "../palette.js";
 import { MOTION_TIMINGS } from "../ui/motion.js";
+import { buildAirFor } from "./air.js";
 
 const LEFT = -240;
 
@@ -299,40 +300,6 @@ export function buildLive({ motionTime = 0, theme }) {
     motion: { loop: "glintSweep", duration: MOTION_TIMINGS.glintSweep },
   });
 
-  // The snow at TWO depths: a fine fall (small, slow) and a fast, large
-  // fall (big, quick). Two distinct particle sizes.
-  const fineRnd = seeded(122);
-  const fastRnd = seeded(123);
-  const fineOmega = tau / MOTION_TIMINGS.snowFine;
-  const fastOmega = tau / MOTION_TIMINGS.snowFast;
-  for (let i = 0; i < 30; i += 1) {
-    const x = (((fineRnd() * 1400 + t * 20) % 1400) + 1400) % 1400 - 60;
-    const y = (((fineRnd() * 760 + t * 35) % 760) + 760) % 760 - 20;
-    commands.push({
-      kind: "fill",
-      sceneRole: "snow-fine",
-      flake: i,
-      path: dotPath(x + Math.sin(t + i) * 9, y, 1.4),
-      fill: snow,
-      alpha: 0.8,
-      live: true,
-      motion: { loop: "snowFine", duration: MOTION_TIMINGS.snowFine },
-    });
-  }
-  for (let i = 0; i < 10; i += 1) {
-    const x = (((fastRnd() * 1400 + t * 45) % 1400) + 1400) % 1400 - 60;
-    const y = (((fastRnd() * 760 + t * 80) % 760) + 760) % 760 - 20;
-    commands.push({
-      kind: "fill",
-      sceneRole: "snow-fast",
-      flake: i,
-      path: dotPath(x + Math.sin(t + i) * 9, y, 3.2),
-      fill: snow,
-      alpha: 0.7,
-      live: true,
-      motion: { loop: "snowFast", duration: MOTION_TIMINGS.snowFast },
-    });
-  }
   return commands;
 }
 
@@ -412,6 +379,12 @@ export function buildFrontLive() {
   return [];
 }
 
+/** B149: the level's own air particles (moved out of the live layer) —
+ * the mock-up's motes() recipe, seeded and deterministic. */
+export function buildAir({ theme, motionTime = 0 } = {}) {
+  return buildAirFor(theme, motionTime);
+}
+
 export const scene = Object.freeze({
   id: "glacier",
   name: "Glacier",
@@ -421,6 +394,7 @@ export const scene = Object.freeze({
   buildFar,
   buildMidStatic,
   buildLive,
+  buildAir,
   buildFrontStatic,
   buildFrontLive,
   props: Object.freeze([

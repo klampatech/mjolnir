@@ -17,6 +17,7 @@
 
 import { resolve } from "../palette.js";
 import { MOTION_TIMINGS } from "../ui/motion.js";
+import { buildAirFor } from "./air.js";
 
 const FULL_W = 1760;
 const LEFT = -240;
@@ -325,29 +326,6 @@ export function buildLive({ motionTime = 0, theme, sun = { x: 900, y: 340 } }) {
     });
   }
 
-  // Slow drifting motes (deterministic: the recipe's seeded generator).
-  let seed = 99 + 40;
-  const rnd = () => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
-  };
-  for (let i = 0; i < 40; i += 1) {
-    const s = 0.4 + rnd();
-    const bx = rnd() * 1400;
-    const by = rnd() * 760;
-    const x = (((bx + t * 12 * s) % 1400) + 1400) % 1400 - 60;
-    const y = (((by + t * -6 * s) % 760) + 760) % 760 - 20;
-    commands.push({
-      kind: "fill",
-      sceneRole: "air-mote",
-      mote: i,
-      path: dotPath(x + Math.sin(t + i) * 9, y, 1.6 * s),
-      fill: sand,
-      alpha: 0.6,
-      live: true,
-      motion: { loop: "dockMotes", duration: MOTION_TIMINGS.dockMotes },
-    });
-  }
   return commands;
 }
 
@@ -459,6 +437,12 @@ export function buildFrontLive({ motionTime = 0, theme }) {
   return commands;
 }
 
+/** B149: the level's own air particles (moved out of the live layer) —
+ * the mock-up's motes() recipe, seeded and deterministic. */
+export function buildAir({ theme, motionTime = 0 } = {}) {
+  return buildAirFor(theme, motionTime);
+}
+
 export const scene = Object.freeze({
   id: "sunset-dock",
   name: "Sunset dock",
@@ -468,6 +452,7 @@ export const scene = Object.freeze({
   buildFar,
   buildMidStatic,
   buildLive,
+  buildAir,
   buildFrontStatic,
   buildFrontLive,
   props: Object.freeze([
