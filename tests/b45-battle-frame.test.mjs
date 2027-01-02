@@ -718,12 +718,12 @@ test("B45.7 the browser probe runs against the real servers, plays a shot and ca
         assert.ok(m.dark >= 100, `mobile ${m.id}: near-black body pixels (${m.dark})`);
         assert.ok(m.aboveDark >= 10, `mobile ${m.id}: near-black body above the horizon (${m.aboveDark})`);
         assert.ok(m.accent >= 10, `mobile ${m.id}: own-colour accent pixels (${m.accent})`);
-        assert.ok(m.rim >= 3, `mobile ${m.id}: key-light rim pixels (${m.rim})`);
+        assert.ok(m.rim >= 3, `mobile ${m.id}: level drop-shadow pixels (${m.rim})`);
         const shotBox = report.screenshot_before.pixels.mobile_boxes[i];
         assert.ok(shotBox.dark >= 100, `screenshot mobile ${shotBox.id}: near-black body (${shotBox.dark})`);
         assert.ok(shotBox.above_dark >= 10, `screenshot mobile ${shotBox.id}: body above the horizon (${shotBox.above_dark})`);
         assert.ok(shotBox.accent >= 10, `screenshot mobile ${shotBox.id}: accent detail (${shotBox.accent})`);
-        assert.ok(shotBox.rim >= 3, `screenshot mobile ${shotBox.id}: key-light rim (${shotBox.rim})`);
+        assert.ok(shotBox.rim >= 3, `screenshot mobile ${shotBox.id}: level drop shadow (${shotBox.rim})`);
       }
       // The art lane's silhouettes are the ones drawn for these typeIds.
       assert.equal(mobilesByTypeId[0].ourName, "Bastion");

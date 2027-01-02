@@ -10,11 +10,13 @@ measures the rendered canvas:
      for sampled columns the topmost near-black playfield body pixel sits at
      heights[col] * 10, the profile varies across the frame, and the line is
      not flat;
-  2. at least two depth layers are painted below the horizon — pixels of the
-     far ridge (`fill.far`), the mid ridge (`fill.mid`) and the near body
-     (`fill.near`), each blended through the haze band;
-  3. every ground colour is a frozen-palette token (the measured colours are
-     exactly the palette tokens through the haze);
+  2. the playfield body is the mock-up's flat near-black (`fill.near`), and
+     the area between the horizon and the terrain surface carries the
+     level's own layer-2 ground colour (B161) — not the old global-token
+     mauve blend (`fill.far`/`fill.mid`);
+  3. the ground rim is the level's own shadow colour and the measured
+     between-horizon-and-surface pixels match the level's layer colour
+     composited through the haze bands;
   4. each mobile's silhouette is legible (its drawn body is ≥ 64 px tall)
      and stands above the surface in front of a contrasting background;
   5. the gold rim sits on the sunlit side of each mobile (opposite sides
@@ -59,12 +61,31 @@ async () => {
   const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
   const luma = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
   const colours = {
-    far: groundColour('fill.far'),
-    mid: groundColour('fill.mid'),
     near: groundColour('fill.near'),
+    oldMauveFar: groundColour('fill.far'),
+    oldMauveMid: groundColour('fill.mid'),
   };
   const near = colours.near;
   const rendered = window.__mjolnir.getLastRendered();
+  const scenes = await import('/art/src/scenes/index.js');
+  const scene = scenes.sceneFor(rendered.sceneId || rendered.theme.id);
+  const midCommands = scene && typeof scene.buildMidStatic === 'function'
+    ? scene.buildMidStatic({ theme: rendered.theme })
+    : [];
+  const levelGround = midCommands.find((c) => c.sceneRole === 'dock-quay') ||
+    midCommands.find((c) => c.kind === 'fill');
+  const levelFillHex = levelGround ? levelGround.fill : null;
+  const levelFill = levelFillHex ? hexRgb(levelFillHex) : null;
+  const sun = hexRgb(rendered.theme.sun);
+  const backlightMax = rendered.theme.id === 'glacier' ? 0.13 : 0.28;
+  const expectedGround = (y) => {
+    if (!levelFill) return null;
+    let c = blend(haze, levelFill, 0.12);
+    const t = Math.max(0, Math.min(1, (y - 340) / (620 - 340)));
+    c = blend(sun, c, t * backlightMax);
+    c = blend(haze, c, 0.08);
+    return c;
+  };
   const heights = rendered.terrain.heights;
   const surfaceY = (col) => heights[Math.max(0, Math.min(heights.length - 1, col))] * 10;
   const mobiles = rendered.mobiles || [];
@@ -102,18 +123,42 @@ async () => {
   const expectedMin = Math.min(...sampledExpected);
   const expectedMax = Math.max(...sampledExpected);
 
-  // 2. Depth-layer pixel counts across the ground region (below the horizon).
-  const layerCounts = { far: 0, mid: 0, near: 0 };
-  const layerColours = { far: new Set(), mid: new Set(), near: new Set() };
+  // 2. The playfield body (near-black below the surface) and the B161
+  // level-ground sample: between the horizon (y=340) and a safe margin
+  // above the terrain surface, sample the level's layer-2 ground colour
+  // and prove the old mauve blend is gone.
+  const layerCounts = { near: 0 };
+  const layerColours = { near: new Set() };
   for (let y = 341; y < H; y += 2) {
     for (let x = 0; x < W; x += 2) {
       const c = px(x, y);
-      for (const key of ['far', 'mid', 'near']) {
-        if (dist(c, colours[key]) <= 5) {
-          layerCounts[key] += 1;
-          layerColours[key].add(c.join(','));
-          break;
-        }
+      if (dist(c, colours.near) <= 5) {
+        layerCounts.near += 1;
+        layerColours.near.add(c.join(','));
+      }
+    }
+  }
+  let groundSampled = 0;
+  let groundMatchesLevel = 0;
+  let oldMauveHits = 0;
+  let groundExpectedSample = null;
+  let groundSampleActual = null;
+  const groundY0 = 380;
+  for (let col = 50; col <= 62; col += 1) {
+    const x = col * 10;
+    const surf = surfaceY(col);
+    const y1 = Math.min(460, surf - 12);
+    for (let y = groundY0; y <= y1; y += 2) {
+      const c = px(x, y);
+      const expected = expectedGround(y);
+      groundSampled += 1;
+      if (expected && dist(c, expected) <= 12) groundMatchesLevel += 1;
+      if (dist(c, colours.oldMauveFar) <= 10 || dist(c, colours.oldMauveMid) <= 10) {
+        oldMauveHits += 1;
+      }
+      if (!groundExpectedSample && expected) {
+        groundExpectedSample = expected.map((v) => Math.round(v));
+        groundSampleActual = c;
       }
     }
   }
@@ -226,11 +271,22 @@ async () => {
     surface_slopes: slopes.size,
     layers: layerCounts,
     layer_colours: {
-      far: [...layerColours.far].slice(0, 3),
-      mid: [...layerColours.mid].slice(0, 3),
       near: [...layerColours.near].slice(0, 3),
     },
     expected_colours: colours,
+    ground: {
+      theme: rendered.theme.id,
+      scene: rendered.sceneId,
+      levelFill: levelFillHex,
+      groundRim: rendered.theme.shadow,
+      sampled: groundSampled,
+      matchesLevel: groundMatchesLevel,
+      fraction: groundSampled ? groundMatchesLevel / groundSampled : 0,
+      oldMauveHits,
+      expectedSample: groundExpectedSample,
+      actualSample: groundSampleActual,
+      region: { x0: 500, x1: 620, y0: groundY0, y1: 460 },
+    },
     mobiles: mobileMetrics,
     canvas: { x: cr.x, y: cr.y, w: cr.width, h: cr.height },
   };

@@ -195,10 +195,11 @@ test("B146.1 real browser: the harness renders the mock-up and the game at 1280x
   // The harness's numbers are printed in human-readable form.
   assert.match(run.stdout, /identity matrix/);
   assert.match(run.stdout, /nearest mock-up: #7/);
-  // B144: the sun now sits at the mockup's own position/radius, so level 7's
-  // frame distance to its mock-up improved from 18.44 to ~17.16 (still inside
-  // the calibrated threshold 18.44, which stays B146's to recalibrate).
-  assert.match(run.stdout, /frame distance: 17\.16/);
+  // B144: the sun now sits at the mockup's own position/radius (17.16);
+  // B161 removed the mauve global-token ground layers, so level 7's frame
+  // distance to its mock-up improved again to 16.62 (still inside the
+  // calibrated threshold 18.44, which stays B146's to recalibrate).
+  assert.match(run.stdout, /frame distance: 16\.6173/);
   assert.match(run.stdout, /sky band row medians/);
   assert.match(run.stdout, /side-by-side: docs\/playtest\/b146-level-7-vs-mockup\.png/);
   assert.match(run.stdout, /verdict: PASS/);
