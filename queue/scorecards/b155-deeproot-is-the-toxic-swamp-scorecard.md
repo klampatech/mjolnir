@@ -13,9 +13,9 @@ bead: B155
 | 6 | the mock-up's four design notes for this level are recorded in this scorecard and in the scene's comment | PASS | The four notes, verbatim: **Setting** — Drowned mangroves and a rusted outflow pipe. **Animation** — Lantern pods bob and glow, the pipe pours and fog drifts. **Front frame** — Twisted roots and reeds frame the sides and leave the top center open. **Lighting and risk** — Acid-green shadow. Keep fog behind the terrain so it never hides a mobile. Ironshaft could push the pipework further. All four are recorded in the scene's header comment (`art/src/scenes/toxic-swamp.js`) and here; B155.6 asserts both. |
 | 7 | nothing outside this level changes: no other theme, map, scorecard or bar membership moves | PASS | Changes are confined to this level: its art (`art/src/scenes/toxic-swamp.js`), its two reed prop shapes (`art/src/scenes/props.js`), one scene token (`scene.swampMoss`) plus the art-pipeline/B46 scene-token counts 34→35, Deeproot's own map profile in `shared/terrain.js` aligned to the repo's real generated map profile (`art/terrain/maps/deeproot.js` terrainProfile, the same profile the mock-up's `PROF` uses), the Deeproot-only hash row in `tests/b148-eleven-maps-eleven-themes.test.mjs`, this level's tests (`tests/b155-…`, `tests/b122-…`, `tests/b146-…` enabled-level list), the toxic-swamp-only sky-sample top-row exemption in the B141/B90 probes (the revised mock's canopy fills y=20; x=400 stays the sample column and rows 100/180/260 are pure sky), the toxic-swamp-only particle list in B135, `tests/browser/b146_thresholds.json` `enabledLevels += 6` (threshold 18.44 unchanged; level 8 stays the red proof) and the committed side-by-side PNG. No other theme, map, scene art, scorecard or bar membership is touched. |
 
-**PR:**
-**Merge sha:**
-**Verdict:**
+**PR:** #389 (merged 2027-01-02, merge commit `2ae0f5541bf2e376e982fb915edb9b82000c80e4`)
+**Merge sha:** 2ae0f5541bf2e376e982fb915edb9b82000c80e4
+**Verdict:** ACCEPT — gate green at head sha 8cf3335 (local gate: 935/935 pass, watchdog drift ok; hosted gate check passed on PR #389 before merge).
 
 **Decisions taken**
 
