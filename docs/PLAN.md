@@ -454,7 +454,7 @@ that does it.
 | B151 | Harbour Town is the sunset dock | art | 2 | closed (merged) |
 | B152 | Serenity is the glacier | art | 2 | closed (merged) |
 | B153 | Skyline is the neon dusk | art | 2 | closed (merged) |
-| B154 | Hero's Shore is the rosewreck shore | art | 2 | open |
+| B154 | Hero's Shore is the rosewreck shore | art | 2 | closed (merged) |
 | B155 | Deeproot is the toxic swamp | art | 2 | open |
 | B156 | Wyrmspire is the lava cavern | art | 2 | open |
 | B157 | Warmtower is the terracotta noon | art | 2 | open |
@@ -1359,6 +1359,23 @@ is committed at `docs/playtest/b146-level-4-vs-mockup.png`. Proved by
 `tests/b153-skyline-is-the-neon-dusk.test.mjs` (6/6), B123's updated scene
 suite and the B146 harness row; the B141/B90 probes sample neon-dusk at
 x=1270 clear of the painted sun halo.
+
+**B154 (Hero's Shore is the rosewreck shore) is closed**
+(2027-01-02): `art/src/scenes/rosewreck-shore.js` ports the 2027-01-01
+mock-up level #5 (object L[6]): the rose hills ridge and sea-teal
+headland with the painted sun halo, the sea-teal band and wrecked sailing
+ship (hull, seven bare ribs, keel, leaning mast), five rows of rolling
+foam crests, the two leaning palms framing both sides, the 16 shard props
+on the i%8 == 0 grid, the 25 pale-rose air motes and the sun at
+[620, 480, 80]. The layers carry the reference frame's camera-pan offsets
+and Hero's Shore's terrain uses the repo's real generated map profile;
+the B148.6 Hero's Shore hash follows it while the other ten maps stay
+unchanged. The B146 harness enables level 5: frame distance **16.2412**
+against 18.44, own mock-up nearest with margin 35.28, side-by-side at
+`docs/playtest/b146-level-5-vs-mockup.png`; the auxiliary sky-band row
+y=140 is the mock's always-drawn Warden and is recorded expected-false.
+Proved by `tests/b154-heros-shore-is-the-rosewreck-shore.test.mjs` (6/6)
+and the B146 harness row.
 
 **B162 (the watchdog sync never installs a branch's copy) is closed**
 (2027-01-02): `scripts/sync-watchdog.sh` now resolves its canonical source

@@ -71,10 +71,17 @@ const SKYLINE_REAL_PROFILE = [
   602, 606, 591, 578, 552, 561, 585, 586, 597, 594, 594, 582, 558, 564, 566,
   599, 615, 602,
 ];
+const HEROS_SHORE_REAL_PROFILE = [
+  615, 624, 612, 603, 601, 595, 603, 592, 577, 583, 592, 581, 583, 595, 585,
+  577, 586, 586, 587, 580, 588, 595, 603, 611, 602, 622, 628, 611, 617, 629,
+  626, 627, 606,
+];
 
 export function generateHeights(seed) {
-  if (seed === 155921 || seed === 181081) {
-    const profile = seed === 155921 ? SERENITY_REAL_PROFILE : SKYLINE_REAL_PROFILE;
+  if (seed === 155921 || seed === 181081 || seed === 206369) {
+    const profile =
+      seed === 155921 ? SERENITY_REAL_PROFILE
+        : seed === 181081 ? SKYLINE_REAL_PROFILE : HEROS_SHORE_REAL_PROFILE;
     const heights = new Array(GRID_COLS);
     for (let col = 0; col < GRID_COLS; col += 1) {
       const x = Math.max(0, Math.min(1280, col * 10));

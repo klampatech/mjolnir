@@ -33,9 +33,9 @@ const SCENE_THEMES = [
   "lava-cavern",
   "toxic-swamp",
   "neon-dusk",
+  "rosewreck-shore",
 ];
 const PENDING_THEMES = [
-  "rosewreck-shore",
   "terracotta-noon",
   "windmill-meadow",
   "starfall-crater",

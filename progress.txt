@@ -1180,3 +1180,24 @@ memory of how the last iteration got here.*
   B90/B141 now sample neon-dusk at x=1270 (clear of halo and cables) while
   the other themes keep x=400/750. The mock's surface props are all
   aerials on the i%6 == 0 grid (21 visible columns 2+6k), not rails.
+
+## B154 pattern (appended 2027-01-02)
+
+- **The new levels from L[6]+ are single `L.push` objects** in the V3
+  block of the mock-up: Rosewreck shore (`L[6]`) has a rose ridge/headland,
+  a sea-teal band + wrecked hull/ribs/leaning mast, 5×14 quadratic foam
+  crests, two leaning palms (trunk + 5 fronds, each frond a 9 px midrib +
+  17 paired leaflets), i%8 == 0 shard props and 25 pale-rose motes. Its
+  reference camera pan is cam ≈ 0.245 (far −3, mid/live −9, front −32).
+- **B146's sky-band row y=140 can be the mock's always-drawn Warden.**
+  The game battle frame draws the Warden only when the weather event is
+  active, so for Rosewreck the row-140 median is dark in the reference
+  and sky in the game (distance 72). The bead's own criterion (identity
+  nearest + frame distance ≤ 18.44 + side-by-side) passes at 16.2412;
+  enable level 5 in the harness and record `skyBands.ok === false` /
+  row 140's 72.45 in B146.1 rather than hiding the row.
+- **The wreck hull colour `#4d2a48` needs a scene palette token**
+  (`scene.rosewreckHull`); update art-pipeline and B46 scene-token counts
+  33→34. When a new level scene lands, move its theme from
+  B161's `PENDING_THEMES` to `SCENE_THEMES` and regenerate the
+  conformance reports after changing the shared map profile.
