@@ -27,7 +27,7 @@
 // looks exactly like a lane that never speaks.
 
 import { spawnSync, execFileSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync, utimesSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync, utimesSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -100,6 +100,10 @@ curl() {
 // lookups resolve INSIDE the sandbox.
 function makeLaneRepo(root, { withBead = true } = {}) {
   const repo = join(root, "lane-repo");
+  // A REUSED sandbox already has its lane repo (and its "origin" remote,
+  // which is the repo itself). Re-initialising it would fail on the second
+  // tick, so the repo is only built the first time.
+  const built = existsSync(join(repo, ".git"));
   mkdirSync(join(repo, "queue", "scorecards"), { recursive: true });
   if (withBead) {
     writeFileSync(
@@ -118,6 +122,7 @@ function makeLaneRepo(root, { withBead = true } = {}) {
   }
   const git = (...args) =>
     execFileSync("git", ["-C", repo, ...args], { encoding: "utf8" });
+  if (!built) {
   git("init", "-q", "-b", "main");
   git("config", "user.email", "sim@example.invalid");
   git("config", "user.name", "the simulation");
@@ -127,6 +132,7 @@ function makeLaneRepo(root, { withBead = true } = {}) {
   // an empty queue is a real state, not a missing one.
   git("commit", "-qm", "the simulated bead", "--allow-empty");
   git("remote", "add", "origin", repo);
+  }
   return repo;
 }
 
@@ -192,8 +198,14 @@ export function decide({
   dryRun = true,
   keepSandbox = false,
   emptyQueue = false,
+  // Reuse an existing sandbox, so a test can drive the watchdog TWICE and
+  // see what the first tick left behind. Two ticks in one sandbox are the
+  // only way to prove that a rotation actually changes what the next tick
+  // resolves - and that is exactly the bug this harness now covers.
+  sandbox = null,
 }) {
-  const sand = mkdtempSync(join(tmpdir(), "mj-watchdog-sim-"));
+  const own = sandbox === null;
+  const sand = own ? mkdtempSync(join(tmpdir(), "mj-watchdog-sim-")) : sandbox;
   try {
     const state = join(sand, ".hermes/state/mjolnir-art");
     mkdirSync(state, { recursive: true });
@@ -279,7 +291,8 @@ export function decide({
     };
   } finally {
     // A caller that wants to READ what the script wrote needs the sandbox to
-    // still be there; everything else gets it cleaned up.
-    if (!keepSandbox) rmSync(sand, { recursive: true, force: true });
+    // still be there; everything else gets it cleaned up. A sandbox the
+    // CALLER supplied is the caller's to clean up.
+    if (!keepSandbox && own) rmSync(sand, { recursive: true, force: true });
   }
 }
