@@ -383,6 +383,10 @@
     "neonStar": {
       "hex": "#ffe6f6",
       "role": "falling star (B123)"
+    },
+    "rosewreckHull": {
+      "hex": "#4d2a48",
+      "role": "wrecked sailing ship hull, ribs and mast (B154)"
     }
   }
 }

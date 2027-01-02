@@ -55,6 +55,12 @@ export const PROP_SHAPES = Object.freeze({
     path: "M-7 4 L2 -28 L9 4 Z",
     fill: "fill.near",
   }),
+  // B154: the Rosewreck shore's surface props — the mock-up's wreck
+  // shard (a low 19×12 triangle, fill.near).
+  "wreck-shard": Object.freeze({
+    path: "M-9 3 L-2 -9 L10 3 Z",
+    fill: "fill.near",
+  }),
   // B122: the Toxic swamp's surface props — reeds standing on the
   // surface (a thin stem with a seed head on top).
   reed: Object.freeze({

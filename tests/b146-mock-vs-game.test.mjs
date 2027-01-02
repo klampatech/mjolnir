@@ -12,7 +12,7 @@
 // This test runs the harness in the gate for the enabled/calibrated level
 // (#7 Wyrmspire — the threshold's calibration level), the landed levels 1
 // (B150 Moonlit jungle), 2 (B151 Sunset dock), 3 (B152 Glacier) and 4
-// (B153 Neon dusk), and a still-red level (#8, whose art has not landed yet) to prove the
+// (B153 Neon dusk) and 5 (B154 Rosewreck shore), and a still-red level (#8, whose art has not landed yet) to prove the
 // red report names the level and how far off it is; it also proves the
 // fail-closed path when Chromium cannot launch. A comparison never skips
 // silently.
@@ -102,7 +102,7 @@ let combinedRun = null;
 let combinedCleanup = null;
 function runCombined() {
   if (!combinedRun) {
-    combinedRun = runHarness(["--level", "7", "--level", "1", "--level", "2", "--level", "3", "--level", "4", "--level", "8"]).then((run) => {
+    combinedRun = runHarness(["--level", "7", "--level", "1", "--level", "2", "--level", "3", "--level", "4", "--level", "5", "--level", "8"]).then((run) => {
       combinedCleanup = join(ROOT, "docs", "playtest", "b146-level-8-vs-mockup.png");
       return run;
     });
@@ -149,7 +149,7 @@ test("B146.1 real browser: the harness renders the mock-up and the game at 1280x
   // green (a green-only run exits 0 — the fail-closed path is separately
   // proved by B146.3 and the red row by B146.2).
   assert.equal(run.report.ok, false, "the combined run includes the intentionally red level 8");
-  assert.equal(run.report.comparisons.length, 6);
+  assert.equal(run.report.comparisons.length, 7);
   const level = run.report.comparisons.find((c) => c.level === 7);
   assert.equal(level.level, 7);
   assert.equal(level.map, "wyrmspire");
@@ -268,6 +268,30 @@ test("B146.1 real browser: the harness renders the mock-up and the game at 1280x
   assert.equal(level4.sideBySide, "docs/playtest/b146-level-4-vs-mockup.png");
   assert.ok(existsSync(join(ROOT, "docs", "playtest", "b146-level-4-vs-mockup.png")));
   assert.deepEqual(pngSize(join(ROOT, "docs", "playtest", "b146-level-4-vs-mockup.png")), {
+    width: 2560,
+    height: 720,
+  });
+
+  // B154: level 5 (Hero's Shore / Rosewreck shore) is nearest its own
+  // mock-up and inside the calibrated frame-distance threshold. Its
+  // auxiliary sky-band row 140 is the mock-up's always-drawn Warden and
+  // stays outside tolerance (the game's battle frame draws the Warden only
+  // when the weather event is active); the identity and frame-distance
+  // claims are the bead's criterion 5 and pass.
+  const level5 = run.report.comparisons.find((c) => c.level === 5);
+  assert.ok(level5, "level 5 is in the combined report");
+  assert.equal(level5.map, "heros-shore");
+  assert.equal(level5.theme, "rosewreck-shore");
+  assert.equal(level5.identity.nearest, 5, "level 5 is nearest its own mock-up");
+  assert.equal(level5.identity.ok, true);
+  assert.ok(level5.identity.margin > 0, "own mock-up is strictly nearest");
+  assert.equal(level5.frameOk, true);
+  assert.ok(level5.frameDistance <= level5.threshold, "level 5 is inside the calibrated threshold");
+  assert.equal(level5.skyBands.ok, false, "sky row 140 is the mock-up's Warden band");
+  assert.ok(level5.skyBands.rows["140"].distance > level5.threshold);
+  assert.equal(level5.sideBySide, "docs/playtest/b146-level-5-vs-mockup.png");
+  assert.ok(existsSync(join(ROOT, "docs", "playtest", "b146-level-5-vs-mockup.png")));
+  assert.deepEqual(pngSize(join(ROOT, "docs", "playtest", "b146-level-5-vs-mockup.png")), {
     width: 2560,
     height: 720,
   });
