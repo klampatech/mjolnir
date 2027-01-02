@@ -461,7 +461,7 @@ that does it.
 | B158 | Practice Slope is the windmill meadow | art | 2 | open |
 | B159 | Starfall is the starfall crater | art | 2 | open |
 | B160 | Ironshaft is the iron headframe | art | 2 | open |
-| B161 | the ground is the level's own | art | 2 | open |
+| B161 | the ground is the level's own | art | 2 | closed (merged) |
 | B162 | the watchdog sync never installs a branch's copy | infra | 2 | open |
 | B163 | the loop says when it stops moving | infra | 2 | closed (merged) |
 | B164 | the rotation must leave the stale session behind | infra | 2 | open |

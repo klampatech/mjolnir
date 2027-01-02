@@ -15,9 +15,9 @@ bead: B161
 | 8 | measured pixels, no mauve: a browser probe samples the canvas between the horizon and the terrain surface, and the colour there is the level's own layer colour and not the old mauve blend | PASS | Real headless Chromium via `tests/browser/b69_probe.py` on Harbour Town (Sunset dock) samples the region x 500–620, y 380–surface−12: 356/359 samples (99.2%) match the level's own layer-2 `dock-quay` colour `#8a3440` composited through the 0.12/backlight/0.08 haze stack (expected `[164,85,68]`, actual `[163,84,67]`), and `oldMauveHits = 0` against the old `fill.far`/`fill.mid` blends `[103,69,92]`/`[67,44,58]`; the near playfield body still measures 92,464 sampled pixels. B69.7 asserts `fraction >= 0.8` and `oldMauveHits === 0`. |
 | 9 | the interim state is measured and recorded: the five themes that have no scene yet show the flat near-black ground, and the scorecard says so plainly | PASS (measured interim state) | Measured from the deterministic frame stream (B161.9): the five pending themes (`rosewreck-shore`, `terracotta-noon`, `windmill-meadow`, `starfall-crater`, `iron-headframe`) are `artPending: true` scene slots whose `buildMidStatic` returns `[]`; each frame has **0 layer-2 fill commands** and exactly one playfield ground fill, `terrain` `#140806` (`fill.near`), plus `ground-rim` in the theme's shadow. Their six ported counterparts have 18–121 layer-2 fills. This is the dependency-forced interim look (B150–B160 port the five scenes after this bead); it is NOT a finished ground and will read as flat near-black until those beads land. |
 
-**PR:**
-**Merge sha:**
-**Verdict:** closed — all 9 criteria PASS; gate green at the PR head sha; merged with a merge commit.
+**PR:** #374
+**Merge sha:** 457ded09c443a3c0113e566eff8b7721c404a504
+**Verdict:** closed — all 9 criteria PASS; gate green at 4a3a3da (893/893 tests), merged with merge commit 457ded0 (PR #374).
 
 **Decisions taken**
 
