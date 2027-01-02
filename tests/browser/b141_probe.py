@@ -32,7 +32,9 @@ The sample line is B90's established sky-sample line (x=400 at
 y 20/100/180/260); the scene modules keep it clear of their canopy,
 cranes, structures and vines. B150: the revised Moonlit jungle puts its
 canopy and painted sun halo over x=400, so its sky is sampled at the
-clear column x=750 (the other five scenes stay at x=400).
+clear column x=750 (the other five scenes stay at x=400). B152: the
+revised Glacier's aurora ribbons and berg cover the y=100/180/260 rows at
+x=400, so only its clear y=20 row is checked against the gradient.
 
 Fail-closed: if Playwright/Chromium cannot launch this exits non-zero
 and prints no JSON. Prints one JSON object on stdout.
@@ -303,6 +305,11 @@ def run_scene(browser, url, scene, mockups, events):
         drifts = []
         for y, px in zip(SAMPLE_Y, samples):
             if scene["scene"] == "moonlit-jungle" and y == 20:
+                continue
+            # B152: the revised Glacier paints aurora ribbons across y=100
+            # and the berg at y=180/260 on the x=400 line; those are scene
+            # art, so only the clear top row is checked against the gradient.
+            if scene["scene"] == "glacier" and y != 20:
                 continue
             expected = gradient_at(stops, y)
             drift = max(abs(a - b) for a, b in zip(px, expected))

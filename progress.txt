@@ -1131,3 +1131,30 @@ memory of how the last iteration got here.*
   every 9 columns); radius 1/4 would remove several neighbours.
 
 - B166 pattern (appended 2027-01-02): moving a gate to hosted CI is a PARITY problem, not a plumbing problem. Four distinct failure shapes, each with its own fingerprint, and each one looking like a regression until you read the log: (1) IMAGE DRIFT — `ubuntu-latest` had drifted to ubuntu26.04 and playwright 1.60.0 cannot install chromium there, so the run died in 15s before the suite was invoked; pin the image. (2) HOST-SCOPE LEAK — checks that verify the DEPLOYMENT host (systemd units, the deployed copy) fail on a machine with no deployment; split them, and default the split to RUNNING them. (3) MEASUREMENT NONDETERMINISM — a paused-and-seeked animation screenshotted before the compositor painted the seek; fix the measurement (capture until the readings agree with each other), NEVER loosen the threshold. (4) CAPABILITY GAP — the runner had only chromium while the probes iterate chromium+webkit+firefox and FAIL CLOSED on a missing one; that is not 'less coverage', it is a DIFFERENT gate whose verdict is about the environment. And the meta-lesson: a gate that names the failing test but not its ASSERTION makes every diagnosis a guess — the pixel threshold was never compared at all, because the probe had died on a missing binary. Print the failing block, bounded. Order of the switchover: branch protection first, prove the hosted gate green repeatedly on unrelated changes, and only then drop the local-only merge path — reversed, the lanes get a light that can fail for reasons unrelated to their work.
+
+## B152 pattern (appended 2027-01-02)
+
+- **The art lane's generated map profile and `shared/terrain.js` had
+  diverged.** `art/terrain/maps/<map>.json` carries the real 33-point
+  terrain profile (and the mock-up hard-codes the same values in `PROF`),
+  while the shared `generateHeights(seed)` still generated its own smooth
+  proxy. For Hollow/Harbour the mismatch was hidden by dark/appealing
+  mid-band colours; for Glacier it put the game ground ~100 px above the
+  reference over bright ice and made the frame distance 23.37. Aligning
+  Serenity's seed to the repo's real generated profile (a 33-point
+  interpolation onto the 128-column grid) brought the frame to 16.42 and
+  passes the 18.44 threshold. If a later map profile is aligned, update only
+  that map's B148.6 hash.
+- **Committed B145 reference frames were captured mid-pan, not neutral.**
+  For level #3 the camera was at ≈ 0.28: far −4 px, mid/live −10 px, front
+  −37 px (and the mock's Warden is off-centre). Measure the per-layer shift
+  by cross-correlating the live reduced-motion mock against the committed
+  PNG, then put fixed `translate` offsets on the scene layers; keep paths in
+  the mock's coordinates. The mock's sun halo (radial `glow` r×4, α .5) is
+  painted as concentric discs on the far layer (B58), never a gradient.
+- **When a revised level's art covers the shared sky-sample line, move only
+  that level's sample.** Glacier's aurora ribbons cover y=100 and the berg
+  covers y=180/260 at x=400; B141/B90 now check only its clear y=20 row
+  (and B90 expects 1 sample for glacier). B120's glint sweep is only visible
+  in a 1.5 s window of its 6 s cycle, so the browser probe waits for the
+  window before comparing two frames (otherwise it is clock-flaky).

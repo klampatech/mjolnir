@@ -121,7 +121,9 @@ async () => {
   // B150: the revised Moonlit jungle's canopy band fills the top of the
   // frame (B141 already exempts its y=20 sample as scene art, not sky), so
   // its gradient is sampled at the three sky rows below the canopy.
-  const skyRows = theme.id === 'moonlit-jungle' ? [100, 180, 260] : [20, 100, 180, 260];
+  const skyRows = theme.id === 'moonlit-jungle'
+    ? [100, 180, 260]
+    : theme.id === 'glacier' ? [20] : [20, 100, 180, 260];
   const skySamples = skyRows.map((y) => {
     const expected = wash(darken(gradientAt(y / 720), progress * 0.45), skyWash);
     const actual = px(sampleX, y);

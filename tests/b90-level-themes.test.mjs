@@ -619,8 +619,12 @@ test("B90.7 real browser: live two-client matches — one per theme, all eleven 
       const scene = row.scene;
       // B150: the revised Moonlit jungle's canopy fills y=20 (B141 already
       // exempts that row as scene art), so its gradient is sampled at the
-      // three rows below the canopy; the other ten themes sample four rows.
-      assert.equal(scene.skySamples.length, theme.id === "moonlit-jungle" ? 3 : 4);
+      // three rows below the canopy. B152: the revised Glacier's aurora
+      // ribbons and berg cover y=100/180/260 at x=400, so its gradient is
+      // sampled at the clear y=20 row; the other nine sample four rows.
+      const expectedSkyRows =
+        theme.id === "moonlit-jungle" ? 3 : theme.id === "glacier" ? 1 : 4;
+      assert.equal(scene.skySamples.length, expectedSkyRows);
       for (const sample of scene.skySamples) {
         assert.ok(
           sample.dist <= 20,

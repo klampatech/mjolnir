@@ -452,7 +452,7 @@ that does it.
 | B149 | the levels have their own particles | art | 2 | closed (merged) |
 | B150 | Hollow is the moonlit jungle | art | 2 | closed (merged) |
 | B151 | Harbour Town is the sunset dock | art | 2 | closed (merged) |
-| B152 | Serenity is the glacier | art | 2 | open |
+| B152 | Serenity is the glacier | art | 2 | closed (merged) |
 | B153 | Skyline is the neon dusk | art | 2 | open |
 | B154 | Hero's Shore is the rosewreck shore | art | 2 | open |
 | B155 | Deeproot is the toxic swamp | art | 2 | open |
@@ -1317,6 +1317,28 @@ The B146 harness enables level 2 and measures its frame distance
 `docs/playtest/b146-level-2-vs-mockup.png`. Proved by
 `tests/b151-harbour-town-is-the-sunset-dock.test.mjs` (6/6), B118's updated
 scene suite and the B146 harness row.
+
+**B152 (Serenity is the glacier) is closed**
+(2027-01-02): `art/src/scenes/glacier.js` now ports the revised
+2027-01-01 mock-up level #3 (object L[2] with the V2 Serenity override and
+the −105 px hero lift): the pale ridge and painted sky halo, the ice-shelf
+ridge and berg with the whale frozen INSIDE it at α .5, its eye, two
+highlights and two quadratic crack lines, three dark ice spikes, the three
+rolling aurora ribbons painted as 160 wash columns each, the 1.5 s glint
+sweep over the whale, the two corner overhangs with 13 icicles each
+(longest at the edges) and broken corner walls, the 18 shard props on the
+i%7 == 0 grid, the two-depth snow air and the sun at [1040, 170, 42]. The
+layers carry the reference frame's camera-pan offsets and Serenity's
+terrain uses the repo's real generated map profile (`art/terrain/maps/
+serenity.json`), which had been left behind in `shared/terrain.js`; the
+B148.6 Serenity hash follows that real profile while the other ten maps
+are unchanged. The B146 harness enables level 3 and measures its frame
+distance **16.4236** against the calibrated 18.44, own mock-up nearest
+with margin 27.30; the side-by-side is committed at
+`docs/playtest/b146-level-3-vs-mockup.png`. Proved by
+`tests/b152-serenity-is-the-glacier.test.mjs` (6/6), B120's updated scene
+suite and the B146 harness row; the B141/B90 sky probes check glacier's
+clear y=20 row because the revised aurora/berg cover the old x=400 rows.
 
 **B162 (the watchdog sync never installs a branch's copy) is closed**
 (2027-01-02): `scripts/sync-watchdog.sh` now resolves its canonical source

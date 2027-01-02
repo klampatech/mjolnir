@@ -57,8 +57,10 @@ const SCENE_IDS = [
 
 // The scenes whose own art sits over the sun's centre — the sun is at
 // the mockup's position (the command proves it) and behind the scene's
-// own art — measured and recorded, not claimed as a visible pixel.
-const COVERED = new Set(["sunset-dock", "lava-cavern", "neon-dusk"]);
+// own art — measured and recorded, not claimed as a visible pixel. B152:
+// the revised Glacier's aurora ribbons cross the sun at [1040, 170]; the
+// committed mock-up reference itself reads [177, 234, 244] there.
+const COVERED = new Set(["sunset-dock", "glacier", "lava-cavern", "neon-dusk"]);
 
 // The wash-aware ceiling: a sun-centre sample is sun-coloured within 60
 // RGB units where the scene's own art leaves it visible.

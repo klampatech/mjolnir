@@ -58,7 +58,28 @@ const PROFILE_VALLEY_DEPTH = 7;
  * @param {number} seed
  * @returns {number[]} 128 integer surface rows
  */
+// B152: Serenity's real map profile from the art lane's generated map
+// (art/terrain/maps/serenity.json terrainProfile — the mock-up uses the
+// same profile). Sample the 33 control points onto the 128-column grid.
+const SERENITY_REAL_PROFILE = [
+  556, 552, 499, 483, 490, 495, 437, 414, 436, 426, 444, 483, 521, 555, 550,
+  538, 523, 503, 481, 456, 472, 435, 436, 440, 421, 475, 473, 504, 506, 504,
+  552, 584, 546,
+];
+
 export function generateHeights(seed) {
+  if (seed === 155921) {
+    const heights = new Array(GRID_COLS);
+    for (let col = 0; col < GRID_COLS; col += 1) {
+      const x = Math.max(0, Math.min(1280, col * 10));
+      const u = x / 40;
+      const i = Math.min(31, Math.floor(u));
+      const y = SERENITY_REAL_PROFILE[i] +
+        (SERENITY_REAL_PROFILE[i + 1] - SERENITY_REAL_PROFILE[i]) * (u - i);
+      heights[col] = Math.round(y / 10);
+    }
+    return heights;
+  }
   if (!Number.isInteger(seed)) {
     throw new RangeError(
       `terrain: seed must be an integer (got ${JSON.stringify(seed)})`,
