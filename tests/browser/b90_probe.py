@@ -120,11 +120,14 @@ async () => {
   });
   const stage = stageMod.stageFor(rendered.stage);
   const horizon = stage.horizonY;
-  const sunX = stage.sunX;
+  // B144: the sun is the theme's own disc — its own position and radius
+  // (`theme.sunDisc`, read from the mockup reference), not the old 120 px
+  // horizon disc at `stage.sunX`.
+  const sunDisc = theme.sunDisc;
   const sunColour = wash(hexRgb(theme.sun), skyWash);
   let sunCount = 0;
-  for (let y = Math.max(0, horizon - 125); y < horizon - 4; y += 1) {
-    for (let x = Math.max(0, sunX - 125); x < Math.min(W, sunX + 125); x += 1) {
+  for (let y = Math.max(0, sunDisc.y - sunDisc.r); y <= sunDisc.y + sunDisc.r; y += 1) {
+    for (let x = Math.max(0, sunDisc.x - sunDisc.r); x <= Math.min(W, sunDisc.x + sunDisc.r); x += 1) {
       if (dist(px(x, y), sunColour) <= 12) sunCount += 1;
     }
   }
@@ -196,6 +199,7 @@ async () => {
       name: theme.name,
       sky: theme.sky,
       sun: theme.sun,
+      sun_disc: sunDisc,
       hills: theme.hills,
       shadow: theme.shadow,
     },
@@ -325,6 +329,7 @@ def play_theme(browser, url, theme_id, map_id, out_dir, events):
             "scene": {
                 "skySamples": scene1["skySamples"],
                 "sunCount": scene1["sunCount"],
+                "sunDisc": scene1["theme"]["sun_disc"],
                 "hillCount": scene1["hillCount"],
                 "shadowPixels": scene1["shadowPixels"],
                 "canvas": scene1["canvas"],

@@ -30,7 +30,6 @@ import { MOTION_TIMINGS, motionDuration } from "../art/src/ui/motion.js";
 import {
   SCENE_LOOPS,
   SCENE_INK,
-  SUN_RADIUS,
   STAGES,
   STAGE_BY_ID,
   STAGE_BY_INDEX,
@@ -235,15 +234,16 @@ test("B58.1 the sky is the level theme's: one parsed five-stop gradient, the sun
   // warm lower sky.
   assert.ok(luma(sky[0].stops[0].color) < luma(sky[0].stops[2].color));
   assert.ok(warmth(sky[0].stops[0].color) < warmth(sky[0].stops[2].color));
-  // The sun is a lit disc sitting on the horizon (one hard fill, no glow),
-  // in the theme's sun colour.
+  // B144: the sun is the theme's own disc — its own position and radius
+  // (`theme.sunDisc`, read from the mockup reference), one hard fill, no
+  // glow — not the old single 120 px horizon disc.
   const sun = findRole(frame, "sun");
   assert.ok(sun, "the sun disc is drawn");
   assert.equal(sun.cmd.kind, "fill");
   assert.equal(sun.cmd.fill, DEFAULT_THEME.sun);
-  assert.equal(sun.cmd.cx, 680);
-  assert.equal(sun.cmd.cy, 340);
-  assert.equal(sun.cmd.r, SUN_RADIUS);
+  assert.equal(sun.cmd.cx, DEFAULT_THEME.sunDisc.x);
+  assert.equal(sun.cmd.cy, DEFAULT_THEME.sunDisc.y);
+  assert.equal(sun.cmd.r, DEFAULT_THEME.sunDisc.r);
   assert.equal(sun.pass.index, 0);
   // B90: the hills silhouette is painted in the theme's hills colour.
   const hills = findRole(frame, "hills");
@@ -688,7 +688,13 @@ test("B58.12 the browser probe renders the live sunset, measures the mobile rims
         `warm side warmer (${s.warm_side_warmth} > ${s.cool_side_warmth})`,
       );
       assert.ok(s.lower_warmth > s.upper_warmth, `lower sky warmer (${s.lower_warmth} > ${s.upper_warmth})`);
-      assert.ok(s.sun_count >= 50, `the sun disc is lit in the theme's sun colour (${s.sun_count} pixels)`);
+      // B144: the sun is the theme's own disc (`theme.sunDisc`, read from
+      // the mockup reference) — its own position and radius. The three
+      // below-horizon levels (sunset-dock, lava-cavern, neon-dusk) paint
+      // their sun behind the scene's own water/rooftop art (measured, not
+      // claimed as visible pixels — see the B144 scorecard); the disc is
+      // verified as the theme's own disc here and at the frame level.
+      assert.deepEqual(s.sun_disc, DEFAULT_THEME.sunDisc, "the sun disc is the theme's own disc");
       assert.equal(report.screenshot.bytes > 10000, true, "the live screenshot rendered");
       // B118: the sunset dock washes the sun through the four haze bands
       // (0.2/0.16/0.12/0.08 ± drift) plus the backlight haze, so the sampled

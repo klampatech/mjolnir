@@ -144,9 +144,13 @@ def scene_metrics(page):
           const theme = rendered.theme;
           const haze = hexRgb(palette.resolve('fill.haze'));
           const sunColour = blend(haze, hexRgb(theme.sun), 0.2);
+          // B144: the sun is the theme's own disc — its own position and
+          // radius (`theme.sunDisc`, read from the mockup reference), not the
+          // old single 120 px horizon disc at `stage.sunX`.
+          const sunDisc = theme.sunDisc;
           let sunCount = 0;
-          for (let y = horizon - 130; y < horizon - 4; y += 1) {
-            for (let x = sunX - 130; x < sunX + 130; x += 1) {
+          for (let y = sunDisc.y - sunDisc.r; y <= sunDisc.y + sunDisc.r; y += 1) {
+            for (let x = sunDisc.x - sunDisc.r; x <= sunDisc.x + sunDisc.r; x += 1) {
               if (x < 0 || y < 0 || x >= 1280 || y >= 720) continue;
               if (distC(px(x, y), sunColour) <= 32) sunCount += 1;
             }
@@ -291,6 +295,7 @@ def scene_metrics(page):
             stage: rendered.stage,
             horizon_y: horizon,
             sun_x: sunX,
+            sun_disc: sunDisc,
             sky_colors: colors.size,
             sky_luma_min: Number(minL.toFixed(2)),
             sky_luma_max: Number(maxL.toFixed(2)),

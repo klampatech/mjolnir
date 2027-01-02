@@ -12,6 +12,7 @@ export const theme = Object.freeze({
     Object.freeze({ offset: 1, color: "#27361c" }),
   ]),
   sun: "#efff9a",
+  sunDisc: Object.freeze({ x: 880, y: 230, r: 60 }),
   hills: "#2c3d20",
   shadow: "#d4ff3d",
   wardenBeam: "#d4ff3d",

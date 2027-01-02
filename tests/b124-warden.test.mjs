@@ -742,7 +742,9 @@ test("B124.7 the old decorative satellite and its beam are GONE from stage-art a
     );
   }
   // The shared stage-art fallback (a custom theme) also has no satellite.
-  const custom = { id: "custom-x", name: "Custom", sky: THEMES[0].sky, sun: "#ffffff", hills: "#000000", shadow: "#ffffff" };
+  // B144: the theme carries its own sun disc, so the fixture carries one
+  // too (the claim here is the absent satellite, not the sun).
+  const custom = { id: "custom-x", name: "Custom", sky: THEMES[0].sky, sun: "#ffffff", sunDisc: { x: 640, y: 340, r: 120 }, hills: "#000000", shadow: "#ffffff" };
   const fallback = buildFrame(fixture({ theme: custom }));
   for (const pass of fallback.passes) {
     for (const cmd of pass.commands) {

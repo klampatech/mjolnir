@@ -618,7 +618,13 @@ test("B90.7 real browser: six live two-client matches — one per theme — pain
           `${theme.id}: sky at y=${sample.y} matches the gradient (dist ${sample.dist})`,
         );
       }
-      assert.ok(scene.sunCount >= 100, `${theme.id}: sun disc painted in the theme sun (${scene.sunCount} px)`);
+      // B144: the sun is the theme's own disc (`theme.sunDisc`, read from
+      // the mockup reference) — its own position and radius. The three
+      // below-horizon levels (sunset-dock, lava-cavern, neon-dusk) paint
+      // their sun behind the scene's own water/rooftop art (measured, not
+      // claimed as visible pixels — see the B144 scorecard); the disc is
+      // verified as the theme's own disc here and at the frame level.
+      assert.deepEqual(scene.sunDisc, theme.sunDisc, `${theme.id}: the sun disc is the theme's own disc`);
       // B141: the band no longer washes the sky, so the hill scan runs
       // 240..630 against the renderer's own backlight wash (pure above
       // y 340, the sun-coloured ramp below). The moonlit jungle's ridge

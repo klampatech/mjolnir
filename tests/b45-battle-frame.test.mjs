@@ -34,10 +34,7 @@ import {
 import { createHud, HUD_ELEMENTS, signedWindForce, windDirection } from "../client/ui/hud.js";
 import { createAimWidget, arcPathFor, arcPoint } from "../client/ui/aim.js";
 import { resolve } from "../art/src/palette.js";
-import {
-  SCENE_LOOPS,
-  SUN_RADIUS,
-} from "../art/src/stage-art.js";
+import { SCENE_LOOPS } from "../art/src/stage-art.js";
 import { THEMES } from "../art/src/themes/index.js";
 
 // B90: the battle scene's sky/sun/hills/shadow come from the map's level
@@ -331,14 +328,16 @@ test("B45.1 the scene uses the level theme's composition: parsed gradient sky, s
     );
   };
   assert.ok(luma(sky[0].stops[0].color) < luma(sky[0].stops[2].color));
-  // The sun is a hard lit disc on the horizon (no soft glow), in the theme's sun colour.
+  // B144: the sun is the theme's own disc — its own position and radius
+  // (`theme.sunDisc`, read from the mockup reference), a hard lit fill, no
+  // soft glow — not the old single 120 px horizon disc.
   const sun = frame.passes[0].commands.find((c) => c.sceneRole === "sun");
   assert.ok(sun, "the sun disc is drawn");
   assert.equal(sun.kind, "fill");
   assert.equal(sun.fill, DEFAULT_THEME.sun);
-  assert.equal(sun.cx, 680);
-  assert.equal(sun.cy, 340);
-  assert.equal(sun.r, SUN_RADIUS);
+  assert.equal(sun.cx, DEFAULT_THEME.sunDisc.x);
+  assert.equal(sun.cy, DEFAULT_THEME.sunDisc.y);
+  assert.equal(sun.r, DEFAULT_THEME.sunDisc.r);
   // The hills silhouette is filled with the theme's hills colour.
   const hills = frame.passes[1].commands.find((c) => c.sceneRole === "hills");
   assert.ok(hills, "the hills silhouette is drawn");
