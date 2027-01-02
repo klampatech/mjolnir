@@ -135,7 +135,9 @@ export const AIR_RECIPES = Object.freeze({
     role: "air-mote",
     loop: "moteDrift",
     parallax: 0,
-    color: "theme.sun",
+    // B157: the mock-up's air is motes(t, 45, scene.terracottaMote, 50, 3,
+    // 1.4, .6) — warm cream motes over the adobe town, not the theme sun.
+    color: "scene.terracottaMote",
     runs: Object.freeze([
       Object.freeze({ n: 45, vx: 50, vy: 3, radius: 1.4, alpha: 0.6 }),
     ]),

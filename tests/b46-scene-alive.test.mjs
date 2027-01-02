@@ -423,8 +423,8 @@ test("B46.6 the scene palette did not drift: the fifteen scene tokens are unchan
   // B150 adds the revised Moonlit jungle's deep-teal backdrop; B151 adds
   // the Sunset dock's haze-compensated lower-sky, quay and low ink tokens;
   // B154 adds the Rosewreck shore hull token; B155 adds the Toxic swamp's
-  // moss token; B156 adds the eight revised Wyrmspire tokens.
-  assert.equal(Object.keys(palette.scene).length, 43, "B58's two scene tokens plus B119's seven, B120's nine, B121's three, B122's two, B123's six, B150's one, B151's three, B154's one, B155's one and B156's eight");
+  // moss token; B156 adds the eight revised Wyrmspire tokens; B157 adds the fourteen Warmtower tokens.
+  assert.equal(Object.keys(palette.scene).length, 57, "B58's two scene tokens plus B119's seven, B120's nine, B121's three, B122's two, B123's six, B150's one, B151's three, B154's one, B155's one and B156's eight");
   assert.equal(
     Object.keys(TOKENS).length,
     31 +

@@ -88,6 +88,13 @@ const WYRM_SPIRE_REAL_PROFILE = [
   385, 420, 512, 558, 537, 464, 396, 400, 462, 534, 554, 480, 401, 382, 424,
   521, 554, 533,
 ];
+// B157: Warmtower's real generated 33-point map profile (the mock-up's
+// PROF row for L[7]) — the repo's own map profile the mock-up uses too.
+const WARMTOWER_REAL_PROFILE = [
+  551, 511, 497, 511, 527, 543, 557, 590, 604, 571, 543, 538, 518, 500, 511,
+  505, 539, 544, 542, 557, 546, 539, 513, 492, 512, 518, 525, 559, 559, 555,
+  591, 574, 573,
+];
 
 export function generateHeights(seed) {
   if (
@@ -95,7 +102,8 @@ export function generateHeights(seed) {
     seed === 181081 ||
     seed === 206369 ||
     seed === 231701 ||
-    seed === 257053
+    seed === 257053 ||
+    seed === 282407
   ) {
     const profile =
       seed === 155921
@@ -106,7 +114,9 @@ export function generateHeights(seed) {
             ? HEROS_SHORE_REAL_PROFILE
             : seed === 231701
               ? DEEP_ROOT_REAL_PROFILE
-              : WYRM_SPIRE_REAL_PROFILE;
+              : seed === 257053
+                ? WYRM_SPIRE_REAL_PROFILE
+                : WARMTOWER_REAL_PROFILE;
     const heights = new Array(GRID_COLS);
     for (let col = 0; col < GRID_COLS; col += 1) {
       const x = Math.max(0, Math.min(1280, col * 10));

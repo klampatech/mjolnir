@@ -165,6 +165,18 @@
   /* B156: the revised Wyrmspire live loops. */
   --mjolnir-motion-lava-sheet-pour: 1.82s;
   --mjolnir-motion-lake-shimmer: 70s;
+  /* B157: the Warmtower live loops. */
+  --mjolnir-motion-beacon-flicker: 1.26s;
+  --mjolnir-motion-beacon-tongue: 0.7s;
+  --mjolnir-motion-balloon-bob: 12.57s;
+  --mjolnir-motion-balloon-drift: 166.67s;
+  --mjolnir-motion-sun-ray-turn: 209.44s;
+  --mjolnir-motion-terracotta-birds: 77.27s;
+  --mjolnir-motion-terracotta-fog-far: 73.08s;
+  --mjolnir-motion-terracotta-fog-mid: 52.2s;
+  --mjolnir-motion-terracotta-fog-near: 40.6s;
+  --mjolnir-motion-beacon-sparks: 2.5s;
+  --mjolnir-motion-terracotta-glow: 2.09s;
   /* B122: the Toxic swamp live loops. */
   --mjolnir-motion-lantern-bob: 6.28s;
   --mjolnir-motion-lantern-glow: 3.14s;

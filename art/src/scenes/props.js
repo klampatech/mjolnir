@@ -80,6 +80,18 @@ export const PROP_SHAPES = Object.freeze({
     path: "M-6 4 L0 -18 L10 4 Z",
     fill: "fill.near",
   }),
+  // B157: the Warmtower's surface props — the mock-up's adobe lamp post:
+  // a 6 px round-capped post 34 px tall (line [a,y,a,y-18,a,y-34], width
+  // 6) with a 5 px hooked arm (line [a,y-16,a+12,y-16,a+12,y-28], width
+  // 5), both fill.near.
+  "terracotta-post": Object.freeze({
+    path:
+      "M-3 0 V-34 A3 3 0 1 1 3 -34 V0 A3 3 0 1 1 -3 0 Z " +
+      "M0 -13.5 L2.14 -13.59 L4.16 -13.88 L6.04 -14.38 L7.78 -15.1 L9.37 -16.05 L10.77 -17.23 L11.95 -18.63 L12.9 -20.22 L13.62 -21.96 L14.12 -23.84 L14.41 -25.86 L14.5 -28 L9.5 -28 L9.43 -26.31 L9.22 -24.82 L8.88 -23.54 L8.43 -22.45 L7.88 -21.54 L7.23 -20.77 L6.46 -20.12 L5.55 -19.57 L4.46 -19.12 L3.18 -18.78 L1.69 -18.57 L0 -18.5 Z " +
+      "M-2.5 -16 A2.5 2.5 0 1 0 2.5 -16 A2.5 2.5 0 1 0 -2.5 -16 Z " +
+      "M9.5 -28 A2.5 2.5 0 1 0 14.5 -28 A2.5 2.5 0 1 0 9.5 -28 Z",
+    fill: "fill.near",
+  }),
   // B123: the Neon dusk's surface props — rooftop aerials (a thin mast
   // with a round tip) and short rails (a low horizontal bar).
   aerial: Object.freeze({

@@ -540,6 +540,18 @@ test("B54.9 every timing is a named constant, and Reduce motion (setting and med
     // B156: the revised Wyrmspire live loops.
     lavaSheetPour: 1.82,
     lakeShimmer: 70,
+    // B157: the Warmtower live loops.
+    beaconFlicker: 1.26,
+    beaconTongue: 0.7,
+    balloonBob: 12.57,
+    balloonDrift: 166.67,
+    sunRayTurn: 209.44,
+    terracottaBirds: 77.27,
+    terracottaFogFar: 73.08,
+    terracottaFogMid: 52.2,
+    terracottaFogNear: 40.6,
+    beaconSparks: 2.5,
+    terracottaGlow: 2.09,
     // B122: the Toxic swamp live loops.
     lanternBob: 6.28,
     lanternGlow: 3.14,

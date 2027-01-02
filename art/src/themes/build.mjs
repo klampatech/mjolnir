@@ -41,10 +41,12 @@ const MOCKUP_REF = resolve(
 // final `L.sun` geometry per new level. Terracotta noon and Starfall crater
 // set `L.sun` r=0 because their v3/v4 scenes paint the sun themselves — the
 // banded sun dot at [960, 210, 105] and the crescent at [300, 180, 90] — so
-// the theme carries that painted disc (position + radius) here.
+// the theme carries the mock's own sun value (B157 sets Terracotta to
+// [960, 190, 0], the mock L[7].sun, while the far layer paints the visible
+// banded disc).
 const NEW_MOCKUP_SUN_DISCS = Object.freeze({
   "rosewreck-shore": Object.freeze({ x: 620, y: 480, r: 80 }),
-  "terracotta-noon": Object.freeze({ x: 960, y: 210, r: 105 }),
+  "terracotta-noon": Object.freeze({ x: 960, y: 190, r: 0 }),
   "windmill-meadow": Object.freeze({ x: 250, y: 160, r: 55 }),
   "starfall-crater": Object.freeze({ x: 300, y: 180, r: 90 }),
   "iron-headframe": Object.freeze({ x: 700, y: 190, r: 50 }),
