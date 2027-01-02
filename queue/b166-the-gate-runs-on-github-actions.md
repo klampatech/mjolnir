@@ -53,7 +53,14 @@ that is a single point of failure with sharp edges:
    in fifteen seconds, before the gate was ever invoked. The workflow names
    `ubuntu-24.04`, so the browser installs and the pixel thresholds mean the
    same thing on every run.
-7. **The standing rules say the truth.** Two of their lines were about the
+7. **A check that verifies THIS box skips off the host — and the flag
+   defaults to ON.** `tests/host-only.mjs` is the convention. The host still
+   runs every host check; the runner does not pretend to.
+8. **The browser probe reports a coherent measurement.** A paused-and-seeked
+   animation can be screenshotted before the compositor has painted the
+   seek, and a fixed wait cannot win that race under load. The capture is
+   repeated until the measurements agree with each other.
+9. **The standing rules say the truth.** Two of their lines were about the
    repo being private and hosted CI being permanently red. Both are now
    false, and a rule that is false is worse than no rule.
 

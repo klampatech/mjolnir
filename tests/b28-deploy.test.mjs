@@ -9,6 +9,7 @@
 // the deploy smoke check passes. The public-internet leg is MANUAL.
 
 import { test } from "node:test";
+import { hostOnly } from "./host-only.mjs";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
@@ -100,7 +101,7 @@ test("B28.1b: with the environment set the server binds the configured address",
 
 // ── Criterion 2 — the systemd user unit is valid ──────────────────────────
 
-test("B28.2: the user unit passes systemd-analyze verify", () => {
+hostOnly("B28.2: the user unit passes systemd-analyze verify", () => {
   const r = spawnSync("systemd-analyze", ["--user", "verify", UNIT], {
     encoding: "utf8",
   });

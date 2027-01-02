@@ -95,3 +95,57 @@ test("B166.3 the host-only stage is skipped where there is no deployment, and on
   const wf = readFileSync(WF, "utf8");
   assert.match(wf, /MJOLNIR_HOST_CHECKS:\s*"0"/, "the workflow does not turn the host checks off");
 });
+
+test("B166.4 the host-only checks SKIP off the host, and the flag defaults to ON", () => {
+  // The convention itself: MJOLNIR_HOST_CHECKS=0 means "not the lanes' host",
+  // and the DEFAULT is on, so a check is never skipped by accident.
+  const helper = readFileSync(join(ROOT, "tests", "host-only.mjs"), "utf8");
+  assert.match(
+    helper,
+    /process\.env\.MJOLNIR_HOST_CHECKS !== "0"/,
+    "the host-only helper must default to ON (only an explicit 0 skips)",
+  );
+
+  // Both host-dependent checks must go through it.
+  for (const f of ["b28-deploy.test.mjs", "b48-playtest.test.mjs"]) {
+    const src = readFileSync(join(ROOT, "tests", f), "utf8");
+    assert.match(src, /hostOnly\(/, `${f} does not use the host-only helper`);
+    assert.match(src, /from "\.\/host-only\.mjs"/, `${f} does not import it`);
+  }
+
+  // And it must actually SKIP off the host — a skip, not a pass, and
+  // certainly not a failure.
+  const env = { ...process.env, MJOLNIR_HOST_CHECKS: "0" };
+  // A nested `node --test` inherits NODE_TEST_CONTEXT from the runner and
+  // then reports nothing where the parent expects TAP.
+  delete env.NODE_TEST_CONTEXT;
+  const r = spawnSync(
+    process.execPath,
+    ["--test", "tests/b28-deploy.test.mjs", "tests/b48-playtest.test.mjs"],
+    { cwd: ROOT, encoding: "utf8", env },
+  );
+  assert.match(r.stdout, /^# fail 0$/m, "a host-only check failed off the host:\n" + r.stdout.slice(-2000));
+  const skipped = Number((r.stdout.match(/^# skipped (\d+)$/m) || [])[1] || 0);
+  assert.ok(skipped >= 1, "no host-only check skipped off the host");
+});
+
+test("B166.5 the browser probe waits for the frame it seeked, instead of guessing a delay", () => {
+  const probe = readFileSync(join(ROOT, "tests", "browser", "b95_probe.py"), "utf8");
+  assert.match(probe, /def settled_shot\(/, "the probe has no settle helper");
+  // The old way: a fixed wait, then hope.
+  assert.ok(
+    !/page\.wait_for_timeout\(120\)\s*\n\s*page\.screenshot/.test(probe),
+    "the probe still screenshots straight after a fixed wait",
+  );
+  assert.match(probe, /def capture_moments\(/, "the probe has no coherence check");
+  assert.match(
+    probe,
+    /capture_moments\(page, duration, shot_a, shot_b, shot_seam, report\)/,
+    "the three moments are not captured through the coherence check",
+  );
+  assert.match(
+    probe,
+    /seam\["mean"\] <= 1 and colour\["mean"\] >= 5/,
+    "the coherence check does not require the seam to match A AND B to differ from A",
+  );
+});

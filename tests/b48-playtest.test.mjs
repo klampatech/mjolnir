@@ -20,6 +20,7 @@
 // they may stay synchronous.
 
 import { test } from "node:test";
+import { hostOnly } from "./host-only.mjs";
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -108,12 +109,14 @@ test("B48.1: playtest.sh exits non-zero when pointed at a dead port (criterion 1
   assert.ok(!res.stdout.includes("playtest OK"), "no verdict is printed when a step fails");
 });
 
-test("B48.3: the host is supervised — the unit is enabled and its restart policy is set (criterion 3)", () => {
+test("B48.3: the unit carries the restart policy and starts with the user session (criterion 3)", () => {
   const unit = readFileSync(UNIT, "utf8");
   assert.match(unit, /Restart=always/, "the unit must restart on a crash");
   assert.match(unit, /RestartSec=2/, "the restart must be prompt");
   assert.match(unit, /WantedBy=default\.target/, "the unit must start with the user session");
+});
 
+hostOnly("B48.3b: the unit is ENABLED on this host, so it comes back after a crash or reboot", () => {
   const enabled = spawnSync("systemctl", ["--user", "is-enabled", "mjolnir"], {
     encoding: "utf8",
   });

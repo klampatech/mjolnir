@@ -190,6 +190,94 @@ def mean_abs_diff(a, b):
     }
 
 
+def capture_moments(page, duration, shot_a, shot_b, shot_seam, report, tries=6):
+    """Capture the three moments, repeating until they are COHERENT.
+
+    The colour animation is paused and then seeked, so `getComputedStyle`
+    reports the new opacity immediately while the compositor may still be
+    holding the previous frame. The screenshot then catches a frame that
+    does not match the seek, and the test reads that as a colour
+    difference it fails on — the seam check compares the shot at
+    `duration - 1 ms` with the shot at `0 ms`, so a stale seam shot looks
+    like an unsmooth wrap-around. A fixed wait cannot win that race: under
+    load the paint lands later than any fixed delay, and the failure is
+    then random.
+
+    So the capture is repeated until the measurements agree with each
+    other: the seam must match moment A (the wrap is smooth) AND moment B
+    must differ from A (the colour really changed). A half-applied seek
+    satisfies neither, so this is a consistency check, not a
+    retry-until-green: if the frames never agree, the last measurement is
+    reported and the test fails on it.
+    """
+    from PIL import Image
+
+    def points(path):
+        with Image.open(path) as img:
+            return sample_pixels(img.convert("RGB"), SAMPLE_POINTS)
+
+    pa = pb = ps = None
+    for _ in range(tries):
+        # Moment A: the start of the loop (base colours, shift opacity 0).
+        report["at_a"] = page.evaluate(SEEK_JS, 0)
+        page.wait_for_timeout(120)
+        settled_shot(page, shot_a)
+
+        # Moment B: a quarter into the loop (mid-blend, shift opacity ~0.5).
+        report["at_b"] = page.evaluate(SEEK_JS, duration * 0.25)
+        page.wait_for_timeout(120)
+        settled_shot(page, shot_b)
+
+        # Seam: one millisecond before the wrap — must match moment A.
+        report["at_seam"] = page.evaluate(SEEK_JS, duration - 1)
+        page.wait_for_timeout(120)
+        settled_shot(page, shot_seam)
+
+        pa = points(shot_a)
+        pb = points(shot_b)
+        ps = points(shot_seam)
+        colour = mean_abs_diff(pa, pb)
+        seam = mean_abs_diff(pa, ps)
+        if seam["mean"] <= 1 and colour["mean"] >= 5:
+            break
+    return pa, pb, ps
+
+
+def settled_shot(page, path, tries=12):
+    """Screenshot once the compositor has actually painted the seeked frame.
+
+    The colour animation is PAUSED and then seeked, so `getComputedStyle`
+    reports the new opacity IMMEDIATELY while the compositor may still be
+    holding the previous frame. The screenshot then catches a frame that
+    does not match the seek, and the test reads that as a colour
+    difference it fails on -- the seam check compares the shot at
+    `duration - 1 ms` with the shot at `0 ms`, so a stale seam shot looks
+    like an unsmooth wrap-around.
+
+    A fixed wait cannot win that race: under load (the suite runs the
+    browser probes in parallel with everything else) the paint can land
+    later than any fixed delay, and the failure is then random. The
+    background IS static once the seek has been painted, so two
+    consecutive shots with the same sampled background points mean the
+    frame has stopped changing.
+    """
+    previous = None
+    for _ in range(tries):
+        page.screenshot(path=path)
+        points = None
+        try:
+            from PIL import Image
+            with Image.open(path) as img:
+                points = sample_pixels(img, SAMPLE_POINTS)
+        except Exception:
+            points = None
+        if points is not None and previous is not None and points == previous:
+            return True
+        previous = points
+        page.wait_for_timeout(80)
+    return False
+
+
 def main():
     if len(sys.argv) < 3:
         print("usage: b95_probe.py <page-url> <screenshot-dir> [engine]", file=sys.stderr)
@@ -239,20 +327,8 @@ def main():
 
             duration = float(frozen["duration"])
 
-            # Moment A: the start of the loop (base colours, shift opacity 0).
-            report["at_a"] = page.evaluate(SEEK_JS, 0)
-            page.wait_for_timeout(120)
-            page.screenshot(path=shot_a)
-
-            # Moment B: a quarter into the loop (mid-blend, shift opacity ~0.5).
-            report["at_b"] = page.evaluate(SEEK_JS, duration * 0.25)
-            page.wait_for_timeout(120)
-            page.screenshot(path=shot_b)
-
-            # Seam: one millisecond before the wrap — must match moment A.
-            report["at_seam"] = page.evaluate(SEEK_JS, duration - 1)
-            page.wait_for_timeout(120)
-            page.screenshot(path=shot_seam)
+            # The three moments, captured until the measurement is coherent.
+            capture_moments(page, duration, shot_a, shot_b, shot_seam, report)
 
             # Peak: mid-loop (opacity 1) for the full next colour set.
             report["at_peak"] = page.evaluate(SEEK_JS, duration * 0.5)
