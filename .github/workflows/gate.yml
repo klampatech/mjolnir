@@ -58,8 +58,14 @@ jobs:
           python3 -m pip install --upgrade pip
           python3 -m pip install -r requirements-ci.txt
 
-      - name: install the browser the probes launch
-        run: python3 -m playwright install --with-deps chromium
+      - name: install the browsers the probes launch
+        # ALL THREE, not just chromium. The probes iterate the engines and
+        # FAIL CLOSED when one cannot launch — so a runner with only
+        # chromium is not "the same gate with less coverage", it is a
+        # DIFFERENT gate that fails on a missing browser. This box has all
+        # three; the runner must match it, or the hosted verdict is not
+        # about the change.
+        run: python3 -m playwright install --with-deps chromium firefox webkit
 
       - name: the gate
         run: ./scripts/gate.sh

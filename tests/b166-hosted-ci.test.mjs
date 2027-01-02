@@ -34,13 +34,27 @@ test("B166.1 the workflow runs THE gate script, on a runner, with the deps it ne
     'node-version: "22"',
     'python-version: "3.13"',
     "pip install -r requirements-ci.txt",
-    "playwright install --with-deps chromium",
+    "playwright install --with-deps chromium firefox webkit",
     "./scripts/gate.sh",
     "pull_request",
     "contents: read",
   ]) {
     assert.ok(wf.includes(needle), `the workflow is missing: ${needle}`);
   }
+  // Every engine the probes launch must be installed. The probes iterate
+  // the engines and fail closed when one cannot launch, so a runner with
+  // only chromium is not "less coverage" — it is a different gate that
+  // fails on a missing browser.
+  const probe = readFileSync(join(ROOT, "tests", "browser", "b95_probe.py"), "utf8");
+  const engines = (probe.match(/ENGINES = \{([^}]*)\}/) || [])[1] || "";
+  for (const engine of engines.split(",").map((e) => e.trim().split(":").pop().replace(/["']/g, ""))) {
+    if (!engine) continue;
+    assert.ok(
+      wf.includes(engine),
+      `the workflow does not install ${engine}, and the probes fail closed when it cannot launch`,
+    );
+  }
+
   // The runner image is PINNED. `ubuntu-latest` drifted to ubuntu26.04 and
   // playwright 1.60.0 cannot install chromium there — and a floating image
   // makes every pixel threshold a moving target.
