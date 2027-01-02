@@ -465,7 +465,7 @@ that does it.
 | B162 | the watchdog sync never installs a branch's copy | infra | 2 | open |
 | B163 | the loop says when it stops moving | infra | 2 | closed (merged) |
 | B164 | the rotation must leave the stale session behind | infra | 2 | open |
-| B165 | the tools must not inherit a foreign Python's site-packages | infra | 1 | open |
+| B165 | the tools must not inherit a foreign Python's site-packages | infra | 1 | closed (merged) |
 
 **B94–B97 are Kyle's 2026-12-29 bars** (GOAL.md §12a, *"the frame and the
 feel"*): the game is a full screen instead of a card floating in a page
