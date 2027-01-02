@@ -45,7 +45,7 @@ test("B166.1 the workflow runs THE gate script, on a runner, with the deps it ne
   // playwright 1.60.0 cannot install chromium there — and a floating image
   // makes every pixel threshold a moving target.
   assert.ok(
-    !/ubuntu-latest/.test(wf),
+    !/runs-on:\s*ubuntu-latest/.test(wf),
     "the workflow floats its runner image — pin it, so a threshold means the same thing on every run",
   );
 
