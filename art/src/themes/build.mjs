@@ -27,8 +27,14 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { MAPS } from "../../../shared/terrain.js";
+
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_SRC = resolve(HERE, "../../pack/roster-2026-12-29/level-themes.json");
+const MOCKUP_REF = resolve(
+  HERE,
+  "../../../docs/design/mockups/20-level-scenes-reference.js",
+);
 
 function option(args, name, fallback) {
   const i = args.indexOf(name);
@@ -90,10 +96,64 @@ export function parseSky(sky) {
   return stops;
 }
 
-function buildTheme(entry) {
+/** Normalise a map name for comparison (the reference uses a curly apostrophe). */
+function normaliseMapName(name) {
+  return String(name).replace(/\u2019/g, "'").trim().toLowerCase();
+}
+
+/**
+ * Read each theme's sun disc from the designer's reference implementation
+ * (`docs/design/mockups/20-level-scenes-reference.js`): every scene block
+ * carries `maps: '...'` and `sun: [x, y, r]`. The scene's maps name the
+ * repo's maps, whose theme field carries the theme id — so the sun belongs
+ * to the theme, and every map sharing that theme inherits it.
+ */
+export function parseMockupSuns(text) {
+  const re = /maps:\s*'([^']+)'\s*,\s*\n?\s*sun:\s*\[\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\]/g;
+  const scenes = [];
+  let match;
+  while ((match = re.exec(text)) !== null) {
+    scenes.push({
+      maps: match[1].split(",").map((name) => normaliseMapName(name)),
+      sunDisc: { x: Number(match[2]), y: Number(match[3]), r: Number(match[4]) },
+    });
+  }
+  if (scenes.length !== 6) {
+    throw new Error(`expected 6 mockup suns, found ${scenes.length}`);
+  }
+  const themeByMap = new Map(
+    MAPS.map((map) => [normaliseMapName(map.name), map.theme]),
+  );
+  const sunByTheme = {};
+  for (const scene of scenes) {
+    const themes = new Set();
+    for (const mapName of scene.maps) {
+      const theme = themeByMap.get(mapName);
+      if (!theme) throw new Error(`mockup scene names unknown map ${JSON.stringify(mapName)}`);
+      themes.add(theme);
+    }
+    if (themes.size !== 1) {
+      throw new Error(`mockup scene maps share more than one theme: ${scene.maps.join(", ")}`);
+    }
+    const [themeId] = themes;
+    if (sunByTheme[themeId]) throw new Error(`theme ${themeId} has two mockup suns`);
+    sunByTheme[themeId] = scene.sunDisc;
+  }
+  const missing = Object.keys(themeByMap);
+  for (const id of new Set(themeByMap.values())) {
+    if (!sunByTheme[id]) throw new Error(`theme ${id} has no mockup sun`);
+  }
+  void missing;
+  return sunByTheme;
+}
+
+function buildTheme(entry, sunDisc) {
   const name = String(entry.level);
   const id = slugify(name);
   if (!id) throw new Error(`theme has no id: ${JSON.stringify(entry.level)}`);
+  if (!sunDisc || !Number.isFinite(sunDisc.x) || !Number.isFinite(sunDisc.y) || !Number.isFinite(sunDisc.r)) {
+    throw new Error(`${id}: a theme needs its sun disc {x, y, r} from the mockup`);
+  }
   for (const key of ["sun", "hills", "shadow", "wardenBeam"]) {
     if (!HEX_RE.test(String(entry[key] ?? ""))) {
       throw new Error(`${id}: ${key} must be #RRGGBB (got ${JSON.stringify(entry[key])})`);
@@ -110,6 +170,7 @@ function buildTheme(entry) {
     name,
     sky: parseSky(entry.sky),
     sun: String(entry.sun).toLowerCase(),
+    sunDisc: { x: sunDisc.x, y: sunDisc.y, r: sunDisc.r },
     hills: String(entry.hills).toLowerCase(),
     shadow: String(entry.shadow).toLowerCase(),
     wardenBeam: String(entry.wardenBeam).toLowerCase(),
@@ -136,6 +197,7 @@ function renderModule(theme) {
     ),
     "  ]),",
     `  sun: ${jsString(theme.sun)},`,
+    `  sunDisc: Object.freeze({ x: ${theme.sunDisc.x}, y: ${theme.sunDisc.y}, r: ${theme.sunDisc.r} }),`,
     `  hills: ${jsString(theme.hills)},`,
     `  shadow: ${jsString(theme.shadow)},`,
     `  wardenBeam: ${jsString(theme.wardenBeam)},`,
@@ -202,7 +264,8 @@ function main() {
     console.error(`expected 6 level themes in ${src}, found ${entries?.length}`);
     process.exit(1);
   }
-  const themes = entries.map(buildTheme);
+  const suns = parseMockupSuns(readFileSync(MOCKUP_REF, "utf8"));
+  const themes = entries.map((entry) => buildTheme(entry, suns[slugify(entry.level)]));
   if (new Set(themes.map((t) => t.id)).size !== themes.length) {
     console.error("level theme names collide after slugifying");
     process.exit(1);

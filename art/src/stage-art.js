@@ -44,12 +44,6 @@ export const SCENE_INK = Object.freeze({
   white: "ui.whiteMark",
 });
 
-/** Sun radius and the visible horizon placement above the playfield (y=400
- * at the default 40-cell surface). The design's horizon sits behind the
- * battlefield, so it is drawn just above the playfield terrain's surface so
- * the water and the sun's disc read in a live match. */
-export const SUN_RADIUS = 120;
-
 /** The water/sea body, from the horizon to the bottom of the frame. */
 export const WATER_FILL = "ui.emberDeep";
 
@@ -113,21 +107,22 @@ export const FIREFLIES = Object.freeze([
  * The eleven stages, keyed to the shared map table's id / mapIndex (see
  * shared/terrain.js MAPS). B90: the sky, sun and hills colour are the
  * map's LEVEL THEME (MAPS[].theme → art/src/themes/), read by the
- * renderer; each stage keeps only the place — where its sun sits, its
- * horizon and its scenery shifts.
+ * renderer; each stage keeps only the place — its horizon and its scenery
+ * shifts. B144: the sun's position and radius belong to the theme
+ * (`theme.sunDisc`, read from the mockup), not to the map or the stage.
  */
 const STAGE_DEFS = [
-  { id: "hollow", mapIndex: 0, sunX: 680, horizonY: 340, palmShiftX: 0, shipShiftX: 0, fireflies: 6 },
-  { id: "harbour-town", mapIndex: 1, sunX: 560, horizonY: 340, palmShiftX: -24, shipShiftX: 36, fireflies: 5 },
-  { id: "serenity", mapIndex: 2, sunX: 720, horizonY: 340, palmShiftX: 18, shipShiftX: -30, fireflies: 6 },
-  { id: "skyline", mapIndex: 3, sunX: 600, horizonY: 340, palmShiftX: -10, shipShiftX: 10, fireflies: 4 },
-  { id: "heros-shore", mapIndex: 4, sunX: 760, horizonY: 340, palmShiftX: 8, shipShiftX: -18, fireflies: 6 },
-  { id: "deeproot", mapIndex: 5, sunX: 640, horizonY: 340, palmShiftX: 30, shipShiftX: 24, fireflies: 6 },
-  { id: "wyrmspire", mapIndex: 6, sunX: 700, horizonY: 340, palmShiftX: -18, shipShiftX: -8, fireflies: 5 },
-  { id: "warmtower", mapIndex: 7, sunX: 660, horizonY: 340, palmShiftX: 12, shipShiftX: 18, fireflies: 6 },
-  { id: "practice-slope", mapIndex: 8, sunX: 620, horizonY: 340, palmShiftX: -6, shipShiftX: 4, fireflies: 4 },
-  { id: "starfall", mapIndex: 9, sunX: 740, horizonY: 340, palmShiftX: 22, shipShiftX: -22, fireflies: 6 },
-  { id: "ironshaft", mapIndex: 10, sunX: 580, horizonY: 340, palmShiftX: -14, shipShiftX: 30, fireflies: 5 },
+  { id: "hollow", mapIndex: 0, horizonY: 340, palmShiftX: 0, shipShiftX: 0, fireflies: 6 },
+  { id: "harbour-town", mapIndex: 1, horizonY: 340, palmShiftX: -24, shipShiftX: 36, fireflies: 5 },
+  { id: "serenity", mapIndex: 2, horizonY: 340, palmShiftX: 18, shipShiftX: -30, fireflies: 6 },
+  { id: "skyline", mapIndex: 3, horizonY: 340, palmShiftX: -10, shipShiftX: 10, fireflies: 4 },
+  { id: "heros-shore", mapIndex: 4, horizonY: 340, palmShiftX: 8, shipShiftX: -18, fireflies: 6 },
+  { id: "deeproot", mapIndex: 5, horizonY: 340, palmShiftX: 30, shipShiftX: 24, fireflies: 6 },
+  { id: "wyrmspire", mapIndex: 6, horizonY: 340, palmShiftX: -18, shipShiftX: -8, fireflies: 5 },
+  { id: "warmtower", mapIndex: 7, horizonY: 340, palmShiftX: 12, shipShiftX: 18, fireflies: 6 },
+  { id: "practice-slope", mapIndex: 8, horizonY: 340, palmShiftX: -6, shipShiftX: 4, fireflies: 4 },
+  { id: "starfall", mapIndex: 9, horizonY: 340, palmShiftX: 22, shipShiftX: -22, fireflies: 6 },
+  { id: "ironshaft", mapIndex: 10, horizonY: 340, palmShiftX: -14, shipShiftX: 30, fireflies: 5 },
 ];
 
 export const STAGES = Object.freeze(
@@ -166,7 +161,6 @@ export function stageFor(selector) {
 export default {
   SCENE_LOOPS,
   SCENE_INK,
-  SUN_RADIUS,
   WATER_FILL,
   GLINTS,
   PALM,

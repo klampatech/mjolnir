@@ -33,6 +33,8 @@
 // projectiles, trajectory, the Warden — the only layer with crisp edges)
 // → haze 3–4 → near foreground (1.60×: ship, shore; faded to 25 % while a
 // projectile is in flight, so layer 4 can never hide a mobile in flight).
+// B144: the sun disc is the theme's own (`theme.sunDisc` — position and
+// radius read from the mockup), painted on the sky layer with no glow.
 //
 // The fight happens on layer 3: terrain, mobiles and projectiles are
 // drawn ONLY by the playfield pass; layers 0/1/2/4 draw no gameplay
@@ -43,7 +45,6 @@ import { resolve, TOKENS } from "../../art/src/palette.js";
 import { BY_TYPE_ID } from "../../art/src/mobiles/index.js";
 import {
   SCENE_LOOPS,
-  SUN_RADIUS,
   WATER_FILL,
   GLINTS,
   PALM,
@@ -310,7 +311,9 @@ export function buildFrame(state) {
     color: darkenHex(stop.color, progress * 0.45),
   }));
 
-  const sunPath = dotPath(stage.sunX, horizonY, SUN_RADIUS);
+  // B144: each theme has its own sun — position and radius from the mockup.
+  const sunDisc = theme.sunDisc;
+  const sunPath = dotPath(sunDisc.x, sunDisc.y, sunDisc.r);
   const waterPath = `M0 ${horizonY} H1280 V720 H0 Z`;
 
   // Motion values (all zero at time 0 / reduce motion).
@@ -343,9 +346,9 @@ export function buildFrame(state) {
         sceneRole: "sun",
         path: sunPath,
         fill: theme.sun,
-        cx: stage.sunX,
-        cy: horizonY,
-        r: SUN_RADIUS,
+        cx: sunDisc.x,
+        cy: sunDisc.y,
+        r: sunDisc.r,
       });
     } else if (layer.index === PLAYFIELD_INDEX) {
       // The playfield: terrain, mobiles, projectiles, trajectory — the
@@ -935,7 +938,7 @@ export function buildFrame(state) {
       for (const cmd of sceneWithArt.buildLive({
         motionTime,
         theme,
-        sun: { x: stage.sunX, y: horizonY },
+        sun: { x: sunDisc.x, y: sunDisc.y },
       })) {
         commands.push(
           Object.freeze({ ...cmd, gameplay: false, layer: 2, solid: false }),
