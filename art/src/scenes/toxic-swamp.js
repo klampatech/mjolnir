@@ -31,6 +31,7 @@
 
 import { resolve } from "../palette.js";
 import { MOTION_TIMINGS } from "../ui/motion.js";
+import { buildAirFor } from "./air.js";
 
 const LEFT = -240;
 const SAMPLE_X = 400;
@@ -368,25 +369,6 @@ export function buildLive({ motionTime = 0, theme }) {
     });
   }
 
-  // The air: thirty slow green motes rising on the t*22 cycle (wrap
-  // 440 -> moteDrift), a band below the sample line.
-  const rnd = seeded(132);
-  const moteOmega = tau / MOTION_TIMINGS.moteDrift;
-  for (let i = 0; i < 30; i += 1) {
-    const s = 0.4 + rnd();
-    const x = (((rnd() * 1400 + t * 5 * s) % 1400) + 1400) % 1400 - 60;
-    const y = 300 + (((rnd() * 440 - t * 22 * s) % 440) + 440) % 440;
-    commands.push({
-      kind: "fill",
-      sceneRole: "mote",
-      mote: i,
-      path: dotPath(x + Math.sin(t + i) * 9, y, 2.6 * s),
-      fill: shadow,
-      alpha: 0.45,
-      live: true,
-      motion: { loop: "moteDrift", duration: MOTION_TIMINGS.moteDrift },
-    });
-  }
   return commands;
 }
 
@@ -471,6 +453,12 @@ export function buildFrontLive() {
   return [];
 }
 
+/** B149: the level's own air particles (moved out of the live layer) —
+ * the mock-up's motes() recipe, seeded and deterministic. */
+export function buildAir({ theme, motionTime = 0 } = {}) {
+  return buildAirFor(theme, motionTime);
+}
+
 export const scene = Object.freeze({
   id: "toxic-swamp",
   name: "Toxic swamp",
@@ -480,6 +468,7 @@ export const scene = Object.freeze({
   buildFar,
   buildMidStatic,
   buildLive,
+  buildAir,
   buildFrontStatic,
   buildFrontLive,
   props: Object.freeze([

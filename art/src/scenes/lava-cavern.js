@@ -30,6 +30,7 @@
 
 import { resolve } from "../palette.js";
 import { MOTION_TIMINGS } from "../ui/motion.js";
+import { buildAirFor } from "./air.js";
 
 const LEFT = -240;
 const FULL_W = 1760;
@@ -343,26 +344,6 @@ export function buildLive({ motionTime = 0, theme }) {
     });
   }
 
-  // The embers: seventy rising on the t*55 cycle (wrap 440 ->
-  // emberRise); the band (y 300..740) sits below B90's sample line.
-  const rnd = seeded(127);
-  const emberOmega = tau / MOTION_TIMINGS.emberRise;
-  for (let i = 0; i < 70; i += 1) {
-    const s = 0.4 + rnd();
-    const x = (((rnd() * 1400 + t * 8 * s) % 1400) + 1400) % 1400 - 60;
-    const y = 300 + (((rnd() * 440 - t * 55 * s) % 440) + 440) % 440;
-    commands.push({
-      kind: "fill",
-      sceneRole: "ember",
-      ember: i,
-      path: dotPath(x + Math.sin(t + i) * 9, y, 2 * s),
-      fill: sun,
-      alpha: 0.9,
-      live: true,
-      motion: { loop: "emberRise", duration: MOTION_TIMINGS.emberRise },
-    });
-  }
-
   // The orange under-glow breathing at the floor (the recipe's floor
   // glow in the theme's shadow colour) — a band below y=260 so the
   // sample line stays clear sky.
@@ -440,6 +421,12 @@ export function buildFrontLive() {
   return [];
 }
 
+/** B149: the level's own air particles (moved out of the live layer) —
+ * the mock-up's motes() recipe, seeded and deterministic. */
+export function buildAir({ theme, motionTime = 0 } = {}) {
+  return buildAirFor(theme, motionTime);
+}
+
 export const scene = Object.freeze({
   id: "lava-cavern",
   name: "Lava cavern",
@@ -449,6 +436,7 @@ export const scene = Object.freeze({
   buildFar,
   buildMidStatic,
   buildLive,
+  buildAir,
   buildFrontStatic,
   buildFrontLive,
   props: Object.freeze([

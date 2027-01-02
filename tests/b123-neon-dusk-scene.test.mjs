@@ -45,6 +45,7 @@ import { MOTION_TIMINGS } from "../art/src/ui/motion.js";
 import { createHostServer } from "../server/server.js";
 import { sceneFor } from "../art/src/scenes/index.js";
 import neonDusk, {
+  buildAir,
   buildFar,
   buildLive,
   buildMidStatic,
@@ -476,8 +477,10 @@ test("B123.2 the level's data lives in art/src/scenes/neon-dusk.js (no hex liter
   assert.equal(front.filter((c) => c.sceneRole === "fire-escape" && c.part === "landing").length, 5, "five fire-escape landings");
   assert.equal(front.filter((c) => c.sceneRole === "street-lamp").length, 4, "the street lamp (pole, arm, head, base)");
 
-  const live = buildLive({ theme });
-  assert.equal(live.filter((c) => c.sceneRole === "mote").length, 28, "28 pink air motes");
+  // B149: the air particles live in the scene's buildAir hook, not the
+  // live layer.
+  assert.equal(buildLive({ theme }).filter((c) => c.sceneRole === "mote").length, 0, "the live layer carries no air motes");
+  assert.equal(buildAir({ theme, motionTime: 0 }).filter((c) => c.sceneRole === "mote").length, 28, "28 pink air motes");
 
   // B90's sky-sample line (x=400, y 20/100/180/260) stays clear sky: no
   // static command's band contains it (the four front cables are thin

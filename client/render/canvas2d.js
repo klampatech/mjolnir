@@ -81,6 +81,7 @@ import {
 } from "./bake.js";
 import { surfacePropCommands } from "./props.js";
 import { sceneFor } from "../../art/src/scenes/index.js";
+import { buildAirFor } from "../../art/src/scenes/air.js";
 import { createLighting } from "./lighting.js";
 import { terrainRender } from "./terrain.js";
 import { groundTiltRadians, tiltedLaunch } from "../../shared/tilt.js";
@@ -1031,6 +1032,32 @@ export function buildFrame(state) {
         alpha,
       });
     }
+    // B149: the level's air particles — after the live scene commands and
+    // before the front frame. The mock-up's l.air(t) is drawn in screen
+    // space (no camera offset): recipes with parallax 0 cancel the middle
+    // layer's offset via `at`, while a recipe may declare parallax 0.4 to
+    // drift with the middle layer.
+    if (layer.index === 2) {
+      const passOffsetX = layer.offset[0] + CRAWL[layer.index] * motionTime;
+      const passOffsetY = layer.offset[1];
+      for (const cmd of buildAirFor(theme, motionTime)) {
+        const parallax = Number.isFinite(cmd.parallax) ? cmd.parallax : 0;
+        const desired = parallax / 0.4;
+        const at = [
+          -passOffsetX * (1 - desired),
+          -passOffsetY * (1 - desired),
+        ];
+        commands.push(
+          Object.freeze({
+            ...cmd,
+            at,
+            gameplay: false,
+            layer: layer.index,
+            solid: false,
+          }),
+        );
+      }
+    }
     const bake = layer.bake
       ? Object.freeze({ ...layer.bake, themeId: theme.id })
       : null;
@@ -1185,7 +1212,7 @@ function drawCommand(ctx, cmd) {
       ctx.fillStyle = Array.isArray(cmd.stops) ? cmd.stops[0].color : cmd.from;
     }
     ctx.fill(path);
-  } else if (cmd.kind === "fill") {
+  } else if (cmd.kind === "fill" || cmd.kind === "particle") {
     ctx.fillStyle = cmd.fill;
     if (cmd.fillRule === "evenodd" || cmd.fillRule === "nonzero") {
       ctx.fill(path, cmd.fillRule);

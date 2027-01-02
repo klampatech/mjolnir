@@ -23,6 +23,7 @@
 
 import { resolve } from "../palette.js";
 import { MOTION_TIMINGS } from "../ui/motion.js";
+import { buildAirFor } from "./air.js";
 
 const FULL_W = 1760;
 const LEFT = -240;
@@ -296,41 +297,6 @@ export function buildLive({ motionTime = 0, theme }) {
     });
   }
 
-  // The fireflies: 34 soft glows that pulse, drifting on two named
-  // periods. The band (y 90..339) stays above the ground line, and each
-  // pixel's effective luminance stays well below the shot light's — the
-  // design's risk note ("fireflies … well below shot brightness").
-  const driftXOmega = tau / MOTION_TIMINGS.fireflyDriftX;
-  const driftYOmega = tau / MOTION_TIMINGS.fireflyDriftY;
-  const pulseOmega = tau / MOTION_TIMINGS.fireflyPulse;
-  for (let i = 0; i < 34; i += 1) {
-    const x =
-      (((i * 197 + Math.sin(driftXOmega * t + i) * 70) % 1280) + 1280) % 1280;
-    const y = 120 + ((i * 53) % 190) + Math.cos(driftYOmega * t + i) * 30;
-    const o = Math.max(0, Math.sin(pulseOmega * t + i * 2));
-    commands.push({
-      kind: "fill",
-      sceneRole: "firefly",
-      fly: i,
-      part: "glow",
-      path: dotPath(x, y, 14),
-      fill: flyGlow,
-      alpha: o * 0.2,
-      live: true,
-      motion: { loop: "fireflyPulse", duration: MOTION_TIMINGS.fireflyPulse },
-    });
-    commands.push({
-      kind: "fill",
-      sceneRole: "firefly",
-      fly: i,
-      part: "core",
-      path: dotPath(x, y, 1.6),
-      fill: flyCore,
-      alpha: 0.2,
-      live: true,
-      motion: { loop: "fireflyPulse", duration: MOTION_TIMINGS.fireflyPulse },
-    });
-  }
   return commands;
 }
 
@@ -410,6 +376,12 @@ export function buildFrontLive() {
   return [];
 }
 
+/** B149: the level's own air particles (moved out of the live layer) —
+ * the mock-up's motes() recipe, seeded and deterministic. */
+export function buildAir({ theme, motionTime = 0 } = {}) {
+  return buildAirFor(theme, motionTime);
+}
+
 export const scene = Object.freeze({
   id: "moonlit-jungle",
   name: "Moonlit jungle",
@@ -419,6 +391,7 @@ export const scene = Object.freeze({
   buildFar,
   buildMidStatic,
   buildLive,
+  buildAir,
   buildFrontStatic,
   buildFrontLive,
   props: Object.freeze([

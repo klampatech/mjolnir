@@ -34,6 +34,7 @@
 
 import { resolve } from "../palette.js";
 import { MOTION_TIMINGS } from "../ui/motion.js";
+import { buildAirFor } from "./air.js";
 
 const LEFT = -240;
 const SAMPLE_X = 400;
@@ -291,27 +292,6 @@ export function buildLive({ motionTime = 0, theme }) {
     });
   }
 
-  // The air: 28 slow pink motes drifting left and down on the recipe's
-  // linear wrap (seed 99 + 28), in the theme's sun colour.
-  const mrnd = seeded(127);
-  const wrap = (v, span) => ((v % span) + span) % span;
-  for (let i = 0; i < 28; i += 1) {
-    const size = 0.4 + mrnd();
-    const bx = mrnd() * 1400;
-    const by = mrnd() * 760;
-    const x = wrap(bx + t * -18 * size, 1400) - 60;
-    const y = wrap(by + t * 9 * size, 760) - 20;
-    commands.push({
-      kind: "fill",
-      sceneRole: "mote",
-      mote: i,
-      path: dotPath(x + Math.sin(t + i) * 9, y, 1.5 * size),
-      fill: sun,
-      alpha: 0.7,
-      live: true,
-      motion: { loop: "neonMotes", duration: MOTION_TIMINGS.neonMotes },
-    });
-  }
   return commands;
 }
 
@@ -398,6 +378,12 @@ export function buildFrontLive() {
   return [];
 }
 
+/** B149: the level's own air particles (moved out of the live layer) —
+ * the mock-up's motes() recipe, seeded and deterministic. */
+export function buildAir({ theme, motionTime = 0 } = {}) {
+  return buildAirFor(theme, motionTime);
+}
+
 export const scene = Object.freeze({
   id: "neon-dusk",
   name: "Neon dusk",
@@ -407,6 +393,7 @@ export const scene = Object.freeze({
   buildFar,
   buildMidStatic,
   buildLive,
+  buildAir,
   buildFrontStatic,
   buildFrontLive,
   props: Object.freeze(
