@@ -13,9 +13,9 @@ bead: B149
 | 6 | a level's particles match the mock-up's `motes()` for that level in count, size range, drift velocity and alpha | PASS | `AIR_RECIPES` matches the mock-up's `motes()` helper: Sunset dock 40 `/12,-6,1.6,0.6`; Glacier 90 `/20,35,1.4,0.8` + 25 `/45,80,3.2,0.7`; Lava 70 `/8,-55,2,0.9`; Swamp 30 `/5,-22,2.6,0.45`; Neon 28 `/-18,9,1.5,0.7`; Rosewreck 25 `/14,-5,1.5,0.6`; Terracotta 45 `/50,3,1.4,0.6`; Windmill 45 `/22,-9,1.8,0.85`; Starfall 30 `/-10,14,1.3,0.7`; Iron 40 `/12,28,1.3,0.5`; Moonlit jungle's 34 fireflies (68 glow+core commands). B149.6 parses the mock-up HTML's motes() calls and compares count, drift velocity, radius range and alpha at runtime. |
 | 7 | the art never feeds back into the simulation, and no particle is brighter than a shot | PASS | The air module imports only `../palette.js` and `../ui/motion.js` (no `shared/`, no simulation state); commands are non-gameplay decoration painted as flat discs with no gradient fields; B149.7 asserts deterministic pure output, frozen theme untouched, no hex literal, and every particle's effective luminance (fill luma × alpha) <= a full-white shot (1.0). |
 
-**PR:**
-**Merge sha:**
-**Verdict:**
+**PR:** #363
+**Merge sha:** cf6c41c2d6695f33bc165decdbbfd35c7b8799f3
+**Verdict:** closed — all 7 criteria PASS; gate green at 5c95166 (868/868 tests), merged with merge commit cf6c41c.
 
 **Decisions taken**
 
