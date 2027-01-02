@@ -1,0 +1,11 @@
+# What the browser probes in tests/browser/ import, pinned to the versions
+# this box runs, so a pixel assertion means the same thing on a runner as
+# it does here.
+#
+#   playwright  1.60.0  -> pins the bundled chromium build (the probes call
+#                          p.chromium.launch(), so the browser IS the
+#                          rendering; there is no system chromium involved).
+#   pillow     12.2.0  -> composes the side-by-side captures the probes
+#                          write into docs/playtest/.
+playwright==1.60.0
+pillow==12.2.0

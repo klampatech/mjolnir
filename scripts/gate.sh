@@ -63,6 +63,11 @@ if env -u PYTHONPATH node --test tests/ >"$TEST_OUT" 2>&1; then
   pass "the unit suite"
 else
   grep -E '^not ok' "$TEST_OUT" || echo "   (no failing test line found in the output)"
+  # The WHY, not just the name. A failing test's TAP block carries the
+  # assertion message, and without it a hosted failure is undiagnosable: the
+  # log said WHICH test failed and nothing about what it wanted. Bounded, so
+  # a suite that falls over does not bury the report.
+  awk '/^not ok/{p=1;c=0} p{print; c++; if(c>=16) p=0}' "$TEST_OUT" | head -120 | sed 's/^/        /'
   tail -20 "$TEST_OUT"
   fail "the unit suite"
 fi
@@ -138,7 +143,9 @@ fi
 # the repo is rejected. That means the deployed copy can drift, so the gate
 # checks it.
 step "watchdog drift"
-if [ -x scripts/sync-watchdog.sh ]; then
+if [ "${MJOLNIR_HOST_CHECKS:-1}" != "1" ]; then
+  echo "   skipped: this is not the host that runs the lanes (MJOLNIR_HOST_CHECKS=${MJOLNIR_HOST_CHECKS:-0})"
+elif [ -x scripts/sync-watchdog.sh ]; then
   if out=$(./scripts/sync-watchdog.sh --check 2>&1); then
     pass "$out"
   else

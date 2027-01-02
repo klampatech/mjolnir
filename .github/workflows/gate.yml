@@ -1,0 +1,71 @@
+# The gate, on GitHub Actions.
+#
+# `scripts/gate.sh` is the authority on "done" — this workflow runs THAT
+# script, so there is one definition of the bar and no way for CI and the
+# host to disagree about what green means.
+#
+# The hosted run is the MERGE gate: the merge wrapper reads this check's
+# conclusion on the PR's head commit and merges only when it is green.
+#
+# The local suite stays, because the lanes need it as their inner loop: an
+# agent iterating on a bead needs the verdict now, and cannot wait on a
+# runner. Local run = iterate. Hosted run = merge.
+#
+# The browser probes use playwright's OWN bundled chromium
+# (`p.chromium.launch()`, no executable_path), so pinning playwright pins
+# the browser build and the rendering. `requirements-ci.txt` pins the
+# versions this box runs, so a pixel assertion means the same thing here
+# and on the runner.
+name: gate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    # PINNED, not `ubuntu-latest`. The first hosted run failed in 15 seconds:
+    # `ubuntu-latest` had drifted to ubuntu26.04, and playwright 1.60.0 does
+    # not support chromium there ("Cannot install dependencies for
+    # ubuntu26.04-x64 with Playwright 1.60.0"). A floating runner image is
+    # also a moving target for every pixel threshold the probes assert, so
+    # the image is named.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      # The watchdog-drift stage compares the DEPLOYED watchdog on the host
+      # that runs the lanes with main's copy. There is no deployment on a
+      # runner, so that stage is skipped here — and only here. On the host
+      # it stays on unless it is explicitly turned off.
+      MJOLNIR_HOST_CHECKS: "0"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: install the probe dependencies
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install -r requirements-ci.txt
+
+      - name: install the browsers the probes launch
+        # ALL THREE, not just chromium. The probes iterate the engines and
+        # FAIL CLOSED when one cannot launch — so a runner with only
+        # chromium is not "the same gate with less coverage", it is a
+        # DIFFERENT gate that fails on a missing browser. This box has all
+        # three; the runner must match it, or the hosted verdict is not
+        # about the change.
+        run: python3 -m playwright install --with-deps chromium firefox webkit
+
+      - name: the gate
+        run: ./scripts/gate.sh
