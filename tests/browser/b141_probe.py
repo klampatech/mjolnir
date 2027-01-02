@@ -30,7 +30,9 @@ the data:
 
 The sample line is B90's established sky-sample line (x=400 at
 y 20/100/180/260); the scene modules keep it clear of their canopy,
-cranes, structures and vines.
+cranes, structures and vines. B150: the revised Moonlit jungle puts its
+canopy and painted sun halo over x=400, so its sky is sampled at the
+clear column x=750 (the other five scenes stay at x=400).
 
 Fail-closed: if Playwright/Chromium cannot launch this exits non-zero
 and prints no JSON. Prints one JSON object on stdout.
@@ -49,7 +51,7 @@ VIEWPORT = {"width": 1280, "height": 720}
 
 SCENES = [
     {"map": "harbour-town", "scene": "sunset-dock", "name": "Sunset dock", "hazeAlpha": 0.28},
-    {"map": "hollow", "scene": "moonlit-jungle", "name": "Moonlit jungle", "hazeAlpha": 0.28},
+    {"map": "hollow", "scene": "moonlit-jungle", "name": "Moonlit jungle", "hazeAlpha": 0.28, "sampleX": 750},
     {"map": "serenity", "scene": "glacier", "name": "Glacier", "hazeAlpha": 0.13},
     {"map": "wyrmspire", "scene": "lava-cavern", "name": "Lava cavern", "hazeAlpha": 0.28},
     {"map": "deeproot", "scene": "toxic-swamp", "name": "Toxic swamp", "hazeAlpha": 0.28},
@@ -126,7 +128,7 @@ READ_FRAME_JS = """
 """
 
 SAMPLE_JS = """
-() => {
+(sampleX) => {
   const canvas = document.getElementById('game-canvas');
   if (!canvas) return null;
   const ctx = canvas.getContext('2d');
@@ -134,7 +136,7 @@ SAMPLE_JS = """
   const sy = canvas.height / 720;
   const pts = [];
   for (const y of [20, 100, 180, 260]) {
-    const d = ctx.getImageData(Math.round(400 * sx), Math.round(y * sy), 1, 1).data;
+    const d = ctx.getImageData(Math.round(sampleX * sx), Math.round(y * sy), 1, 1).data;
     pts.push([d[0], d[1], d[2]]);
   }
   return pts;
@@ -270,7 +272,7 @@ def run_scene(browser, url, scene, mockups, events):
         page.wait_for_timeout(500)
 
         frame = page.evaluate(READ_FRAME_JS)
-        samples = page.evaluate(SAMPLE_JS)
+        samples = page.evaluate(SAMPLE_JS, scene.get("sampleX", SAMPLE_X))
         assert frame is not None, f"{scene['name']}: no rendered frame"
         assert samples is not None, f"{scene['name']}: no canvas samples"
         assert frame["scene"] == scene["scene"], \

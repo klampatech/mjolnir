@@ -417,7 +417,9 @@ test("B46.6 the scene palette did not drift: the fifteen scene tokens are unchan
   // and the fog bands) on top of B121's twelve.
   // B123: the Neon dusk scene adds six scene.* tokens (far towers, night
   // silhouettes, pink and cyan windows, monorail light strip, star) on top.
-  assert.equal(Object.keys(palette.scene).length, 29, "B58's two scene tokens plus B119's seven, B120's nine, B121's three, B122's two and B123's six");
+  // B150: the revised Moonlit jungle adds one scene.* token (the deep-teal
+  // backdrop under the global haze) on top of B123's six.
+  assert.equal(Object.keys(palette.scene).length, 30, "B58's two scene tokens plus B119's seven, B120's nine, B121's three, B122's two, B123's six and B150's one");
   assert.equal(
     Object.keys(TOKENS).length,
     31 +

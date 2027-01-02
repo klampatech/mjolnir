@@ -264,6 +264,10 @@
       "hex": "#0e2b30",
       "role": "jungle silhouette (B119)"
     },
+    "jungleBackdrop": {
+      "hex": "#004976",
+      "role": "jungle deep-teal backdrop under the haze (B150)"
+    },
     "jungleMoss": {
       "hex": "#1f5450",
       "role": "idol moss (B119)"

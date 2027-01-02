@@ -1083,3 +1083,28 @@ memory of how the last iteration got here.*
 
 ## B161 pattern (appended 2027-01-02)
 - B161: the ground is the level's own — delete the global-token `TERRAIN_DEPTH`/`TERRAIN_STRATA` ridges and strata from `client/render/terrain.js` and the playfield branch of `client/render/canvas2d.js`; the playfield keeps only the mock-up's flat `fill.near` body + 2 px/0.4 `ground-rim` in `theme.shadow` + `terrain-rim` + `terrain-bounce`. The level's landscape shapes/colours are already the layer-2 `buildMidStatic` commands (`dock-quay`, `ice-shelf`, rooftops, etc.), which the old mauve ridges duplicated underneath. Pixel-probe trap: the between-horizon-and-surface region is layer 2, so its expected colour is the scene fill composited through band 2-3 (0.12), the theme-sun backlight gradient (340→620, 0.28 / Glacier 0.13), then band 3-4 (0.08) — not the playfield's single 0.08 wash; sample a clear band (x 500–620, y 380–surface−12 on Harbour Town) and compare against the scene's own command fill rather than a hard-coded colour. B146 level 7 frame distance improved 17.16 → 16.6173 (threshold unchanged at 18.44); update its printed-number expectation. The five pending themes (B150–B160 scene beads) have 0 layer-2 fills and show the flat near-black body + rim meanwhile — measured in B161.9 and recorded plainly in the scorecard. Trap: removing the mauve layers exposed two art probes that had been counting mauve pixels — B45's terrain/mobile "rim" counts matched the old `fill.far` through haze within 26–32 RGB, and B135's sparse 5×8 sample grid used the strata for its ≥8-colour legibility count; fix them to measure the rendered composited key rim (0.16 bounce + 0.08 haze), the theme-shadow drop shadow, and a denser 7×12 grid, keeping the thresholds.
+
+## B150 pattern (appended 2027-01-02)
+
+- **A revised level scene must be judged against the committed reference
+  frame, and the game's global amber haze turns a night level's teal sky
+  brown below y=340.** The mock-up's `glow()` is ported as concentric discs
+  (`paintedGlow`: cumulative opacity `A*(N-m+1)/N`, each disc's alpha solved
+  from the products) — no radial gradient. The sun halo goes on the far
+  layer before the ridge (10 discs, r 280, α .5) and the live halo after the
+  mid layer (8 discs, r 220, α .25); the eye glow is 3 discs at 40/28/16.
+  The far layer also paints the level's deep-teal backdrop (`scene.jungleBackdrop`)
+  from y=340 down so the haze bands wash it toward the mock's teal rather than
+  amber. Measured level-1 frame distance 17.7492 (threshold 18.44).
+- **When a revised scene covers the old sky-sample line or top row, move
+  that level's sample — never another theme's.** The new canopy band fills
+  the top row (y=20) and the sun halo covers x=400; B141 already exempted
+  moonlit y=20, so moonlit samples sky at x=750 (B141/B90) and B90 samples
+  y=100/180/260 for that theme only. The B146 harness config's
+  `enabledLevels` gains the landed level; the red-proof case in
+  `tests/b146-mock-vs-game.test.mjs` moves to a still-unlanded level (#8).
+- **Carving a prop test must use radius 1 for props on every third column.**
+  `carveCrater` radius 4 spans ±4 columns and removes two adjacent props;
+  radius 1 hits only the prop's column. Place the mock's prop columns at
+  `x = col*10 + 5 ≡ 25 mod 30` (columns 2, 5, … 125) so they match the
+  mock's `a = -155 + i*10, i%3 == 0` positions.
