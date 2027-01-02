@@ -342,18 +342,19 @@ test("B45.1 the scene uses the level theme's composition: parsed gradient sky, s
   const hills = frame.passes[1].commands.find((c) => c.sceneRole === "hills");
   assert.ok(hills, "the hills silhouette is drawn");
   assert.equal(hills.fill, DEFAULT_THEME.hills);
-  // B118: the Sunset dock scene's place — water + cranes (layer 1),
-  // boats + piling frame (layer 2), front cables + lanterns (layer 4).
+  // B118/B151: the Sunset dock scene's place — hills + cranes (layer 1),
+  // boats + lighthouse + piling frame (layer 2), front cables + lanterns
+  // (layer 4).
   const roleLayer = (role) => {
     for (const pass of frame.passes) {
       if (pass.commands.some((c) => c.sceneRole === role)) return pass.index;
     }
     return -1;
   };
-  assert.equal(roleLayer("dock-water"), 1, "the water sits on the far layer");
   assert.equal(roleLayer("hills"), 1, "the hills silhouette sits on the far layer");
   assert.equal(roleLayer("far-crane"), 1, "the harbour cranes sit on the far layer");
   assert.equal(roleLayer("dock-boat"), 2, "the moored boats sit on the mid layer");
+  assert.equal(roleLayer("lighthouse"), 2, "the lighthouse sits on the mid layer");
   assert.equal(roleLayer("piling-frame"), 2, "the piling frame sits on the mid layer");
   assert.equal(roleLayer("front-cable"), 4, "the front cables sit on the near layer");
   assert.ok(roleLayer("lantern") >= 0, "the lanterns are drawn");

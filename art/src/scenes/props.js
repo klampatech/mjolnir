@@ -36,14 +36,17 @@ export const PROP_SHAPES = Object.freeze({
       "M-1.2 3 Q10 -12 22 -13.1 Q10 -9 1.2 3 Z",
     fill: "fill.near",
   }),
-  // B118: the Sunset dock's surface props — pilings with a lamp on the head
-  // and short mooring posts.
+  // B118/B151: the Sunset dock's surface props — the mock-up's revised
+  // piling with a lamp on the head (9×30 post + r7 lamp) and short
+  // mooring post (9×3 bar).
   "piling-lamp": Object.freeze({
-    path: "M-1.5 0 V-26 H1.5 V0 Z M-5 -29 A5 5 0 1 1 5 -29 A5 5 0 1 1 -5 -29 Z",
+    path:
+      "M0 -26 H9 V4 H0 Z " +
+      "M-3 -26 A7 7 0 1 1 11 -26 A7 7 0 1 1 -3 -26 Z",
     fill: "fill.near",
   }),
   "mooring-post": Object.freeze({
-    path: "M-2 0 V-9 H2 V0 Z M-4 -10 H4 V-8 H-4 Z",
+    path: "M0 -4 H9 V-1 H0 Z",
     fill: "fill.near",
   }),
   // B120: the Glacier's surface props — ice shards standing on the

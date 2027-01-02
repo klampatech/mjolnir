@@ -187,10 +187,12 @@ MEASURE_JS = r"""
     return runs;
   };
 
-  const measureMast = (layerIndex, role, key, value, rowY, designCenterX) => {
+  const measureMast = (layerIndex, role, key, value, rowY) => {
     const found = findCmd(layerIndex, role, key, value);
     if (!found) return { error: null, missing: true };
-    const expectedCx = designCenterX + found.pass.offset[0];
+    const translateX = Array.isArray(found.cmd.translate) ? found.cmd.translate[0] : 0;
+    const designCenterX = found.rect.x + found.rect.w / 2;
+    const expectedCx = designCenterX + translateX + found.pass.offset[0];
     const runs = rowDarkRuns(rowY, expectedCx - 20, expectedCx + 20)
       .filter((r) => r.width >= 3);
     if (runs.length === 0) {
@@ -206,12 +208,12 @@ MEASURE_JS = r"""
     };
   };
 
-  // Far crane mast (rect x 160..174, y 120..360) and middle piling-frame
-  // mast (rect x 460..478, y 90..520): sampled at row 140 — above the front
-  // lanterns' opaque painted glow (centre y 225, radius 70), which would
-  // otherwise wash over the silhouettes.
-  const far = measureMast(1, "far-crane", "crane", "mast", 140, 167);
-  const mid = measureMast(2, "piling-frame", "frame", "mast", 140, 469);
+  // B151: the revised dock's far crane masts stand at y 330..570 and the
+  // cargo crane mast at x 560..576, y 85..485. Sample the far crane at
+  // row 335 (above the y=340 haze clip, dark theme.hills) and the mid mast
+  // at row 140 (dark ink against the bright sky).
+  const far = measureMast(1, "far-crane", "crane", "mast", 335);
+  const mid = measureMast(2, "piling-frame", "frame", "mast", 140);
 
   // Front frame (factor 1.45): the live lantern's body — a full-resolution
   // 20×28 near-black rect swaying on the front cables. Its design x comes
@@ -225,7 +227,8 @@ MEASURE_JS = r"""
     if (!cmd) return { error: null, missing: true };
     const rect = rectOf(cmd.path);
     if (!rect) return { error: null, missing: true };
-    const designCx = rect.x + rect.w / 2;
+    const translateX = Array.isArray(cmd.translate) ? cmd.translate[0] : 0;
+    const designCx = rect.x + rect.w / 2 + translateX;
     const expectedCx = designCx + pass.offset[0];
     // The lantern's inner light rect covers the body's middle (y 216..232),
     // so sample the bottom strip of the body, where the full 20 px is dark.

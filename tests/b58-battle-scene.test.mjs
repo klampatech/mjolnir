@@ -263,11 +263,8 @@ test("B58.1 the sky is the level theme's: one parsed five-stop gradient, the sun
 test("B58.2 the stage has a place: horizon, water, and three parallax layers (hills, palm, ship) that move with the camera", () => {
   const frame = buildFrame(fixture());
   assert.equal(frame.passes.length, 5);
-  const water = findRole(frame, "dock-water");
-  assert.ok(water, "the water is drawn");
-  assert.equal(water.cmd.fill, resolve("fill.far"));
-  assert.ok(water.cmd.path.includes("340"), "the water starts at the horizon");
   assert.ok(findRole(frame, "hills"), "the hills silhouette is drawn");
+  assert.ok(findRole(frame, "lighthouse"), "the lighthouse is drawn");
   assert.ok(findRole(frame, "far-crane"), "the harbour cranes are drawn");
   assert.ok(findRole(frame, "dock-boat"), "the moored boats are drawn");
   const layers = {

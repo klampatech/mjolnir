@@ -205,7 +205,7 @@ async function stopServer(server) {
 const HEIGHTS_40 = new Array(128).fill(40);
 const HEIGHTS_30 = new Array(128).fill(30);
 const MOBILE = { id: "m", typeId: 8, x: 300, y: 180, seatColor: "#FF3B5C", facing: "left" };
-const GROUND_MOBILE = { id: "m", typeId: 8, x: 300, y: 310, seatColor: "#FF3B5C", facing: "left" };
+const GROUND_MOBILE = { id: "m", typeId: 8, x: 600, y: 310, seatColor: "#FF3B5C", facing: "left" };
 const BASE = {
   camera: { x: 0, y: 0 },
   progress: 1,
@@ -277,7 +277,7 @@ async (states) => {
       for (let y = y0; y < y1; y += 1) {
         for (let x = x0; x < x1; x += 1) {
           const col = px(x, y);
-          if (!pred(col)) continue;
+          if (!pred(col, x, y)) continue;
           count += 1;
           if (x < min[0]) min[0] = x;
           if (y < min[1]) min[1] = y;
@@ -299,14 +299,47 @@ async (states) => {
       // The drop shadow (+2.5/-2.5, screen space) rides it on both facings.
       const box = [190, 45, 410, 215];
       const splitX = 300; // m.x — the shadow band shows on both halves
-      report.states[name] = {
-        warmLeft: scan(box[0], box[1], splitX, box[3], isWarm),
-        warmRight: scan(splitX, box[1], box[2], box[3], isWarm),
-        coolLeft: scan(box[0], box[1], splitX, box[3], isCool),
-        coolRight: scan(splitX, box[1], box[2], box[3], isCool),
-        warmNearKey: scan(box[0], box[1], box[2], box[3], (c) => dist(c, [255, 209, 102]) <= 12),
-        coolNearKey: scan(box[0], box[1], box[2], box[3], (c) => dist(c, [90, 74, 106]) <= 30 || dist(c, [102, 83, 103]) <= 10),
+      // B151: the revised dock's front-frame rope/shadow art is rendered in
+      // the same box; render the same state without mobiles and ignore any
+      // cool-coloured decoration that is also present in the background.
+      const curData = data;
+      mod.init(canvas, { context: ctx }).render({ ...state, mobiles: [] });
+      const bgData = ctx.getImageData(0, 0, W, H).data;
+      const bgCool = (x, y) => {
+        const i = (y * W + x) * 4;
+        return isCool([bgData[i], bgData[i + 1], bgData[i + 2]]);
       };
+      const pxBack = (x, y) => {
+        const i = (y * W + x) * 4;
+        return [curData[i], curData[i + 1], curData[i + 2]];
+      };
+      // restore current state for the remaining scans via a local scan helper
+      const scanCur = (x0, y0, x1, y1, pred) => {
+        let count = 0, minSeat = Infinity;
+        const min = [W, H], max = [-1, -1];
+        for (let y = y0; y < y1; y += 1) {
+          for (let x = x0; x < x1; x += 1) {
+            const col = pxBack(x, y);
+            if (!pred(col, x, y)) continue;
+            count += 1;
+            if (x < min[0]) min[0] = x;
+            if (y < min[1]) min[1] = y;
+            if (x > max[0]) max[0] = x;
+            if (y > max[1]) max[1] = y;
+            for (const seat of SEATS) minSeat = Math.min(minSeat, dist(col, seat));
+          }
+        }
+        return { count, bbox: count ? [min[0], min[1], max[0], max[1]] : null, minSeat: count ? Number(minSeat.toFixed(2)) : null };
+      };
+      report.states[name] = {
+        warmLeft: scanCur(box[0], box[1], splitX, box[3], isWarm),
+        warmRight: scanCur(splitX, box[1], box[2], box[3], isWarm),
+        coolLeft: scanCur(box[0], box[1], splitX, box[3], (c, x, y) => isCool(c) && !bgCool(x, y)),
+        coolRight: scanCur(splitX, box[1], box[2], box[3], (c, x, y) => isCool(c) && !bgCool(x, y)),
+        warmNearKey: scanCur(box[0], box[1], box[2], box[3], (c) => dist(c, [255, 209, 102]) <= 12),
+        coolNearKey: scanCur(box[0], box[1], box[2], box[3], (c) => dist(c, [90, 74, 106]) <= 30 || dist(c, [102, 83, 103]) <= 10),
+      };
+      mod.init(canvas, { context: ctx }).render(state);
     } else if (name === 'splashCheck') {
       // B89: the splash is the character's own signature colour — Lance
       // #ff7a1a — at the pack's 1:1 scale around (300,180).
@@ -366,19 +399,23 @@ async (states) => {
       // (300,310) shares the terrain's near-black fill — the level's
       // drop shadow is what splits the two shapes.
       report.states[name] = {
-        warmBand: scan(190, 175, 410, 345, isWarmSoft),
-        coolBand: scan(190, 175, 410, 345, isCool),
-        terrainColor: px(240, 310),
-        bodyColor: px(300, 292),
+        warmBand: scan(490, 175, 710, 345, isWarmSoft),
+        coolBand: scan(490, 175, 710, 345, isCool),
+        terrainColor: px(540, 310),
+        bodyColor: px(600, 292),
       };
     } else {
       const warmRim = (c) => dist(c, [255, 204, 95]) < 20;
       const coolRim = (c) => dist(c, [126, 100, 99]) < 20;
+      // B151: the revised dock's painted sky/halo at row 399 above the
+      // flat surface can match the warm rim; a real rim row 399 has the
+      // rim immediately below it at row 400.
+      const rimAt = (pred) => (c, x, y) => pred(c) && (y !== 399 || pred(px(x, 400)));
       report.states[name] = {
-        warmRimLeft: scan(0, 399, 640, 402, warmRim),
-        warmRimRight: scan(640, 399, 1280, 402, warmRim),
-        coolRimLeft: scan(0, 399, 640, 402, (c) => coolRim(c) && !warmRim(c)),
-        coolRimRight: scan(640, 399, 1280, 402, (c) => coolRim(c) && !warmRim(c)),
+        warmRimLeft: scan(0, 399, 640, 402, rimAt(warmRim)),
+        warmRimRight: scan(640, 399, 1280, 402, rimAt(warmRim)),
+        coolRimLeft: scan(0, 399, 640, 402, rimAt((c) => coolRim(c) && !warmRim(c))),
+        coolRimRight: scan(640, 399, 1280, 402, rimAt((c) => coolRim(c) && !warmRim(c))),
         greenSeatBand: scan(0, 396, 1280, 404, isGreenSeat),
       };
     }

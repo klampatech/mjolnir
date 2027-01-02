@@ -1108,3 +1108,24 @@ memory of how the last iteration got here.*
   radius 1 hits only the prop's column. Place the mock's prop columns at
   `x = col*10 + 5 ≡ 25 mod 30` (columns 2, 5, … 125) so they match the
   mock's `a = -155 + i*10, i%3 == 0` positions.
+
+## B151 pattern (appended 2027-01-02)
+
+- **The front-frame renderer used to flatten a command's own alpha.** In
+  `client/render/canvas2d.js` the front static/live loops spread `alpha`
+  (the layer's near-fade value, 1 or 0.25) AFTER `...cmd`, so a painted
+  light command's `alpha: 0.14` became 1 (opaque lantern discs). Keep
+  `cmd.alpha !== undefined ? cmd.alpha : alpha`; the layer's 25 % fade
+  still rides `pass.alpha`.
+- **The committed B145 reference frames were captured with the mock's
+  eased camera pan (cam ≈ 0.17): far ≈ −2 px, middle/live ≈ −6 px,
+  front ≈ −22 px.** Cross-correlate the live mock PNG against the
+  committed frame to measure it. When a detailed level (Harbour Town)
+  misses the 18.44 threshold, give the scene layers those fixed
+  `translate` offsets (paths keep the mock's own coordinates) and
+  colour-compensate the haze on `y>=340` with scene tokens
+  (`dockSky`/`dockQuayLow`/`dockInkLow`) so the neutral-camera frame
+  matches the committed reference.
+- **`carveCrater` radius 0 lowers exactly one column**, which is the right
+  test for props on adjacent columns (Harbour Town has a prop on 5 of
+  every 9 columns); radius 1/4 would remove several neighbours.

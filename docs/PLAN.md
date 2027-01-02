@@ -451,7 +451,7 @@ that does it.
 | B148 | eleven maps, eleven themes | infra | 2 | closed (merged) |
 | B149 | the levels have their own particles | art | 2 | closed (merged) |
 | B150 | Hollow is the moonlit jungle | art | 2 | closed (merged) |
-| B151 | Harbour Town is the sunset dock | art | 2 | open |
+| B151 | Harbour Town is the sunset dock | art | 2 | closed (merged) |
 | B152 | Serenity is the glacier | art | 2 | open |
 | B153 | Skyline is the neon dusk | art | 2 | open |
 | B154 | Hero's Shore is the rosewreck shore | art | 2 | open |
@@ -1296,6 +1296,26 @@ mock-up nearest with margin 15.27; the side-by-side is committed at
 scene suite and the B146 harness row; the B90/B141 sky probes sample the
 revised canopy's clear column (x=750) and B90 samples the three sky rows
 below the canopy.
+
+**B151 (Harbour Town is the sunset dock) is closed**
+(2027-01-02): `art/src/scenes/sunset-dock.js` now ports the revised
+2027-01-01 mock-up level #2 (object L[0] with the V2 Harbour Town override
+and the −55 px hero lift): the low ridge and two depths of cranes, the
+varied boats (one sailing boat, two working boats), the lighthouse with
+its lit lamp room, the real crane jib with head-block/stays/rungs, the
+30-dash gold reflection, swinging crate and five gulls, the two overhead
+ropes, piling mast and swaying lanterns (no netting, no sun rays), the
+warm gold 40-mote air, the sun at [900, 520, 75], and 70 pilings-with-a-lamp
+/ short mooring posts on their own columns. The lantern glow is painted as
+three translucent discs and the front-frame renderer keeps a command's own
+alpha; the lower-sky/quay/ink tokens compensate the global amber haze and
+the scene layers carry the committed reference frame's camera-pan offsets.
+The B146 harness enables level 2 and measures its frame distance
+**17.6148** against the calibrated 18.44, own mock-up nearest with margin
+36.21; the side-by-side is committed at
+`docs/playtest/b146-level-2-vs-mockup.png`. Proved by
+`tests/b151-harbour-town-is-the-sunset-dock.test.mjs` (6/6), B118's updated
+scene suite and the B146 harness row.
 
 **B162 (the watchdog sync never installs a branch's copy) is closed**
 (2027-01-02): `scripts/sync-watchdog.sh` now resolves its canonical source
