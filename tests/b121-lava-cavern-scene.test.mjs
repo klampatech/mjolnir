@@ -275,8 +275,8 @@ test("B121.1 the scene is selected by the theme — over all eleven maps the sce
   const lavaMaps = MAPS.filter((map) => map.theme === "lava-cavern");
   assert.deepEqual(
     lavaMaps.map((m) => m.id).sort(),
-    ["warmtower", "wyrmspire"],
-    "Lava cavern: Wyrmspire and Warmtower",
+    ["wyrmspire"],
+    "Lava cavern: Wyrmspire only after B148 (Warmtower is Terracotta noon)",
   );
   for (const map of MAPS) {
     const scene = sceneFor(map.theme);

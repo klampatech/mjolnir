@@ -59,6 +59,18 @@ def enter_battle(page, url):
         "() => !!document.querySelector('[data-screen=\"readyRoom\"]')",
         timeout=15000,
     )
+    # B148: Harbour Town is the Sunset dock map after the Hollow swap.
+    page.wait_for_function(
+        "() => !!document.querySelector('[data-panel=\"stage\"]')",
+        timeout=15000,
+    )
+    page.locator(
+        '[data-panel="stage"] [data-map-id="harbour-town"] [data-family="button"]'
+    ).first.click(timeout=8000)
+    page.wait_for_function(
+        "() => window.__mjolnir.shell.getState().mapId === 'harbour-town'",
+        timeout=15000,
+    )
     page.wait_for_timeout(150)
     page.locator('[data-feature="ready"] button').first.click()
     page.wait_for_function(
@@ -497,6 +509,18 @@ def run_reduce_motion(browser, url, events):
         page.locator('[data-menu-item="play"]').first.click()
         page.wait_for_function(
             "() => !!document.querySelector('[data-screen=\"readyRoom\"]')",
+            timeout=15000,
+        )
+        # B148: Harbour Town is the Sunset dock map after the Hollow swap.
+        page.wait_for_function(
+            "() => !!document.querySelector('[data-panel=\"stage\"]')",
+            timeout=15000,
+        )
+        page.locator(
+            '[data-panel="stage"] [data-map-id="harbour-town"] [data-family="button"]'
+        ).first.click(timeout=8000)
+        page.wait_for_function(
+            "() => window.__mjolnir.shell.getState().mapId === 'harbour-town'",
             timeout=15000,
         )
         page.wait_for_timeout(150)

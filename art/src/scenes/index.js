@@ -1,9 +1,12 @@
-// art/src/scenes/index.js — the scene system's registry (B104).
+// art/src/scenes/index.js — the scene system's registry (B104, B148).
 //
-// art/src/scenes/ is the home of the six level scenes and the Warden
+// art/src/scenes/ is the home of the eleven level scenes and the Warden
 // (docs/PLAN.md §2). The renderer resolves a scene by its id through
 // sceneFor(); the scenes are keyed by the level theme id (one scene per
-// theme), and the Warden has its own id. Scenery is never solid.
+// theme — eleven themes, eleven slots), and the Warden has its own id.
+// The five new themes' slots (B148) exist before their level art, so the
+// resolver never falls back to the sunset dock for them. Scenery is never
+// solid.
 
 import sunsetDock from "./sunset-dock.js";
 import moonlitJungle from "./moonlit-jungle.js";
@@ -11,9 +14,14 @@ import glacier from "./glacier.js";
 import lavaCavern from "./lava-cavern.js";
 import toxicSwamp from "./toxic-swamp.js";
 import neonDusk from "./neon-dusk.js";
+import rosewreckShore from "./rosewreck-shore.js";
+import terracottaNoon from "./terracotta-noon.js";
+import windmillMeadow from "./windmill-meadow.js";
+import starfallCrater from "./starfall-crater.js";
+import ironHeadframe from "./iron-headframe.js";
 import warden from "./warden.js";
 
-/** The six level scenes, in the pack's theme order. */
+/** The eleven level scenes, in the pack's theme order (B148). */
 export const LEVEL_SCENES = Object.freeze([
   sunsetDock,
   moonlitJungle,
@@ -21,9 +29,14 @@ export const LEVEL_SCENES = Object.freeze([
   lavaCavern,
   toxicSwamp,
   neonDusk,
+  rosewreckShore,
+  terracottaNoon,
+  windmillMeadow,
+  starfallCrater,
+  ironHeadframe,
 ]);
 
-/** Every scene the system knows: the six level scenes plus the Warden. */
+/** Every scene the system knows: eleven level scenes plus the Warden. */
 export const SCENES = Object.freeze([...LEVEL_SCENES, warden]);
 
 export const SCENE_BY_ID = Object.freeze(

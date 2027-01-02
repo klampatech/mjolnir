@@ -463,6 +463,18 @@ def run_scenario(browser, url):
             "() => document.querySelector('[data-screen=\"readyRoom\"]') !== null",
             timeout=15000,
         )
+        # B148: Harbour Town is the Sunset dock map after the Hollow swap.
+        page1.wait_for_function(
+            "() => !!document.querySelector('[data-panel=\"stage\"]')",
+            timeout=15000,
+        )
+        page1.locator(
+            '[data-panel="stage"] [data-map-id="harbour-town"] [data-family="button"]'
+        ).first.click(timeout=8000)
+        page1.wait_for_function(
+            "() => window.__mjolnir.shell.getState().mapId === 'harbour-town'",
+            timeout=15000,
+        )
         send_intent(page1, "room:tankSelect", {"typeId": SLOT0_TANK})
         send_intent(page2, "room:tankSelect", {"typeId": SLOT1_TANK})
         send_intent(page2, "room:team", {"team": SLOT1_TEAM})

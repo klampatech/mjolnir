@@ -3,8 +3,8 @@
 
 Usage: python3 tests/browser/b118_probe.py <page-url> <screenshot.png> <side-by-side.png>
 
-Opens the served page with ?anim=1, starts a live match on a Sunset dock map
-(the default map is Hollow), waits for the battle frame, then:
+Opens the served page with ?anim=1, starts a live match on the Sunset dock map
+(Harbour Town after B148's swap), waits for the battle frame, then:
 
   - records the rendered scene and its live-layer commands at two moments
     to prove the sun rays, reflection, swinging crate, crossing gulls and
@@ -140,6 +140,18 @@ def run_scenario(browser, url, shot_path, side_path):
         page.locator('[data-menu-item="play"]').first.click()
         page.wait_for_function(
             "() => !!document.querySelector('[data-screen=\"readyRoom\"]')",
+            timeout=15000,
+        )
+        # B148: Harbour Town is the Sunset dock map after the Hollow swap.
+        page.wait_for_function(
+            "() => !!document.querySelector('[data-panel=\"stage\"]')",
+            timeout=15000,
+        )
+        page.locator(
+            '[data-panel="stage"] [data-map-id="harbour-town"] [data-family="button"]'
+        ).first.click(timeout=8000)
+        page.wait_for_function(
+            "() => window.__mjolnir.shell.getState().mapId === 'harbour-town'",
             timeout=15000,
         )
         page.wait_for_timeout(150)

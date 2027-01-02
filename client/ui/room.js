@@ -299,8 +299,12 @@ export function createRoomScreen(state = {}, handlers = {}) {
           "div",
           instance.id(`map-${index}`),
         );
+        // B148: the picker carries each map's theme id too, so the map
+        // picker and the client's theme resolution name the same theme
+        // end to end.
         setAttrs(option, {
           "data-map-id": MAPS[index].id,
+          "data-theme": MAPS[index].theme,
           "data-selected": String(mapId === MAPS[index].id),
         });
         option.appendChild(button.render(doc));

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""B90 — the six level themes paint the scene, in a real browser (fail closed).
+"""B90 — the eleven level themes paint the scene, in a real browser (fail closed).
 
 Usage: python3 tests/browser/b90_probe.py <page-url> <screenshot-out-dir>
 
-For each of the six level themes the probe finds a map that names that theme
+For each of the eleven level themes the probe finds a map that names that theme
 (shared/terrain.js MAPS -> theme id) and plays a LIVE two-client match on
 that map in headless Chromium, then measures the live canvas:
 
@@ -15,7 +15,7 @@ that map in headless Chromium, then measures the live canvas:
   - the hills silhouette is painted in the theme's hills colour;
   - the mobile drop shadow is painted in the theme's shadow colour;
   - one 1280x720 screenshot per theme is written to <out-dir>/<theme-id>.png;
-  - a 3x2 contact sheet of the six screenshots is written to
+  - a 4x3 contact sheet of the eleven screenshots is written to
     <out-dir>/contact-sheet.png.
 
 Prints one JSON report on stdout. If Playwright/Chromium cannot launch this
@@ -35,8 +35,8 @@ SENTINELS_JS = """
 async () => {
   const { MAPS } = await import('/shared/terrain.js');
   const { THEMES } = await import('/art/src/themes/index.js');
-  // B147: eleven themes exist; the five new palettes have no map until the
-  // B148 reassignment, so the live probe runs one match per mapped theme.
+  // B148: all eleven themes are mapped, so the live probe runs one match
+  // per theme.
   return THEMES.map((t) => {
     const map = MAPS.find((m) => m.theme === t.id) || null;
     return { themeId: t.id, name: t.name, mapId: map ? map.id : null };
@@ -376,9 +376,11 @@ def make_contact_sheet(theme_rows, out_dir):
         )
         draw.text((pad, pad), label, fill=(255, 240, 200), font=font)
         tiles.append(img)
-    sheet = Image.new("RGB", (640 * 3, 360 * 2), (10, 10, 14))
+    cols = 4 if len(tiles) > 6 else 3
+    rows = max(2, (len(tiles) + cols - 1) // cols)
+    sheet = Image.new("RGB", (640 * cols, 360 * rows), (10, 10, 14))
     for i, tile in enumerate(tiles):
-        sheet.paste(tile, ((i % 3) * 640, (i // 3) * 360))
+        sheet.paste(tile, ((i % cols) * 640, (i // cols) * 360))
     path = out_dir / "contact-sheet.png"
     sheet.save(path, "PNG")
     return {"path": str(path), "width": sheet.width, "height": sheet.height, "bytes": os.path.getsize(path)}

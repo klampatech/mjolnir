@@ -838,7 +838,7 @@ test("B104.9 parallax geometry carries no gameplay state: the camera offset shif
 
 // ── 10. the scene system's home exists and resolves scenes by id ──────────
 
-test("B104.10 art/src/scenes/ exists, holds the six level scenes so far and the Warden, and the renderer resolves a scene by its id (B147: eleven themes, five awaiting their scenes)", () => {
+test("B104.10 art/src/scenes/ exists, holds the eleven level scenes (B148: one slot per theme) and the Warden, and the renderer resolves a scene by its id", () => {
   const dir = join(ROOT, "art", "src", "scenes");
   assert.ok(existsSync(dir), "art/src/scenes/ exists");
   for (const name of [
@@ -848,13 +848,18 @@ test("B104.10 art/src/scenes/ exists, holds the six level scenes so far and the 
     "lava-cavern.js",
     "toxic-swamp.js",
     "neon-dusk.js",
+    "rosewreck-shore.js",
+    "terracotta-noon.js",
+    "windmill-meadow.js",
+    "starfall-crater.js",
+    "iron-headframe.js",
     "warden.js",
     "index.js",
   ]) {
     assert.ok(existsSync(join(dir, name)), `${name} exists`);
   }
-  assert.equal(LEVEL_SCENES.length, 6, "six level scenes");
-  assert.equal(SCENES.length, 7, "six level scenes + the Warden");
+  assert.equal(LEVEL_SCENES.length, 11, "eleven level scenes, one per theme (B148)");
+  assert.equal(SCENES.length, 12, "eleven level scenes + the Warden");
   assert.equal(WARDEN_SCENE_ID, "warden");
   assert.equal(SCENE_BY_ID.warden.id, "warden");
   assert.equal(THEMES.length, 11, "eleven generated themes (B147)");

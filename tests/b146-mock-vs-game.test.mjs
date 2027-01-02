@@ -11,8 +11,10 @@
 //
 // This test runs the harness in the gate for the enabled/calibrated level
 // (#7 Wyrmspire — the threshold's calibration level), checks the red
-// comparison names the level and how far off it is (level 1 is currently
-// the sunset-dock scene, nearest mock-up #2), and proves the fail-closed
+// comparison names the level and how far off it is (B148 maps level 1 to
+// Moonlit jungle, so its own mock-up is now nearest but its frame is still
+// outside the calibrated threshold until B150 lands the revised art), and
+// proves the fail-closed
 // path when Chromium cannot launch. A comparison never skips silently.
 
 import { test } from "node:test";
@@ -212,16 +214,16 @@ test("B146.2 real browser: a red comparison names the level and how far off it i
   assert.equal(level.level, 1);
   assert.equal(level.ok, false);
   assert.equal(level.verdict, "FAIL");
-  assert.notEqual(level.identity.nearest, 1, "level 1 is not nearest to its own mock-up");
-  assert.ok(
-    level.identity.own > level.identity.nearestDistance,
-    "the wrong nearest mock-up is closer than its own",
-  );
+  // B148: level 1 (Hollow) now names Moonlit jungle, so its own mock-up is
+  // the nearest one; it is still red because the frame distance is outside
+  // the calibrated threshold (the revised art lands with B150).
+  assert.equal(level.identity.nearest, 1, "level 1 resolves to its own mock-up after B148");
+  assert.equal(level.frameOk, false, "the frame distance is outside the calibrated threshold");
+  assert.ok(level.frameDistance > level.threshold, "the red reason is the frame distance");
   const errors = level.errors.join("\n");
   assert.match(errors, /level 1/, "the failure names the level");
-  assert.match(errors, /nearest mock-up is #2/, "the failure names the wrong nearest mock-up");
-  assert.match(errors, /off by [0-9]+\.[0-9]{2}/, "the failure says how far off it is");
   assert.match(errors, /frame distance [0-9]+\.[0-9]{2} is outside the calibrated threshold/);
+  assert.match(errors, /off by [0-9]+\.[0-9]{2}/, "the failure says how far off it is");
   assert.match(run.stdout, /verdict: FAIL/);
   assert.match(run.stdout, /ERROR: level 1/);
 });

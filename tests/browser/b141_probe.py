@@ -48,8 +48,8 @@ from playwright.sync_api import sync_playwright
 VIEWPORT = {"width": 1280, "height": 720}
 
 SCENES = [
-    {"map": None, "scene": "sunset-dock", "name": "Sunset dock", "hazeAlpha": 0.28},
-    {"map": "harbour-town", "scene": "moonlit-jungle", "name": "Moonlit jungle", "hazeAlpha": 0.28},
+    {"map": "harbour-town", "scene": "sunset-dock", "name": "Sunset dock", "hazeAlpha": 0.28},
+    {"map": "hollow", "scene": "moonlit-jungle", "name": "Moonlit jungle", "hazeAlpha": 0.28},
     {"map": "serenity", "scene": "glacier", "name": "Glacier", "hazeAlpha": 0.13},
     {"map": "wyrmspire", "scene": "lava-cavern", "name": "Lava cavern", "hazeAlpha": 0.28},
     {"map": "deeproot", "scene": "toxic-swamp", "name": "Toxic swamp", "hazeAlpha": 0.28},

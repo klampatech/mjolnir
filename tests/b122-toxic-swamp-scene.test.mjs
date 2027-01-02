@@ -319,8 +319,8 @@ test("B122.1 the scene is selected by the theme — over all eleven maps the sce
   const swampMaps = MAPS.filter((map) => map.theme === "toxic-swamp");
   assert.deepEqual(
     swampMaps.map((m) => m.id).sort(),
-    ["deeproot", "ironshaft"],
-    "Toxic swamp: Deeproot and Ironshaft",
+    ["deeproot"],
+    "Toxic swamp: Deeproot only after B148 (Ironshaft is Iron headframe)",
   );
   for (const map of MAPS) {
     const scene = sceneFor(map.theme);

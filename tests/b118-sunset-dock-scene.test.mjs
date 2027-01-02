@@ -1,7 +1,7 @@
 // tests/b118-sunset-dock-scene.test.mjs — B118: the Sunset dock scene.
 //
 // 1 the scene is selected by the theme — over all eleven maps the scene id
-//   equals the map's theme id (Hollow / Hero's Shore are Sunset dock);
+//   equals the map's theme id (Harbour Town is Sunset dock after B148);
 // 2 the level's data lives in its own module under art/src/scenes/, and the
 //   renderer carries no hex literal for it (colours from theme/palette);
 // 3 the far and middle static layers bake through B104; the live layer runs
@@ -246,8 +246,8 @@ test("B118.1 the scene is selected by the theme — over all eleven maps the sce
   const sunsetMaps = MAPS.filter((map) => map.theme === "sunset-dock");
   assert.deepEqual(
     sunsetMaps.map((m) => m.id).sort(),
-    ["heros-shore", "hollow"],
-    "Sunset dock: Hollow and Hero's Shore",
+    ["harbour-town"],
+    "Sunset dock: Harbour Town (B148 swap)",
   );
   for (const map of MAPS) {
     const scene = sceneFor(map.theme);
@@ -462,7 +462,7 @@ test("B118.7 the props belong to columns and vanish when carved; the scenery is 
     assert.ok(PROP_SHAPES[prop.shape], `${prop.shape} is a known prop shape`);
     assert.equal(PROP_SHAPES[prop.shape].fill, "fill.near");
   }
-  const terrain = createTerrainForMap("hollow");
+  const terrain = createTerrainForMap("harbour-town");
   const placed = placeProps(sunsetDock.props, terrain.heights);
   assert.equal(placed.length, sunsetDock.props.length);
   for (const prop of placed) assert.equal(prop.solid, false);
@@ -494,7 +494,7 @@ test("B118.7 the props belong to columns and vanish when carved; the scenery is 
       }
     }
   }
-  const render = buildRenderState({ mapId: "hollow" });
+  const render = buildRenderState({ mapId: "harbour-town" });
   assert.ok(Array.isArray(render.surfaceProps) && render.surfaceProps.length === 6);
 });
 

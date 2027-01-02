@@ -1,8 +1,8 @@
 // tests/b119-moonlit-jungle-scene.test.mjs — B119: the Moonlit jungle scene.
 //
 // 1 the scene is selected by the theme — over all eleven maps the scene id
-//   equals the map's theme id (Harbour Town is the only Moonlit jungle
-//   map);
+//   equals the map's theme id (Hollow is the only Moonlit jungle map after
+//   B148's swap);
 // 2 the level's data lives in its own module under art/src/scenes/, and the
 //   renderer carries no hex literal for it (colours from theme/palette);
 // 3 the far and middle static layers bake through B104; the live layer runs
@@ -244,8 +244,8 @@ test("B119.1 the scene is selected by the theme — over all eleven maps the sce
   const jungleMaps = MAPS.filter((map) => map.theme === "moonlit-jungle");
   assert.deepEqual(
     jungleMaps.map((m) => m.id).sort(),
-    ["harbour-town"],
-    "Moonlit jungle: only Harbour Town",
+    ["hollow"],
+    "Moonlit jungle: only Hollow (B148 swap)",
   );
   for (const map of MAPS) {
     const scene = sceneFor(map.theme);
@@ -397,9 +397,9 @@ test("B119.4 the idol's eyes wake and dim and the pair blinks — the live layer
 });
 
 test("B119.5 the fireflies stay ABOVE the ground line and BELOW shot brightness", () => {
-  const terrain = createTerrainForMap("harbour-town");
+  const terrain = createTerrainForMap("hollow");
   const surfaceMin = Math.min(...terrain.heights) * 10;
-  assert.equal(surfaceMin, 350, "the ground line of Harbour Town");
+  assert.equal(surfaceMin, 350, "the ground line of Hollow");
   const frame = buildFrame(
     fixture({
       terrain: { heights: [...terrain.heights] },
@@ -473,7 +473,7 @@ test("B119.7 the props belong to columns and vanish when carved; the scenery is 
     assert.ok(PROP_SHAPES[prop.shape], `${prop.shape} is a known prop shape`);
     assert.equal(PROP_SHAPES[prop.shape].fill, "fill.near");
   }
-  const terrain = createTerrainForMap("harbour-town");
+  const terrain = createTerrainForMap("hollow");
   const placed = placeProps(moonlitJungle.props, terrain.heights);
   assert.equal(placed.length, moonlitJungle.props.length);
   for (const prop of placed) assert.equal(prop.solid, false);
@@ -505,7 +505,7 @@ test("B119.7 the props belong to columns and vanish when carved; the scenery is 
       }
     }
   }
-  const render = buildRenderState({ mapId: "harbour-town" });
+  const render = buildRenderState({ mapId: "hollow" });
   assert.ok(Array.isArray(render.surfaceProps) && render.surfaceProps.length === 6);
 });
 
@@ -559,7 +559,7 @@ test("B119.8 Reduce motion stops the level's loops; shots still fly and the fron
   );
 });
 
-test("B119.9 real browser: the live Moonlit jungle scene runs its timings on Harbour Town and writes the 1280×720 capture beside the mock-up", async () => {
+test("B119.9 real browser: the live Moonlit jungle scene runs its timings on Hollow and writes the 1280×720 capture beside the mock-up", async () => {
   const staticServer = await startStaticServer();
   const gameServer = await startGameServer();
   const tmp = mkdtempSync(join(tmpdir(), "b119-"));
@@ -580,7 +580,7 @@ test("B119.9 real browser: the live Moonlit jungle scene runs its timings on Har
     assert.deepEqual(report.errors.page_errors, [], "zero page errors");
     assert.equal(report.frameA.scene, "moonlit-jungle");
     assert.equal(report.frameA.theme, "moonlit-jungle");
-    assert.equal(report.frameA.stage, "harbour-town");
+    assert.equal(report.frameA.stage, "hollow");
     for (const role of ["idol-eyes", "vine", "brush-eyes", "firefly"]) {
       assert.ok(report.frameA.liveRoles.includes(role), `live layer has ${role}`);
     }

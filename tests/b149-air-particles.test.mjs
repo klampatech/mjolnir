@@ -83,7 +83,7 @@ test("B149.1 every level scene carries the buildAir({theme, motionTime}) hook an
       assert.equal(cmd.live, true);
     }
   }
-  assert.equal(LEVEL_SCENES.length, 6, "six level scenes");
+  assert.equal(LEVEL_SCENES.length, 11, "eleven level scenes, one per theme (B148)");
   for (const scene of LEVEL_SCENES) {
     assert.equal(typeof scene.buildAir, "function", `${scene.id}: scene contract has buildAir`);
   }
@@ -117,7 +117,11 @@ test("B149.2 the renderer draws air between the live scene and the front frame a
       -1,
     );
     const firstAir = pass2.findIndex((cmd) => cmd.air);
-    assert.ok(lastLiveScene >= 0 && firstAir > lastLiveScene, `${theme.id}: air is drawn after the live scene commands`);
+    // The five new themes' scene slots (B148) carry no live scene art yet;
+    // their air is still the last thing on the middle pass. Where a scene
+    // has live commands, air comes after all of them.
+    assert.ok(firstAir >= 0, `${theme.id}: air is drawn on the middle pass`);
+    assert.ok(lastLiveScene < 0 || firstAir > lastLiveScene, `${theme.id}: air is drawn after the live scene commands`);
     assert.equal(frame.passes[4].index, 4, "the front frame is pass 4, after the air");
   }
   assert.equal(airIn(buildFrame(fixture({ theme: THEME_BY_ID.glacier }))).length, 115, "glacier snow: 90 fine + 25 fast");
