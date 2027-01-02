@@ -12,9 +12,9 @@ bead: B148
 | 5 | the theme the client resolves from the server's map matches the map's assignment end to end | PASS | B148.5 renders the room screen's map picker and asserts every picker option's `data-theme` equals `MAPS[].theme`, then runs the real server → `room:stage` wire → client shell → `buildRenderState` → `buildFrame` path for all eleven maps and asserts the frame's `theme` and `scene` equal the map's assigned theme. `client/boot.js` also carries `data-stage-theme` on the stage screen. B90.7's live two-client run now covers all eleven themes, one per map. |
 | 6 | no map id, name, seed or terrain profile changed, and no bar membership changed | PASS | B148.6 pins every map's id, name, mapIndex, seed and SHA-256 of the generated height profile to its pre-B148 value (`MAPS` seeds/heights unchanged); this bead edits only the `theme` field and its comment in `shared/terrain.js`. No playtest-matrix row, bar-watch list or other lane's file is touched (B148.6 checks P40/P53 remain in the matrix). |
 
-**PR:**
-**Merge sha:**
-**Verdict:** closed — all 6 criteria PASS; gate green; merged with a merge commit (merge sha recorded in the follow-up docs commit per the repo pattern).
+**PR:** #370
+**Merge sha:** dfbfc9ae4d811b155543da30cdcf69801fc0a00e
+**Verdict:** closed — all 6 criteria PASS; gate green at d546b9d (884/884 tests); merged with merge commit dfbfc9a (PR #370).
 
 **Decisions taken**
 
