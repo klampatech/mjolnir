@@ -340,15 +340,35 @@ resolve_session_file() {
   [ -n "$f" ] && { echo "$f"; return 0; }
   return 1
 }
+# The epoch of the CURRENT agent incarnation. A session file that predates it
+# belongs to an agent that no longer exists.
+#
+# Why this has to exist: a rotation replaces the PROCESS, but Pi only writes
+# its session file once it has done something. So the old session file stays
+# the newest one on disk, and the next tick resolves it again, measures the
+# same 284364 tokens, and rotates again - forever. The 2027-01-02 infra
+# livelock. The rotation has to leave a mark that says "the session I am
+# abandoning is not the session I am running".
+session_epoch() {
+  local e
+  e=$(cat "$STATE_DIR/session_epoch" 2>/dev/null) || e=0
+  case "$e" in ''|*[!0-9.]*) e=0 ;; esac
+  printf '%s' "$e"
+}
+
 # Pi reports NO session id to herdr (only Claude Code does), so the file is
 # found by the lane's OWN agent dir and by the cwd the session recorded. The
 # agent dir is per-lane, so a session in another worktree is another lane's
 # business and is never read here.
 resolve_pi_session_file() {
   local f
-  f=$(python3 - "$PI_AGENT_DIR/sessions" "$REPO" <<'PY'
+  f=$(python3 - "$PI_AGENT_DIR/sessions" "$REPO" "$(session_epoch)" <<'PY'
 import glob, json, os, sys
 root, want = sys.argv[1], sys.argv[2]
+try:
+    epoch = float(sys.argv[3] or 0)
+except ValueError:
+    epoch = 0.0
 best = None
 for p in glob.glob(os.path.join(root, "*", "*.jsonl")):
     try:
@@ -362,6 +382,10 @@ for p in glob.glob(os.path.join(root, "*", "*.jsonl")):
     try:
         m = os.path.getmtime(p)
     except OSError:
+        continue
+    # Older than the current agent: it is the record of an agent that was
+    # rotated away from, not the record of the one running now.
+    if m <= epoch:
         continue
     if best is None or m > best[0]:
         best = (m, p)
@@ -590,6 +614,11 @@ find_agent_pid() {
 # directory whether to trust the project's files, and a lane that waits for
 # that answer waits forever.
 start_agent() {
+  # Stamp the epoch BEFORE the agent starts. A session file the NEW agent
+  # writes is newer than the epoch; every session file the OLD agent wrote
+  # is older. Stamping it first (not after) means the new agent's own first
+  # session file can never fall on the wrong side of the line.
+  printf '%s' "$(python3 -c 'import time; print(time.time())')" >"$STATE_DIR/session_epoch"
   local spec
   case "$AGENT_KIND" in
     pi)
