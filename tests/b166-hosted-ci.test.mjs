@@ -1,0 +1,89 @@
+// tests/b166-hosted-ci.test.mjs — B166: the gate runs on GitHub Actions.
+//
+// The hosted run is the MERGE gate: the merge wrapper reads the `gate`
+// check's conclusion on the PR's head commit, and merges only when it is
+// green. The local suite stays as the lane's inner loop.
+//
+// Three things this pins:
+//   1. the workflow runs THE gate script — one definition of green, not a
+//      second copy of the rules;
+//   2. the browser the probes launch is pinned, so a pixel assertion means
+//      the same thing on a runner as it does on this box;
+//   3. the host-only stage is off ONLY where it must be. On this host it
+//      stays on by default — a gate that quietly drops a check is worse
+//      than one that fails.
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, existsSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { spawnSync } from "node:child_process";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = join(HERE, "..");
+const WF = join(ROOT, ".github", "workflows", "gate.yml");
+const REQ = join(ROOT, "requirements-ci.txt");
+const GATE = join(ROOT, "scripts", "gate.sh");
+
+test("B166.1 the workflow runs THE gate script, on a runner, with the deps it needs", () => {
+  assert.ok(existsSync(WF), "there is no .github/workflows/gate.yml");
+  const wf = readFileSync(WF, "utf8");
+  for (const needle of [
+    "runs-on: ubuntu-latest",
+    'node-version: "22"',
+    'python-version: "3.13"',
+    "pip install -r requirements-ci.txt",
+    "playwright install --with-deps chromium",
+    "./scripts/gate.sh",
+    "pull_request",
+    "contents: read",
+  ]) {
+    assert.ok(wf.includes(needle), `the workflow is missing: ${needle}`);
+  }
+  // ONE definition of green: the workflow must not carry its own copy of
+  // the rules. It may call scripts/gate.sh and nothing else that decides.
+  const gateCalls = wf.match(/\.\/scripts\/gate\.sh/g) || [];
+  assert.equal(gateCalls.length, 1, "the workflow should run the gate script once");
+  assert.ok(
+    !/node --test/.test(wf),
+    "the workflow runs the suite directly — it must run the gate script, so the two cannot drift",
+  );
+});
+
+test("B166.2 the browser and the imaging library are pinned, so a pixel assertion travels", () => {
+  assert.ok(existsSync(REQ), "there is no requirements-ci.txt");
+  const req = readFileSync(REQ, "utf8");
+  assert.match(req, /^playwright==\d+\.\d+\.\d+/m, "playwright is not pinned");
+  assert.match(req, /^pillow==\d+\.\d+\.\d+/m, "pillow is not pinned");
+  // playwright pins the bundled chromium, and the probes use playwright's
+  // OWN chromium (p.chromium.launch(), no executable_path) — so the pin IS
+  // the renderer.
+  const probes = readFileSync(join(ROOT, "tests", "browser", "b118_probe.py"), "utf8");
+  assert.match(probes, /p\.chromium\.launch\(\)/, "the probe no longer launches playwright's chromium");
+  assert.ok(
+    !/executable_path/.test(probes),
+    "the probe now names a chromium executable — the pin would no longer decide the rendering",
+  );
+});
+
+test("B166.3 the host-only stage is skipped where there is no deployment, and only there", () => {
+  const gate = readFileSync(GATE, "utf8");
+  const m = gate.match(/if \[ ("[^"]*") != ("[^"]*"[^)]*?) \]; then/);
+  assert.ok(m, "the drift stage has no explicit host-check guard");
+  // The guard, taken from the file itself, defaults to CHECKING.
+  const expr = m[0];
+  const cmd = expr.replace(/; then$/, "; then echo SKIP; else echo CHECK; fi");
+  const bare = { ...process.env };
+  delete bare.MJOLNIR_HOST_CHECKS;
+  const off = spawnSync("bash", ["-c", cmd], { env: bare, encoding: "utf8" });
+  const on = spawnSync("bash", ["-c", cmd], {
+    env: { ...bare, MJOLNIR_HOST_CHECKS: "0" },
+    encoding: "utf8",
+  });
+  assert.equal(off.stdout.trim(), "CHECK", "the host check must run by default");
+  assert.equal(on.stdout.trim(), "SKIP", "MJOLNIR_HOST_CHECKS=0 must skip it");
+  // and the workflow is the thing that turns it off
+  const wf = readFileSync(WF, "utf8");
+  assert.match(wf, /MJOLNIR_HOST_CHECKS:\s*"0"/, "the workflow does not turn the host checks off");
+});

@@ -5,7 +5,7 @@
 ## Git and the PR
 
 - **NEVER push to `main`.** Branch (`feat/<bead-id>-<slug>`), commit, PR.
-- **You merge your OWN PR.** Kyle delegated merge authority for this repo on 2026-12-28: *"add mjolnir to the merge gate approval so the agents can merge their own PRs going forward."* The bar is this repo's own gate: when `./scripts/gate.sh` is green **at your PR's head sha**, merge your PR with a **merge commit** (`--merge`, not squash), record the merge sha in the scorecard, and start the next bead yourself.
+- **You merge your OWN PR.** Kyle delegated merge authority for this repo on 2026-12-28: *"add mjolnir to the merge gate approval so the agents can merge their own PRs going forward."* The bar is this repo's own gate: when `./scripts/gate.sh` is green **at your PR's head sha** — locally for the lane's loop, and on the hosted `gate` check for the merge — merge your PR with a **merge commit** (`--merge`, not squash), record the merge sha in the scorecard, and start the next bead yourself.
   - **Only your own PR.** Never merge someone else's, never merge with admin, never force-push, never close another lane's PR.
   - **Never approve your own PR** to clear a review gate. The delegation replaced the *human review* with the *local suite*; no review is forged.
   - **Never stop and wait for a prompt.** Do the bead, merge it, record the sha, start the next one. A lane that ends its turn asking something is a lane that waits for a human who may not be there.
@@ -29,12 +29,14 @@
     --jq '"merged=\(.merged) sha=\(.sha)"'
   ```
 
-- **The repo is private**, and `mjolnir` **IS** in the merge-gate allowlist (`MERGE_AFTER_CI_REPOS` and `MERGE_AFTER_LOCAL_CI_REPOS` in `~/.local/bin/gh`). The green marker comes from `ops/local-ci/mjolnir-local-ci.sh`, which runs `./scripts/gate.sh` at the PR's head sha and writes `~/.hermes/state/mjolnir/local-ci/green/<sha>.green` — keyed by the **sha**, so a moved head invalidates it. Fail closed: no marker, no merge.
+- **The repo is PUBLIC** (it went public on 2026-01-02), so hosted Actions are free and enabled on it — the old "hosted CI never goes green" billing block was a private-repo problem and no longer applies. `mjolnir` **IS** in the merge-gate allowlist (`MERGE_AFTER_CI_REPOS` and `MERGE_AFTER_LOCAL_CI_REPOS` in `~/.local/bin/gh`). The green marker comes from `ops/local-ci/mjolnir-local-ci.sh`, which runs `./scripts/gate.sh` at the PR's head sha and writes `~/.hermes/state/mjolnir/local-ci/green/<sha>.green` — keyed by the **sha**, so a moved head invalidates it. Fail closed: no marker, no merge.
 
 ## The gate
 
 - **`./scripts/gate.sh` is the authority.** It runs the table invariants, the `node --test tests/` suite, lint and the spec-layout check. **A green gate is the only proof of done.**
-- **Hosted CI never goes green on this account.** A red hosted run is **not** a regression and is never a reason to skip the local gate.
+- **The hosted `gate` check is the MERGE gate.** `.github/workflows/gate.yml` runs `./scripts/gate.sh` on a runner, and the merge wrapper reads that check's conclusion on the PR's head commit: green, or no merge. A red hosted run **is** a regression — fix it.
+- **The local suite is the LANE'S INNER LOOP and stays.** An agent iterating on a bead needs the verdict now; it cannot wait on a runner. Local run = iterate. Hosted run = merge. Both run the same `scripts/gate.sh`, so there is one definition of green.
+- **One stage is host-only.** The *watchdog drift* stage compares the DEPLOYED watchdog on the box that runs the lanes with main's copy. A runner has no deployment, so the workflow sets `MJOLNIR_HOST_CHECKS=0` and that stage is skipped **there and only there** — on this host it stays on unless it is explicitly turned off.
 - **The gate must stay under 30 seconds.** A slow gate turns the loop into a token pump.
 - **Never commit failing checks.** If the checks fail, fix them or stop.
 

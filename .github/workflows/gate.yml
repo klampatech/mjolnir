@@ -1,0 +1,59 @@
+# The gate, on GitHub Actions.
+#
+# `scripts/gate.sh` is the authority on "done" — this workflow runs THAT
+# script, so there is one definition of the bar and no way for CI and the
+# host to disagree about what green means.
+#
+# The hosted run is the MERGE gate: the merge wrapper reads this check's
+# conclusion on the PR's head commit and merges only when it is green.
+#
+# The local suite stays, because the lanes need it as their inner loop: an
+# agent iterating on a bead needs the verdict now, and cannot wait on a
+# runner. Local run = iterate. Hosted run = merge.
+#
+# The browser probes use playwright's OWN bundled chromium
+# (`p.chromium.launch()`, no executable_path), so pinning playwright pins
+# the browser build and the rendering. `requirements-ci.txt` pins the
+# versions this box runs, so a pixel assertion means the same thing here
+# and on the runner.
+name: gate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      # The watchdog-drift stage compares the DEPLOYED watchdog on the host
+      # that runs the lanes with main's copy. There is no deployment on a
+      # runner, so that stage is skipped here — and only here. On the host
+      # it stays on unless it is explicitly turned off.
+      MJOLNIR_HOST_CHECKS: "0"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: install the probe dependencies
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install -r requirements-ci.txt
+
+      - name: install the browser the probes launch
+        run: python3 -m playwright install --with-deps chromium
+
+      - name: the gate
+        run: ./scripts/gate.sh

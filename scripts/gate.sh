@@ -138,7 +138,9 @@ fi
 # the repo is rejected. That means the deployed copy can drift, so the gate
 # checks it.
 step "watchdog drift"
-if [ -x scripts/sync-watchdog.sh ]; then
+if [ "${MJOLNIR_HOST_CHECKS:-1}" != "1" ]; then
+  echo "   skipped: this is not the host that runs the lanes (MJOLNIR_HOST_CHECKS=${MJOLNIR_HOST_CHECKS:-0})"
+elif [ -x scripts/sync-watchdog.sh ]; then
   if out=$(./scripts/sync-watchdog.sh --check 2>&1); then
     pass "$out"
   else
