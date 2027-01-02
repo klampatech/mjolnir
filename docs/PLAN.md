@@ -1256,6 +1256,24 @@ ESTABLISHED. The bar watcher derives its notification from P46–P55 and the
 three families, pinned by `tests/b78-bar-watch.test.mjs` B78.6/B78.10 and
 `tests/b138-matrices-carry-new-bars.test.mjs`.
 
+**B146 (the mock-up and the game are compared) is closed**
+(2027-01-02): `tests/browser/b146_compare.py` renders the committed
+mock-up at `#level-N` under `prefers-reduced-motion: reduce` (emulated
+before navigation, screenshot before canvas read, deterministic `still`
+frame) and the real game at that level's map, both at 1280x720, and
+compares them against the eleven committed reference frames
+`docs/design/mockups/2027-01-01-level-mockups/level-N.png`: the full
+11-column identity matrix (own mock-up strictly nearest), the mean
+per-channel frame distance against the calibrated threshold (18.44,
+calibrated from level 7 Wyrmspire's measured 18.4373 and below the nearest
+wrong-level 18.77), and the sky-band row medians read off both images. Each
+comparison writes a 2560x720 side-by-side PNG to `docs/playtest/` and prints
+the numbers; a red comparison names the level and how far off it is, and a
+missing Chromium exits non-zero with no JSON. The harness is in the gate via
+`tests/b146-mock-vs-game.test.mjs` (green calibrated level + red level 1 +
+fail-closed launch); the level beads add their level to `enabledLevels` and
+must meet the calibrated threshold.
+
 ---
 
 ## 10. What is deliberately last

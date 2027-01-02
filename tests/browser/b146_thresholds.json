@@ -1,0 +1,14 @@
+{
+  "frameDistanceThreshold": 18.44,
+  "skyBandTolerance": 18.44,
+  "calibratedBy": {
+    "level": 7,
+    "map": "wyrmspire",
+    "mockLevel": 7,
+    "measuredFrameDistance": 18.4373,
+    "frameDistanceThreshold": 18.44,
+    "nearestWrongLevelDistance": 18.77,
+    "recordedIn": "queue/scorecards/b146-the-mock-up-and-the-game-are-compared-scorecard.md"
+  },
+  "enabledLevels": [7]
+}
