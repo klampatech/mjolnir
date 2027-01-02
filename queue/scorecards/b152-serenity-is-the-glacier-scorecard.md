@@ -13,9 +13,9 @@ bead: B152
 | 6 | the mock-up's four design notes for this level are recorded in this scorecard and in the scene's comment | PASS | The four notes, verbatim: **Setting** — Ice shelf with a whale frozen inside the middle-distance glacier. **Animation** — Aurora ribbons roll, a glint sweeps across the ice over the whale, and snow falls at two depths. **Front frame** — Icicles hang from the top, longest at the edges. **Lighting and risk** — White drop shadow on a pale sky is the weakest contrast of the set. Keep mobiles below the horizon line and darken the sky behind them if testing shows loss. All four are recorded in the scene's header comment (`art/src/scenes/glacier.js`) and here; B152.6 asserts both. The risk note is honoured where the mock-up allows it: mobiles stay below the horizon line (B120.4) and the pale sky is recorded as the known weak contrast — the v4 mock paints no veil, and per "the mock-up is the design of record" the veil is NOT added; the loss is not "tested for", so no darkening was applied. |
 | 7 | nothing outside this level changes: no other theme, map, scorecard or bar membership moves | PASS | Changes are confined to this level: its art (`art/src/scenes/glacier.js`), its shard prop shape (`art/src/scenes/props.js`), Serenity's own map profile in `shared/terrain.js` aligned to the repo's real generated map profile (`art/terrain/maps/serenity.json` terrainProfile, the same profile the mock-up uses), the Serenity-only hash row in `tests/b148-eleven-maps-eleven-themes.test.mjs`, this level's tests (`tests/b152-…`, `tests/b120-…`, `tests/b146-…` enabled-level list), the sky-sample exemptions in the B141/B90 probes for the revised glacier art (only glacier's own column/rows move), `tests/browser/b146_thresholds.json` `enabledLevels += 3` (threshold 18.44 unchanged; level 8 stays the red proof) and the committed side-by-side PNG. No other theme, map, scene art, scorecard or bar membership is touched. |
 
-**PR:**
-**Merge sha:**
-**Verdict:**
+**PR:** #383
+**Merge sha:** 148105aab6ec8d864328f3c72ce2939694f060a2
+**Verdict:** closed — all 7 criteria PASS; gate green at e0e435e (917/917); hosted `gate` check passed; merged with merge commit 148105a.
 
 **Decisions taken**
 
