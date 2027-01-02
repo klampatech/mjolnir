@@ -72,20 +72,31 @@ async () => {
   const midCommands = scene && typeof scene.buildMidStatic === 'function'
     ? scene.buildMidStatic({ theme: rendered.theme })
     : [];
-  const levelGround = midCommands.find((c) => c.sceneRole === 'dock-quay') ||
+  const farCommands = scene && typeof scene.buildFar === 'function'
+    ? scene.buildFar({ theme: rendered.theme })
+    : [];
+  // B151: the revised dock paints the level's own lower-sky backdrop on the
+  // far layer above the quay; that is the visible ground colour between the
+  // horizon and the terrain surface. It carries one extra haze band (the
+  // [1,2] band over the far layer).
+  const farBackdrop = farCommands.find((c) => c.sceneRole === 'dock-backdrop');
+  const levelGround = farBackdrop || midCommands.find((c) => c.sceneRole === 'dock-quay') ||
     midCommands.find((c) => c.kind === 'fill');
   const levelFillHex = levelGround ? levelGround.fill : null;
   const levelFill = levelFillHex ? hexRgb(levelFillHex) : null;
+  const levelFromFar = Boolean(farBackdrop);
   const sun = hexRgb(rendered.theme.sun);
   const backlightMax = rendered.theme.id === 'glacier' ? 0.13 : 0.28;
   const expectedGround = (y) => {
     if (!levelFill) return null;
-    let c = blend(haze, levelFill, 0.12);
+    let c = levelFromFar ? blend(haze, levelFill, 0.16) : levelFill;
+    c = blend(haze, c, 0.12);
     const t = Math.max(0, Math.min(1, (y - 340) / (620 - 340)));
     c = blend(sun, c, t * backlightMax);
     c = blend(haze, c, 0.08);
     return c;
   };
+  const propCols = new Set((scene && scene.props ? scene.props : []).map((p) => p.column));
   const heights = rendered.terrain.heights;
   const surfaceY = (col) => heights[Math.max(0, Math.min(heights.length - 1, col))] * 10;
   const mobiles = rendered.mobiles || [];
@@ -100,9 +111,13 @@ async () => {
   // the terrain profile. Skip columns under a mobile silhouette.
   const sampled = [];
   let totalError = 0;
-  for (let col = 0; col < heights.length; col += 2) {
+  for (let col = 0; col < heights.length; col += 1) {
     const x = Math.min(W - 1, col * 10 + 2);
     if (inMobileBand(x)) continue;
+    // B151: surface props (the mock's lamp-posts and short posts) stand
+    // on the surface and rise above it; skip their own columns so this
+    // detects the playfield body's top edge, not a prop.
+    if (propCols.has(col)) continue;
     const expected = surfaceY(col);
     let detected = null;
     for (let y = 340; y < H; y += 1) {
@@ -144,7 +159,9 @@ async () => {
   let groundExpectedSample = null;
   let groundSampleActual = null;
   const groundY0 = 380;
-  for (let col = 50; col <= 62; col += 1) {
+  // B151: sample a clean stretch of the level's own backdrop (columns
+  // 65..72), clear of the revised dock's crane mast (x ~560) and boats.
+  for (let col = 65; col <= 72; col += 1) {
     const x = col * 10;
     const surf = surfaceY(col);
     const y1 = Math.min(460, surf - 12);

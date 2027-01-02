@@ -176,7 +176,7 @@ test("B161.4 each level's own ground colour is carried by its layer-2 scene comm
   // The two named examples from the brief carry their own colours.
   const sunset = buildFrame(fixture({ theme: THEME_BY_ID["sunset-dock"], stage: "harbour-town" }));
   const quay = sunset.passes[2].commands.find((c) => c.sceneRole === "dock-quay");
-  assert.equal(quay.fill, resolve("design.plum"), "Sunset dock's quay band");
+  assert.equal(quay.fill, resolve("scene.dockQuayLow"), "Sunset dock's quay band (B151 haze-compensated token)");
   const glacier = buildFrame(fixture({ theme: THEME_BY_ID.glacier, stage: "serenity" }));
   const shelf = glacier.passes[2].commands.find((c) => c.sceneRole === "ice-shelf");
   assert.ok(shelf && shelf.fill, "Glacier's ice shelf");

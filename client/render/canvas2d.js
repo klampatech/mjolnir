@@ -961,7 +961,9 @@ export function buildFrame(state) {
             gameplay: false,
             layer: layer.index,
             solid: false,
-            alpha,
+            // B151: keep a command's own painted-light alpha at rest;
+            // the layer's near-fade alpha still rides on pass.alpha.
+            alpha: alpha === 1 && cmd.alpha !== undefined ? cmd.alpha : alpha,
           }),
         );
       }
@@ -972,7 +974,7 @@ export function buildFrame(state) {
             gameplay: false,
             layer: layer.index,
             solid: false,
-            alpha,
+            alpha: alpha === 1 && cmd.alpha !== undefined ? cmd.alpha : alpha,
           }),
         );
       }

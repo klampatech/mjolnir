@@ -128,7 +128,7 @@ test("B69.2 the ground is the level's own — the flat near body plus its layer-
   const mid = frame.passes[2].commands;
   const quay = mid.find((c) => c.sceneRole === "dock-quay");
   assert.ok(quay, "the level's layer-2 ground command is drawn");
-  assert.equal(quay.fill, resolve("design.plum"), "the quay band carries the level's own colour");
+  assert.equal(quay.fill, resolve("scene.dockQuayLow"), "the quay band carries the level's own colour (B151)");
   assert.equal(frame.passes[2].index, 2, "the level's ground sits on layer 2");
   // The body still follows the heightmap, not a fixed shape.
   const other = buildFrame(
@@ -177,7 +177,7 @@ test("B69.3 every ground colour resolves from the frozen palette or the level th
   assert.equal(findRole(frame, "terrain").fill, resolve("fill.near"));
   // B161: the level's own layer-2 ground colour is present too.
   const quay = frame.passes[2].commands.find((c) => c.sceneRole === "dock-quay");
-  assert.equal(quay.fill, resolve("design.plum"));
+  assert.equal(quay.fill, resolve("scene.dockQuayLow"));
   // No colour literal in the renderer/terrain modules.
   const colourLiteral = /#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})\b/;
   for (const file of ["client/render/terrain.js", "client/render/canvas2d.js"]) {
@@ -422,7 +422,7 @@ test("B69.7 real browser: the live battle shows the level's own ground, a profil
     assert.equal(s.layers.far, undefined, "no far mauve ridge is painted");
     assert.equal(s.layers.mid, undefined, "no mid mauve ridge is painted");
     assert.equal(s.ground.theme, "sunset-dock");
-    assert.equal(s.ground.levelFill, resolve("design.plum"), "Harbour Town's own layer-2 ground colour");
+    assert.equal(s.ground.levelFill, resolve("scene.dockSky"), "Harbour Town's own ground/backdrop colour (B151)");
     assert.equal(s.ground.groundRim, THEME_BY_ID["sunset-dock"].shadow, "the level's own shadow rim");
     assert.ok(s.ground.sampled >= 100, `enough horizon-to-surface samples (${s.ground.sampled})`);
     assert.ok(

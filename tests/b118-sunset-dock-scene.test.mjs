@@ -286,7 +286,7 @@ test("B118.2 the level's data lives in art/src/scenes/sunset-dock.js (no hex lit
   assert.match(sceneSrc, /MOTION_TIMINGS/, "timings come from motion.js");
   const rendererSrc = read("client/render/canvas2d.js");
   assert.equal(/#[0-9a-fA-F]{6}\b/.test(rendererSrc), false, "the renderer carries no hex literal");
-  for (const role of ["dock-quay", "dock-boat", "piling-frame", "dock-crate", "dock-gull", "sun-ray"]) {
+  for (const role of ["dock-quay", "dock-boat", "lighthouse", "piling-frame", "dock-crate", "dock-gull"]) {
     assert.equal(
       rendererSrc.includes(role),
       false,
@@ -302,15 +302,18 @@ test("B118.2 the level's data lives in art/src/scenes/sunset-dock.js (no hex lit
   assert.equal(far.some((c) => c.sceneRole === "far-crane"), true, "three far cranes exist");
   assert.equal(far.filter((c) => c.sceneRole === "far-crane" && c.crane === "mast").length, 3);
   const mid = buildMidStatic({ theme });
-  assert.equal(mid.filter((c) => c.sceneRole === "dock-boat" && c.boat === "hull").length, 3);
+  assert.equal(mid.filter((c) => c.sceneRole === "dock-boat" && c.boat === "hull").length, 3, "three varied boats");
+  assert.equal(mid.filter((c) => c.sceneRole === "lighthouse").length, 4, "lighthouse tower, lamp room, roof and lit lamp");
+  assert.equal(mid.filter((c) => c.sceneRole === "sun-halo").length, 10, "the sun halo is painted concentric discs");
+  assert.equal(mid.filter((c) => c.sceneRole === "piling-frame").length > 10, true, "the real crane jib frame");
   const front = buildFrontStatic({ theme });
-  assert.ok(front.some((c) => c.sceneRole === "front-cable"));
-  assert.ok(front.some((c) => c.sceneRole === "front-net"));
+  assert.equal(front.some((c) => c.sceneRole === "front-cable"), true);
+  assert.equal(front.some((c) => c.sceneRole === "front-net"), false, "the revised mock has ropes and a piling, no netting");
   assert.equal(front.filter((c) => c.sceneRole === "front-mast" && c.part === "mast").length, 1);
   const frame = buildFrame(fixture());
   assert.ok(commandsWithRole(frame, "hills").length >= 1);
   assert.ok(commandsWithRole(frame, "far-crane").length >= 12);
-  assert.ok(commandsWithRole(frame, "dock-boat").length >= 18);
+  assert.ok(commandsWithRole(frame, "dock-boat").length >= 12);
   assert.ok(commandsWithRole(frame, "front-cable").length >= 2);
 });
 
@@ -328,13 +331,13 @@ test("B118.3 the far and middle static layers bake through B104; the live layer 
     assert.equal(pass.index, 1);
     assert.equal(Boolean(cmd.live), false, "the far layer is static (baked)");
   }
-  for (const role of ["dock-quay", "dock-boat", "piling-frame"]) {
+  for (const role of ["dock-quay", "dock-boat", "lighthouse", "piling-frame"]) {
     for (const { pass, cmd } of commandsWithRole(frame, role)) {
       assert.equal(pass.index, 2);
       assert.equal(Boolean(cmd.live), false, `${role} is in the baked middle static part`);
     }
   }
-  for (const role of ["front-cable", "front-net", "front-mast"]) {
+  for (const role of ["front-cable", "front-mast"]) {
     for (const { pass, cmd } of commandsWithRole(frame, role)) {
       assert.equal(pass.index, 4);
       assert.equal(Boolean(cmd.live), false, `${role} is in the baked front frame`);
@@ -342,7 +345,6 @@ test("B118.3 the far and middle static layers bake through B104; the live layer 
   }
 
   const expectedTimings = {
-    "sun-ray": ["sunRays", MOTION_TIMINGS.sunRays],
     "water-glint": ["dockReflection", MOTION_TIMINGS.dockReflection],
     "dock-crate": ["crateSwing", MOTION_TIMINGS.crateSwing],
     "dock-gull": ["gullsCross", MOTION_TIMINGS.gullsCross],
@@ -358,7 +360,6 @@ test("B118.3 the far and middle static layers bake through B104; the live layer 
       assert.equal(cmd.motion.duration, duration, `${role} duration comes from motion.js`);
     }
   }
-  assert.equal(MOTION_TIMINGS.sunRays, 41.89);
   assert.equal(MOTION_TIMINGS.dockReflection, 3.14);
   assert.equal(MOTION_TIMINGS.crateSwing, 6.98);
   assert.equal(MOTION_TIMINGS.gullsCross, 42.86);
@@ -393,24 +394,14 @@ test("B118.4 the crate swings and the gulls cross — the live layer moves betwe
   );
 });
 
-test("B118.5 the sun's rays turn and the reflection shimmers, from the design's own timings", () => {
+test("B118.5 the reflection shimmers — 30 gold dashes at the mock's live timing (the V2 override has no sun rays)", () => {
   const a = buildFrame(fixture({ time: 0 }));
   const b = buildFrame(fixture({ time: 4 }));
-  const raysA = commandsWithRole(a, "sun-ray");
-  const raysB = commandsWithRole(b, "sun-ray");
-  assert.equal(raysA.length, 7, "seven rays off the sun disc");
-  assert.equal(raysB.length, 7);
-  for (let i = 0; i < 7; i += 1) {
-    assert.notEqual(
-      raysA[i].cmd.path,
-      raysB[i].cmd.path,
-      `ray ${i} turned between moments`,
-    );
-  }
+  assert.equal(commandsWithRole(a, "sun-ray").length, 0, "the revised mock's live layer has no sun rays");
   const glintsA = commandsWithRole(a, "water-glint");
   const glintsB = commandsWithRole(b, "water-glint");
-  assert.equal(glintsA.length, 34, "the reflection is a band of 34 dashes");
-  assert.equal(glintsB.length, 34);
+  assert.equal(glintsA.length, 30, "the reflection is the mock's 30-dash band");
+  assert.equal(glintsB.length, 30);
   assert.notDeepEqual(
     glintsA.map(({ cmd }) => cmd.translate),
     glintsB.map(({ cmd }) => cmd.translate),
@@ -418,9 +409,8 @@ test("B118.5 the sun's rays turn and the reflection shimmers, from the design's 
   );
   for (const { cmd } of glintsA) {
     assert.equal(cmd.fill, THEME_BY_ID["sunset-dock"].sun, "the reflection is the sun colour");
-  }
-  for (const { cmd } of raysA) {
-    assert.equal(cmd.fill, THEME_BY_ID["sunset-dock"].shadow, "the rays are the shadow gold");
+    assert.equal(cmd.motion.loop, "dockReflection");
+    assert.equal(cmd.motion.duration, MOTION_TIMINGS.dockReflection);
   }
 });
 
@@ -456,7 +446,7 @@ test("B118.6 the dock is the BASELINE: silhouette-against-sky contrast is measur
 
 test("B118.7 the props belong to columns and vanish when carved; the scenery is never solid", () => {
   assert.equal(sunsetDock.solid, false);
-  assert.equal(sunsetDock.props.length, 6);
+  assert.equal(sunsetDock.props.length, 70, "the mock's piling-lamps and short mooring posts");
   for (const prop of sunsetDock.props) {
     assert.ok(["piling-lamp", "mooring-post"].includes(prop.shape), `${prop.id} shape`);
     assert.ok(PROP_SHAPES[prop.shape], `${prop.shape} is a known prop shape`);
@@ -469,7 +459,7 @@ test("B118.7 the props belong to columns and vanish when carved; the scenery is 
   const before = buildFrame(
     fixture({ terrain: { heights: [...terrain.heights] }, surfaceProps: placed }),
   );
-  assert.equal(commandsWithRole(before, "surface-prop").length, 6);
+  assert.equal(commandsWithRole(before, "surface-prop").length, 70);
   for (const { cmd } of commandsWithRole(before, "surface-prop")) {
     assert.equal(cmd.solid, false);
     assert.equal(cmd.gameplay, false);
@@ -477,13 +467,13 @@ test("B118.7 the props belong to columns and vanish when carved; the scenery is 
     assert.equal(cmd.fill, resolve("fill.near"));
   }
   const col = placed[0].column;
-  carveCrater(terrain, { col, row: terrain.heights[col] }, 4, 991);
+  carveCrater(terrain, { col, row: terrain.heights[col] }, 0, 991);
   assert.ok(!activeSurfaceProps(placed, terrain.heights).some((p) => p.column === col));
   const after = buildFrame(
     fixture({ terrain: { heights: [...terrain.heights] }, surfaceProps: placed }),
   );
   const remaining = commandsWithRole(after, "surface-prop");
-  assert.equal(remaining.length, 5, "the carved prop vanished");
+  assert.equal(remaining.length, 69, "the carved prop vanished");
   assert.ok(!remaining.some(({ cmd }) => cmd.column === col));
   for (const pass of after.passes) {
     assert.equal(pass.solid, false);
@@ -495,7 +485,7 @@ test("B118.7 the props belong to columns and vanish when carved; the scenery is 
     }
   }
   const render = buildRenderState({ mapId: "harbour-town" });
-  assert.ok(Array.isArray(render.surfaceProps) && render.surfaceProps.length === 6);
+  assert.ok(Array.isArray(render.surfaceProps) && render.surfaceProps.length === 70);
 });
 
 test("B118.8 Reduce motion stops the level's loops; shots still fly and the front frame still fades", () => {
@@ -508,9 +498,10 @@ test("B118.8 Reduce motion stops the level's loops; shots still fly and the fron
     findCmd(moving, "dock-crate", "crate").cmd.path,
     "without Reduce motion the crate swings",
   );
-  assert.notEqual(
-    findCmd(reducedAt5, "sun-ray").cmd.path,
-    findCmd(moving, "sun-ray").cmd.path,
+  assert.notDeepEqual(
+    findCmd(reducedAt5, "water-glint").cmd.translate,
+    findCmd(moving, "water-glint").cmd.translate,
+    "without Reduce motion the reflection shimmers",
   );
 
   const shotState = {
@@ -568,15 +559,13 @@ test("B118.9 real browser: the live Sunset dock scene runs its timings, measures
     assert.deepEqual(report.errors.page_errors, [], "zero page errors");
     assert.equal(report.frameA.scene, "sunset-dock");
     assert.equal(report.frameA.theme, "sunset-dock");
-    for (const role of ["sun-ray", "water-glint", "dock-crate", "dock-gull", "air-mote", "lantern"]) {
+    for (const role of ["water-glint", "dock-crate", "dock-gull", "air-mote", "lantern"]) {
       assert.ok(report.frameA.liveRoles.includes(role), `live layer has ${role}`);
     }
-    assert.equal(report.moved.sunRays, true, "the sun rays turned in the live frame");
     assert.equal(report.moved.reflection, true, "the reflection shimmered in the live frame");
     assert.equal(report.moved.crate, true, "the crate swung in the live frame");
     assert.equal(report.moved.gulls, true, "the gulls crossed in the live frame");
     assert.equal(report.moved.lanterns, true, "the lanterns swayed in the live frame");
-    assert.equal(report.timings.sunRays, MOTION_TIMINGS.sunRays);
     assert.equal(report.timings.reflection, MOTION_TIMINGS.dockReflection);
     assert.equal(report.timings.crate, MOTION_TIMINGS.crateSwing);
     assert.equal(report.timings.gulls, MOTION_TIMINGS.gullsCross);

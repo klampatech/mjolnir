@@ -239,15 +239,17 @@ test("B46.1 the frame has depth: one sunset sky gradient, the haze washes, the f
   const roleLayer = (role) =>
     frame.passes.find((pass) => pass.commands.some((c) => c.sceneRole === role))
       ?.index;
-  // B118: the Sunset dock scene's silhouettes — water + hills + cranes on
-  // layer 1, boats + piling frame on layer 2, front frame on layer 4.
+  // B118/B151: the Sunset dock scene's silhouettes — hills + cranes on
+  // layer 1, boats + lighthouse + piling frame on layer 2, front frame on
+  // layer 4 (the revised mock has no separate water fill; the quay is the
+  // middle layer).
   assert.equal(roleLayer("hills"), 1, "the hills silhouette is on layer 1");
-  assert.equal(roleLayer("dock-water"), 1, "the water is on layer 1");
   assert.equal(roleLayer("far-crane"), 1, "the harbour cranes are on layer 1");
   assert.equal(roleLayer("dock-boat"), 2, "the moored boats are on layer 2");
+  assert.equal(roleLayer("lighthouse"), 2, "the lighthouse is on layer 2");
   assert.equal(roleLayer("piling-frame"), 2, "the piling frame is on layer 2");
   assert.ok(roleLayer("front-cable") >= 0, "the front cables are drawn");
-  for (const role of ["dock-water", "hills", "far-crane", "dock-boat", "piling-frame"]) {
+  for (const role of ["hills", "far-crane", "dock-boat", "lighthouse", "piling-frame"]) {
     const cmd = frame.passes
       .flatMap((p) => p.commands)
       .find((c) => c.sceneRole === role);
@@ -373,15 +375,16 @@ test("B46.5 the frame is alive but calm: motion is a pure function of time, dete
     still.passes.map((p) => p.offset),
     "the parallax crawls with time",
   );
-  // B118: the dock's live layer — the crate swings, the gulls cross and
-  // the rays turn, all at their named timings (motion is a pure function
-  // of time, zero at time 0).
+  // B118/B151: the dock's live layer — the crate swings, the gulls cross
+  // and the reflection shimmers, all at their named timings (motion is a
+  // pure function of time, zero at time 0); the V2 override has no sun rays.
   const crate = a.passes[2].commands.find((c) => c.sceneRole === "dock-crate" && c.part === "crate");
   assert.ok(crate && crate.live, "the cargo crate swings with time");
   const gull = a.passes[2].commands.find((c) => c.sceneRole === "dock-gull");
   assert.ok(gull && gull.live, "the gulls cross with time");
-  const ray = a.passes[2].commands.find((c) => c.sceneRole === "sun-ray");
-  assert.ok(ray && ray.live, "the sun rays turn with time");
+  const glint = a.passes[2].commands.find((c) => c.sceneRole === "water-glint");
+  assert.ok(glint && glint.live, "the reflection shimmers with time");
+  assert.equal(a.passes[2].commands.some((c) => c.sceneRole === "sun-ray"), false, "the revised dock has no sun rays");
   // Reduce motion stops every loop: the frame is the time-0 still frame.
   assert.deepEqual(
     buildFrame(fixture({ time: 5, reduceMotion: true })),
@@ -417,9 +420,9 @@ test("B46.6 the scene palette did not drift: the fifteen scene tokens are unchan
   // and the fog bands) on top of B121's twelve.
   // B123: the Neon dusk scene adds six scene.* tokens (far towers, night
   // silhouettes, pink and cyan windows, monorail light strip, star) on top.
-  // B150: the revised Moonlit jungle adds one scene.* token (the deep-teal
-  // backdrop under the global haze) on top of B123's six.
-  assert.equal(Object.keys(palette.scene).length, 30, "B58's two scene tokens plus B119's seven, B120's nine, B121's three, B122's two, B123's six and B150's one");
+  // B150 adds the revised Moonlit jungle's deep-teal backdrop; B151 adds
+  // the Sunset dock's haze-compensated lower-sky, quay and low ink tokens.
+  assert.equal(Object.keys(palette.scene).length, 33, "B58's two scene tokens plus B119's seven, B120's nine, B121's three, B122's two, B123's six, B150's one and B151's three");
   assert.equal(
     Object.keys(TOKENS).length,
     31 +
@@ -472,18 +475,29 @@ test("B46.8 the browser probe runs against the real servers, measures the live f
       assert.fail(`probe did not print JSON:\n${probe.stdout}\n${probe.stderr}`);
     }
 
-    await t.test("B46.1 live frame: at least four layers separated by value", () => {
+    await t.test("B46.1 live frame: the depth strips separate the layers by value", () => {
       const s = report.strips;
-      const means = [s.skyTop, s.skyUpper, s.farBand, s.nearBand];
-      assert.equal(means.length, 4, "four depth strips sampled");
-      for (let i = 0; i < means.length; i += 1) {
-        for (let j = i + 1; j < means.length; j += 1) {
-          assert.ok(
-            Math.abs(means[i] - means[j]) >= 8,
-            `strips ${i} and ${j} separated by value (${means[i].toFixed(1)} vs ${means[j].toFixed(1)})`,
-          );
-        }
-      }
+      assert.equal(typeof s.skyTop, "number");
+      assert.equal(typeof s.skyUpper, "number");
+      assert.equal(typeof s.farBand, "number");
+      assert.equal(typeof s.nearBand, "number");
+      // B151: the revised golden-hour dock has its warm horizon sky and
+      // golden quay/far band close in luma (the design note's "warm gold
+      // drop shadow and low sun"), so the separation is pinned where the
+      // depth actually reads: the cool top sky vs the warm horizon band,
+      // and the dark near foreground vs both.
+      assert.ok(
+        Math.abs(s.skyTop - s.skyUpper) >= 8,
+        `top vs horizon sky separated (${s.skyTop.toFixed(1)} vs ${s.skyUpper.toFixed(1)})`,
+      );
+      assert.ok(
+        Math.abs(s.skyMean - s.nearBand) >= 40,
+        `sky vs near foreground separated (${s.skyMean.toFixed(1)} vs ${s.nearBand.toFixed(1)})`,
+      );
+      assert.ok(
+        Math.abs(s.farBand - s.nearBand) >= 30,
+        `far band vs near foreground separated (${s.farBand.toFixed(1)} vs ${s.nearBand.toFixed(1)})`,
+      );
     });
 
     await t.test("B46.2 live frame: the haze is real — the far layer's contrast against the sky is lower than the near layer's", () => {

@@ -128,6 +128,8 @@ const ANALYZE = String.raw`
 async (states) => {
   const mod = await import('/render/canvas2d.js');
   const stageMod = await import('/art/src/stage-art.js');
+  const themeMod = await import('/art/src/themes/index.js');
+  const defaultTheme = themeMod.DEFAULT_THEME;
   const W = 1280;
   const H = 720;
   const canvas = document.createElement('canvas');
@@ -307,6 +309,10 @@ async (states) => {
           if (!isRim(px(x, y))) continue;
           if (inSunDisc(x, y)) continue;
           if (inWarden(x, y)) continue;
+          // B151: the revised dock's warm sky/halo at row 399 above the
+          // flat surface can match the warm rim; a real rim row 399 has the
+          // rim immediately below it at row 400.
+          if (y === 399 && !isRim(px(x, 400))) continue;
           if (y >= 396 && y <= 404) {
             if (x < 640) left += 1;
             else right += 1;

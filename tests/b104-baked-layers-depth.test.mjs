@@ -679,10 +679,11 @@ test("B104.8 Reduce motion (setting + media query) stops ambient loops and camer
   // sun rays, reflection, swinging crate, crossing gulls, air motes and the
   // front lanterns — matches the time-0 still exactly), and the camera crawl.
   const glint = reduced.passes[2].commands.find((c) => c.sceneRole === "water-glint");
+  const glintZero = reducedAtZero.passes[2].commands.find((c) => c.sceneRole === "water-glint");
   assert.ok(glint, "the reflection glint exists");
-  assert.ok(glint.translate.every((v) => v === 0), "reflection shimmer stopped");
-  const ray = reduced.passes[2].commands.find((c) => c.sceneRole === "sun-ray");
-  assert.ok(ray && ray.live === true, "the turning sun rays exist");
+  assert.deepEqual(glint.translate, glintZero.translate, "reflection shimmer stopped");
+  const glintLive = reduced.passes[2].commands.find((c) => c.sceneRole === "water-glint");
+  assert.ok(glintLive && glintLive.live === true, "the reflection glints exist");
   const crate = reduced.passes[2].commands.find(
     (c) => c.sceneRole === "dock-crate" && c.part === "crate",
   );

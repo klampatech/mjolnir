@@ -91,8 +91,12 @@ READ_CONTRAST_JS = """
     const d = ctx.getImageData(Math.round(x * sx), Math.round(y * sy), 1, 1).data;
     return [d[0], d[1], d[2]];
   };
-  const sky = sample(400, 150);
-  const crane = sample(167, 250);
+  // B151: the revised mock's crane at 120/330 has its mast top at y 330
+  // (the game layers carry the reference frame's camera offset), and the
+  // clear gold sky sits at 640/150; the contrast read is the silhouette
+  // against that sky.
+  const sky = sample(640, 150);
+  const crane = sample(125, 335);
   const lin = (v) => {
     const c = v / 255;
     return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
@@ -201,10 +205,6 @@ def run_scenario(browser, url, shot_path, side_path):
                 ),
             },
             "moved": {
-                "sunRays": (
-                    (signature(frame_a, "sun-ray") or {}).get("path")
-                    != (signature(frame_b, "sun-ray") or {}).get("path")
-                ),
                 "reflection": (
                     (signature(frame_a, "water-glint") or {}).get("translate")
                     != (signature(frame_b, "water-glint") or {}).get("translate")
@@ -223,7 +223,6 @@ def run_scenario(browser, url, shot_path, side_path):
                 ),
             },
             "timings": {
-                "sunRays": (signature(frame_a, "sun-ray") or {}).get("duration"),
                 "reflection": (signature(frame_a, "water-glint") or {}).get("duration"),
                 "crate": (signature(frame_a, "dock-crate", "crate") or {}).get("duration"),
                 "gulls": (signature(frame_a, "dock-gull") or {}).get("duration"),
