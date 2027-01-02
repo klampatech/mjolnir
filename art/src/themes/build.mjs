@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// art/src/themes/build.mjs — THE generator for the six level themes (B90).
+// art/src/themes/build.mjs — THE generator for the eleven level themes (B90, B147).
 //
 //   node art/src/themes/build.mjs
 //   node art/src/themes/build.mjs --src <level-themes.json> --out <moduleDir>
@@ -35,6 +35,20 @@ const MOCKUP_REF = resolve(
   HERE,
   "../../../docs/design/mockups/20-level-scenes-reference.js",
 );
+
+// B147: the five new themes are not in the v1 mockup reference. Their sun
+// discs come from the newest mockup (2027-01-01-level-mockups.html): its
+// final `L.sun` geometry per new level. Terracotta noon and Starfall crater
+// set `L.sun` r=0 because their v3/v4 scenes paint the sun themselves — the
+// banded sun dot at [960, 210, 105] and the crescent at [300, 180, 90] — so
+// the theme carries that painted disc (position + radius) here.
+const NEW_MOCKUP_SUN_DISCS = Object.freeze({
+  "rosewreck-shore": Object.freeze({ x: 620, y: 480, r: 80 }),
+  "terracotta-noon": Object.freeze({ x: 960, y: 210, r: 105 }),
+  "windmill-meadow": Object.freeze({ x: 250, y: 160, r: 55 }),
+  "starfall-crater": Object.freeze({ x: 300, y: 180, r: 90 }),
+  "iron-headframe": Object.freeze({ x: 700, y: 190, r: 50 }),
+});
 
 function option(args, name, fallback) {
   const i = args.indexOf(name);
@@ -260,11 +274,14 @@ function main() {
   const src = option(args, "--src", DEFAULT_SRC);
   const out = option(args, "--out", HERE);
   const entries = JSON.parse(readFileSync(src, "utf8"));
-  if (!Array.isArray(entries) || entries.length !== 6) {
-    console.error(`expected 6 level themes in ${src}, found ${entries?.length}`);
+  if (!Array.isArray(entries) || entries.length !== 11) {
+    console.error(`expected 11 level themes in ${src}, found ${entries?.length}`);
     process.exit(1);
   }
-  const suns = parseMockupSuns(readFileSync(MOCKUP_REF, "utf8"));
+  const suns = {
+    ...parseMockupSuns(readFileSync(MOCKUP_REF, "utf8")),
+    ...NEW_MOCKUP_SUN_DISCS,
+  };
   const themes = entries.map((entry) => buildTheme(entry, suns[slugify(entry.level)]));
   if (new Set(themes.map((t) => t.id)).size !== themes.length) {
     console.error("level theme names collide after slugifying");

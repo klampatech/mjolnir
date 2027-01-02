@@ -35,10 +35,12 @@ SENTINELS_JS = """
 async () => {
   const { MAPS } = await import('/shared/terrain.js');
   const { THEMES } = await import('/art/src/themes/index.js');
+  // B147: eleven themes exist; the five new palettes have no map until the
+  // B148 reassignment, so the live probe runs one match per mapped theme.
   return THEMES.map((t) => {
     const map = MAPS.find((m) => m.theme === t.id) || null;
     return { themeId: t.id, name: t.name, mapId: map ? map.id : null };
-  });
+  }).filter((entry) => entry.mapId);
 }
 """
 

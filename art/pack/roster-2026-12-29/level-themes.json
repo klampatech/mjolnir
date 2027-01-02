@@ -70,5 +70,65 @@
    -2.5
   ],
   "wardenBeam": "#ff4fd8"
+ },
+ {
+  "level": "Rosewreck shore",
+  "shadow": "#ffc2c8",
+  "sky": "#3c4a78,#c9708f 55%,#ffc9b0 79%,#2f7d86 80%,#123f4c",
+  "sun": "#fff0e0",
+  "hills": "#a8607e",
+  "shadowOffset": [
+   2.5,
+   -2.5
+  ],
+  "wardenBeam": "#ff7f9a"
+ },
+ {
+  "level": "Terracotta noon",
+  "shadow": "#ffe9c2",
+  "sky": "#1f7f8c,#6fc3b8 55%,#f6dfa8 79%,#c77b4a 80%,#7a3f28",
+  "sun": "#fff6d6",
+  "hills": "#b9604c",
+  "shadowOffset": [
+   2.5,
+   -2.5
+  ],
+  "wardenBeam": "#ffb45a"
+ },
+ {
+  "level": "Windmill meadow",
+  "shadow": "#fff27a",
+  "sky": "#3f86e0,#8cc8f4 55%,#f3fbd0 79%,#6fae3e 80%,#356b2a",
+  "sun": "#fffbe0",
+  "hills": "#79b9a4",
+  "shadowOffset": [
+   2.5,
+   -2.5
+  ],
+  "wardenBeam": "#fff27a"
+ },
+ {
+  "level": "Starfall crater",
+  "shadow": "#a9b8ff",
+  "sky": "#03040f,#0d1440 55%,#2d3a7a 79%,#1a1f48 80%,#0a0c22",
+  "sun": "#dfe6ff",
+  "hills": "#222b5c",
+  "shadowOffset": [
+   2.5,
+   -2.5
+  ],
+  "wardenBeam": "#a9b8ff"
+ },
+ {
+  "level": "Iron headframe",
+  "shadow": "#ff8a7a",
+  "sky": "#232a31,#4d5a64 55%,#a7b2b4 79%,#3d474e 80%,#1d2328",
+  "sun": "#f2f0e6",
+  "hills": "#606c74",
+  "shadowOffset": [
+   2.5,
+   -2.5
+  ],
+  "wardenBeam": "#ff4a3d"
  }
 ]

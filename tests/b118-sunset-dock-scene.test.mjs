@@ -268,7 +268,9 @@ test("B118.1 the scene is selected by the theme — over all eleven maps the sce
     }
   }
   assert.deepEqual([...THEMES].map((t) => t.id).sort(), [
-    "glacier", "lava-cavern", "moonlit-jungle", "neon-dusk", "sunset-dock", "toxic-swamp",
+    "glacier", "iron-headframe", "lava-cavern", "moonlit-jungle", "neon-dusk",
+    "rosewreck-shore", "starfall-crater", "sunset-dock", "terracotta-noon",
+    "toxic-swamp", "windmill-meadow",
   ]);
 });
 

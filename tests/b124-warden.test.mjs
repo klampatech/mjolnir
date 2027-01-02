@@ -75,6 +75,13 @@ const BEAMS = {
   "lava-cavern": "#ff7a18",
   "toxic-swamp": "#d4ff3d",
   "neon-dusk": "#ff4fd8",
+  // B147: the five new palettes' beams — the mockup's BEAM array wins
+  // over its wardenBeam: shadow push.
+  "rosewreck-shore": "#ff7f9a",
+  "terracotta-noon": "#ffb45a",
+  "windmill-meadow": "#fff27a",
+  "starfall-crater": "#a9b8ff",
+  "iron-headframe": "#ff4a3d",
 };
 
 const DRESSING_PARTS = {
@@ -332,7 +339,7 @@ after(async () => {
   await stopStaticServer(staticServer);
 });
 
-test("B124.1 one chassis — winged hex core + downward spike at 1.25 — dressed for all six themes, with distinct dressings", () => {
+test("B124.1 one chassis — winged hex core + downward spike at 1.25 — dressed for the six existing level themes, with distinct dressings", () => {
   assert.equal(warden.id, "warden");
   assert.equal(warden.name, "Warden");
   assert.equal(warden.kind, "warden");
@@ -379,18 +386,20 @@ test("B124.1 one chassis — winged hex core + downward spike at 1.25 — dresse
     assert.ok(Math.abs(dx - WARDEN_SHADOW_OFFSET[0]) < 0.01, `${theme.id}: shadow x offset +2.5`);
     assert.ok(Math.abs(dy - WARDEN_SHADOW_OFFSET[1]) < 0.01, `${theme.id}: shadow y offset -2.5`);
 
-    const parts = new Set(
-      cmds
-        .filter((c) => c.sceneRole === "warden-dressing" && c.dressing === theme.id)
-        .map((c) => c.part),
-    );
-    const expected = new Set(DRESSING_PARTS[theme.id]);
-    assert.deepEqual(
-      [...parts].sort(),
-      [...expected].sort(),
-      `${theme.id}: its own dressing parts`,
-    );
-    dressingSets.add([...parts].sort().join(","));
+    if (DRESSING_PARTS[theme.id]) {
+      const parts = new Set(
+        cmds
+          .filter((c) => c.sceneRole === "warden-dressing" && c.dressing === theme.id)
+          .map((c) => c.part),
+      );
+      const expected = new Set(DRESSING_PARTS[theme.id]);
+      assert.deepEqual(
+        [...parts].sort(),
+        [...expected].sort(),
+        `${theme.id}: its own dressing parts`,
+      );
+      dressingSets.add([...parts].sort().join(","));
+    }
 
     // The core and beam are the theme's generated wardenBeam colour.
     const core = cmds.find((c) => c.sceneRole === "warden-core");
@@ -406,7 +415,7 @@ test("B124.1 one chassis — winged hex core + downward spike at 1.25 — dresse
       assert.equal(lamp.fill, theme.sun, "the dock lamp is the dock sun colour");
     }
   }
-  assert.equal(dressingSets.size, 6, "all six dressings are distinct");
+  assert.equal(dressingSets.size, 6, "all six existing dressings are distinct");
   // The neon halo spins on the named timing; the others have no halo.
   const neonCmds = buildWarden({ theme: THEME_BY_ID["neon-dusk"], time: 0 });
   const halo = neonCmds.find((c) => c.part === "halo");
@@ -426,7 +435,7 @@ test("B124.1 one chassis — winged hex core + downward spike at 1.25 — dresse
 
 test("B124.2 the beam colour per theme is THEME DATA — level-themes.json wardenBeam, emitted by build.mjs, no renderer literal", () => {
   const pack = JSON.parse(read("art/pack/roster-2026-12-29/level-themes.json"));
-  assert.equal(pack.length, 6);
+  assert.equal(pack.length, 11);
   const byName = Object.fromEntries(pack.map((entry) => [entry.level, entry]));
   const nameById = {
     "sunset-dock": "Sunset dock",
@@ -435,6 +444,11 @@ test("B124.2 the beam colour per theme is THEME DATA — level-themes.json warde
     "lava-cavern": "Lava cavern",
     "toxic-swamp": "Toxic swamp",
     "neon-dusk": "Neon dusk",
+    "rosewreck-shore": "Rosewreck shore",
+    "terracotta-noon": "Terracotta noon",
+    "windmill-meadow": "Windmill meadow",
+    "starfall-crater": "Starfall crater",
+    "iron-headframe": "Iron headframe",
   };
   for (const [id, beam] of Object.entries(BEAMS)) {
     assert.equal(byName[nameById[id]].wardenBeam, beam, `${id}: pack wardenBeam`);
