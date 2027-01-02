@@ -1274,6 +1274,16 @@ missing Chromium exits non-zero with no JSON. The harness is in the gate via
 fail-closed launch); the level beads add their level to `enabledLevels` and
 must meet the calibrated threshold.
 
+**B162 (the watchdog sync never installs a branch's copy) is closed**
+(2027-01-02): `scripts/sync-watchdog.sh` now resolves its canonical source
+once before touching the deployed path — `origin/main` when it resolves,
+else only a local repo with no `origin` remote that is on `main` — and
+refuses loudly (naming the branch) rather than installing a branch's
+`ops/watchdog/` copy when `origin/main` cannot be resolved. `--check` shares
+the same preflight and source, install creates the destination directory and
+fails closed on an install error, and the gate's watchdog drift stage is
+unchanged. Proved by the hermetic fixture tests `tests/b162-watchdog-sync.test.mjs`.
+
 ---
 
 ## 10. What is deliberately last
