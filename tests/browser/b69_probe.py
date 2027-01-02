@@ -315,6 +315,18 @@ def main():
                     "() => window.__mjolnir.shell.getState().players.length === 2",
                     timeout=15000,
                 )
+            # B148: measure the Sunset dock landscape on Harbour Town.
+            page1.wait_for_function(
+                "() => !!document.querySelector('[data-panel=\"stage\"]')",
+                timeout=15000,
+            )
+            page1.locator(
+                '[data-panel="stage"] [data-map-id="harbour-town"] [data-family="button"]'
+            ).first.click(timeout=8000)
+            page1.wait_for_function(
+                "() => window.__mjolnir.shell.getState().mapId === 'harbour-town'",
+                timeout=15000,
+            )
             for pg in (page1, page2):
                 send_intent(pg, "room:ready", {"ready": True})
             for pg in (page1, page2):

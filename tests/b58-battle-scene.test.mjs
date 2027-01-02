@@ -573,8 +573,10 @@ test("B58.9 the stage is per level: the eleven stages come from the map data, th
   assert.equal(STAGE_BY_INDEX[0].id, "hollow");
   assert.equal(stageFor("hollow"), STAGE_BY_ID.hollow);
   assert.equal(stageFor(1), STAGE_BY_ID["harbour-town"]);
-  // B90: the stage's sky is the map's theme — hollow names Sunset dock.
-  assert.equal(MAP_BY_ID.hollow.theme, DEFAULT_THEME.id);
+  // B90/B148: the stage's sky is the map's theme — Hollow names Moonlit
+  // jungle and Harbour Town names Sunset dock (the mock-up swap).
+  assert.equal(MAP_BY_ID.hollow.theme, "moonlit-jungle");
+  assert.equal(MAP_BY_ID["harbour-town"].theme, DEFAULT_THEME.id);
   assert.equal(STAGES[0].sky, undefined, "stage-art carries no hard-coded sky");
   const hollow = buildFrame(fixture({ stage: "hollow", theme: themeFor(MAP_BY_ID.hollow.theme) }));
   const harbour = buildFrame(fixture({ stage: "harbour-town", theme: themeFor(MAP_BY_ID["harbour-town"].theme) }));
@@ -585,8 +587,8 @@ test("B58.9 the stage is per level: the eleven stages come from the map data, th
   );
   // B118: the sunset dock paints its own moored boats; the harbour town
   // stage art does not — the two stages differ in scenery.
-  assert.ok(findRole(hollow, "dock-boat"), "the sunset dock paints its moored boats");
-  assert.equal(findRole(harbour, "dock-boat"), null, "the harbour town stage art has no dock boats");
+  assert.ok(findRole(harbour, "dock-boat"), "Harbour Town paints the sunset dock's moored boats");
+  assert.equal(findRole(hollow, "dock-boat"), null, "Hollow (Moonlit jungle) paints no dock boats");
   assert.notDeepEqual(hollow, harbour);
   // Every stage renders the theme its map names.
   const skies = new Set();
@@ -601,7 +603,7 @@ test("B58.9 the stage is per level: the eleven stages come from the map data, th
   const mappedThemes = new Set(MAPS.map((m) => m.theme));
   assert.equal(skies.size, mappedThemes.size, "every mapped theme is painted across the eleven maps");
   assert.equal(buildRenderState({ mapId: "harbour-town", terrain: null }).stage, "harbour-town");
-  assert.equal(buildRenderState({ mapId: "harbour-town", terrain: null }).theme.id, "moonlit-jungle");
+  assert.equal(buildRenderState({ mapId: "hollow", terrain: null }).theme.id, "moonlit-jungle");
 });
 
 // ── 10. the frame still reads: the focal point is never behind an instrument ─

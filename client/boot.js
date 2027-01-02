@@ -275,6 +275,9 @@ export async function boot(options = {}) {
     panel.setAttribute("data-role", "stage-screen");
     panel.setAttribute("data-stage-map-id", model.mapId);
     panel.setAttribute("data-stage-name", model.name);
+    // B148: the selected map's level theme id travels with the stage screen,
+    // the same id the client resolves for the battle frame.
+    panel.setAttribute("data-stage-theme", MAP_BY_ID[model.mapId]?.theme ?? "");
     panel.setAttribute("data-hazard-count", String(model.hazards.length));
     panel.setAttribute("data-toggle-count", String(STAGE_FEATURE_TOGGLES.length));
 

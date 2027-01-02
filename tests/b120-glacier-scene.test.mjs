@@ -251,8 +251,8 @@ test("B120.1 the scene is selected by the theme — over all eleven maps the sce
   const glacierMaps = MAPS.filter((map) => map.theme === "glacier");
   assert.deepEqual(
     glacierMaps.map((m) => m.id).sort(),
-    ["practice-slope", "serenity"],
-    "Glacier: Serenity and Practice Slope",
+    ["serenity"],
+    "Glacier: Serenity only after B148 (Practice Slope is Windmill meadow)",
   );
   for (const map of MAPS) {
     const scene = sceneFor(map.theme);

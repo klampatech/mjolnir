@@ -110,54 +110,42 @@ export function parseSky(sky) {
   return stops;
 }
 
-/** Normalise a map name for comparison (the reference uses a curly apostrophe). */
-function normaliseMapName(name) {
-  return String(name).replace(/\u2019/g, "'").trim().toLowerCase();
-}
-
 /**
  * Read each theme's sun disc from the designer's reference implementation
  * (`docs/design/mockups/20-level-scenes-reference.js`): every scene block
- * carries `maps: '...'` and `sun: [x, y, r]`. The scene's maps name the
- * repo's maps, whose theme field carries the theme id — so the sun belongs
- * to the theme, and every map sharing that theme inherits it.
+ * carries `sun: [x, y, r]`. The reference's levels are the pack's first six
+ * themes in pack order. B148 gives every map its own theme (and swaps
+ * Hollow and Harbour Town), so the reference's old `maps:` grouping no
+ * longer identifies a theme — the reference's own level order does. The
+ * five newest themes' discs come from NEW_MOCKUP_SUN_DISCS below.
  */
+const REFERENCE_THEME_IDS = Object.freeze([
+  "sunset-dock",
+  "moonlit-jungle",
+  "glacier",
+  "lava-cavern",
+  "toxic-swamp",
+  "neon-dusk",
+]);
+
 export function parseMockupSuns(text) {
-  const re = /maps:\s*'([^']+)'\s*,\s*\n?\s*sun:\s*\[\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\]/g;
+  const re = /sun:\s*\[\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\]/g;
   const scenes = [];
   let match;
   while ((match = re.exec(text)) !== null) {
     scenes.push({
-      maps: match[1].split(",").map((name) => normaliseMapName(name)),
-      sunDisc: { x: Number(match[2]), y: Number(match[3]), r: Number(match[4]) },
+      sunDisc: { x: Number(match[1]), y: Number(match[2]), r: Number(match[3]) },
     });
   }
-  if (scenes.length !== 6) {
-    throw new Error(`expected 6 mockup suns, found ${scenes.length}`);
+  if (scenes.length !== REFERENCE_THEME_IDS.length) {
+    throw new Error(
+      `expected ${REFERENCE_THEME_IDS.length} mockup reference suns, found ${scenes.length}`,
+    );
   }
-  const themeByMap = new Map(
-    MAPS.map((map) => [normaliseMapName(map.name), map.theme]),
-  );
   const sunByTheme = {};
-  for (const scene of scenes) {
-    const themes = new Set();
-    for (const mapName of scene.maps) {
-      const theme = themeByMap.get(mapName);
-      if (!theme) throw new Error(`mockup scene names unknown map ${JSON.stringify(mapName)}`);
-      themes.add(theme);
-    }
-    if (themes.size !== 1) {
-      throw new Error(`mockup scene maps share more than one theme: ${scene.maps.join(", ")}`);
-    }
-    const [themeId] = themes;
-    if (sunByTheme[themeId]) throw new Error(`theme ${themeId} has two mockup suns`);
-    sunByTheme[themeId] = scene.sunDisc;
-  }
-  const missing = Object.keys(themeByMap);
-  for (const id of new Set(themeByMap.values())) {
-    if (!sunByTheme[id]) throw new Error(`theme ${id} has no mockup sun`);
-  }
-  void missing;
+  REFERENCE_THEME_IDS.forEach((themeId, index) => {
+    sunByTheme[themeId] = scenes[index].sunDisc;
+  });
   return sunByTheme;
 }
 

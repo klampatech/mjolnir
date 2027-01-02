@@ -3,8 +3,8 @@
 
 Usage: python3 tests/browser/b119_probe.py <page-url> <screenshot.png> <side-by-side.png>
 
-Opens the served page with ?anim=1, starts a live match on Harbour Town
-(the only Moonlit jungle map), waits for the battle frame, then:
+Opens the served page with ?anim=1, starts a live match on Hollow
+(the only Moonlit jungle map after B148's swap), waits for the battle frame, then:
 
   - records the rendered scene and its live-layer commands at two moments
     to prove the idol's eyes, the vines and the fireflies are running
@@ -108,16 +108,16 @@ def run_scenario(browser, url, shot_path, side_path):
             "() => !!document.querySelector('[data-screen=\"readyRoom\"]')",
             timeout=15000,
         )
-        # The Moonlit jungle map is picked through the stage picker.
+        # B148: Hollow is the Moonlit jungle map after the swap.
         page.wait_for_function(
             "() => !!document.querySelector('[data-panel=\"stage\"]')",
             timeout=15000,
         )
         page.locator(
-            '[data-panel="stage"] [data-map-id="harbour-town"] [data-family="button"]'
+            '[data-panel="stage"] [data-map-id="hollow"] [data-family="button"]'
         ).first.click(timeout=8000)
         page.wait_for_function(
-            "() => window.__mjolnir.shell.getState().mapId === 'harbour-town'",
+            "() => window.__mjolnir.shell.getState().mapId === 'hollow'",
             timeout=15000,
         )
         page.wait_for_timeout(150)

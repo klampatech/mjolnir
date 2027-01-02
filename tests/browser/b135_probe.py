@@ -38,9 +38,9 @@ from playwright.sync_api import sync_playwright
 VIEWPORT = {"width": 1280, "height": 720}
 
 SCENES = [
-    {"map": None, "scene": "sunset-dock", "name": "Sunset dock", "hazeAlpha": 0.28,
+    {"map": "harbour-town", "scene": "sunset-dock", "name": "Sunset dock", "hazeAlpha": 0.28,
      "particles": ["air-mote"]},
-    {"map": "harbour-town", "scene": "moonlit-jungle", "name": "Moonlit jungle", "hazeAlpha": 0.28,
+    {"map": "hollow", "scene": "moonlit-jungle", "name": "Moonlit jungle", "hazeAlpha": 0.28,
      "particles": ["firefly"]},
     {"map": "serenity", "scene": "glacier", "name": "Glacier", "hazeAlpha": 0.13,
      "particles": ["snow-fine", "snow-fast"]},

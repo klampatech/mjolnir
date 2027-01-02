@@ -3,8 +3,8 @@
 
 Usage: python3 tests/browser/b124_probe.py <page-url> <strike.png> <dressings.png>
 
-Opens the served page with ?anim=1, starts a live match on Hollow (Sunset
-dock), then drives the Warden's strike through the renderer's playback
+Opens the served page with ?anim=1, starts a live match on Harbour Town
+(Sunset dock after B148), then drives the Warden's strike through the renderer's playback
 contract (the server event: target, hitPoint, duration) and:
 
   - renders the beam at elapsed 1.0 s on the real game canvas, verifies the
@@ -29,7 +29,7 @@ import sys
 from playwright.sync_api import sync_playwright
 
 VIEWPORT = {"width": 1280, "height": 720}
-MAP_ID = "hollow"
+MAP_ID = "harbour-town"
 
 
 def attach_events(page, events):
@@ -140,8 +140,8 @@ async () => {
   const { init } = await import('/render/canvas2d.js');
   const { buildWarden } = await import('/art/src/scenes/warden.js');
   const mapByTheme = {
-    'sunset-dock': 'hollow',
-    'moonlit-jungle': 'harbour-town',
+    'sunset-dock': 'harbour-town',
+    'moonlit-jungle': 'hollow',
     glacier: 'serenity',
     'lava-cavern': 'wyrmspire',
     'toxic-swamp': 'deeproot',

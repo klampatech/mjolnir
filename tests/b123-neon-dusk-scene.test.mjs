@@ -403,8 +403,8 @@ test("B123.1 the scene is selected by the theme — over all eleven maps the sce
   const neonMaps = MAPS.filter((map) => map.theme === "neon-dusk");
   assert.deepEqual(
     neonMaps.map((m) => m.id).sort(),
-    ["skyline", "starfall"],
-    "Neon dusk: Skyline and Starfall",
+    ["skyline"],
+    "Neon dusk: Skyline only after B148 (Starfall is Starfall crater)",
   );
   for (const map of MAPS) {
     const scene = sceneFor(map.theme);
