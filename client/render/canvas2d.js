@@ -80,6 +80,10 @@ import {
   getBakedLayer,
 } from "./bake.js";
 import { surfacePropCommands } from "./props.js";
+import {
+  createMockSceneRenderer,
+  mockLevelIndexFor,
+} from "./mock-scene.js";
 import { sceneFor } from "../../art/src/scenes/index.js";
 import { buildAirFor } from "../../art/src/scenes/air.js";
 import { createLighting } from "./lighting.js";
@@ -1037,8 +1041,13 @@ export function buildFrame(state) {
     });
   });
 
+  // The mock-up's own level for this map — the game draws the level with
+  // the mock-up's OWN code when there is one (client/render/mock-scene.js).
+  const mockLevelIndex = mockLevelIndexFor(stage.mapIndex);
+
   return Object.freeze({
     passes: Object.freeze(passes),
+    mockLevelIndex,
     haze: HAZE_BANDS.map((band) =>
       Object.freeze({
         ...band,
@@ -1334,6 +1343,11 @@ export function init(canvas, { context, animate, createCanvas } = {}) {
   const staticCache = new Map();
   const upscaledCache = new Map();
   let lastFrame = null;
+  // The mock-up's own level renderer (client/render/mock-scene.js). It runs
+  // the mock-up's drawing code verbatim: the sky, the sun, the baked far
+  // and middle layers, the live layer, the soft haze, the air and the front
+  // frame. When it is available the level IS the mock-up.
+  let mockRenderer = null;
 
   // B149: air particles keep their command geometry independent of the
   // camera (B139: the pan shifts where layers draw, never what they
@@ -1479,6 +1493,46 @@ export function init(canvas, { context, animate, createCanvas } = {}) {
         ? createCanvas
         : defaultCreateCanvas;
     const layers = frame.passes;
+    if (!mockRenderer) {
+      mockRenderer = createMockSceneRenderer({ createCanvas: makeCanvas });
+    }
+
+    // THE MOCK-UP'S OWN LEVEL. When the level has one, the game draws it
+    // with the mock-up's code — the same far / middle / live / front / air
+    // functions, the same bakes, the same seeds, the same order. The
+    // game's playfield (the terrain and the mobiles) is drawn on top, in
+    // the middle of that order, exactly where the mock-up draws it.
+    if (frame.mockLevelIndex != null && mockRenderer.available) {
+      const mockCam = -camera.x / 90;
+      try {
+        mockRenderer.paintBackground(ctx, {
+          levelIndex: frame.mockLevelIndex,
+          time: frame.time,
+          cam: mockCam,
+        });
+        paintPass(ctx, layers[3], makeCanvas);
+        mockRenderer.paintForeground(ctx, {
+          levelIndex: frame.mockLevelIndex,
+          time: frame.time,
+          cam: mockCam,
+          frontAlpha: layers[4].alpha,
+        });
+        ctx.restore();
+        return frame;
+      } catch (err) {
+        // The mock-up's own code could not draw this frame — fall back to
+        // the game's own level layers rather than drawing a broken frame.
+        mockRenderer.available = false;
+        if (typeof console !== "undefined" && console.warn) {
+          console.warn("mock-scene: falling back to the game's own layers", err);
+        }
+        ctx.restore();
+        ctx.save();
+        if (typeof ctx.setTransform === "function") {
+          ctx.setTransform(coverScale, 0, 0, coverScale, coverOffsetX, coverOffsetY);
+        }
+      }
+    }
 
     // B104: at time 0 (the battle still frame / reduce motion) the
     // decorative stack is fixed for the theme and camera offsets, so bake
