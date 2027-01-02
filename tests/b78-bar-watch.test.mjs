@@ -111,6 +111,7 @@ const BEADS = [
   "b137-a-real-two-browser-match-proves-the-whole-flow",
   "b138-the-matrices-carry-a-row-for-each-new-bar",
   "b139-the-camera-pans-with-the-mouse",
+  "b167-the-levels-are-the-mock-ups-own-code",
 ];
 
 const ALL_VERBS = {
