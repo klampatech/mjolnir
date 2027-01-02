@@ -13,9 +13,9 @@ bead: B154
 | 6 | the mock-up's four design notes for this level are recorded in this scorecard and in the scene's comment | PASS | The four notes, verbatim: **Setting** — Dawn over a wrecked sailing ship and its bare ribs. **Animation** — Foam lines roll in. **Front frame** — Leaning palms frame both sides. **Lighting and risk** — Rose and sea-teal, cool against the dock’s orange. All four are recorded in the scene's header comment (`art/src/scenes/rosewreck-shore.js`) and here; B154.6 asserts both. |
 | 7 | nothing outside this level changes: no other theme, map, scorecard or bar membership moves | PASS | Changes are confined to this level: its art (`art/src/scenes/rosewreck-shore.js`), its `wreck-shard` prop shape (`art/src/scenes/props.js`), one scene token (`scene.rosewreckHull`) plus the art-pipeline/B46 scene-token counts 33→34, Hero's Shore's own map profile in `shared/terrain.js` aligned to the repo's real generated map profile (`art/terrain/maps/heros-shore.js` terrainProfile), the Hero's Shore-only hash row in `tests/b148-eleven-maps-eleven-themes.test.mjs`, this level's tests (`tests/b154-…`, B161's pending list, B146's enabled-level list) and the committed side-by-side PNG. No other theme, map, scene art, scorecard or bar membership is touched. |
 
-**PR:**
-**Merge sha:**
-**Verdict:**
+**PR:** #387
+**Merge sha:** 337917be98261298c2e0f6b5175e5470efecd1af
+**Verdict:** closed — all 7 criteria PASS; gate green at 48ebbc9 (929/929); hosted `gate` check passed; merged with merge commit 337917b.
 
 **Decisions taken**
 
