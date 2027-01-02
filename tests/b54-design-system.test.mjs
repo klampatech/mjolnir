@@ -537,6 +537,9 @@ test("B54.9 every timing is a named constant, and Reduce motion (setting and med
     cageSwing: 8.98,
     emberRise: 13.82,
     underGlow: 3.14,
+    // B156: the revised Wyrmspire live loops.
+    lavaSheetPour: 1.82,
+    lakeShimmer: 70,
     // B122: the Toxic swamp live loops.
     lanternBob: 6.28,
     lanternGlow: 3.14,

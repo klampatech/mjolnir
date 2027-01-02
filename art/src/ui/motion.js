@@ -64,6 +64,11 @@ export const MOTION_TIMINGS = Object.freeze({
   cageSwing: 8.98,
   emberRise: 13.82,
   underGlow: 3.14,
+  // B156: the revised Wyrmspire live layer (2027-01-01 mock-up L[3] V3):
+  // the poured sheets' streaks travel down on the t*0.55 cycle (wrap 1 /
+  // 0.55) and the lake shimmer drifts on the t*20 wrap 1400.
+  lavaSheetPour: 1.82,
+  lakeShimmer: 70,
   // B122: the Toxic swamp live layer, taken from the designer's recipe
   // (20-level-scenes-reference.js L[4]): the lantern pods' t*1 bob
   // (2 pi / 1) and t*2 glow (2 pi / 2), the pipe drips' t*0.8 fall
@@ -141,6 +146,8 @@ export const MOTION_CSS_VARS = Object.freeze({
   snowFine: "--mjolnir-motion-snow-fine",
   snowFast: "--mjolnir-motion-snow-fast",
   lavafallPour: "--mjolnir-motion-lavafall-pour",
+  lavaSheetPour: "--mjolnir-motion-lava-sheet-pour",
+  lakeShimmer: "--mjolnir-motion-lake-shimmer",
   bubbleSwell: "--mjolnir-motion-bubble-swell",
   cageSwing: "--mjolnir-motion-cage-swing",
   emberRise: "--mjolnir-motion-ember-rise",

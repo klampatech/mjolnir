@@ -81,13 +81,32 @@ const DEEP_ROOT_REAL_PROFILE = [
   423, 413, 442, 469, 470, 504, 483, 487, 474, 430, 392, 420, 429, 431, 495,
   520, 533, 495,
 ];
+// B156: Wyrmspire's real generated 33-point map profile (the mock-up's
+// PROF row for L[3]) — the repo's own map profile the mock-up uses too.
+const WYRM_SPIRE_REAL_PROFILE = [
+  524, 438, 390, 431, 518, 569, 565, 473, 423, 403, 483, 539, 572, 520, 425,
+  385, 420, 512, 558, 537, 464, 396, 400, 462, 534, 554, 480, 401, 382, 424,
+  521, 554, 533,
+];
 
 export function generateHeights(seed) {
-  if (seed === 155921 || seed === 181081 || seed === 206369 || seed === 231701) {
+  if (
+    seed === 155921 ||
+    seed === 181081 ||
+    seed === 206369 ||
+    seed === 231701 ||
+    seed === 257053
+  ) {
     const profile =
-      seed === 155921 ? SERENITY_REAL_PROFILE
-        : seed === 181081 ? SKYLINE_REAL_PROFILE
-          : seed === 206369 ? HEROS_SHORE_REAL_PROFILE : DEEP_ROOT_REAL_PROFILE;
+      seed === 155921
+        ? SERENITY_REAL_PROFILE
+        : seed === 181081
+          ? SKYLINE_REAL_PROFILE
+          : seed === 206369
+            ? HEROS_SHORE_REAL_PROFILE
+            : seed === 231701
+              ? DEEP_ROOT_REAL_PROFILE
+              : WYRM_SPIRE_REAL_PROFILE;
     const heights = new Array(GRID_COLS);
     for (let col = 0; col < GRID_COLS; col += 1) {
       const x = Math.max(0, Math.min(1280, col * 10));

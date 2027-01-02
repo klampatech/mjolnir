@@ -45,6 +45,12 @@ const SCENE_IDS = [
   "neon-dusk",
 ];
 
+// The scenes whose top of frame is NOT sky: moonlit jungle's canopy band,
+// toxic swamp's root band and (B156) the lava cavern's own ceiling band.
+// Their top sample is checked unwashed; the sky bands below carry the
+// gradient. The probe asserts the same exclusion.
+const TOP_BAND_SCENE_ART = new Set(["moonlit-jungle", "toxic-swamp", "lava-cavern"]);
+
 const TOL = 6;
 
 function startStaticServer() {
@@ -197,17 +203,19 @@ test("B141.1 real browser: the six levels' skies carry their theme gradients, no
     );
     for (const scene of report.scenes) {
       // Criterion 1: the sky band is not washed toward #FFC24B, and in
-      // the five scenes whose top of frame is sky the top band is the
+      // the scenes whose top of frame is sky the top band is the
       // theme's first sky stop within tolerance (the probe asserted it;
       // the numbers are re-checked here). Moonlit jungle's top of frame
-      // is the scene's own canopy band — checked unwashed, its sky band
-      // below carries the gradient.
+      // is the scene's own canopy band, toxic swamp's is its own root
+      // band and B156's lava cavern is the cavern CEILING (its own
+      // stalactite band) — checked unwashed, their sky bands below
+      // carry the gradient.
       const amber = [255, 194, 75];
       assert.ok(
         Math.hypot(...scene.top.map((c, i) => c - amber[i])) >= 100,
         `${scene.scene}: top band ${scene.top} is washed toward #FFC24B`,
       );
-      if (scene.scene !== "moonlit-jungle" && scene.scene !== "toxic-swamp") {
+      if (!TOP_BAND_SCENE_ART.has(scene.scene)) {
         assert.ok(
           Math.max(...scene.top.map((c, i) => Math.abs(c - scene.firstStop[i]))) <= 8,
           `${scene.scene}: top band ${scene.top} vs first stop ${scene.firstStop}`,
