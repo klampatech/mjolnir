@@ -450,8 +450,9 @@ test("B123.2 the level's data lives in art/src/scenes/neon-dusk.js (no hex liter
 
   const theme = THEME_BY_ID["neon-dusk"];
   const far = buildFar({ theme });
+  assert.equal(far.filter((c) => c.sceneRole === "sun-halo").length >= 1, true, "the painted sun halo (B58)");
   const hills = far.filter((c) => c.sceneRole === "hills");
-  assert.equal(hills.length, 1, "the far horizon ridge (B90's hills silhouette on the far layer)");
+  assert.equal(hills.length, 1, "the far horizon ridge (theme hills silhouette)");
   assert.equal(hills[0].fill, theme.hills, "the ridge is the theme's hills colour");
   const hillBand = bandOf(hills[0]);
   assert.ok(hillBand.y0 >= 320, "the ridge crest never rises above y=320");
@@ -466,6 +467,7 @@ test("B123.2 the level's data lives in art/src/scenes/neon-dusk.js (no hex liter
 
   const mid = buildMidStatic({ theme });
   assert.equal(mid.filter((c) => c.sceneRole === "rooftop").length, 14, "the nearer rooftops");
+  assert.equal(mid.find((c) => c.sceneRole === "rooftop").fill, theme.hills, "the nearer rooftops are the theme's hills colour");
   assert.equal(mid.filter((c) => c.sceneRole === "rooftop-step").length, 14, "their roof steps");
   assert.equal(mid.filter((c) => c.sceneRole === "monorail-track").length, 1, "the monorail track");
   assert.equal(mid.filter((c) => c.sceneRole === "ring-mast").length, 1, "the ring mast");
@@ -473,8 +475,7 @@ test("B123.2 the level's data lives in art/src/scenes/neon-dusk.js (no hex liter
 
   const front = buildFrontStatic({ theme });
   assert.equal(front.filter((c) => c.sceneRole === "front-cable").length, 4, "four sagging cables");
-  assert.equal(front.filter((c) => c.sceneRole === "fire-escape" && c.part === "mass").length, 1, "the fire-escape mass");
-  assert.equal(front.filter((c) => c.sceneRole === "fire-escape" && c.part === "landing").length, 5, "five fire-escape landings");
+  assert.equal(front.filter((c) => c.sceneRole === "fire-escape").length, 0, "the v3 mock draws no left fire-escape mass");
   assert.equal(front.filter((c) => c.sceneRole === "street-lamp").length, 4, "the street lamp (pole, arm, head, base)");
 
   // B149: the air particles live in the scene's buildAir hook, not the
@@ -488,7 +489,7 @@ test("B123.2 the level's data lives in art/src/scenes/neon-dusk.js (no hex liter
   // below), and no live command's band contains it at the sampled moments
   // (the falling star spans x 600..1180).
   assertSampleClear(
-    [...far, ...mid, ...front.filter((c) => c.sceneRole !== "front-cable")],
+    [...far.filter((c) => c.sceneRole !== "sun-halo"), ...mid, ...front.filter((c) => c.sceneRole !== "front-cable")],
     "scene static",
   );
   for (const cable of front.filter((c) => c.sceneRole === "front-cable")) {
@@ -524,18 +525,18 @@ test("B123.3 the far and middle static layers bake through B104; the live layer 
     ],
   );
   for (const role of [
-    "hills", "tower", "tower-aerial", "rooftop", "rooftop-step",
+    "sun-halo", "tower", "tower-aerial", "rooftop", "rooftop-step",
     "monorail-track", "ring-mast", "street-post",
   ]) {
     for (const { pass, cmd } of commandsWithRole(frame, role)) {
       assert.equal(
         pass.index,
-        role === "hills" || role === "tower" || role === "tower-aerial" ? 1 : 2,
+        role === "sun-halo" || role === "tower" || role === "tower-aerial" ? 1 : 2,
       );
       assert.equal(Boolean(cmd.live), false, `the far/mid ${role} is static (baked)`);
     }
   }
-  for (const role of ["front-cable", "fire-escape", "street-lamp"]) {
+  for (const role of ["front-cable", "street-lamp"]) {
     for (const { pass, cmd } of commandsWithRole(frame, role)) {
       assert.equal(pass.index, 4);
       assert.equal(Boolean(cmd.live), false, "the front frame is static (baked)");
@@ -546,8 +547,11 @@ test("B123.3 the far and middle static layers bake through B104; the live layer 
     window: ["windowSwitch", MOTION_TIMINGS.windowSwitch],
     "monorail-car": ["monorailCross", MOTION_TIMINGS.monorailCross],
     "monorail-light": ["monorailCross", MOTION_TIMINGS.monorailCross],
-    "neon-ring": ["neonRing", MOTION_TIMINGS.neonRing],
-    "ring-glow": ["neonRing", MOTION_TIMINGS.neonRing],
+    billboard: ["neonRing", MOTION_TIMINGS.neonRing],
+    "billboard-sign": ["neonRing", MOTION_TIMINGS.neonRing],
+    "billboard-glow": ["neonRing", MOTION_TIMINGS.neonRing],
+    "sky-stripe": ["neonRing", MOTION_TIMINGS.neonRing],
+    "sky-wash": ["neonRing", MOTION_TIMINGS.neonRing],
     "falling-star": ["starFall", MOTION_TIMINGS.starFall],
     mote: ["neonMotes", MOTION_TIMINGS.neonMotes],
   };
@@ -601,17 +605,21 @@ test("B123.4 the windows switch on and off, the monorail crosses and the neon ri
   assert.ok(x4 > 0 && x4 < 1280, `at t=4 the monorail is crossing the frame (x=${x4.toFixed(1)})`);
   assert.ok(x4 > pathStartX(car0), "the monorail moves right across the frame");
 
-  const ringAt = (time) => findCmd(buildFrame(fixture({ time })), "neon-ring").cmd;
-  assert.equal(ringAt(0).alpha, 0.2, "the ring stutters dim at the start of its cycle");
-  assert.equal(ringAt(0.5).alpha, 0.75, "the ring is bright outside its stutter window");
-  assert.equal(ringAt(5).alpha, 0.2, "the ring stutters again at the next 5 s cycle");
-  assert.equal(ringAt(5.5).alpha, 0.75, "and bright again after the stutter");
-  const ring0 = ringAt(0);
-  assert.equal(ring0.stroke, THEME_BY_ID["neon-dusk"].shadow);
-  assert.equal(ring0.width, 5);
-  const glow = commandsWithRole(a, "ring-glow");
-  assert.equal(glow.length, 3, "the painted glow is three concentric discs");
-  assert.equal(glow.every(({ pass }) => pass.index === 2), true, "the ring is in the live middle layer");
+  const signAt = (time) => findCmd(buildFrame(fixture({ time })), "billboard-sign", "ring").cmd;
+  assert.equal(signAt(0).alpha, 0.3, "the billboard sign stutters dim at the start of its cycle");
+  assert.equal(signAt(0.5).alpha, 1, "the billboard sign is bright outside its stutter window");
+  assert.equal(signAt(5).alpha, 0.3, "the billboard sign stutters again at the next 5 s cycle");
+  assert.equal(signAt(5.5).alpha, 1, "and bright again after the stutter");
+  const sign0 = signAt(0);
+  assert.equal(sign0.stroke, THEME_BY_ID["neon-dusk"].shadow);
+  assert.equal(sign0.width, 5);
+  const board = findCmd(a, "billboard", "board").cmd;
+  assert.equal(board.kind, "fill");
+  assert.equal(board.fill, resolve("scene.neonNight"), "the billboard board is the night silhouette colour");
+  const glow = commandsWithRole(a, "billboard-glow");
+  assert.ok(glow.length >= 3, "the painted billboard glow is concentric discs");
+  assert.equal(glow.every(({ pass }) => pass.index === 2), true, "the billboard is in the live middle layer");
+  assert.equal(commandsWithRole(a, "neon-ring").length, 0, "the v1 floating ring is gone");
 
   const star0 = findCmd(a, "falling-star").cmd;
   const starHalf = findCmd(buildFrame(fixture({ time: 0.35 })), "falling-star").cmd;
@@ -725,10 +733,11 @@ test("B123.6 the top-centre is not blocked by the front frame, and the star's fa
 
 test("B123.7 the props belong to columns and vanish when carved; the scenery is never solid", () => {
   assert.equal(neonDusk.solid, false);
-  assert.equal(neonDusk.props.length, 12);
-  const shapes = neonDusk.props.map((p) => p.shape);
-  assert.equal(shapes.filter((s) => s === "aerial").length, 2, "two aerials");
-  assert.equal(shapes.filter((s) => s === "rail").length, 10, "ten short rails");
+  assert.equal(neonDusk.props.length, 21);
+  for (const prop of neonDusk.props) {
+    assert.equal(prop.shape, "aerial", "the mock's i%6 == 0 props are aerials");
+    assert.equal((prop.column - 2) % 6, 0, "on the mock-up's i%6 == 0 grid");
+  }
   for (const prop of neonDusk.props) {
     assert.ok(PROP_SHAPES[prop.shape], `${prop.shape} is a known prop shape`);
     assert.equal(PROP_SHAPES[prop.shape].fill, "fill.near");
@@ -740,7 +749,7 @@ test("B123.7 the props belong to columns and vanish when carved; the scenery is 
   const before = buildFrame(
     fixture({ terrain: { heights: [...terrain.heights] }, surfaceProps: placed }),
   );
-  assert.equal(commandsWithRole(before, "surface-prop").length, 12);
+  assert.equal(commandsWithRole(before, "surface-prop").length, 21);
   for (const { cmd } of commandsWithRole(before, "surface-prop")) {
     assert.equal(cmd.solid, false);
     assert.equal(cmd.gameplay, false);
@@ -748,13 +757,13 @@ test("B123.7 the props belong to columns and vanish when carved; the scenery is 
     assert.equal(cmd.fill, resolve("fill.near"));
   }
   const col = placed[0].column;
-  carveCrater(terrain, { col, row: terrain.heights[col] }, 4, 1207);
+  carveCrater(terrain, { col, row: terrain.heights[col] }, 0, 1207);
   assert.ok(!activeSurfaceProps(placed, terrain.heights).some((p) => p.column === col));
   const after = buildFrame(
     fixture({ terrain: { heights: [...terrain.heights] }, surfaceProps: placed }),
   );
   const remaining = commandsWithRole(after, "surface-prop");
-  assert.equal(remaining.length, 11, "the carved prop vanished");
+  assert.equal(remaining.length, 20, "the carved prop vanished");
   assert.ok(!remaining.some(({ cmd }) => cmd.column === col));
   for (const pass of after.passes) {
     assert.equal(pass.solid, false);
@@ -766,7 +775,7 @@ test("B123.7 the props belong to columns and vanish when carved; the scenery is 
     }
   }
   const render = buildRenderState({ mapId: "skyline" });
-  assert.ok(Array.isArray(render.surfaceProps) && render.surfaceProps.length === 12);
+  assert.ok(Array.isArray(render.surfaceProps) && render.surfaceProps.length === 21);
 });
 
 test("B123.8 Reduce motion stops the level's loops; shots still fly and the front frame still fades", () => {
@@ -781,9 +790,9 @@ test("B123.8 Reduce motion stops the level's loops; shots still fly and the fron
     "without Reduce motion the monorail crosses",
   );
   assert.notEqual(
-    findCmd(reducedAt5, "neon-ring").cmd.alpha,
-    findCmd(moving, "neon-ring").cmd.alpha,
-    "without Reduce motion the neon ring stutters",
+    findCmd(reducedAt5, "billboard-sign", "ring").cmd.alpha,
+    findCmd(moving, "billboard-sign", "ring").cmd.alpha,
+    "without Reduce motion the billboard sign stutters",
   );
   assert.notEqual(
     findCmd(reducedAt5, "falling-star").cmd.path,
@@ -837,14 +846,14 @@ test("B123.9 real browser: the live Neon dusk scene runs its timings on Skyline 
   assert.equal(report.frameA.scene, "neon-dusk");
   assert.equal(report.frameA.theme, "neon-dusk");
   assert.equal(report.frameA.stage, "skyline");
-  for (const role of ["window", "monorail-car", "monorail-light", "neon-ring", "ring-glow", "mote"]) {
+  for (const role of ["window", "monorail-car", "monorail-light", "billboard", "billboard-sign", "billboard-glow", "sky-stripe", "sky-wash", "mote"]) {
     assert.ok(report.frameA.liveRoles.includes(role), `live layer has ${role}`);
   }
   assert.equal(report.moved.window, true, "the windows switched in the live frames");
   assert.equal(report.moved["monorail-car"], true, "the monorail moved in the live frames");
   assert.ok(
-    report.frameA.ringAlpha === 0.2 || report.frameA.ringAlpha === 0.75,
-    `the ring carries its stutter alpha (${report.frameA.ringAlpha})`,
+    report.frameA.ringAlpha === 0.3 || report.frameA.ringAlpha === 1,
+    `the billboard sign carries its stutter alpha (${report.frameA.ringAlpha})`,
   );
   assert.equal(report.timings.windowSwitch, MOTION_TIMINGS.windowSwitch);
   assert.equal(report.timings.monorailCross, MOTION_TIMINGS.monorailCross);

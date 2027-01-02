@@ -77,7 +77,7 @@ const MAP_IDENTITY = [
   ["hollow", "Hollow", 0, 104729, "2533ae75d7f8e17ba1a36dab776df77b4b65ad77c3c102c6b12a88275bee71b8"],
   ["harbour-town", "Harbour Town", 1, 130363, "c1b58d13b8f9c14e820ef3a23e38710902a43e853a63693b661a18e8a49d8a0b"],
   ["serenity", "Serenity", 2, 155921, "4df439b015c22a429cbb8e0f21b0812658f84e3e2c2bbb1cbb8d9d02224f2b52"],
-  ["skyline", "Skyline", 3, 181081, "8c76b0cd9f59bd27a561b386c1a285055f186563d808ca449de489cea3109928"],
+  ["skyline", "Skyline", 3, 181081, "9de1d1abca67df2f5f645d0d1deec3c5edfb022b447bcd68a7613be4ebfc526c"],
   ["heros-shore", "Hero's Shore", 4, 206369, "49165e165f5c4cda07e75353dd83e5648bafcbc6514603a9ed7c69e4ca217097"],
   ["deeproot", "Deeproot", 5, 231701, "584e3523fe1570df10216e6fb1f10d786a10165ab60d6afb6dd4c3d6953f89c7"],
   ["wyrmspire", "Wyrmspire", 6, 257053, "3245abb5c89edd80d5d5a8695d99c59ae8de2984f64191a4b53132f24dc542d3"],
