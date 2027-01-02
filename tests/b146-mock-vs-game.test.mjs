@@ -10,12 +10,12 @@
 // pixels, writes the side-by-side PNG, and prints human-readable numbers.
 //
 // This test runs the harness in the gate for the enabled/calibrated level
-// (#7 Wyrmspire — the threshold's calibration level), the landed level 1
-// (B150 Moonlit jungle, which must be nearest its own frame and inside the
-// threshold), and a still-red level (#8, whose art has not landed yet) to
-// prove the red report names the level and how far off it is; it also
-// proves the fail-closed path when Chromium cannot launch. A comparison
-// never skips silently.
+// (#7 Wyrmspire — the threshold's calibration level), the landed levels 1
+// (B150 Moonlit jungle) and 2 (B151 Sunset dock) and 3 (B152 Glacier),
+// and a still-red level (#8, whose art has not landed yet) to prove the
+// red report names the level and how far off it is; it also proves the
+// fail-closed path when Chromium cannot launch. A comparison never skips
+// silently.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -102,7 +102,7 @@ let combinedRun = null;
 let combinedCleanup = null;
 function runCombined() {
   if (!combinedRun) {
-    combinedRun = runHarness(["--level", "7", "--level", "1", "--level", "2", "--level", "8"]).then((run) => {
+    combinedRun = runHarness(["--level", "7", "--level", "1", "--level", "2", "--level", "3", "--level", "8"]).then((run) => {
       combinedCleanup = join(ROOT, "docs", "playtest", "b146-level-8-vs-mockup.png");
       return run;
     });
@@ -149,7 +149,7 @@ test("B146.1 real browser: the harness renders the mock-up and the game at 1280x
   // green (a green-only run exits 0 — the fail-closed path is separately
   // proved by B146.3 and the red row by B146.2).
   assert.equal(run.report.ok, false, "the combined run includes the intentionally red level 8");
-  assert.equal(run.report.comparisons.length, 4);
+  assert.equal(run.report.comparisons.length, 5);
   const level = run.report.comparisons.find((c) => c.level === 7);
   assert.equal(level.level, 7);
   assert.equal(level.map, "wyrmspire");
@@ -226,6 +226,27 @@ test("B146.1 real browser: the harness renders the mock-up and the game at 1280x
   assert.equal(level2.sideBySide, "docs/playtest/b146-level-2-vs-mockup.png");
   assert.ok(existsSync(join(ROOT, "docs", "playtest", "b146-level-2-vs-mockup.png")));
   assert.deepEqual(pngSize(join(ROOT, "docs", "playtest", "b146-level-2-vs-mockup.png")), {
+    width: 2560,
+    height: 720,
+  });
+
+  // B152: level 3 (Serenity / Glacier) is enabled and green — nearest its
+  // own reference frame and inside the calibrated threshold.
+  const level3 = run.report.comparisons.find((c) => c.level === 3);
+  assert.ok(level3, "level 3 is in the combined report");
+  assert.equal(level3.ok, true, "level 3 (B152) passes the comparison");
+  assert.equal(level3.verdict, "PASS");
+  assert.equal(level3.map, "serenity");
+  assert.equal(level3.theme, "glacier");
+  assert.equal(level3.identity.nearest, 3, "level 3 is nearest its own mock-up");
+  assert.equal(level3.identity.ok, true);
+  assert.ok(level3.identity.margin > 0, "own mock-up is strictly nearest");
+  assert.equal(level3.frameOk, true);
+  assert.ok(level3.frameDistance <= level3.threshold, "level 3 is inside the calibrated threshold");
+  assert.equal(level3.skyBands.ok, true);
+  assert.equal(level3.sideBySide, "docs/playtest/b146-level-3-vs-mockup.png");
+  assert.ok(existsSync(join(ROOT, "docs", "playtest", "b146-level-3-vs-mockup.png")));
+  assert.deepEqual(pngSize(join(ROOT, "docs", "playtest", "b146-level-3-vs-mockup.png")), {
     width: 2560,
     height: 720,
   });

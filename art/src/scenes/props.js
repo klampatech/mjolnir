@@ -49,10 +49,10 @@ export const PROP_SHAPES = Object.freeze({
     path: "M0 -4 H9 V-1 H0 Z",
     fill: "fill.near",
   }),
-  // B120: the Glacier's surface props — ice shards standing on the
-  // surface (a thin tall triangle).
+  // B120/B152: the Glacier's surface props — the mock-up's ice shard
+  // standing on the surface (a thin tall triangle, apex 28 px up).
   shard: Object.freeze({
-    path: "M-4 0 L0 -26 L4 0 Z",
+    path: "M-7 4 L2 -28 L9 4 Z",
     fill: "fill.near",
   }),
   // B122: the Toxic swamp's surface props — reeds standing on the

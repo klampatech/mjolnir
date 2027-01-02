@@ -19,6 +19,7 @@ prints no JSON. Prints one JSON object on stdout.
 import json
 import os
 import sys
+import time
 
 from playwright.sync_api import sync_playwright
 
@@ -129,8 +130,19 @@ def run_scenario(browser, url, shot_path, side_path):
             timeout=20000,
         )
         page.wait_for_timeout(500)
+        # The glint is visible only inside its 1.5 s window of the 6 s
+        # cycle; wait for it to appear so the two samples prove the sweep
+        # wherever the battle clock happens to be.
+        deadline = time.time() + 7.0
+        while time.time() < deadline:
+            frame = page.evaluate(READ_FRAME_JS)
+            gcmd = signature(frame, "glint")
+            if gcmd and (gcmd.get("alpha") or 0) > 0.05:
+                break
+            page.wait_for_timeout(60)
+        page.wait_for_timeout(150)
         frame_a = page.evaluate(READ_FRAME_JS)
-        page.wait_for_timeout(900)
+        page.wait_for_timeout(400)
         frame_b = page.evaluate(READ_FRAME_JS)
 
         page.screenshot(path=shot_path)
@@ -173,6 +185,8 @@ def run_scenario(browser, url, shot_path, side_path):
                 "glint": (
                     (signature(frame_a, "glint") or {}).get("alpha")
                     != (signature(frame_b, "glint") or {}).get("alpha")
+                    or (signature(frame_a, "glint") or {}).get("path")
+                    != (signature(frame_b, "glint") or {}).get("path")
                 ),
                 "snow": (
                     (signature(frame_a, "snow-fine") or {}).get("path")

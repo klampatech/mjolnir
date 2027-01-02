@@ -1,4 +1,7 @@
-// tests/b120-glacier-scene.test.mjs — B120: the Glacier scene.
+// tests/b120-glacier-scene.test.mjs — B120: the Glacier scene
+// (B152 updated the layer claims to the revised v4 mock-up: the whale
+// sits INSIDE the berg at alpha 0.5 and the icicles hang only from the
+// corner overhangs).
 //
 // 1 the scene is selected by the theme — over all eleven maps the scene id
 //   equals the map's theme id (Serenity and Practice Slope are the Glacier
@@ -301,13 +304,15 @@ test("B120.2 the level's data lives in art/src/scenes/glacier.js (no hex literal
   const hills = far.find((c) => c.sceneRole === "hills");
   assert.equal(hills.fill, theme.hills, "the ridge is the theme's hills colour");
   const mid = buildMidStatic({ theme });
-  assert.equal(mid.filter((c) => c.sceneRole === "sky-veil").length, 1, "the darkened sky veil");
+  assert.equal(mid.filter((c) => c.sceneRole === "sky-veil").length, 0, "the v4 mock-up has no sky veil");
+  assert.equal(mid.filter((c) => c.sceneRole === "ice-shelf" && c.shelf === "berg").length, 1, "the berg");
   assert.equal(mid.filter((c) => c.sceneRole === "whale" && c.whale === "body").length, 1, "the frozen whale");
   assert.equal(mid.filter((c) => c.sceneRole === "ice-spike").length, 6, "three spikes, two commands each");
   const front = buildFrontStatic({ theme });
-  assert.ok(front.filter((c) => c.sceneRole === "icicle").length > 0, "icicles hang from the top");
+  assert.ok(front.filter((c) => c.sceneRole === "icicle").length > 0, "icicles hang from the overhangs");
+  assert.equal(front.filter((c) => c.sceneRole === "overhang").length, 2, "two corner overhangs");
   assert.equal(front.filter((c) => c.sceneRole === "ice-wall").length, 2, "two ice walls close the corners");
-  assert.equal(front.filter((c) => c.sceneRole === "icicle-frame").length, 1);
+  assert.equal(front.filter((c) => c.sceneRole === "icicle-frame").length, 0);
 
   const frame = buildFrame(fixture());
   assert.ok(commandsWithRole(frame, "hills").length >= 1);
@@ -325,7 +330,7 @@ test("B120.3 the far and middle static layers bake through B104; the live layer 
       [4, "front", 3],
     ],
   );
-  for (const role of ["hills", "sky-veil", "ice-shelf", "whale", "ice-spike"]) {
+  for (const role of ["hills", "ice-shelf", "whale", "ice-spike"]) {
     for (const { pass, cmd } of commandsWithRole(frame, role)) {
       assert.equal(pass.index, role === "hills" ? 1 : 2);
       assert.equal(Boolean(cmd.live), false, `the mid/far ${role} is static (baked)`);
@@ -378,21 +383,26 @@ test("B120.4 the aurora rolls and the glint sweeps between moments; the snow fal
   const fastR = fast[0].cmd.path.match(/A([\d.]+)/)[1];
   assert.notEqual(fineR, fastR, "the two snow depths have distinct particle sizes");
 
-  // The mobiles stay below the horizon and the sky behind them is darkened.
+  // The mobiles stay below the horizon line (the design note's risk
+  // mitigation). The v4 mock-up paints no darkened sky band: the whale
+  // reads THROUGH the ice at alpha 0.5, drawn over the berg, and the pale
+  // sky behind the mobiles is the mock-up's own look — recorded here as
+  // the known weak contrast, not "fixed".
   const terrain = createTerrainForMap("serenity");
   const horizonY = 340;
   const mobileY = terrain.heights[64] * 10;
   assert.ok(mobileY > horizonY, `the mobile stands below the horizon (${mobileY} > ${horizonY})`);
+  const mid = buildMidStatic({ theme: THEME_BY_ID["glacier"] });
+  const berg = mid.findIndex((c) => c.sceneRole === "ice-shelf" && c.shelf === "berg");
+  const whale = mid.findIndex((c) => c.sceneRole === "whale" && c.whale === "body");
+  assert.ok(berg >= 0 && whale > berg, "the whale is drawn over the berg, inside the ice");
+  assert.equal(mid[whale].alpha, 0.5, "the whale reads through the ice at alpha 0.5");
   const mobileFill = resolve("accent.mobile.bastion");
   const paleSky = "#a9d3ea";
-  const veil = resolve("scene.glacierVeil");
-  // The raw pale sky is the weakest contrast — below the floor — which is
-  // why the sky behind the mobiles is darkened.
-  assert.ok(contrastRatio(mobileFill, paleSky) < 2.5, "the pale sky alone is below the floor");
-  assert.ok(
-    contrastRatio(mobileFill, veil) >= 2.5,
-    `the darkened sky reads at ${contrastRatio(mobileFill, veil).toFixed(2)} >= 2.5`,
-  );
+  // The raw pale sky is the weakest contrast of the set (the design's own
+  // risk note) — recorded, not compensated: the mock-up is the design of
+  // record and paints no veil.
+  assert.ok(contrastRatio(mobileFill, paleSky) < 2.5, "the pale sky is the recorded weak contrast");
 });
 
 test("B120.5 the snow stays in the air band and a carved column's prop vanishes", () => {
@@ -413,13 +423,13 @@ test("B120.5 the snow stays in the air band and a carved column's prop vanishes"
   assert.ok(!activeSurfaceProps(placed, terrain.heights).some((p) => p.column === col));
 });
 
-test("B120.6 the icicles frame the top (longest at the edges) and the ice walls close the bottom corners; nothing else", () => {
+test("B120.6 the icicles hang only from the corner overhangs (longest at the edges) and the ice walls close the bottom corners; nothing else", () => {
   const frame = buildFrame(fixture());
   const front = frame.passes[4];
   assert.equal(front.index, 4);
   const roles = new Set(front.commands.map((c) => c.sceneRole));
-  assert.equal(roles.size, 3, "the front frame is icicles/walls and nothing else");
-  for (const role of ["icicle", "icicle-frame", "ice-wall"]) {
+  assert.equal(roles.size, 3, "the front frame is overhangs/icicles/walls and nothing else");
+  for (const role of ["icicle", "overhang", "ice-wall"]) {
     assert.ok(roles.has(role), `the front frame carries ${role}`);
   }
   for (const cmd of front.commands) {
@@ -427,24 +437,26 @@ test("B120.6 the icicles frame the top (longest at the edges) and the ice walls 
     assert.equal(cmd.solid, false);
     assert.equal(cmd.gameplay, false);
   }
-  // The icicles are longest at the edges: an edge icicle's tip y exceeds a
-  // centre icicle's.
+  // The icicles are longest at the edges: a corner icicle (a < 50, under
+  // the deepest part of the overhang) has a longer tip than an icicle at
+  // the far end of the overhang (a >= 130).
   const icicles = front.commands.filter((c) => c.sceneRole === "icicle");
   const tip = (c) => {
     const nums = c.path.match(/-?\d+(?:\.\d+)?/g);
-    return Number(nums[4]);
+    return Number(nums[nums.length - 1]);
   };
-  const edge = icicles.filter((c) => c.icicle < 170 || c.icicle > 1110);
-  const centre = icicles.filter((c) => c.icicle >= 170 && c.icicle <= 1110);
-  assert.ok(edge.length > 0 && centre.length > 0);
-  assert.ok(Math.max(...edge.map(tip)) > Math.max(...centre.map(tip)), "the edge icicles are longest");
+  const edge = icicles.filter((c) => c.icicle < 50);
+  const far = icicles.filter((c) => c.icicle >= 130);
+  assert.ok(edge.length > 0 && far.length > 0);
+  assert.ok(Math.max(...edge.map(tip)) > Math.max(...far.map(tip)), "the edge icicles are longest");
 });
 
 test("B120.7 the props belong to columns and vanish when carved; the scenery is never solid", () => {
   assert.equal(glacier.solid, false);
-  assert.equal(glacier.props.length, 6);
+  assert.equal(glacier.props.length, 18, "the mock-up's shard on every seventh column");
   for (const prop of glacier.props) {
     assert.equal(prop.shape, "shard", `${prop.id} shape`);
+    assert.equal((prop.column + 16) % 7, 0, `${prop.id} is on the mock-up's i%7 == 0 grid`);
     assert.ok(PROP_SHAPES[prop.shape], `${prop.shape} is a known prop shape`);
     assert.equal(PROP_SHAPES[prop.shape].fill, "fill.near");
   }
@@ -455,7 +467,7 @@ test("B120.7 the props belong to columns and vanish when carved; the scenery is 
   const before = buildFrame(
     fixture({ terrain: { heights: [...terrain.heights] }, surfaceProps: placed }),
   );
-  assert.equal(commandsWithRole(before, "surface-prop").length, 6);
+  assert.equal(commandsWithRole(before, "surface-prop").length, 18);
   for (const { cmd } of commandsWithRole(before, "surface-prop")) {
     assert.equal(cmd.solid, false);
     assert.equal(cmd.gameplay, false);
@@ -469,7 +481,7 @@ test("B120.7 the props belong to columns and vanish when carved; the scenery is 
     fixture({ terrain: { heights: [...terrain.heights] }, surfaceProps: placed }),
   );
   const remaining = commandsWithRole(after, "surface-prop");
-  assert.equal(remaining.length, 5, "the carved prop vanished");
+  assert.equal(remaining.length, 17, "the carved prop vanished");
   assert.ok(!remaining.some(({ cmd }) => cmd.column === col));
   for (const pass of after.passes) {
     assert.equal(pass.solid, false);
@@ -481,7 +493,7 @@ test("B120.7 the props belong to columns and vanish when carved; the scenery is 
     }
   }
   const render = buildRenderState({ mapId: "serenity" });
-  assert.ok(Array.isArray(render.surfaceProps) && render.surfaceProps.length === 6);
+  assert.ok(Array.isArray(render.surfaceProps) && render.surfaceProps.length === 18);
 });
 
 test("B120.8 Reduce motion stops the level's loops; shots still fly and the front frame still fades", () => {

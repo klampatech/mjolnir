@@ -74,8 +74,11 @@ MOCK_TOL = 8  # the mockup's glow/blur pulls the blob mean up to ~5 off the fill
 WASH_TOL = 60
 # The scenes whose own art sits over the sun's centre: the sun is at the
 # mockup's position (the command proves it) and behind the scene's own
-# art — recorded, not claimed as a visible pixel.
-COVERED = {"sunset-dock", "lava-cavern", "neon-dusk"}
+# art — recorded, not claimed as a visible pixel. B152: Glacier's revised
+# aurora ribbons pass across the sun at [1040, 170]; the committed mock-up
+# reference itself reads [177, 234, 244] there, so the visible pixel is
+# the scene's aurora wash, not the pure sun colour.
+COVERED = {"sunset-dock", "glacier", "lava-cavern", "neon-dusk"}
 
 
 def attach_events(page, events):
