@@ -23,7 +23,7 @@ import sys
 from playwright.sync_api import sync_playwright
 
 VIEWPORT = {"width": 1280, "height": 720}
-MOCKUP = os.path.join("docs", "design", "mockups", "20-level-scenes", "level-5.png")
+MOCKUP = os.path.join("docs", "design", "mockups", "2027-01-01-level-mockups", "level-6.png")
 MAP_ID = "deeproot"
 
 
@@ -165,7 +165,7 @@ def run_scenario(browser, url, shot_path, side_path):
                 (signature(frame_a, role) or {}).get("path")
                 != (signature(frame_b, role) or {}).get("path")
             )
-            for role in ("lantern", "acid-drip", "bubble", "fog-band")
+            for role in ("lantern", "lantern-cord", "fog-band")
         }
         return {
             "errors": events,

@@ -360,6 +360,10 @@
       "hex": "#b9c94a",
       "role": "fog bands drifting in three depths (B122)"
     },
+    "swampMoss": {
+      "hex": "#46602c",
+      "role": "the Toxic swamp's far ridge, drowned trunks and tank bands (B155)"
+    },
     "neonTower": {
       "hex": "#4a1c68",
       "role": "far skyline towers and aerials (B123)"

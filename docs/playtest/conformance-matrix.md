@@ -2038,7 +2038,7 @@ No violations.
 | Deeproot spawn placements carry their slot's y | spec.md §9 row 7 | every placement's y equals its slot's y | every placement's y equals its slot's y | PASS |
 | Deeproot spawn placements stand on solid ground | spec.md §9 row 7 | every placement's feet rest on a solid cell | every placement's feet rest on a solid cell | PASS |
 | Deeproot carries 8 spawn slots a side | spec.md §9 row 7 | 8 left, 8 right | 8 left, 8 right | PASS |
-| Deeproot three craters change the terrain's solidity | spec.md §9 row 2 | the carved columns change | 37 column(s) changed | PASS |
+| Deeproot three craters change the terrain's solidity | spec.md §9 row 2 | the carved columns change | 32 column(s) changed | PASS |
 | Deeproot the exact carving geometry | spec.md §9 row 3 | NOT ESTABLISHED — the spec records the exact carving algorithm as unknown | a deterministic circular crater in 128×72 cells, radius 6 cells in this probe | NOT ESTABLISHED |
 | Wyrmspire spawn placements are inside the world | spec.md §9 row 5 | every placement inside 0..1280 × 0..720 | every placement inside the world | PASS |
 | Wyrmspire spawn placements sit inside their slot's x_min..x_max | spec.md §9 row 7 | every placement inside its slot's x range | every placement inside its slot's x range | PASS |

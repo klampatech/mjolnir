@@ -373,29 +373,32 @@ test("B122.2 the level's data lives in art/src/scenes/toxic-swamp.js (no hex lit
   const far = buildFar({ theme });
   assert.equal(far.filter((c) => c.sceneRole === "hills").length, 1, "the ridge");
   assert.equal(far.filter((c) => c.sceneRole === "drowned-trunk").length, 16, "the drowned trunks");
+  assert.equal(far.filter((c) => c.sceneRole === "sun-halo").length, 10, "the painted sun halo");
   const mid = buildMidStatic({ theme });
-  assert.equal(mid.filter((c) => c.sceneRole === "mangrove").length, 3, "three drowned mangroves");
-  assert.equal(mid.filter((c) => c.sceneRole === "mangrove-root").length, 21, "seven root legs each");
-  assert.equal(mid.filter((c) => c.sceneRole === "mangrove-branch").length, 15, "five branches each");
-  assert.equal(mid.filter((c) => c.sceneRole === "pipe-mouth").length, 1, "the rusted pipe mouth");
+  assert.equal(mid.filter((c) => c.sceneRole === "mangrove").length, 2, "two lantern mangroves");
+  assert.equal(mid.filter((c) => c.sceneRole === "mangrove-root").length, 14, "seven root legs each");
+  assert.equal(mid.filter((c) => c.sceneRole === "mangrove-bough").length, 2, "the boughs");
+  assert.equal(mid.filter((c) => c.sceneRole === "pipe-tank").length, 1, "the stilted tank");
+  assert.equal(mid.filter((c) => c.sceneRole === "pipe-tank-roof").length, 1, "the tank roof");
+  assert.equal(mid.filter((c) => c.sceneRole === "pipe-tank-leg").length, 3, "three tank legs");
+  assert.equal(mid.filter((c) => c.sceneRole === "pipe-tank-band").length, 2, "two tank bands");
   assert.equal(mid.filter((c) => c.sceneRole === "pipe-body").length, 1, "the pipe body");
-  assert.equal(mid.filter((c) => c.sceneRole === "pipe-flange").length, 3, "three flanges");
-  assert.equal(mid.filter((c) => c.sceneRole === "pipe-trestle").length, 2, "two trestle legs");
-  assert.equal(mid.filter((c) => c.sceneRole === "acid-stream").length, 1, "the acid stream");
-  assert.equal(mid.filter((c) => c.sceneRole === "canopy").length, 27, "the canopy dots (the two over the sample x skipped)");
-  assert.equal(
-    mid.filter((c) => c.sceneRole === "canopy" && (c.canopy === 380 || c.canopy === 440)).length,
-    0,
-    "the canopy dots whose band contains x=400 are skipped",
-  );
+  assert.equal(mid.filter((c) => c.sceneRole === "pipe-support").length, 2, "two pipe supports");
+  assert.equal(mid.filter((c) => c.sceneRole === "canopy").length, 29, "the canopy dots");
+  const live = buildLive({ motionTime: 0, theme });
+  assert.equal(live.filter((c) => c.sceneRole === "acid-stream").length, 1, "the acid stream");
+  assert.equal(live.filter((c) => c.sceneRole === "lantern").length, 3, "three lantern pods");
+  assert.equal(live.filter((c) => c.sceneRole === "lantern-cord").length, 3, "three lantern cords");
+  assert.equal(live.filter((c) => c.sceneRole === "lantern-core").length, 3, "three lantern cores");
+  assert.equal(new Set(live.filter((c) => c.sceneRole === "fog-band").map((c) => c.fog)).size, 27, "twenty-seven fog glows");
   const front = buildFrontStatic({ theme });
   assert.equal(front.filter((c) => c.sceneRole === "front-mass").length, 2, "the side masses");
   assert.equal(front.filter((c) => c.sceneRole === "front-branch").length, 4, "the branch hooks");
   assert.equal(front.filter((c) => c.sceneRole === "front-root").length, 6, "the root hooks");
   assert.equal(front.filter((c) => c.sceneRole === "front-reed").length, 20, "the reeds down both sides");
-  // B90's sky-sample line (x=400, y 20/100/180/260) stays clear sky: no
-  // scene command's band contains it.
-  assertSampleClear([...far, ...mid, ...buildLive({ theme }), ...front], "scene");
+  // The top centre stays open in the front frame (the canopy covers the
+  // top row of the middle layer in the revised mock).
+  assertSampleClear(front, "front");
 
   const frame = buildFrame(fixture());
   assert.ok(commandsWithRole(frame, "hills").length >= 1);
@@ -414,8 +417,9 @@ test("B122.3 the far and middle static layers bake through B104; the live layer 
     ],
   );
   for (const role of [
-    "hills", "drowned-trunk", "mangrove", "mangrove-root", "mangrove-branch",
-    "pipe-mouth", "pipe-body", "pipe-flange", "pipe-trestle", "acid-stream", "canopy",
+    "hills", "drowned-trunk", "mangrove", "mangrove-root", "mangrove-bough",
+    "pipe-tank", "pipe-tank-roof", "pipe-tank-leg", "pipe-tank-band",
+    "pipe-body", "pipe-support", "canopy",
   ]) {
     for (const { pass, cmd } of commandsWithRole(frame, role)) {
       assert.equal(pass.index, role === "hills" || role === "drowned-trunk" ? 1 : 2);
@@ -428,13 +432,13 @@ test("B122.3 the far and middle static layers bake through B104; the live layer 
   }
 
   const expectedTimings = {
-    "acid-drip": ["pipeDrip", MOTION_TIMINGS.pipeDrip],
+    "acid-stream": ["pipeDrip", MOTION_TIMINGS.pipeDrip],
     "pool-glow": ["pipeDrip", MOTION_TIMINGS.pipeDrip],
     "lantern-cord": ["lanternBob", MOTION_TIMINGS.lanternBob],
     lantern: ["lanternBob", MOTION_TIMINGS.lanternBob],
     "lantern-core": ["lanternBob", MOTION_TIMINGS.lanternBob],
-    "lantern-glow": ["lanternGlow", MOTION_TIMINGS.lanternGlow],
-    bubble: ["bubbleRise", MOTION_TIMINGS.bubbleRise],
+    "lantern-glow": ["lanternBob", MOTION_TIMINGS.lanternBob],
+    "fog-band": ["fogDriftFar", MOTION_TIMINGS.fogDriftFar],
     mote: ["moteDrift", MOTION_TIMINGS.moteDrift],
   };
   for (const [role, [loop, duration]] of Object.entries(expectedTimings)) {
@@ -447,13 +451,9 @@ test("B122.3 the far and middle static layers bake through B104; the live layer 
     }
   }
   const fog = commandsWithRole(frame, "fog-band");
-  assert.equal(fog.length, 27, "the fog drifts in three bands of nine dots");
+  assert.equal(new Set(fog.map(({ cmd }) => cmd.fog)).size, 27, "the fog drifts as 27 painted glows");
   const loops = new Set(fog.map(({ cmd }) => cmd.motion.loop));
-  assert.deepEqual(
-    [...loops].sort(),
-    ["fogDriftFar", "fogDriftMid", "fogDriftNear"],
-    "the three bands run at three named drift timings",
-  );
+  assert.deepEqual([...loops], ["fogDriftFar"], "the fog runs on its named drift timing");
   for (const { cmd } of fog) {
     assert.equal(cmd.live, true, "fog-band is live");
     assert.equal(cmd.motion.duration, MOTION_TIMINGS[cmd.motion.loop]);
@@ -470,25 +470,22 @@ test("B122.3 the far and middle static layers bake through B104; the live layer 
   assert.doesNotMatch(sceneSrc, /duration:\s*\d/, "the scene invents no duration literal");
 });
 
-test("B122.4 the lantern pods bob and glow, the pipe drips and the gas bubbles rise between moments", () => {
+test("B122.4 the lantern pods bob and glow, the pipe pours and the fog drifts between moments", () => {
   const a = buildFrame(fixture({ time: 0 }));
   const b = buildFrame(fixture({ time: 1 }));
   const podA = findCmd(a, "lantern");
   const podB = findCmd(b, "lantern");
   assert.ok(podA && podB, "the lantern pod exists at both moments");
   assert.notEqual(podA.cmd.path, podB.cmd.path, "the lantern pod bobbed");
+  const cordA = findCmd(a, "lantern-cord");
+  const cordB = findCmd(b, "lantern-cord");
+  assert.ok(cordA && cordB, "the lantern cord exists at both moments");
+  assert.notEqual(cordA.cmd.path, cordB.cmd.path, "the lantern cord swung with the pod");
   const glowA = findCmd(a, "lantern-glow");
   const glowB = findCmd(b, "lantern-glow");
   assert.ok(glowA && glowB, "the lantern glow exists at both moments");
-  assert.notEqual(glowA.cmd.alpha, glowB.cmd.alpha, "the lantern glow breathed");
-  const dripA = findCmd(a, "acid-drip");
-  const dripB = findCmd(b, "acid-drip");
-  assert.ok(dripA && dripB, "the pipe drip exists at both moments");
-  assert.notEqual(dripA.cmd.path, dripB.cmd.path, "the pipe dripped");
-  const bubbleA = findCmd(a, "bubble");
-  const bubbleB = findCmd(b, "bubble");
-  assert.ok(bubbleA && bubbleB, "the gas bubble exists at both moments");
-  assert.notEqual(bubbleA.cmd.path, bubbleB.cmd.path, "the gas bubble rose");
+  assert.notEqual(glowA.cmd.path, glowB.cmd.path, "the lantern glow follows the pod");
+  assert.ok(glowA.cmd.fill === THEME_BY_ID["toxic-swamp"].shadow, "the glow is the acid shadow");
   const fogA = findCmd(a, "fog-band");
   const fogB = findCmd(b, "fog-band");
   assert.ok(fogA && fogB, "the fog band exists at both moments");
@@ -524,11 +521,11 @@ test("B122.5 the fog stays BEHIND the terrain: drawn before the playfield, never
     fogPassIndex < mobilePassIndex,
     `the fog (pass ${fogPassIndex}) is drawn before the mobiles (pass ${mobilePassIndex})`,
   );
-  // Three bands at three depths: three named loops and three rows.
-  const rows = new Set(fog.map(({ cmd }) => cmd.path.split(" ")[1]));
-  assert.deepEqual([...rows].sort(), ["540", "590", "640"], "the fog drifts at three depths");
+  // Three bands at three depths on one named drift loop.
+  const rows = new Set(fog.map(({ cmd }) => cmd.fogRow));
+  assert.deepEqual([...rows].sort(), [540, 590, 640], "the fog drifts at three depths");
   const loops = new Set(fog.map(({ cmd }) => cmd.motion.loop));
-  assert.equal(loops.size, 3, "three named drift loops");
+  assert.equal(loops.size, 1, "one named drift loop");
 });
 
 test("B122.6 the front frame is the twisted roots and reeds down both sides with the top centre open — nothing else", () => {
@@ -556,9 +553,11 @@ test("B122.6 the front frame is the twisted roots and reeds down both sides with
 
 test("B122.7 the props belong to columns and vanish when carved; the scenery is never solid", () => {
   assert.equal(toxicSwamp.solid, false);
-  assert.equal(toxicSwamp.props.length, 8);
+  assert.equal(toxicSwamp.props.length, 32);
   for (const prop of toxicSwamp.props) {
-    assert.equal(prop.shape, "reed", `${prop.id} shape`);
+    assert.ok(["swamp-reed", "swamp-reed-head"].includes(prop.shape), `${prop.id} shape`);
+    assert.equal(prop.column % 4, 0, "the mock-up's i%4 == 0 grid");
+    assert.equal(prop.shape, prop.column % 8 === 0 ? "swamp-reed-head" : "swamp-reed");
     assert.ok(PROP_SHAPES[prop.shape], `${prop.shape} is a known prop shape`);
     assert.equal(PROP_SHAPES[prop.shape].fill, "fill.near");
   }
@@ -569,7 +568,7 @@ test("B122.7 the props belong to columns and vanish when carved; the scenery is 
   const before = buildFrame(
     fixture({ terrain: { heights: [...terrain.heights] }, surfaceProps: placed }),
   );
-  assert.equal(commandsWithRole(before, "surface-prop").length, 8);
+  assert.equal(commandsWithRole(before, "surface-prop").length, 32);
   for (const { cmd } of commandsWithRole(before, "surface-prop")) {
     assert.equal(cmd.solid, false);
     assert.equal(cmd.gameplay, false);
@@ -577,13 +576,13 @@ test("B122.7 the props belong to columns and vanish when carved; the scenery is 
     assert.equal(cmd.fill, resolve("fill.near"));
   }
   const col = placed[0].column;
-  carveCrater(terrain, { col, row: terrain.heights[col] }, 4, 1207);
+  carveCrater(terrain, { col, row: terrain.heights[col] }, 0, 1207);
   assert.ok(!activeSurfaceProps(placed, terrain.heights).some((p) => p.column === col));
   const after = buildFrame(
     fixture({ terrain: { heights: [...terrain.heights] }, surfaceProps: placed }),
   );
   const remaining = commandsWithRole(after, "surface-prop");
-  assert.equal(remaining.length, 7, "the carved prop vanished");
+  assert.equal(remaining.length, 31, "the carved prop vanished");
   assert.ok(!remaining.some(({ cmd }) => cmd.column === col));
   for (const pass of after.passes) {
     assert.equal(pass.solid, false);
@@ -595,7 +594,7 @@ test("B122.7 the props belong to columns and vanish when carved; the scenery is 
     }
   }
   const render = buildRenderState({ mapId: "deeproot" });
-  assert.ok(Array.isArray(render.surfaceProps) && render.surfaceProps.length === 8);
+  assert.ok(Array.isArray(render.surfaceProps) && render.surfaceProps.length === 32);
 });
 
 test("B122.8 Reduce motion stops the level's loops; shots still fly and the front frame still fades", () => {
@@ -605,18 +604,13 @@ test("B122.8 Reduce motion stops the level's loops; shots still fly and the fron
   // 5.5 s: a quarter of the drip cycle past the reduced frame's phase
   // (5 s is exactly four drip periods, the same phase as 0).
   const moving = buildFrame(fixture({ time: 5.5 }));
-  for (const role of ["lantern", "acid-drip", "bubble", "fog-band"]) {
+  for (const role of ["lantern", "lantern-cord", "lantern-glow", "fog-band"]) {
     assert.notEqual(
       findCmd(reducedAt5, role).cmd.path,
       findCmd(moving, role).cmd.path,
       `without Reduce motion the ${role} moves`,
     );
   }
-  assert.notEqual(
-    findCmd(reducedAt5, "lantern-glow").cmd.alpha,
-    findCmd(moving, "lantern-glow").cmd.alpha,
-    "without Reduce motion the lantern glow breathes",
-  );
 
   const shotState = {
     ...fixture({ time: 5, reduceMotion: true }),
@@ -674,20 +668,15 @@ test("B122.9 real browser: the live Toxic swamp scene runs its timings on Deepro
     assert.equal(report.frameA.scene, "toxic-swamp");
     assert.equal(report.frameA.theme, "toxic-swamp");
     assert.equal(report.frameA.stage, "deeproot");
-    for (const role of ["lantern", "acid-drip", "bubble", "fog-band", "mote"]) {
+    for (const role of ["lantern", "lantern-glow", "acid-stream", "fog-band", "mote"]) {
       assert.ok(report.frameA.liveRoles.includes(role), `live layer has ${role}`);
     }
     assert.equal(report.moved.lantern, true, "the lantern pods bobbed in the live frame");
-    assert.equal(report.moved["acid-drip"], true, "the pipe dripped in the live frame");
-    assert.equal(report.moved.bubble, true, "the gas bubbles rose in the live frame");
+    assert.equal(report.moved["lantern-cord"], true, "the lantern cords swung in the live frame");
     assert.equal(report.moved["fog-band"], true, "the fog drifted in the live frame");
     assert.equal(report.timings.lanternBob, MOTION_TIMINGS.lanternBob);
-    assert.equal(report.timings.lanternGlow, MOTION_TIMINGS.lanternGlow);
     assert.equal(report.timings.pipeDrip, MOTION_TIMINGS.pipeDrip);
     assert.equal(report.timings.fogDriftFar, MOTION_TIMINGS.fogDriftFar);
-    assert.equal(report.timings.fogDriftMid, MOTION_TIMINGS.fogDriftMid);
-    assert.equal(report.timings.fogDriftNear, MOTION_TIMINGS.fogDriftNear);
-    assert.equal(report.timings.bubbleRise, MOTION_TIMINGS.bubbleRise);
     assert.equal(report.timings.moteDrift, MOTION_TIMINGS.moteDrift);
 
     const shot = pngSize(shotPath);
@@ -700,7 +689,7 @@ test("B122.9 real browser: the live Toxic swamp scene runs its timings on Deepro
     assert.ok(side.bytes > 20000);
 
     // The committed evidence: the 1280×720 capture and the 2560×720
-    // side-by-side beside the designer's mock-up (level-5.png).
+    // side-by-side beside the designer's mock-up (level-6.png).
     assert.ok(existsSync(SCREENSHOT), "docs/playtest/b122-toxic-swamp.png is committed");
     const committed = pngSize(SCREENSHOT);
     assert.equal(committed.width, 1280);
