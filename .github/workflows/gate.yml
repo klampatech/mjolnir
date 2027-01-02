@@ -28,7 +28,13 @@ permissions:
 
 jobs:
   gate:
-    runs-on: ubuntu-latest
+    # PINNED, not `ubuntu-latest`. The first hosted run failed in 15 seconds:
+    # `ubuntu-latest` had drifted to ubuntu26.04, and playwright 1.60.0 does
+    # not support chromium there ("Cannot install dependencies for
+    # ubuntu26.04-x64 with Playwright 1.60.0"). A floating runner image is
+    # also a moving target for every pixel threshold the probes assert, so
+    # the image is named.
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
       # The watchdog-drift stage compares the DEPLOYED watchdog on the host

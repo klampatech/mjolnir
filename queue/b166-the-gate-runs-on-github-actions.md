@@ -48,7 +48,12 @@ that is a single point of failure with sharp edges:
    pinning playwright pins the renderer. `requirements-ci.txt` pins the
    versions this box runs, so a pixel assertion means the same thing on a
    runner as it does here.
-6. **The standing rules say the truth.** Two of their lines were about the
+6. **The runner image is pinned.** `ubuntu-latest` drifted to ubuntu26.04 and
+   playwright 1.60.0 cannot install chromium there — the first hosted run died
+   in fifteen seconds, before the gate was ever invoked. The workflow names
+   `ubuntu-24.04`, so the browser installs and the pixel thresholds mean the
+   same thing on every run.
+7. **The standing rules say the truth.** Two of their lines were about the
    repo being private and hosted CI being permanently red. Both are now
    false, and a rule that is false is worse than no rule.
 

@@ -11,6 +11,7 @@ bead: B166
 | 4 | a regression test pins all three | PASS | `tests/b166-hosted-ci.test.mjs` — three cases, all green. |
 | 5 | the standing rules say the truth about the repo and the hosted gate | PASS | `queue/STANDING-RULES.md`: "The repo is private" → "The repo is **PUBLIC** … so hosted Actions are free and enabled on it — the old 'hosted CI never goes green' billing block was a private-repo problem and no longer applies". "Hosted CI never goes green on this account" → replaced by: the hosted `gate` check **is** the merge gate, a red hosted run **is** a regression, and the local suite stays as the lane's inner loop. |
 | 6 | the hosted check is green on the PR's head commit | | |
+| 7 | the runner image is pinned, so the browser can be installed and the pixel thresholds mean the same thing on every run | PASS | The FIRST hosted run failed in 15 seconds: `ubuntu-latest` had drifted to **ubuntu26.04**, and playwright 1.60.0 answered *"Cannot install dependencies for ubuntu26.04-x64 with Playwright 1.60.0"* — the run died before the gate was ever invoked. The workflow now names `runs-on: ubuntu-24.04` explicitly, and B166.1 asserts the workflow contains **no** `ubuntu-latest` at all: a floating runner image is a moving target for every pixel threshold the probes assert. |
 
 **PR:**
 **Merge sha:**
@@ -29,6 +30,7 @@ bead: B166
 - **The host check defaults ON.** `MJOLNIR_HOST_CHECKS` defaults to `1`, so
   a gate that quietly drops a check because the environment looked wrong
   cannot happen by accident; only the workflow turns it off.
+- **The runner image is pinned too.** The first hosted run died in 15 seconds because `ubuntu-latest` had drifted to an OS playwright 1.60.0 does not support. Pinning the image fixes that and makes the rendered pixels comparable from run to run.
 - **The versions are pinned to this box's**, not to "latest". The point of
   the hosted run is a verdict about the change; that only works if the
   renderer is the same one the thresholds were measured against.

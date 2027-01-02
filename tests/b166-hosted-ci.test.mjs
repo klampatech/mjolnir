@@ -30,7 +30,7 @@ test("B166.1 the workflow runs THE gate script, on a runner, with the deps it ne
   assert.ok(existsSync(WF), "there is no .github/workflows/gate.yml");
   const wf = readFileSync(WF, "utf8");
   for (const needle of [
-    "runs-on: ubuntu-latest",
+    "runs-on: ubuntu-24.04",
     'node-version: "22"',
     'python-version: "3.13"',
     "pip install -r requirements-ci.txt",
@@ -41,6 +41,14 @@ test("B166.1 the workflow runs THE gate script, on a runner, with the deps it ne
   ]) {
     assert.ok(wf.includes(needle), `the workflow is missing: ${needle}`);
   }
+  // The runner image is PINNED. `ubuntu-latest` drifted to ubuntu26.04 and
+  // playwright 1.60.0 cannot install chromium there — and a floating image
+  // makes every pixel threshold a moving target.
+  assert.ok(
+    !/ubuntu-latest/.test(wf),
+    "the workflow floats its runner image — pin it, so a threshold means the same thing on every run",
+  );
+
   // ONE definition of green: the workflow must not carry its own copy of
   // the rules. It may call scripts/gate.sh and nothing else that decides.
   const gateCalls = wf.match(/\.\/scripts\/gate\.sh/g) || [];
