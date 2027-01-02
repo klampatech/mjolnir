@@ -13,9 +13,9 @@ bead: B146
 | 6 | the harness FAILS when Chromium cannot launch — it never skips silently | PASS | `b146_compare.py` launches Chromium before doing anything else; on launch failure it prints `B146: chromium could not launch: ...` to stderr and exits 1 with NO stdout JSON. B146.3 runs the real harness with `PLAYWRIGHT_BROWSERS_PATH=/nonexistent-b146-browsers` and asserts non-zero exit, empty stdout and the chromium-could-not-launch stderr line. |
 | 7 | the comparison runs as a test in the local gate, and a red comparison names the level and how far off it is | PASS | `tests/b146-mock-vs-game.test.mjs` is discovered by the gate's `node --test tests/` suite: B146.1 runs the real browser harness on the enabled calibrated level 7 (and validates the config/scorecard), B146.2 runs it on level 1 and asserts the red report names the level, the wrong nearest mock-up and the distance ("level 1 ... nearest mock-up is #2 at 35.42; its own mock-up #1 is at 57.78 (off by 22.36)" and "frame distance 57.78 is outside the calibrated threshold 18.44"), and B146.3 proves fail-closed browser launch. |
 
-**PR:**
-**Merge sha:**
-**Verdict:**
+**PR:** #355
+**Merge sha:** f2256a7cb375d4460101ead698735c6b01b3f25c
+**Verdict:** closed — all 7 criteria PASS; gate green at a12e403 (848/848 tests), merged with merge commit f2256a7.
 
 **Decisions taken**
 
