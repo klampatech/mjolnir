@@ -14,9 +14,9 @@ bead: B147
 | 7 | the six existing themes are unchanged — a byte-for-byte comparison of their generated output before and after | PASS | B147.7 pins the SHA-256 of the six existing generated theme modules to their pre-B147 bytes (`sunset-dock.js` 64f2b48a…, `moonlit-jungle.js` 3655e07e…, `glacier.js` 57810fc5…, `lava-cavern.js` ea87b1a3…, `toxic-swamp.js` 76cdd4f5…, `neon-dusk.js` 4c20a09a…) and all six pass unchanged. |
 | 8 | the tests that expected six themes now expect eleven | PASS | Tests updated from six themes to eleven: `tests/b90-level-themes.test.mjs` (B90.1 11 pack/theme modules + 12 files; B90.2/B90.3/B90.6 mapped-theme set; B90.7 per mapped theme), `tests/browser/b90_probe.py` exposes the themes and filters to mapped ones until B148, `tests/b104-baked-layers-depth.test.mjs` B104.10 expects 11 themes/6 scenes, `tests/b118`–`b123` theme-id lists include the five new ids, `tests/b124-warden.test.mjs` B124.1/B124.2 expect 11 pack entries + the five new beam colours with six existing dressings, `tests/b58-battle-scene.test.mjs` B58.9 compares painted skies to mapped themes. New `tests/b147-five-new-palettes.test.mjs` runs 8/8 PASS. |
 
-**PR:**
-**Merge sha:**
-**Verdict:**
+**PR:** #361
+**Merge sha:** 85100c5f95aa9ccde8061aed02b77dcdc3850fd6
+**Verdict:** closed — all 8 criteria PASS; gate green at c7fc3d2 (861/861 tests), merged with merge commit 85100c5.
 
 **Decisions taken**
 
