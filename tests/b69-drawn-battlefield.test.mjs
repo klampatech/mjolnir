@@ -18,12 +18,12 @@ import { MAPS, carveCrater, createTerrainForMap } from "../shared/terrain.js";
 import LEVEL_THEMES from "../art/pack/roster-2026-12-29/level-themes.json" with { type: "json" };
 import { MOBILES } from "../art/src/mobiles/index.js";
 import { resolve, TOKENS } from "../art/src/palette.js";
+import { THEME_BY_ID } from "../art/src/themes/index.js";
 import {
   buildFrame,
   MOBILE_RENDER_SCALE,
   MIN_MOBILE_HEIGHT_PX,
 } from "../client/render/canvas2d.js";
-import { TERRAIN_DEPTH, TERRAIN_STRATA } from "../client/render/terrain.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, "..");
@@ -99,79 +99,85 @@ test("B69.1 the ground's surface follows the terrain's own height profile as a v
   assert.ok(rim.path.includes("L100 220"), "the rim follows the same profile");
 });
 
-// ── 2. at least two depth layers ──────────────────────────────────────────
+// ── 2. the ground is the level's own ─────────────────────────────────────
 
-test("B69.2 the ground has depth layers — a far ridge, a mid ridge, the near body and strata bands", () => {
+test("B69.2 the ground is the level's own — the flat near body plus its layer-2 ground, with no duplicate mauve depth ridges or strata", () => {
+  const theme = THEME_BY_ID["sunset-dock"];
   const frame = buildFrame(
-    fixture({ terrain: { heights: MAPS[0].heights } }),
+    fixture({ theme, stage: "harbour-town", terrain: { heights: MAPS[0].heights } }),
   );
   const commands = playfieldCommands(frame);
-  const far = findRole(frame, "terrain-far");
-  const mid = findRole(frame, "terrain-mid");
   const near = findRole(frame, "terrain");
-  const strata = commands.filter((c) => c.sceneRole === "terrain-strata");
-  assert.ok(far, "the far depth layer is drawn");
-  assert.ok(mid, "the mid depth layer is drawn");
-  assert.ok(near, "the near playfield body is drawn");
-  assert.equal(far.fill, resolve("fill.far"));
-  assert.equal(mid.fill, resolve("fill.mid"));
-  assert.equal(near.fill, resolve("fill.near"));
-  assert.equal(new Set([far.fill, mid.fill, near.fill]).size, 3, "three distinct depth colours");
-  // Paint order: far behind mid behind near behind strata.
-  assert.ok(commands.indexOf(far) < commands.indexOf(mid), "far is behind mid");
-  assert.ok(commands.indexOf(mid) < commands.indexOf(near), "mid is behind the near body");
-  assert.ok(commands.indexOf(near) < commands.indexOf(strata[0]), "strata sit inside the body");
-  assert.equal(strata.length, TERRAIN_STRATA.length);
-  assert.ok(strata.length >= 2, "the body has surface strata");
-  for (const band of strata) {
-    assert.equal(band.kind, "fill");
-    assert.equal(band.gameplay, true);
-    assert.ok(TERRAIN_DEPTH.far.minY <= 720);
-    assert.notEqual(band.path, far.path);
-    assert.notEqual(band.path, near.path);
-  }
-  // Each layer has its own silhouette path (no copy of the slab).
-  assert.equal(new Set([far.path, mid.path, near.path]).size, 3);
-  // A different heightmap changes every depth layer — they come from the
-  // terrain, not from fixed decoration.
-  const other = buildFrame(
-    fixture({ terrain: { heights: MAPS[4].heights } }),
+  assert.ok(near, "the flat playfield body is drawn");
+  assert.equal(near.fill, resolve("fill.near"), "the mock-up's near-black body");
+  // B161: the four global-token ground items are gone.
+  assert.equal(findRole(frame, "terrain-far"), undefined, "no far ridge under the playfield");
+  assert.equal(findRole(frame, "terrain-mid"), undefined, "no mid ridge under the playfield");
+  assert.equal(
+    commands.filter((c) => c.sceneRole === "terrain-strata").length,
+    0,
+    "no strata bands inside the body",
   );
-  assert.notEqual(findRole(other, "terrain-far").path, far.path);
-  assert.notEqual(findRole(other, "terrain-mid").path, mid.path);
-  // The distant ridges' silhouettes stay above the near body in valleys
-  // so the eye reads distance (far's first point is above the surface).
-  const farFirst = pathPairNumbers(far.path)[0];
-  assert.ok(farFirst[1] >= 340, "the far ridge does not cover the horizon");
+  assert.equal(
+    commands.some((c) => c.fill === resolve("fill.far") || c.fill === resolve("fill.mid")),
+    false,
+    "no global-token mauve ground colour in the playfield branch",
+  );
+  // The level's own ground SHAPES and COLOURS live in its middle layer:
+  // Sunset dock's quay band from buildMidStatic.
+  const mid = frame.passes[2].commands;
+  const quay = mid.find((c) => c.sceneRole === "dock-quay");
+  assert.ok(quay, "the level's layer-2 ground command is drawn");
+  assert.equal(quay.fill, resolve("design.plum"), "the quay band carries the level's own colour");
+  assert.equal(frame.passes[2].index, 2, "the level's ground sits on layer 2");
+  // The body still follows the heightmap, not a fixed shape.
+  const other = buildFrame(
+    fixture({ theme, stage: "harbour-town", terrain: { heights: MAPS[4].heights } }),
+  );
+  assert.notEqual(findRole(other, "terrain").path, near.path);
+  // A different theme has a different layer-2 ground colour and its own rim.
+  const glacierFrame = buildFrame(
+    fixture({ theme: THEME_BY_ID.glacier, stage: "serenity", terrain: { heights: MAPS[2].heights } }),
+  );
+  const glacierMid = glacierFrame.passes[2].commands;
+  const glacierShelf = glacierMid.find((c) => c.sceneRole === "ice-shelf");
+  assert.ok(glacierShelf, "Glacier's layer-2 ground command is drawn");
+  assert.notEqual(quay.fill, glacierShelf.fill, "the two levels' ground colours differ");
+  assert.equal(
+    playfieldCommands(glacierFrame).find((c) => c.sceneRole === "ground-rim").stroke,
+    THEME_BY_ID.glacier.shadow,
+    "Glacier's ground rim is its own shadow colour",
+  );
 });
 
 // ── 3. palette only ───────────────────────────────────────────────────────
 
-test("B69.3 every ground colour resolves from the frozen palette — no new colours", () => {
+test("B69.3 every ground colour resolves from the frozen palette or the level theme — no new colours", () => {
+  const theme = THEME_BY_ID["sunset-dock"];
   const frame = buildFrame(
-    fixture({ terrain: { heights: MAPS[0].heights } }),
+    fixture({ theme, terrain: { heights: MAPS[0].heights } }),
   );
   const groundCommands = playfieldCommands(frame).filter(
     (c) =>
-      c.sceneRole === "terrain-far" ||
-      c.sceneRole === "terrain-mid" ||
       c.sceneRole === "terrain" ||
-      c.sceneRole === "terrain-strata" ||
       c.sceneRole === "terrain-rim" ||
-      c.sceneRole === "terrain-bounce",
+      c.sceneRole === "terrain-bounce" ||
+      c.sceneRole === "ground-rim",
   );
-  assert.ok(groundCommands.length >= 6);
+  assert.equal(groundCommands.length, 4, "the mock-up ground is body + rim + bounce + ground rim");
   const paletteHexes = new Set(Object.values(TOKENS).map((h) => h.toLowerCase()));
   for (const cmd of groundCommands) {
+    if (cmd.sceneRole === "ground-rim") {
+      assert.equal(cmd.stroke, theme.shadow, "ground-rim uses the level's own shadow colour");
+      continue;
+    }
     const colour = cmd.kind === "fill" ? cmd.fill : cmd.stroke;
     assert.ok(paletteHexes.has(colour.toLowerCase()), `${cmd.sceneRole} uses a palette colour`);
   }
-  assert.equal(findRole(frame, "terrain-far").fill, resolve(TERRAIN_DEPTH.far.token));
-  assert.equal(findRole(frame, "terrain-mid").fill, resolve(TERRAIN_DEPTH.mid.token));
   assert.equal(findRole(frame, "terrain").fill, resolve("fill.near"));
-  // The far and mid layers are lighter than the near body so depth reads.
-  assert.ok(luma(resolve("fill.far")) > luma(resolve("fill.near")) + 15);
-  assert.ok(luma(resolve("fill.mid")) > luma(resolve("fill.near")) + 10);
+  // B161: the level's own layer-2 ground colour is present too.
+  const quay = frame.passes[2].commands.find((c) => c.sceneRole === "dock-quay");
+  assert.equal(quay.fill, resolve("design.plum"));
   // No colour literal in the renderer/terrain modules.
   const colourLiteral = /#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})\b/;
   for (const file of ["client/render/terrain.js", "client/render/canvas2d.js"]) {
@@ -230,9 +236,9 @@ test("B69.4 every mobile is drawn at a legible size (≥ 64 px tall) and stands 
       `${art.name}: the silhouette rises above the ground line into the open scene`,
     );
     // Separation: the body's near-black is substantially darker than the
-    // ground layers/open scene behind and beside it.
-    assert.ok(luma(resolve("fill.far")) - luma(resolve("fill.near")) >= 15);
-    assert.ok(luma(resolve("fill.mid")) - luma(resolve("fill.near")) >= 10);
+    // level's own layer-2 ground behind and beside it.
+    const quay = frame.passes[2].commands.find((c) => c.sceneRole === "dock-quay");
+    assert.ok(luma(quay.fill) - luma(resolve("fill.near")) >= 15);
   }
 });
 
@@ -276,19 +282,15 @@ test("B69.5 the mobiles carry a hard drop shadow in the level shadow colour and 
   }
 });
 
-// ── 6. a carved crater shows in every ground layer ────────────────────────
+// ── 6. a carved crater shows in the drawn ground ──────────────────────────
 
-test("B69.6 a crater carved into the terrain is visible in the drawn ground and all its layers follow the carved profile", () => {
+test("B69.6 a crater carved into the terrain is visible in the drawn ground body and rim, and the mauve layers stay gone", () => {
   const terrain = createTerrainForMap("hollow");
   const beforeFrame = buildFrame(fixture({ terrain: { heights: terrain.heights } }));
   const before = {
     near: findRole(beforeFrame, "terrain").path,
     rim: findRole(beforeFrame, "terrain-rim").path,
-    far: findRole(beforeFrame, "terrain-far").path,
-    mid: findRole(beforeFrame, "terrain-mid").path,
-    strata: playfieldCommands(beforeFrame)
-      .filter((c) => c.sceneRole === "terrain-strata")
-      .map((c) => c.path),
+    groundRim: findRole(beforeFrame, "ground-rim").path,
   };
   const col = 60;
   const oldHeight = terrain.heights[col];
@@ -299,23 +301,21 @@ test("B69.6 a crater carved into the terrain is visible in the drawn ground and 
   const after = {
     near: findRole(afterFrame, "terrain").path,
     rim: findRole(afterFrame, "terrain-rim").path,
-    far: findRole(afterFrame, "terrain-far").path,
-    mid: findRole(afterFrame, "terrain-mid").path,
-    strata: playfieldCommands(afterFrame)
-      .filter((c) => c.sceneRole === "terrain-strata")
-      .map((c) => c.path),
+    groundRim: findRole(afterFrame, "ground-rim").path,
   };
   assert.ok(after.near.includes(`L${col * 10} ${newHeight * 10}`), "the body follows the crater floor");
   assert.ok(after.rim.includes(`L${col * 10} ${newHeight * 10}`), "the rim follows the crater floor");
+  assert.ok(after.groundRim.includes(`L${col * 10} ${newHeight * 10}`), "the ground rim follows the crater floor");
   assert.notEqual(after.near, before.near, "the drawn body changed");
   assert.notEqual(after.rim, before.rim, "the drawn surface line changed");
-  assert.notEqual(after.far, before.far, "the far depth layer follows the carve");
-  assert.notEqual(after.mid, before.mid, "the mid depth layer follows the carve");
-  assert.equal(after.strata.length, before.strata.length);
-  after.strata.forEach((path, index) => {
-    assert.notEqual(path, before.strata[index], `strata ${index} follows the carve`);
-    assert.ok(path.includes(`${col * 10} ${newHeight * 10 + TERRAIN_STRATA[index].from}`));
-  });
+  assert.notEqual(after.groundRim, before.groundRim, "the ground rim changed");
+  // No duplicate mauve layers reappear after the carve.
+  assert.equal(findRole(afterFrame, "terrain-far"), undefined);
+  assert.equal(findRole(afterFrame, "terrain-mid"), undefined);
+  assert.equal(
+    playfieldCommands(afterFrame).some((c) => c.sceneRole === "terrain-strata"),
+    false,
+  );
 });
 
 // ── 7. the live frame in a real browser ───────────────────────────────────
@@ -380,7 +380,7 @@ function pngSize(path) {
   return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
 }
 
-test("B69.7 real browser: the live battle shows a drawn landscape with depth layers, a profile-following surface line and legible mobiles with a drop shadow", async () => {
+test("B69.7 real browser: the live battle shows the level's own ground, a profile-following surface line and legible mobiles with a drop shadow", async () => {
   const server = await startGameServer();
   const dir = mkdtempSync(join(tmpdir(), "b69-battle-"));
   const shot = join(dir, "battle.png");
@@ -415,15 +415,21 @@ test("B69.7 real browser: the live battle shows a drawn landscape with depth lay
     assert.ok(s.surface_detected_max - s.surface_detected_min >= 30, "the surface line varies, not flat");
     assert.ok(s.surface_slopes >= 5, "the surface line rises and falls across the frame");
 
-    // 2. at least two depth layers are painted and visibly distinct.
-    assert.ok(s.layers.far >= 500, `far depth layer visible (${s.layers.far} sampled pixels)`);
-    assert.ok(s.layers.mid >= 500, `mid depth layer visible (${s.layers.mid} sampled pixels)`);
-    assert.ok(s.layers.near >= 500, `near body visible (${s.layers.near} sampled pixels)`);
-    assert.ok(s.layer_colours.far.length > 0 && s.layer_colours.mid.length > 0 && s.layer_colours.near.length > 0);
-    const expectedKeys = new Set(
-      ["far", "mid", "near"].map((k) => s.expected_colours[k].join(",")),
+    // 2. B161: the playfield body is the flat near-black, and the pixels
+    // between the horizon and the terrain surface are the level's own
+    // layer-2 ground colour — not the old global-token mauve blend.
+    assert.ok(s.layers.near >= 500, `near playfield body visible (${s.layers.near} sampled pixels)`);
+    assert.equal(s.layers.far, undefined, "no far mauve ridge is painted");
+    assert.equal(s.layers.mid, undefined, "no mid mauve ridge is painted");
+    assert.equal(s.ground.theme, "sunset-dock");
+    assert.equal(s.ground.levelFill, resolve("design.plum"), "Harbour Town's own layer-2 ground colour");
+    assert.equal(s.ground.groundRim, THEME_BY_ID["sunset-dock"].shadow, "the level's own shadow rim");
+    assert.ok(s.ground.sampled >= 100, `enough horizon-to-surface samples (${s.ground.sampled})`);
+    assert.ok(
+      s.ground.fraction >= 0.8,
+      `the between-horizon-and-surface pixels match the level's own ground (${s.ground.matchesLevel}/${s.ground.sampled}, expected ${JSON.stringify(s.ground.expectedSample)} actual ${JSON.stringify(s.ground.actualSample)})`,
     );
-    assert.equal(expectedKeys.size, 3, "the three depth layers have distinct palette colours");
+    assert.equal(s.ground.oldMauveHits, 0, "no old mauve fill.far/fill.mid blend pixels remain");
 
     // 4/5. mobiles are legible silhouettes with the rim on the sunlit side.
     assert.equal(s.mobiles.length, 2);

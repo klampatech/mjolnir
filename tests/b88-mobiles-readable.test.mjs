@@ -180,9 +180,6 @@ test("B88.2 every mobile's hull and barrel are distinguishable and the silhouett
     // own dark shape beyond the hull edge.
     assert.ok(mobile.body.shapes.length >= 1, `${mobile.name}: hull shapes`);
     assert.ok(mobile.barrel.shapes.length >= 1, `${mobile.name}: barrel shapes`);
-    // The silhouette is near-black against the lighter terrain layers.
-    assert.ok(luma(resolve("fill.far")) - luma(resolve("fill.near")) >= 15);
-    assert.ok(luma(resolve("fill.mid")) - luma(resolve("fill.near")) >= 10);
   }
   // The command stream draws the rim copy behind the black body for all 16
   // mobiles, with the lit offset toward the sun (B36/B69 pin the direction).
@@ -206,6 +203,14 @@ test("B88.2 every mobile's hull and barrel are distinguishable and the silhouett
       projectiles: [],
     });
     const commands = frame.passes[3].commands;
+    // B161: the silhouette is near-black against the level's own layer-2
+    // ground (the mauve global-token layers are gone).
+    const quay = frame.passes[2].commands.find((c) => c.sceneRole === "dock-quay");
+    assert.ok(quay, `${mobile.name}: the level's own layer-2 ground is drawn`);
+    assert.ok(
+      luma(quay.fill) - luma(resolve("fill.near")) >= 15,
+      `${mobile.name}: the level ground contrasts with the near-black silhouette`,
+    );
     // B89: no rim copy — a hard drop shadow in the level shadow colour
     // sits behind the black hull for every mobile.
     const shadows = commands.filter((c) => c.sceneRole === "mobile-shadow");

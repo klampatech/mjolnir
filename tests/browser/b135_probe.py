@@ -111,10 +111,10 @@ SAMPLE_JS = """
   const sx = canvas.width / 1280;
   const sy = canvas.height / 720;
   const pts = [];
-  for (let gy = 0; gy < 5; gy += 1) {
-    for (let gx = 0; gx < 8; gx += 1) {
-      const x = 80 + gx * 160;
-      const y = 60 + gy * 150;
+  for (let gy = 0; gy < 7; gy += 1) {
+    for (let gx = 0; gx < 12; gx += 1) {
+      const x = 50 + gx * 100;
+      const y = 50 + gy * 100;
       const d = ctx.getImageData(Math.round(x * sx), Math.round(y * sy), 1, 1).data;
       pts.push([d[0], d[1], d[2]]);
     }

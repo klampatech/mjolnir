@@ -323,10 +323,19 @@ def canvas_scene_metrics(page):
           };
           // The rim is the key light's colour: warm in clear weather, the
           // weathered light when the server says weather is active (B36).
+          // B161: the rim is composited under the 0.16 haze bounce and the
+          // 0.08 layer-3→4 haze band, so measure the rendered colour, not
+          // the raw token. The mobile carries B89's hard drop shadow in the
+          // level's own theme.shadow (also under the 0.08 haze band).
           const keyRgb = hexRgb(lighting.keyColorFor(rendered.weather));
-          const mobileRimRgb = lighting.isWeatherActive(rendered.weather)
-            ? keyRgb
-            : hexRgb(palette.resolve('design.rim'));
+          const hazeRgb = hexRgb(palette.resolve('fill.haze'));
+          const blend = (fg, bg, alpha) =>
+            fg.map((c, i) => Math.round(c * alpha + bg[i] * (1 - alpha)));
+          const terrainRimRgb = blend(hazeRgb, blend(hazeRgb, keyRgb, 0.16), 0.08);
+          const themeShadow = rendered.theme && rendered.theme.shadow
+            ? rendered.theme.shadow
+            : lighting.keyColorFor(rendered.weather);
+          const mobileShadowRgb = blend(hazeRgb, hexRgb(themeShadow), 0.08);
           const px = (x, y) => {
             const i = (y * W + x) * 4;
             return [data[i], data[i + 1], data[i + 2]];
@@ -362,7 +371,7 @@ def canvas_scene_metrics(page):
             const col = Math.min(heights.length - 1, Math.floor(x / 10));
             const surface = heights[col] * 10;
             for (let y = Math.max(0, surface - 5); y <= Math.min(H - 1, surface + 5); y += 1) {
-              if (dist(px(x, y), keyRgb) < 26) terrainRim += 1;
+              if (dist(px(x, y), terrainRimRgb) < 26) terrainRim += 1;
             }
           }
           // Mobile boxes: dark body, the character's own-colour accent,
@@ -397,7 +406,7 @@ def canvas_scene_metrics(page):
                   accent += 1;
                   accentColours.add(c.join(','));
                 }
-                if (dist(c, mobileRimRgb) < 32) rim += 1;
+                if (dist(c, mobileShadowRgb) < 32) rim += 1;
               }
             }
             return {
@@ -439,19 +448,21 @@ def screenshot_metrics(page, path, canvas_rect, rendered_mobiles):
         from PIL import Image
 
         img = Image.open(path).convert("RGB")
-        # The mobile rim is the key light's colour for the live weather.
-        rim_hex = page.evaluate(
+        # B161/B89: the mobile's mark is the hard drop shadow in the level's
+        # own theme.shadow, composited under the 0.08 layer-3→4 haze band.
+        rim_rgb = page.evaluate(
             """async () => {
-              const lighting = await import('/render/lighting.js');
               const palette = await import('/art/src/palette.js');
               const rendered = window.__mjolnir.getLastRendered();
-              return lighting.isWeatherActive(rendered.weather)
-                ? lighting.keyColorFor(rendered.weather)
-                : palette.resolve('design.rim');
+              const hexRgb = (hex) => {
+                const n = parseInt(hex.slice(1), 16);
+                return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+              };
+              const haze = hexRgb(palette.resolve('fill.haze'));
+              const shadow = hexRgb(rendered.theme.shadow);
+              return shadow.map((c, i) => Math.round(c * 0.92 + haze[i] * 0.08));
             }"""
         )
-        rim_n = int(rim_hex.lstrip("#"), 16)
-        rim_rgb = ((rim_n >> 16) & 255, (rim_n >> 8) & 255, rim_n & 255)
         cr = canvas_rect
         # A clear vertical strip of sky: left of the top strip, right of the
         # tank panel, away from the heading.

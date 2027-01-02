@@ -354,29 +354,11 @@ export function buildFrame(state) {
     } else if (layer.index === PLAYFIELD_INDEX) {
       // The playfield: terrain, mobiles, projectiles, trajectory — the
       // only layer that draws gameplay entities (the fight is layer 3).
-      // B69: the ground is a landscape — two distant ridges behind the
-      // playfield body (far then mid), the near-black body following the
-      // exact heightmap, and two strata bands inside it. Every layer is
-      // derived from the same heights, so a carved crater shows in all of
-      // them.
-      commands.push({
-        kind: "fill",
-        gameplay: true,
-        layer: 3,
-        sceneRole: t.depth.far.role,
-        depthLayer: "far",
-        path: t.depth.far.path,
-        fill: resolve(t.depth.far.token),
-      });
-      commands.push({
-        kind: "fill",
-        gameplay: true,
-        layer: 3,
-        sceneRole: t.depth.mid.role,
-        depthLayer: "mid",
-        path: t.depth.mid.path,
-        fill: resolve(t.depth.mid.token),
-      });
+      // B161: the ground is the level's own — its middle layer (layer 2)
+      // carries the landscape shapes and colours, and the playfield draws
+      // the mock-up's flat near-black body following the exact heightmap
+      // plus the theme-shadow ground rim. No global-token mauve depth
+      // ridges or strata sit underneath.
       commands.push({
         kind: "fill",
         gameplay: true,
@@ -385,18 +367,6 @@ export function buildFrame(state) {
         path: t.body,
         fill: resolve("fill.near"),
       });
-      for (const band of t.strata) {
-        commands.push({
-          kind: "fill",
-          gameplay: true,
-          layer: 3,
-          sceneRole: "terrain-strata",
-          strata: band.name,
-          path: band.path,
-          fill: resolve(band.token),
-          alpha: band.alpha,
-        });
-      }
       // B104: the ground's rim line — the theme's shadow colour, 2 px,
       // alpha 0.4, along the whole heightmap surface (so it follows a
       // crater). Drawn under the key-light rim so the lit side still
